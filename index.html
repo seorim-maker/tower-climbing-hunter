@@ -4,9 +4,164 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>탑을등반하는헌터</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/vendor/peerjs.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <h1>탑을등반하는헌터</h1>
-  <p>2인용 헌터 탑등반 웹 TRPG. 준비 중입니다.</p>
+  <header class="topbar">
+    <h1>탑을등반하는헌터</h1>
+    <span id="conn-status" class="conn-status" data-state="none">연결 안 됨</span>
+  </header>
+
+  <main>
+    <!-- 1. 캐릭터 생성 -->
+    <section id="screen-create" class="screen" hidden>
+      <div class="sys-msg">[탑의 목소리] 각성자여, 그대의 이름과 힘을 밝혀라.</div>
+      <div class="create-layout">
+        <form id="char-form" class="panel" autocomplete="off">
+          <h2>캐릭터 생성</h2>
+
+          <label>이름 <input name="name" maxlength="12" required placeholder="최대 12자"></label>
+          <label>나이 <input name="age" type="number" min="15" max="60" required></label>
+
+          <fieldset>
+            <legend>각성 등급</legend>
+            <div id="grade-options" class="chips"></div>
+            <p id="grade-info" class="hint"></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>포지션</legend>
+            <div id="position-options" class="chips"></div>
+            <p id="position-info" class="hint"></p>
+          </fieldset>
+
+          <label>이능력 이름 <input name="abilityName" maxlength="20" required placeholder="예: 역류하는 불꽃"></label>
+
+          <fieldset>
+            <legend>스킬 계열</legend>
+            <div id="skill-options" class="chips"></div>
+            <p id="skill-info" class="hint"></p>
+          </fieldset>
+
+          <label>스킬 이름 <input name="skillName" maxlength="20" required placeholder="예: 화염 역류"></label>
+
+          <fieldset>
+            <legend>능력치 <span id="points-left" class="points"></span></legend>
+            <div id="stat-rows"></div>
+          </fieldset>
+
+          <label>한 줄 설정 <input name="bio" maxlength="60" placeholder="예: 전직 소방관"></label>
+
+          <ul id="form-errors" class="errors"></ul>
+          <button type="submit" class="primary">이 캐릭터로 시작</button>
+        </form>
+
+        <div class="preview">
+          <h3>상태창 미리보기</h3>
+          <div id="my-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 연결 -->
+    <section id="screen-lobby" class="screen" hidden>
+      <div class="panel lobby">
+        <h2>파티 만들기</h2>
+        <p>한 명이 방을 만들고, 다른 한 명이 방 코드로 들어오세요.</p>
+
+        <div class="lobby-grid">
+          <div class="lobby-box">
+            <h3>방 만들기</h3>
+            <button id="btn-host" class="primary">방 코드 받기</button>
+            <div id="host-code-box" hidden>
+              <p>상대에게 이 코드를 알려 주세요.</p>
+              <div id="host-code" class="room-code"></div>
+              <button id="btn-copy-code" type="button">코드 복사</button>
+              <p class="hint">상대가 들어오기를 기다리는 중…</p>
+            </div>
+          </div>
+
+          <div class="lobby-box">
+            <h3>방 참가</h3>
+            <input id="join-code" placeholder="방 코드 6자리" maxlength="8">
+            <button id="btn-join" class="primary">참가</button>
+          </div>
+        </div>
+
+        <p id="lobby-error" class="error-line" hidden></p>
+
+        <details class="manual">
+          <summary>서버 없이 연결하기 (방 코드가 안 될 때)</summary>
+          <p class="hint">신호 서버를 쓰지 않고, 연결 코드를 메신저로 주고받아 직접 연결해요.</p>
+          <div class="lobby-grid">
+            <div class="lobby-box">
+              <h4>방장</h4>
+              <button id="btn-manual-host" type="button">1. 초대 코드 만들기</button>
+              <textarea id="manual-offer-out" readonly placeholder="여기에 초대 코드가 나와요. 전체를 복사해서 상대에게 보내세요."></textarea>
+              <textarea id="manual-answer-in" placeholder="2. 상대가 보낸 응답 코드를 여기에 붙여 넣으세요."></textarea>
+              <button id="btn-manual-finish" type="button">3. 연결</button>
+            </div>
+            <div class="lobby-box">
+              <h4>참가자</h4>
+              <textarea id="manual-offer-in" placeholder="1. 방장이 보낸 초대 코드를 붙여 넣으세요."></textarea>
+              <button id="btn-manual-join" type="button">2. 응답 코드 만들기</button>
+              <textarea id="manual-answer-out" readonly placeholder="여기에 응답 코드가 나와요. 전체를 복사해서 방장에게 보내세요."></textarea>
+            </div>
+          </div>
+        </details>
+
+        <button id="btn-edit-char" type="button" class="link">← 캐릭터 다시 만들기</button>
+      </div>
+    </section>
+
+    <!-- 3. 파티 대기실 -->
+    <section id="screen-room" class="screen" hidden>
+      <div class="sys-msg" id="room-msg">[탑의 목소리] 파티가 결성되었다. 준비되면 탑의 문 앞에 서라.</div>
+      <div class="room-layout">
+        <div>
+          <h3>나</h3>
+          <div id="room-me"></div>
+        </div>
+        <div>
+          <h3>동료</h3>
+          <div id="room-partner"><div class="status-window waiting">동료의 상태창을 기다리는 중…</div></div>
+        </div>
+      </div>
+
+      <div class="room-actions">
+        <button id="btn-ready" class="primary">준비 완료</button>
+        <span id="ready-state" class="hint"></span>
+      </div>
+
+      <div class="panel chat">
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" maxlength="200" placeholder="동료와 상의하기">
+          <button type="submit">보내기</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <template id="status-template">
+    <div class="status-window">
+      <div class="sw-head">
+        <span class="sw-grade"></span>
+        <span class="sw-name"></span>
+      </div>
+      <div class="sw-sub"></div>
+      <dl class="sw-bars">
+        <dt>HP</dt><dd class="sw-hp"></dd>
+        <dt>MP</dt><dd class="sw-mp"></dd>
+      </dl>
+      <dl class="sw-stats"></dl>
+      <div class="sw-ability"></div>
+      <div class="sw-skill"></div>
+      <div class="sw-bio"></div>
+    </div>
+  </template>
 </body>
 </html>
