@@ -88,12 +88,50 @@ function storyPages(key, pages, s, me, bottom) {
   if (ui.pageKey !== key) { ui.pageKey = key; ui.page = 0; }
   const page = Math.min(ui.page, Math.max(0, pages.length - 1));
   const last = page >= pages.length - 1;
+  const turn = (d) => { ui.page = Math.max(0, page + d); ui.rerender?.(); window.scrollTo(0, 0); };
+  const prev = page > 0 ? el('button', { type: 'button', class: 'prev-page', on: { click: () => turn(-1) } }, `◀ 이전 쪽`) : null;
   return [
     el('div', { class: 'story' }, (pages[page] || []).map((x) => line(x, s, me))),
-    last ? bottom : el('div', { class: 'more' },
-      el('button', { type: 'button', class: 'next-page', on: { click: () => { ui.page += 1; ui.rerender?.(); window.scrollTo(0, 0); } } },
+    myLines(s, me),
+    last ? bottom : null,
+    last ? (prev ? el('div', { class: 'more' }, prev) : null) : el('div', { class: 'more' }, prev,
+      el('button', { type: 'button', class: 'next-page', on: { click: () => turn(1) } },
         el('span', { class: 'arrow' }, '▼'), ` 계속 (${page + 1}/${pages.length})`)),
   ];
+}
+
+// 이 장면에서 내가 대사칸에 쓴 생각과 혼잣말 (나에게만 보인다)
+function myLines(s, me) {
+  const p = s.players[me];
+  const from = p.journal.findLastIndex((e) => e.k === 'scene');
+  const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone));
+  if (!mine.length) return null;
+  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { class: e.k === 'think' ? 'dlg my-think' : 'dlg my-say' },
+    el('span', { class: 'who' }, `${p.char.name} ${e.k === 'think' ? '(생각)' : '(혼잣말)'}`),
+    el('span', { class: 'line' }, e.k === 'think' ? e.t : `“${e.t}”`))));
+}
+
+// 장면 제목 + 공통/개인 표시 + 직전 장면 다시 보기
+function sceneHead(node, s, me, kind) {
+  const p = s.players[me];
+  const idx = [];
+  p.journal.forEach((e, i) => { if (e.k === 'scene') idx.push(i); });
+  let prev = null;
+  if (idx.length >= 2) {
+    const a = idx.at(-2);
+    const b = idx.at(-1);
+    const entries = p.journal.slice(a, b);
+    const det = el('details', { class: 'prev-scene', open: ui.prevOpen === p.at },
+      el('summary', {}, `◀ 직전 장면 다시 보기`),
+      el('div', { class: 'prev-body' }, recBody(entries, true)));
+    det.addEventListener('toggle', () => { ui.prevOpen = det.open ? p.at : null; });
+    prev = det;
+  }
+  const joint = kind ?? (node.joint || node.type === 'battle');
+  return el('div', { class: 'scene-head' },
+    el('h2', {}, node.title || ''),
+    el('span', { class: `kind ${joint ? 'joint' : 'solo'}` }, joint ? '공통' : '개인'),
+    prev);
 }
 
 function secretCard(sec, head = '비밀 정보 · 당신에게만') {
@@ -187,6 +225,8 @@ export function renderGame(root, s, me, ch, act) {
   const key = `${p.at}:${p.stage}`;
   plate(node, ch, s, me);
   renderVoice(s, me, ch);
+  if (!(p.stage === 'battle' && s.battle)) $('side-log').hidden = true;
+  $('plate').hidden = Boolean(p.stage === 'battle' && s.battle);
 
   if (s.over === 'dead') {
     put(card, el('h2', {}, 'GAME OVER'), el('div', { class: 'story' },
@@ -205,7 +245,7 @@ export function renderGame(root, s, me, ch, act) {
 
   // ----- 만날 곳에 먼저 도착해 기다리는 중 -----
   if (p.stage === 'wait') {
-    put(card, el('h2', {}, node.title || node.place), el('div', { class: 'wait-card' },
+    put(card, sceneHead(node, s, me), el('div', { class: 'wait-card' },
       el('div', { class: 'big' }, '⋯'),
       el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
       el('p', { class: 'hint' }, '기다리는 동안 메시지를 보내거나 기록을 읽어 보세요. 신호가 없는 곳에서는 메시지가 가지 않습니다.')));
@@ -215,7 +255,7 @@ export function renderGame(root, s, me, ch, act) {
   // ----- 이야기의 끝 -----
   if (p.stage === 'end') {
     const pages = pagesOf(node.text, node.views, ctx);
-    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, el('div', {},
+    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, el('div', {},
       partner.stage !== 'end' && !partner.dead ? el('p', { class: 'status-line' }, `${partner.char.name}의 이야기는 아직 이어지는 중이다.`) : null,
       el('p', { class: 'note' }, '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
       continueBtn('처음부터 다시', () => act({ type: 'reload' })))));
@@ -244,7 +284,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(continueBtn('계속', () => act({ type: 'go' })));
     }
-    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -316,7 +356,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(goBtn());
     }
-    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -324,6 +364,8 @@ export function renderGame(root, s, me, ch, act) {
   // ----- 전투 -----
   if (p.stage === 'battle' && s.battle) {
     put(card, ...battleView(s, me, ch, act));
+    renderSideLog(s, me);
+    spawnPops(s.battle, me);
     return;
   }
   put(card, el('p', { class: 'hint' }, '잠시 기다리는 중…'));
@@ -354,8 +396,7 @@ function renderVoice(s, me, ch) {
           el('button', { type: 'button', id: 'vm-say', on: { click: () => { ui.voice = 'say'; ui.voiceRefresh?.(); } } }, '말하기'),
           el('button', { type: 'button', id: 'vm-think', on: { click: () => { ui.voice = 'think'; ui.voiceRefresh?.(); } } }, '생각'))),
       form,
-      el('div', { class: 'voice-hint', id: 'voice-hint' }),
-      el('div', { class: 'voice-hint last', id: 'voice-last' }));
+      el('div', { class: 'voice-hint', id: 'voice-hint' }));
   }
   ui.voiceRefresh = () => renderVoice(s, me, ch);
   const p = s.players[me];
@@ -365,16 +406,16 @@ function renderVoice(s, me, ch) {
   const inJoint = s.joint && s.joint.node === p.at;
   const talking = node?.type === 'talk' && (node.joint ? inJoint : p.stage === 'read');
   let hint;
-  if (ui.voice === 'think') hint = '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
+  const fighting = p.stage === 'battle' && s.battle;
+  if (ui.voice === 'think') hint = fighting ? '생각: 내 화면에만 말풍선으로 떠오르고 기록에 남습니다.' : '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
+  else if (fighting) hint = `말하기: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
   else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
   else if (inJoint) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
   else hint = '말하기: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
   $('voice-hint').textContent = hint;
   const input = $('voice-input');
   input.placeholder = ui.voice === 'think' ? '속으로 생각하기…' : '소리 내어 말하기…';
-  input.disabled = p.dead || s.over === 'dead' || p.stage === 'battle';
-  const last = [...p.journal].reverse().find((e) => e.k === 'think' || (e.k === 'say' && e.alone));
-  $('voice-last').textContent = last ? (last.k === 'think' ? `방금 한 생각: ${last.t}` : `방금 한 혼잣말: “${last.t}”`) : '';
+  input.disabled = p.dead || s.over === 'dead';
 }
 
 // ---------- 상단과 하단 ----------
@@ -462,6 +503,10 @@ export function renderMenus(tab, s, me, ch, act) {
 }
 
 function recChapter(title, entries, mineView, open) {
+  return el('details', { class: 'rec-chapter', open }, el('summary', {}, title), recBody(entries, mineView));
+}
+
+function recBody(entries, mineView) {
   const body = el('div', { class: 'rec-body' });
   for (const e of entries) {
     if (!mineView && (e.k === 'think' || e.k === 'secret')) continue;
@@ -477,7 +522,7 @@ function recChapter(title, entries, mineView, open) {
       default:
     }
   }
-  return el('details', { class: 'rec-chapter', open }, el('summary', {}, title), body);
+  return body;
 }
 
 // ---------- 전투 화면 ----------
@@ -545,7 +590,7 @@ function battleView(s, me, ch, act) {
       ? el('button', { type: 'button', 'data-mode': 'skill-self', disabled: t.actions <= 0 || !canSkill, on: { click: () => act({ type: 'b-act', kind: 'skill', cell: cellName(meU.x, meU.y) }) } }, `「${p.char.skillName}」`)
       : modeBtn('skill', `「${p.char.skillName}」 ${sk.range}칸`, t.actions <= 0 || !canSkill);
     const specials = (b.specials || []).filter((x) => !b.used[x.id] && meets(x.if, ctx));
-    panel.push(el('p', { class: 'intent-line' }, `▶ 내 차례 · ${cellName(meU.x, meU.y)} · 행동 ${t.actions}회${t.moved ? ' · 이동 끝' : ''}`));
+    panel.push(el('p', { class: 'intent-line mine' }, `▶ 내 차례 · ${cellName(meU.x, meU.y)} · 행동 ${t.actions}회${t.moved ? ' · 이동 끝' : ''}`));
     panel.push(el('div', { class: 'battle-actions' },
       modeBtn('move', `이동 ${meU.move + (t.bonusMove || 0)}칸`, t.moved),
       modeBtn('attack', `공격 ${meU.range + (meU.status.empower?.reach || 0)}칸`, t.actions <= 0),
@@ -566,15 +611,56 @@ function battleView(s, me, ch, act) {
     panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${actor.name}의 차례. 기다리는 중…` : `${actor.name}이(가) 움직인다…`) : ''));
   }
 
+  // 방금 누가 무엇을 했는지 (두 사람 화면에 똑같이)
+  const feed = b.feed;
+  const isNew = feed && feed.id !== ui.lastFeed;
+  if (feed) ui.lastFeed = feed.id;
+  const banner = el('div', { class: `battle-banner ${feed?.side || ''}${isNew ? ' new' : ''}` },
+    feed ? [el('span', { class: 'bn-who' }, feed.who), el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, '전투 시작'));
+
   return [
-    el('div', { class: 'battle-head' }, el('h2', {}, b.name), el('span', { class: 'hint' }, `라운드 ${b.round}`)),
+    el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}`)),
     boss ? el('div', { class: 'boss-bar' }, bar(boss.hp, boss.maxHp, 'boss', `${boss.name} ${boss.hp}/${boss.maxHp}${boss.status.stun ? ' · 정지' : ''}`)) : null,
-    b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
+    banner,
     b.intent ? el('p', { class: 'warn' }, `${boss?.name || '적'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
+    b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
     order,
-    grid,
-    ...panel,
-    units,
-    el('div', { class: 'battle-lines' }, b.lines.slice(-12).map((x) => el('p', {}, x))),
+    el('div', { class: 'battle-board' },
+      el('div', {}, grid),
+      el('div', {}, ...panel, units)),
   ];
+}
+
+function renderSideLog(s, me) {
+  const box = $('side-log');
+  box.hidden = false;
+  const b = s.battle;
+  const lines = b.lines.filter((x) => typeof x === 'string' || !x.to || x.to === me);
+  put(box, el('h3', {}, '전투 기록'), el('div', { class: 'battle-lines', id: 'battle-lines' }, lines.map((x) => {
+    if (typeof x !== 'string') return el('p', { class: x.k }, x.t);
+    return el('p', { class: x.startsWith('──') ? 'rnd' : '' }, x);
+  })));
+  const l = $('battle-lines');
+  l.scrollTop = l.scrollHeight;
+}
+
+// 새로 생긴 피해 숫자, 스킬 이름, 말풍선을 맵 위에 띄운다
+function spawnPops(b, me) {
+  const fx = b.fx || [];
+  const maxId = b.fxN || 0;
+  if (ui.lastFx == null || maxId < ui.lastFx) { ui.lastFx = maxId; return; }
+  const layer = $('pop-layer');
+  const fresh = fx.filter((f) => f.id > ui.lastFx && (!f.to || f.to === me));
+  ui.lastFx = maxId;
+  const stack = {};
+  for (const f of fresh) {
+    const cell = document.querySelector(`#story .grid [data-cell="${cellName(f.x, f.y)}"]`);
+    if (!cell) continue;
+    const r = cell.getBoundingClientRect();
+    const k = `${f.x},${f.y}`;
+    const n = stack[k] = (stack[k] || 0) + 1;
+    const pop = el('div', { class: `pop ${f.kind}`, style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2 - (n - 1) * 22}px;animation-delay:${(n - 1) * 0.18}s` }, f.text);
+    layer.append(pop);
+    setTimeout(() => pop.remove(), f.kind === 'say' || f.kind === 'think' ? 3600 : 2000);
+  }
 }

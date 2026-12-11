@@ -67,7 +67,22 @@ export class Battle {
 
   line(t) {
     this.b.lines.push(t);
-    if (this.b.lines.length > 40) this.b.lines.shift();
+    if (this.b.lines.length > 80) this.b.lines.shift();
+  }
+
+  // 맵 위에 잠깐 떠오르는 글자 (피해 숫자, 회피, 스킬 이름, 말풍선). to가 있으면 그 사람에게만.
+  pop(u, text, kind = 'dmg', to = null) {
+    const b = this.b;
+    if (!b || !u) return;
+    b.fxN = (b.fxN || 0) + 1;
+    b.fx = (b.fx || []).concat({ id: b.fxN, x: u.x, y: u.y, text: String(text), kind, to }).slice(-30);
+  }
+
+  // 지금 누가 무엇을 했는지 크게 알린다
+  announce(u, text) {
+    const b = this.b;
+    b.fxN = (b.fxN || 0) + 1;
+    b.feed = { id: b.fxN, who: u.name, side: u.side, kind: u.kind, text };
   }
 
   unit(id) {
@@ -162,6 +177,7 @@ export class Battle {
 
   async nextTurn() {
     const b = this.b;
+    if (this.stopped || !b) return;
     if (this.checkEnd()) return;
     for (let guard = 0; guard < 50; guard++) {
       b.turnIdx += 1;
@@ -190,6 +206,7 @@ export class Battle {
       this.host.s.phase = 'battle-enemy';
       this.host.emit();
       await sleep(650);
+      if (this.stopped) return;
       if (u.status.stun) {
         u.status.stun -= 1;
         if (u.status.stun <= 0) delete u.status.stun;
@@ -198,6 +215,7 @@ export class Battle {
       this.syncPlayers();
       this.host.emit();
       await sleep(500);
+      if (this.stopped) return;
       if (this.checkEnd()) return;
     }
   }
@@ -264,6 +282,7 @@ export class Battle {
         this.line(`${u.name}: ${cellName(u.x, u.y)} → ${a.cell} 이동.`);
         u.x = to.x;
         u.y = to.y;
+        this.announce(u, `${a.cell}(으)로 이동`);
       }
       this.host.emit();
       return;
@@ -287,15 +306,28 @@ export class Battle {
     if (a.type === 'b-end') {
       t.actions = 0;
       this.line(`${u.name}: 턴을 넘긴다.`);
+      this.announce(u, '턴을 넘긴다');
       return this.nextTurn();
     }
   }
 
   async resolveAction(u, p, a) {
     const target = parseCell(a.cell);
+    const here = target ? this.living().filter((x) => x.x === target.x && x.y === target.y) : [];
+    const who = here.find((x) => x.side === 'enemy' && a.kind !== 'item') || here[0] || null;
+    const tName = who ? (who.id === u.id ? '자신' : who.name) : a.cell;
+    if (a.kind === 'defend') this.announce(u, '방어 자세');
+    else if (a.kind === 'item') this.announce(u, `회복약 → ${tName || ''}`);
+    else if (a.kind === 'attack') this.announce(u, `공격 → ${tName || '?'}`);
+    else if (a.kind === 'skill') { this.announce(u, `「${p.char.skillName}」 → ${tName || '자신'}`); this.pop(u, `「${p.char.skillName}」`, 'skill'); }
+    else if (a.kind === 'special') {
+      const sp = (this.def.specials || []).find((x) => x.id === a.id);
+      if (sp) { this.announce(u, `✦ ${sp.label}`); this.pop(u, `✦ ${sp.label}`, 'skill'); }
+    }
     if (a.kind === 'defend') {
       u.status.guard = 1;
       this.line(`${u.name}: 방어 자세. 다음 턴까지 받는 피해 절반.`);
+      this.pop(u, '방어', 'buff');
       return;
     }
     if (a.kind === 'item') {
@@ -305,6 +337,7 @@ export class Battle {
       p.items.potion -= 1;
       const heal = Math.round(POTION_HEAL * u.power);
       ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+      this.pop(ally, `+${heal}`, 'heal');
       this.line(`${u.name}: ${ally.id === u.id ? '회복약을 들이켰다' : `${ally.name}에게 회복약을 먹였다`}. HP +${heal}.`);
       return;
     }
@@ -330,11 +363,11 @@ export class Battle {
     b.used[id] = true;
     const fx = sp.fx || {};
     for (const t of [].concat(sp.text || [])) this.line(t.replaceAll('{me}', u.name));
-    if (fx.stun) boss.status.stun = (boss.status.stun || 0) + fx.stun;
+    if (fx.stun) { boss.status.stun = (boss.status.stun || 0) + fx.stun; this.pop(boss, '정지!', 'buff'); }
     if (fx.def) { boss.def += fx.def; }
     if (fx.hit) { boss.hit += fx.hit; }
     if (fx.dmgPct) { const d = Math.round(boss.maxHp * fx.dmgPct / 100); this.damage(boss, d, true); this.line(`→ ${boss.name}에게 ${d} 피해.`); }
-    if (fx.healParty) for (const x of this.living('party')) { x.hp = Math.min(x.maxHp, x.hp + Math.round(fx.healParty * u.power)); }
+    if (fx.healParty) for (const x of this.living('party')) { const h = Math.round(fx.healParty * u.power); x.hp = Math.min(x.maxHp, x.hp + h); this.pop(x, `+${h}`, 'heal'); }
     if (fx.revealAll) for (const o of b.units) if (o.kind === 'object') o.seen = true;
     if (fx.note) b.mods.push(fx.note);
   }
@@ -354,11 +387,12 @@ export class Battle {
     const total = die + u.hit + mark;
     if (!sure && (die === 1 || (die !== 20 && total < enemy.def))) {
       this.line(`${u.name}: ${label} d20 ${die} + ${u.hit + mark} = ${total} → 빗나감 (방어도 ${enemy.def})`);
+      this.pop(enemy, 'MISS', 'miss');
       return 0;
     }
     let dmg = ((await this.roll(6)) + u.main) * u.power * mult;
     if (enemy.status.mark) dmg *= 1.5;
-    if (die === 20) dmg *= 2;
+    if (die === 20) { dmg *= 2; this.pop(enemy, '치명타!', 'crit'); }
     dmg = this.damage(enemy, Math.round(dmg));
     this.line(`${u.name}: ${label} ${sure ? '(필중)' : `d20 ${die} + ${u.hit + mark} = ${total}`} → ${die === 20 ? '치명타! ' : ''}${dmg} 피해. ${enemy.name} HP ${enemy.hp}/${enemy.maxHp}`);
     if (die === 20) this.host.grantTitle(u.id, '일격필살');
@@ -374,7 +408,9 @@ export class Battle {
       if (!b.anchorNoted) { b.anchorNoted = true; this.line(this.def.anchorText || '→ 무언가가 보스를 지키고 있다. 상처가 거의 나지 않는다.'); }
     }
     target.hp = Math.max(0, target.hp - dmg);
+    this.pop(target, `-${dmg}`, target.side === 'party' ? 'hurt' : 'dmg');
     if (target.hp === 0 && !target.dead) {
+      this.pop(target, target.side === 'party' ? '쓰러짐' : target.kind === 'object' ? '파괴!' : '격파!', 'ko');
       target.dead = true;
       if (target.side === 'party') {
         this.line(`${target.name}이(가) 숨을 거뒀다.`);
@@ -432,6 +468,7 @@ export class Battle {
     const heal = async (x, base) => {
       const h = Math.round(((await this.roll(6)) + base) * pw);
       x.hp = Math.min(x.maxHp, x.hp + h);
+      this.pop(x, `+${h}`, 'heal');
       return h;
     };
     const weakMult = (enemy) => (enemy.weak.includes(p.char.skillType) ? 1.5 : 1);
@@ -464,7 +501,7 @@ export class Battle {
       case 'drain': {
         this.line(`${tag}!`);
         const d = await this.attack(u, tgtUnit, { mult: sk.mult * weakMult(tgtUnit), label: sk.name });
-        if (d) { const h = Math.round(d / 2); u.hp = Math.min(u.maxHp, u.hp + h); this.line(`→ ${u.name} HP +${h}`); }
+        if (d) { const h = Math.round(d / 2); u.hp = Math.min(u.maxHp, u.hp + h); this.pop(u, `+${h}`, 'heal'); this.line(`→ ${u.name} HP +${h}`); }
         break;
       }
       case 'blast': {
@@ -522,6 +559,7 @@ export class Battle {
         break;
       case 'haste':
         tgtUnit.status.haste = 1;
+        this.pop(tgtUnit, '가속', 'buff');
         this.line(`${tag}! ${tgtUnit.name}의 다음 턴 이동 +3, 행동 1회 추가.`);
         break;
       case 'evade':
@@ -531,16 +569,19 @@ export class Battle {
         break;
       case 'mark':
         tgtUnit.status.mark = sk.turns + 1;
+        this.pop(tgtUnit, '표적', 'buff');
         this.line(`${tag}! ${tgtUnit.name}을(를) 표적으로 지정. 명중 +4, 피해 1.5배.`);
         break;
       case 'shield': {
         const amt = Math.round(sk.base * 2 * pw);
         tgtUnit.status.shield = (tgtUnit.status.shield || 0) + amt;
+        this.pop(tgtUnit, `보호막 ${amt}`, 'buff');
         this.line(`${tag}! ${tgtUnit.name}에게 보호막 ${amt}.`);
         break;
       }
       case 'seal':
         tgtUnit.status.seal = sk.turns + 1;
+        this.pop(tgtUnit, '봉쇄', 'buff');
         this.line(`${tag}! ${tgtUnit.name}이(가) 묶였다. 이동 불가, 명중 -4.`);
         break;
       default:
@@ -593,6 +634,8 @@ export class Battle {
 
   async enemyAct(e) {
     const b = this.b;
+    if (e.kind === 'boss') this.announce(e, b.intent?.text || '공격');
+    else this.announce(e, '공격해 온다');
     if (e.kind === 'minion') {
       const t = this.aggroTarget(e);
       if (!t) return;
@@ -638,6 +681,7 @@ export class Battle {
 
   async enemyHit(e, v, mult, save) {
     if (v.status.evade) {
+      this.pop(v, '회피', 'miss');
       this.line(`→ ${v.name}: 예측대로 피했다.`);
       return;
     }
@@ -646,6 +690,7 @@ export class Battle {
     const total = die + hitB;
     const defense = (save === 'mdef' ? v.mdef : v.def) + (this.b.revealed ? 5 : 0);
     if (die === 1 || (die !== 20 && total < defense)) {
+      this.pop(v, '회피', 'miss');
       this.line(`→ ${v.name}: ${e.name}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense} → 피했다`);
       return;
     }

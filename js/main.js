@@ -1,12 +1,14 @@
-// 화면 흐름: 연결 → 캐릭터 고르기 → 게임 (스토리/메시지/인벤토리/기록/상태)
+// 화면 흐름: 연결 → 캐릭터 고르기(또는 이어하기) → 게임 (스토리/인벤토리/기록/상태/설정)
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
-import { GameHost, other } from './game.js';
+import { GameHost, other, swapRoles } from './game.js';
 import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 
-const PROTOCOL_VERSION = 2;
+const PROTOCOL_VERSION = 3;
+const SAVE_KEY = 'tower-hunter.saves.v1';
+const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -21,8 +23,8 @@ const state = {
   game: null, // 방장만
   gameState: null,
   tab: 'story',
-  unread: 0,
   lastToast: null,
+  introShown: false,
 };
 
 const loadJson = (path) => fetch(path).then((r) => {
@@ -40,7 +42,6 @@ function show(screen) {
   const inGame = screen === 'game';
   $('hud').hidden = !inGame;
   $('tabs').hidden = !inGame;
-  $('hotbar').hidden = !inGame;
   $('titlebar').hidden = inGame;
   $(inGame ? 'game-phone-slot' : 'room-phone-slot').append($('phone'));
   if (!inGame) bgm.play('calm');
@@ -50,8 +51,7 @@ function show(screen) {
 function setTab(tab) {
   state.tab = tab;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-  for (const t of ['story', 'phone', 'inv', 'rec', 'stat']) $(`tab-${t}`).hidden = t !== tab;
-  if (tab === 'phone') { state.unread = 0; renderBadge(); scrollPhone(); }
+  for (const t of ['story', 'inv', 'rec', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
   renderGameScreen();
   window.scrollTo(0, 0);
 }
@@ -233,7 +233,185 @@ function renderRoom() {
     ? '77층으로 들어갑니다…'
     : state.myReady ? '동료를 기다리는 중…' : state.partnerReady ? '동료는 준비를 마쳤어요.' : !state.partnerPick ? '동료가 고르는 중…' : '';
   if (ok && state.myReady && state.partnerReady && state.link?.role === 'host' && !state.game) startGame();
+  renderResume();
 }
+
+// ---------- 저장 / 불러오기 ----------
+
+function readSaves() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; }
+}
+function writeSave(slot, save) {
+  const all = readSaves();
+  all[slot] = save;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); return true; } catch { return false; }
+}
+function makeSave(s) {
+  const me = state.link?.role;
+  const p = s.players[me];
+  const node = state.chapter?.nodes[p.at];
+  return {
+    at: Date.now(),
+    mine: p.charId,
+    label: `${p.char.name} · ${node?.title || ''}`,
+    partner: s.players[other(me)].char.name,
+    s,
+  };
+}
+function saveInfo(sv) {
+  if (!sv) return '비어 있음';
+  const d = new Date(sv.at);
+  return `${sv.label} (동료 ${sv.partner})`;
+}
+function saveTime(sv) {
+  if (!sv) return '';
+  const d = new Date(sv.at);
+  return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(sv.at)}`;
+}
+
+// 마지막으로 전투 밖이던 상태 (전투 중 저장은 전투 직전으로)
+let lastCalm = null;
+function autosave(s) {
+  if (s.over === 'dead') return;
+  if (!s.battle) lastCalm = s;
+  if (!s.battle) writeSave('auto', makeSave(s));
+}
+
+function saveRow(slot, name, sv, buttons) {
+  const row = document.createElement('div');
+  row.className = 'save-row';
+  const nm = document.createElement('div');
+  nm.className = 'sv-name';
+  nm.textContent = name;
+  const info = document.createElement('div');
+  info.className = 'sv-info';
+  info.textContent = saveInfo(sv);
+  const sm = document.createElement('small');
+  sm.textContent = saveTime(sv);
+  info.append(sm);
+  row.append(nm, info, ...buttons);
+  return row;
+}
+function btn(text, onClick, disabled = false, cls = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.disabled = disabled;
+  if (cls) b.className = cls;
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function renderResume() {
+  const saves = readSaves();
+  const any = SLOTS.some(([k]) => saves[k]);
+  $('resume-box').hidden = !any || Boolean(state.gameState);
+  if (!any) return;
+  const open = Boolean(state.link?.isOpen);
+  $('resume-list').replaceChildren(...SLOTS.filter(([k]) => saves[k]).map(([k, name]) =>
+    saveRow(k, name, saves[k], [btn('이어하기', () => requestLoad(saves[k]), !open, 'primary')])));
+}
+
+// 불러오기: 방장이 처리한다. 참가자는 저장을 방장에게 보낸다.
+function requestLoad(save) {
+  if (!state.link?.isOpen || !save?.s) return;
+  if (state.link.role === 'host') loadGame(save, 'host');
+  else state.link.send({ t: 'load', save });
+}
+
+async function loadGame(save, requester) {
+  let s = save.s;
+  if (s.players[requester]?.charId !== save.mine) s = swapRoles(s);
+  if (!state.chapter) state.chapter = await loadJson('data/chapter77.json');
+  if (!state.game) {
+    state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
+  }
+  state.introShown = true;
+  state.game.load(s);
+  state.link?.send({ t: 'loaded', who: requester });
+  phoneLine({ sys: true, text: `${requester === 'host' ? '내가' : '동료가'} 저장한 시점을 불러왔어요.` });
+}
+
+function renderSettings() {
+  const box = $('tab-set');
+  const saves = readSaves();
+  const s = state.gameState;
+  const inBattle = Boolean(s?.battle);
+  const wrap = document.createElement('div');
+  wrap.className = 'panel';
+  const h = document.createElement('h2');
+  h.textContent = '저장 / 불러오기';
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = '장면이 바뀔 때마다 자동 저장돼요. 게임을 닫았다가 다시 연결해도 방에서 ‘이어하기’로 계속할 수 있어요. 불러오면 두 사람 모두 그 시점으로 돌아가고, 전투 중에 저장한 것은 전투 직전으로 돌아갑니다.';
+  const list = document.createElement('div');
+  list.className = 'save-list';
+  for (const [k, name] of SLOTS) {
+    const buttons = [];
+    if (k !== 'auto') {
+      buttons.push(btn('저장', () => {
+        const base = inBattle ? lastCalm : s;
+        if (!base) return showToast('아직 저장할 수 있는 시점이 없어요.');
+        writeSave(k, makeSave(base));
+        showToast(`${name}에 저장했어요${inBattle ? ' (전투 직전 시점)' : ''}.`);
+        renderSettings();
+      }));
+    } else buttons.push(document.createElement('span'));
+    buttons.push(btn('불러오기', () => {
+      if (confirmLoad !== k) { confirmLoad = k; showToast('한 번 더 누르면 불러옵니다. 동료도 함께 그 시점으로 돌아가요.'); return; }
+      confirmLoad = null;
+      requestLoad(saves[k]);
+    }, !saves[k] || !state.link?.isOpen));
+    list.append(saveRow(k, name, saves[k], buttons));
+  }
+  wrap.append(h, hint, list);
+
+  const snd = document.createElement('div');
+  snd.className = 'panel';
+  const h2 = document.createElement('h2');
+  h2.textContent = '소리';
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  const vol = document.createElement('input');
+  vol.type = 'range'; vol.min = '0'; vol.max = '1'; vol.step = '0.05'; vol.value = bgm.volume;
+  vol.addEventListener('input', () => { bgm.unlock(); bgm.setVolume(Number(vol.value)); });
+  row.append(btn(bgm.muted ? '배경음악 켜기' : '배경음악 끄기', () => { bgm.unlock(); bgm.setMuted(!bgm.muted); renderSettings(); }), vol);
+  snd.append(h2, row);
+
+  const help = document.createElement('div');
+  help.className = 'panel';
+  const h3 = document.createElement('h2');
+  h3.textContent = '세계관 다시 보기';
+  help.append(h3, btn('세계관 안내 열기', () => showIntro()));
+  box.replaceChildren(wrap, snd, help);
+}
+let confirmLoad = null;
+
+// ---------- 세계관 안내 ----------
+
+function showIntro() {
+  const body = $('intro-body');
+  body.replaceChildren();
+  for (const t of state.chars?.world || []) {
+    const p = document.createElement('p');
+    p.textContent = t;
+    body.append(p);
+  }
+  const ul = document.createElement('ul');
+  for (const t of [
+    '두 사람은 각자의 이야기에서 시작합니다. 제목 옆 ‘개인’은 나만 보는 장면, ‘공통’은 동료와 함께 있는 장면이에요.',
+    '캐릭터의 말은 게임이 정하지 않아요. 오른쪽 대사칸에 직접 쓰세요. ‘생각’은 동료에게 보이지 않습니다.',
+    '떨어져 있을 때는 메시지로만 서로의 상황을 알 수 있어요. 신호가 없는 곳도 있습니다.',
+    '탑 안에서 죽은 사람은 돌아오지 않습니다.',
+  ]) {
+    const li = document.createElement('li');
+    li.textContent = t;
+    ul.append(li);
+  }
+  body.append(ul);
+  $('intro').hidden = false;
+}
+$('intro-close').addEventListener('click', () => { $('intro').hidden = true; });
 
 $('btn-ready').addEventListener('click', () => {
   if (state.game || state.gameState) return;
@@ -261,18 +439,10 @@ function phoneLine(m) {
   }
   $('phone-log').append(el);
   scrollPhone();
-  if (!m.me && !m.sys && currentScreen === 'game' && state.tab !== 'phone') {
-    state.unread += 1;
-    renderBadge();
-  }
 }
 function scrollPhone() {
   const log = $('phone-log');
   log.scrollTop = log.scrollHeight;
-}
-function renderBadge() {
-  $('phone-badge').hidden = !state.unread;
-  $('phone-badge').textContent = state.unread;
 }
 function renderSignal() {
   const s = state.gameState;
@@ -306,12 +476,14 @@ async function startGame() {
   const chapter = await loadJson('data/chapter77.json');
   state.chapter = chapter;
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
-  state.game = new GameHost(chapter, chars, state.dice, (s) => {
-    state.gameState = s;
-    state.link?.send({ t: 'state', s });
-    renderGameScreen();
-  });
+  state.game = new GameHost(chapter, chars, state.dice, publishState);
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
+}
+
+function publishState(s) {
+  state.gameState = s;
+  state.link?.send({ t: 'state', s });
+  renderGameScreen();
 }
 
 function gameAct(a) {
@@ -328,6 +500,11 @@ async function renderGameScreen() {
   }
   show('game');
   const me = state.link.role;
+  autosave(s);
+  if (!state.introShown) {
+    state.introShown = true;
+    if (s.players[me].records.length === 0) showIntro();
+  }
   if (s.toast && s.toast.id !== state.lastToast && (!s.toast.to || s.toast.to === me)) {
     state.lastToast = s.toast.id;
     showToast(s.toast.text);
@@ -335,6 +512,7 @@ async function renderGameScreen() {
   renderHud(s, me, state.chapter);
   renderSignal();
   if (state.tab === 'story') renderGame(document.body, s, me, state.chapter, gameAct);
+  else if (state.tab === 'set') renderSettings();
   else renderMenus(state.tab, s, me, state.chapter, gameAct);
   bgm.play(moodFor(s, me, state.chapter));
 }
@@ -372,6 +550,13 @@ function onMessage(msg) {
       break;
     case 'act':
       if (state.link?.role === 'host') state.game?.act('guest', msg.a);
+      break;
+    case 'load':
+      if (state.link?.role === 'host' && msg.save?.s) loadGame(msg.save, 'guest');
+      break;
+    case 'loaded':
+      state.introShown = true;
+      if (msg.who === 'host') phoneLine({ sys: true, text: '동료가 저장한 시점을 불러왔어요.' });
       break;
     case 'full':
       lobbyError('이미 두 명이 들어간 방이에요.');

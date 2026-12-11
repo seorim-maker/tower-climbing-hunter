@@ -87,6 +87,21 @@ export function pagesOf(lines, views, ctx) {
   return pages.filter((pg) => pg.length);
 }
 
+// 저장된 상태에서 두 사람의 자리(방장/참가자)를 맞바꾼다
+export function swapRoles(value) {
+  const sw = (x) => (x === 'host' ? 'guest' : x === 'guest' ? 'host' : x);
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') {
+      const out = {};
+      for (const [k, x] of Object.entries(v)) out[sw(k)] = walk(x);
+      return out;
+    }
+    return sw(v);
+  };
+  return walk(value);
+}
+
 // ---------- 방장 쪽 진행기 ----------
 
 export class GameHost {
@@ -409,6 +424,24 @@ export class GameHost {
     const p = this.s.players[role];
     const t = String(text || '').trim().slice(0, 300);
     if (!t) return;
+    // 전투 중: 말은 동료에게 들리고(전투 기록과 말풍선), 생각은 나만 본다
+    if (this.s.battle && p.stage === 'battle' && !p.dead) {
+      const b = this.s.battle;
+      const u = b.units.find((x) => x.id === role);
+      if (mode === 'think') {
+        this.journal(role, { k: 'think', t });
+        b.lines.push({ k: 'think', to: role, t: `(${p.char.name}의 생각) ${t}` });
+        this.battle?.pop(u, t, 'think', role);
+      } else {
+        this.journal(role, { k: 'say', who: p.char.name, t });
+        const o = other(role);
+        if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
+        b.lines.push({ k: 'say', t: `${p.char.name}: “${t}”` });
+        this.battle?.pop(u, t, 'say');
+      }
+      if (b.lines.length > 80) b.lines.shift();
+      return this.emit();
+    }
     if (mode === 'think' || p.dead) {
       this.journal(role, { k: 'think', t });
       return this.emit();
@@ -728,6 +761,37 @@ export class GameHost {
     } else {
       this.s.over = 'dead';
     }
+    this.emit();
+  }
+
+  // 저장해 둔 상태로 되돌린다. 전투 중이던 저장은 전투 직전으로 돌아간다.
+  load(saved) {
+    if (this.battle) this.battle.stopped = true;
+    this.battle = null;
+    const s = structuredClone(saved);
+    s.toast = null;
+    s.phase = null;
+    if (s.battle) {
+      // 전투 도중 저장: 전투 시작 화면으로 되돌린다
+      const id = s.battleNode;
+      s.battle = null;
+      for (const r of ROLES) {
+        const p = s.players[r];
+        if (!p.dead && p.stage === 'battle') p.stage = 'battle-intro';
+      }
+      s.joint = { node: id, picks: {}, res: {}, done: {}, said: [], saidBy: {}, talk: null, notice: '' };
+    }
+    for (const r of ROLES) {
+      const p = s.players[r];
+      if (p.stage === 'rolling') { p.stage = 'read'; p.result = null; }
+    }
+    const j = s.joint;
+    if (j) {
+      for (const r of ROLES) if (j.res?.[r]?.pending) { delete j.res[r]; delete j.picks[r]; }
+      if (j.shared?.pending) { j.shared = null; j.picks = {}; }
+      j.done = {};
+    }
+    this.s = s;
     this.emit();
   }
 
