@@ -136,12 +136,30 @@
         <span id="ready-state" class="hint"></span>
       </div>
 
-      <div class="panel chat">
-        <div id="chat-log" class="chat-log" aria-live="polite"></div>
-        <form id="chat-form" class="chat-form">
-          <input id="chat-input" maxlength="200" placeholder="동료와 상의하기">
-          <button type="submit">보내기</button>
-        </form>
+      <div id="room-chat-slot">
+        <div id="chat-panel" class="panel chat">
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" maxlength="200" placeholder="동료와 상의하기">
+            <button type="submit">보내기</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 탑 진행 -->
+    <section id="screen-game" class="screen" hidden>
+      <div id="game-floor" class="floor-head"></div>
+      <div class="game-layout">
+        <div id="game-scene" class="scene-card"></div>
+        <aside class="game-side">
+          <div id="game-party"></div>
+          <div id="game-chat-slot"></div>
+          <details>
+            <summary class="hint">진행 기록</summary>
+            <div id="game-log" class="log"></div>
+          </details>
+        </aside>
       </div>
     </section>
   </main>

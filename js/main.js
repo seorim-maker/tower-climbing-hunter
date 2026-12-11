@@ -3,6 +3,9 @@ import {
   newCharacter, statTotal, fitStatsToGrade, derive, validate,
 } from './rules.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
+import { SharedDice } from './dice.js';
+import { GameHost } from './game.js';
+import { renderGame } from './game-ui.js';
 
 const PROTOCOL_VERSION = 1;
 const STORAGE_KEY = 'tower-hunter.character';
@@ -15,12 +18,32 @@ const state = {
   partner: null,
   myReady: false,
   partnerReady: false,
+  dice: null,
+  game: null, // 방장만 가진다
+  gameState: null,
+  floor: null,
 };
+
+const floorCache = new Map();
+async function loadFloor(n) {
+  if (!floorCache.has(n)) {
+    floorCache.set(n, fetch(`data/floor${n}.json`).then((r) => {
+      if (!r.ok) throw new Error(`층 데이터를 불러오지 못했어요 (${r.status})`);
+      return r.json();
+    }));
+  }
+  return floorCache.get(n);
+}
 
 // ---------- 화면 전환 ----------
 
+let currentScreen = null;
 function show(screen) {
+  if (screen === currentScreen) return;
+  currentScreen = screen;
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== `screen-${screen}`;
+  const slot = screen === 'game' ? 'game-chat-slot' : 'room-chat-slot';
+  $(slot).append($('chat-panel'));
   window.scrollTo(0, 0);
 }
 
@@ -231,6 +254,7 @@ function useLink(link) {
   state.link = link;
   link.on('open', () => {
     setConn('open', '연결됨');
+    state.dice = new SharedDice((m) => link.send(m), link.role);
     enterRoom();
   });
   link.on('message', onMessage);
@@ -354,13 +378,15 @@ function renderRoom() {
     ? '둘 다 준비 완료!'
     : state.myReady ? '동료가 준비하기를 기다리는 중…' : state.partnerReady ? '동료는 준비를 마쳤어요.' : '';
   if (both) {
-    $('room-msg').textContent = '[탑의 목소리] 탑의 문이 열린다. 1층, 무너진 지하철역. (다음 단계에서 이어집니다)';
+    $('room-msg').textContent = '[탑의 목소리] 탑의 문이 열린다.';
+    if (state.link?.role === 'host' && !state.game) startGame();
   } else {
     $('room-msg').textContent = '[탑의 목소리] 파티가 결성되었다. 준비되면 탑의 문 앞에 서라.';
   }
 }
 
 $('btn-ready').addEventListener('click', () => {
+  if (state.game || state.gameState) return;
   state.myReady = !state.myReady;
   state.link?.send({ t: 'ready', value: state.myReady });
   renderRoom();
@@ -394,6 +420,34 @@ $('chat-form').addEventListener('submit', (e) => {
   input.value = '';
 });
 
+// ---------- 탑 진행 ----------
+
+async function startGame() {
+  try {
+    state.floor = await loadFloor(1);
+  } catch (err) {
+    sysChat(err.message);
+    return;
+  }
+  state.game = new GameHost(state.floor, { host: state.me, guest: state.partner }, state.dice, (s) => {
+    state.gameState = s;
+    state.link?.send({ t: 'state', s });
+    renderGameScreen();
+  });
+  state.game.start().catch((err) => sysChat(err.message));
+}
+
+function gameAct(a) {
+  if (state.link?.role === 'host') state.game?.act('host', a);
+  else state.link?.send({ t: 'act', a });
+}
+
+function renderGameScreen() {
+  if (!state.gameState || !state.floor) return;
+  show('game');
+  renderGame($('screen-game'), state.gameState, state.link.role, state.floor, gameAct);
+}
+
 // ---------- 메시지 처리 ----------
 
 function onMessage(msg) {
@@ -422,6 +476,19 @@ function onMessage(msg) {
       break;
     case 'chat':
       if (state.partner && typeof msg.text === 'string') chatLine(state.partner.name, msg.text.slice(0, 200));
+      break;
+    case 'dice-c':
+    case 'dice-r':
+      state.dice?.handle(msg).catch?.((err) => sysChat(err.message));
+      break;
+    case 'state':
+      if (state.link?.role !== 'guest' || !msg.s) return;
+      state.gameState = msg.s;
+      if (state.floor) renderGameScreen();
+      else loadFloor(msg.s.floor).then((f) => { state.floor = f; renderGameScreen(); }).catch((err) => sysChat(err.message));
+      break;
+    case 'act':
+      if (state.link?.role === 'host') state.game?.act('guest', msg.a);
       break;
     case 'full':
       resetLink();
