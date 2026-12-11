@@ -8,14 +8,15 @@ export const STATS = {
 };
 export const STAT_KEYS = Object.keys(STATS);
 
-// 등급이 높을수록 모든 면에서 유리하다 (공정성보다 고등급의 맛 우선).
+// 등급이 높을수록 모든 면에서 유리하고, 위로 갈수록 격차가 더 벌어진다. 등급은 평생 바뀌지 않는다.
+// power: 스킬과 공격 피해 배율
 export const GRADES = {
-  E: { points: 10, max: 5, hp: 0, mp: 0, bonus: 0, unique: 2 },
-  D: { points: 11, max: 5, hp: 2, mp: 1, bonus: 0, unique: 2 },
-  C: { points: 12, max: 5, hp: 4, mp: 1, bonus: 1, unique: 2 },
-  B: { points: 13, max: 6, hp: 6, mp: 2, bonus: 1, unique: 3 },
-  A: { points: 14, max: 6, hp: 8, mp: 2, bonus: 2, unique: 3 },
-  S: { points: 16, max: 7, hp: 10, mp: 3, bonus: 3, unique: 4 },
+  E: { points: 14, max: 6, hp: 0, mp: 0, bonus: 0, unique: 1, power: 1.0 },
+  D: { points: 17, max: 7, hp: 4, mp: 1, bonus: 1, unique: 2, power: 1.3 },
+  C: { points: 21, max: 8, hp: 10, mp: 2, bonus: 2, unique: 2, power: 1.7 },
+  B: { points: 26, max: 10, hp: 18, mp: 4, bonus: 4, unique: 3, power: 2.3 },
+  A: { points: 33, max: 12, hp: 30, mp: 7, bonus: 7, unique: 4, power: 3.2 },
+  S: { points: 42, max: 15, hp: 50, mp: 12, bonus: 11, unique: 5, power: 4.5 },
 };
 export const GRADE_ORDER = ['E', 'D', 'C', 'B', 'A', 'S'];
 
@@ -46,7 +47,7 @@ export function newCharacter() {
     abilityName: '',
     skillType: 'strengthen',
     skillName: '',
-    stats: { str: 3, agi: 3, mind: 2, sense: 2 },
+    stats: { str: 4, agi: 4, mind: 3, sense: 3 },
     bio: '',
   };
 }
@@ -70,7 +71,7 @@ export function fitStatsToGrade(stats, gradeKey) {
 export function derive(c) {
   const g = GRADES[c.grade];
   return {
-    maxHp: 10 + c.stats.str * 2 + g.hp + (c.bonusHp || 0),
+    maxHp: 14 + c.stats.str * 2 + g.hp,
     maxMp: 3 + c.stats.mind + g.mp,
     checkBonus: g.bonus,
     uniqueUses: g.unique,

@@ -1,0 +1,594 @@
+// 마스레이드 전투: 9x9 좌표 맵(A~I, 1~9), 한 칸 최대 2명, 민첩 순 턴제.
+// 이동, 공격, 스킬은 각자 사거리가 있고, 사거리를 벗어난 행동은 번복할 수 없이 무효가 된다.
+// 거리는 가로·세로·대각선 모두 1칸으로 센다.
+import { GRADES, SKILL_TYPES } from './rules.js';
+import { skillOf } from './skills.js';
+
+export const COLS = 'ABCDEFGHI';
+export const SIZE = 9;
+export const cellName = (x, y) => `${COLS[x]}${y + 1}`;
+export function parseCell(name) {
+  const m = /^([A-I])([1-9])$/.exec(String(name || '').toUpperCase());
+  return m ? { x: COLS.indexOf(m[1]), y: Number(m[2]) - 1 } : null;
+}
+export const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+const POTION_HEAL = 10;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function playerCombat(c) {
+  const st = c.stats;
+  const g = GRADES[c.grade];
+  const melee = ['tank', 'dealer'].includes(c.position);
+  return {
+    move: 2 + Math.floor(st.agi / 3),
+    range: { tank: 1, dealer: 1, healer: 3, supporter: 4 }[c.position],
+    def: 8 + Math.floor(st.agi / 2) + g.bonus,
+    mdef: 8 + Math.floor(st.mind / 2) + g.bonus,
+    hit: (melee ? st.str : st.agi) + g.bonus,
+    main: st[SKILL_TYPES[c.skillType].stat],
+    agi: st.agi + g.bonus,
+    power: g.power,
+    melee,
+  };
+}
+
+// 범위 모양: square(정사각), cross(십자), row(가로줄), col(세로줄), all(맵 전체)
+export function areaCells(shape, center, r = 1) {
+  const out = [];
+  for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < SIZE; y++) {
+      const dx = Math.abs(x - center.x);
+      const dy = Math.abs(y - center.y);
+      let inside = false;
+      if (shape === 'square') inside = dx <= r && dy <= r;
+      else if (shape === 'cross') inside = (dx === 0 && dy <= r) || (dy === 0 && dx <= r);
+      else if (shape === 'row') inside = dy === 0;
+      else if (shape === 'col') inside = dx === 0;
+      else if (shape === 'all') inside = true;
+      if (inside) out.push(cellName(x, y));
+    }
+  }
+  return out;
+}
+
+export class Battle {
+  constructor(host) {
+    this.host = host; // GameHost: roll(), s, emit(), players
+  }
+
+  get b() {
+    return this.host.s.battle;
+  }
+
+  roll(n) {
+    return this.host.roll(n);
+  }
+
+  line(t) {
+    this.b.lines.push(t);
+    if (this.b.lines.length > 40) this.b.lines.shift();
+  }
+
+  unit(id) {
+    return this.b.units.find((u) => u.id === id);
+  }
+
+  living(side) {
+    return this.b.units.filter((u) => !u.dead && (!side || u.side === side));
+  }
+
+  occupancy(x, y) {
+    return this.living().filter((u) => u.x === x && u.y === y).reduce((n, u) => n + (u.kind === 'boss' ? 2 : 1), 0);
+  }
+
+  // ---------- 시작 ----------
+
+  async setup(bossDef, flags) {
+    const s = this.host.s;
+    const players = ['host', 'guest'].filter((r) => s.players[r].hp > 0);
+    const powers = players.map((r) => GRADES[s.players[r].char.grade].power);
+    const bonuses = players.map((r) => GRADES[s.players[r].char.grade].bonus);
+    const avgP = powers.reduce((a, b) => a + b, 0) / powers.length;
+    const avgB = Math.round(bonuses.reduce((a, b) => a + b, 0) / bonuses.length);
+    const units = [];
+    const starts = { host: parseCell(bossDef.startHost || 'D8'), guest: parseCell(bossDef.startGuest || 'F8') };
+    for (const r of players) {
+      const p = s.players[r];
+      const cb = playerCombat(p.char);
+      units.push({
+        id: r, side: 'party', kind: 'player', name: p.char.name, ...starts[r],
+        hp: p.hp, maxHp: p.maxHp, ...cb, status: {},
+      });
+    }
+    const mk = (def, kind, id) => {
+      const pos = parseCell(def.at);
+      return {
+        id, side: 'enemy', kind, name: def.name, x: pos.x, y: pos.y,
+        hp: Math.round(def.hp * avgP), maxHp: Math.round(def.hp * avgP),
+        def: def.def + avgB, mdef: def.def + avgB, hit: def.hit + avgB, agi: (def.agi || 3) + avgB,
+        move: def.move || 2, range: def.range || 1, dmgN: def.dmg[0], dmgPlus: def.dmg[1],
+        // 적의 피해는 등급 배율을 조금 덜 받는다 (높은 등급일수록 맞아도 버틴다)
+        scale: 1 + (avgP - 1) * 0.6,
+        weak: def.weak || [], status: {},
+      };
+    };
+    const boss = mk(bossDef, 'boss', 'boss');
+    const notes = [];
+    for (const [flag, mod] of Object.entries(bossDef.flagMods || {})) {
+      if (!flags[flag]) continue;
+      if (mod.hpPct) { boss.maxHp = Math.round(boss.maxHp * (1 + mod.hpPct / 100)); boss.hp = boss.maxHp; }
+      if (mod.def) boss.def += mod.def;
+      if (mod.hit) boss.hit += mod.hit;
+      notes.push(mod.note);
+    }
+    units.push(boss);
+    // 미리 처리한 졸개는 나오지 않는다 (unless: 플래그)
+    (bossDef.minions || []).forEach((m, i) => {
+      if (m.unless && flags[m.unless]) return;
+      units.push(mk(m, 'minion', `m${i}`));
+    });
+    for (const m of bossDef.minions || []) if (m.unless && flags[m.unless] && m.goneNote) notes.push(m.goneNote);
+
+    // 민첩 순 (같으면 주사위)
+    const tie = {};
+    for (const u of units) tie[u.id] = await this.roll(20);
+    const order = units.slice().sort((a, c) => c.agi - a.agi || tie[c.id] - tie[a.id]).map((u) => u.id);
+
+    s.battle = {
+      name: bossDef.name, round: 1, units, order, turnIdx: -1, turn: null, lines: [], mods: notes,
+      pattern: bossDef.pattern, patternIdx: 0, intent: null, potionsUsed: 0, over: null,
+    };
+    this.line(`행동 순서: ${order.map((id) => this.unit(id).name).join(' → ')}`);
+    this.declareIntent(boss);
+    await this.nextTurn();
+  }
+
+  // ---------- 턴 진행 ----------
+
+  async nextTurn() {
+    const b = this.b;
+    if (this.checkEnd()) return;
+    for (let guard = 0; guard < 50; guard++) {
+      b.turnIdx += 1;
+      if (b.turnIdx >= b.order.length) {
+        b.turnIdx = 0;
+        b.round += 1;
+        this.line(`── 라운드 ${b.round} ──`);
+      }
+      const u = this.unit(b.order[b.turnIdx]);
+      if (!u || u.dead) continue;
+      this.tickStatus(u);
+      if (u.side === 'party') {
+        const haste = u.status.haste ? 3 : 0;
+        b.turn = { unitId: u.id, moved: false, actions: 1 + (u.status.haste ? 1 : 0), bonusMove: haste };
+        delete u.status.haste;
+        this.host.s.phase = 'battle';
+        this.host.emit();
+        return;
+      }
+      b.turn = { unitId: u.id, moved: false, actions: 1 };
+      this.host.s.phase = 'battle-enemy';
+      this.host.emit();
+      await sleep(650);
+      await this.enemyAct(u);
+      this.syncPlayers();
+      this.host.emit();
+      await sleep(500);
+      if (this.checkEnd()) return;
+    }
+  }
+
+  // 자기 턴이 돌아오면 지난 턴에 건 효과 중 일부가 풀린다.
+  tickStatus(u) {
+    const st = u.status;
+    for (const k of ['guard', 'evade', 'mark', 'root', 'seal', 'taunt', 'aura']) {
+      if (st[k]) {
+        st[k] -= 1;
+        if (st[k] <= 0) delete st[k];
+      }
+    }
+  }
+
+  checkEnd() {
+    const b = this.b;
+    if (b.over) return true;
+    const boss = this.unit('boss');
+    if (boss.dead) {
+      b.over = 'win';
+      for (const m of this.living('enemy')) m.dead = true;
+      this.line(`${boss.name} 토벌 완료.`);
+      this.syncPlayers();
+      this.host.battleEnded('win');
+      return true;
+    }
+    if (this.living('party').length === 0) {
+      b.over = 'lose';
+      this.syncPlayers();
+      this.host.battleEnded('lose');
+      return true;
+    }
+    return false;
+  }
+
+  syncPlayers() {
+    for (const u of this.b.units.filter((x) => x.side === 'party')) {
+      const p = this.host.s.players[u.id];
+      p.hp = Math.max(0, u.hp);
+    }
+  }
+
+  // ---------- 플레이어 행동 ----------
+
+  async playerAct(role, a) {
+    const b = this.b;
+    const t = b.turn;
+    if (!t || t.unitId !== role) return;
+    const u = this.unit(role);
+    const p = this.host.s.players[role];
+
+    if (a.type === 'b-move') {
+      if (t.moved) return;
+      t.moved = true;
+      const to = parseCell(a.cell);
+      if (!to) return;
+      const d = dist(u, to);
+      const max = u.move + (t.bonusMove || 0);
+      if (u.status.root || u.status.seal) this.line(`${u.name}: 묶여 있어 움직일 수 없다. 이동 무효.`);
+      else if (d > max) this.line(`${u.name}: ${a.cell}까지 ${d}칸. 이동 거리 ${max}칸을 넘어 이동 무효.`);
+      else if (d > 0 && this.occupancy(to.x, to.y) >= 2) this.line(`${u.name}: ${a.cell}은(는) 이미 꽉 찼다. 이동 무효.`);
+      else {
+        this.line(`${u.name}: ${cellName(u.x, u.y)} → ${a.cell} 이동.`);
+        u.x = to.x;
+        u.y = to.y;
+      }
+      this.host.emit();
+      return;
+    }
+
+    if (a.type === 'b-act') {
+      if (t.actions <= 0) return;
+      t.actions -= 1;
+      this.host.busy = true;
+      try {
+        await this.resolveAction(u, p, a);
+      } finally {
+        this.host.busy = false;
+      }
+      this.syncPlayers();
+      if (this.checkEnd()) return;
+      if (t.actions > 0) return this.host.emit();
+      return this.nextTurn();
+    }
+
+    if (a.type === 'b-end') {
+      t.actions = 0;
+      this.line(`${u.name}: 턴을 넘긴다.`);
+      return this.nextTurn();
+    }
+  }
+
+  async resolveAction(u, p, a) {
+    const target = parseCell(a.cell);
+    if (a.kind === 'defend') {
+      u.status.guard = 1;
+      this.line(`${u.name}: 방어 자세. 다음 턴까지 받는 피해 절반.`);
+      return;
+    }
+    if (a.kind === 'item') {
+      if (this.host.s.potions <= 0) return this.line(`${u.name}: 회복약이 없다.`);
+      const ally = target && this.living('party').find((x) => x.x === target.x && x.y === target.y && dist(u, x) <= 1);
+      if (!ally) return this.line(`${u.name}: 회복약은 자신이나 바로 옆 동료에게만 쓸 수 있다. 무효.`);
+      this.host.s.potions -= 1;
+      const heal = Math.round(POTION_HEAL * u.power);
+      ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+      this.line(`${u.name}: ${ally.id === u.id ? '회복약을 들이켰다' : `${ally.name}에게 회복약을 먹였다`}. HP +${heal}.`);
+      return;
+    }
+    if (a.kind === 'attack') {
+      const reach = u.range + (u.status.empower?.reach || 0);
+      const enemy = target && this.enemyAt(target);
+      if (!enemy) return this.line(`${u.name}: ${a.cell || '?'}에 공격할 적이 없다. 공격 무효.`);
+      if (dist(u, enemy) > reach) return this.line(`${u.name}: ${a.cell}까지 ${dist(u, enemy)}칸. 사거리 ${reach}칸 밖이라 공격 무효.`);
+      await this.attack(u, enemy, { mult: 1 });
+      return;
+    }
+    if (a.kind === 'skill') return this.useSkill(u, p, target, a.cell);
+  }
+
+  enemyAt(c) {
+    return this.living('enemy').find((e) => e.x === c.x && e.y === c.y);
+  }
+
+  async attack(u, enemy, { mult = 1, sure = false, label = '공격' }) {
+    const emp = u.status.empower;
+    if (emp) {
+      mult *= emp.mult;
+      delete u.status.empower;
+    }
+    const mark = enemy.status.mark ? 4 : 0;
+    const die = await this.roll(20);
+    const total = die + u.hit + mark;
+    if (!sure && (die === 1 || (die !== 20 && total < enemy.def))) {
+      this.line(`${u.name}: ${label} d20 ${die} + ${u.hit + mark} = ${total} → 빗나감 (방어도 ${enemy.def})`);
+      return 0;
+    }
+    let dmg = ((await this.roll(6)) + u.main) * u.power * mult;
+    if (enemy.status.mark) dmg *= 1.5;
+    if (die === 20) dmg *= 2;
+    dmg = Math.round(dmg);
+    this.damage(enemy, dmg);
+    this.line(`${u.name}: ${label} ${sure ? '(필중)' : `d20 ${die} + ${u.hit + mark} = ${total}`} → ${die === 20 ? '치명타! ' : ''}${dmg} 피해. ${enemy.name} HP ${enemy.hp}/${enemy.maxHp}`);
+    if (die === 20) this.host.grantTitle(u.id, '일격필살');
+    return dmg;
+  }
+
+  damage(target, dmg) {
+    target.hp = Math.max(0, target.hp - dmg);
+    if (target.hp === 0 && !target.dead) {
+      target.dead = true;
+      if (target.side === 'party') {
+        this.line(`${target.name}이(가) 숨을 거뒀다.`);
+        this.host.playerDied(target.id);
+      } else this.line(`${target.name}이(가) 쓰러졌다.`);
+    }
+  }
+
+  async useSkill(u, p, target, cellLabel) {
+    const sk = skillOf(p.char);
+    if (p.uniqueLeft > 0) p.uniqueLeft -= 1;
+    else if (p.mp >= 2) p.mp -= 2;
+    else return this.line(`${u.name}: 스킬 횟수와 MP가 모두 부족하다.`);
+    const tag = `${u.name}의 「${p.char.skillName}」(${sk.name})`;
+    const pw = u.power;
+    const allyAt = (c) => c && this.living('party').find((x) => x.x === c.x && x.y === c.y);
+    const inRange = (c) => c && dist(u, c) <= sk.range;
+
+    let tgtUnit = null;
+    if (sk.target === 'self') tgtUnit = u;
+    else if (sk.target === 'ally') {
+      tgtUnit = allyAt(target);
+      if (!tgtUnit || !inRange(tgtUnit)) return this.line(`${tag}: ${cellLabel || '?'}에 사거리 ${sk.range}칸 안의 아군이 없다. 스킬 무효.`);
+    } else if (sk.target === 'enemy') {
+      tgtUnit = target && this.enemyAt(target);
+      if (!tgtUnit || !inRange(tgtUnit)) return this.line(`${tag}: ${cellLabel || '?'}에 사거리 ${sk.range}칸 안의 적이 없다. 스킬 무효.`);
+    } else if (sk.target === 'cell') {
+      if (!inRange(target)) return this.line(`${tag}: ${cellLabel || '?'}은(는) 사거리 ${sk.range}칸 밖. 스킬 무효.`);
+    }
+    const heal = async (x, base) => {
+      const h = Math.round(((await this.roll(6)) + base) * pw);
+      x.hp = Math.min(x.maxHp, x.hp + h);
+      return h;
+    };
+    const weakMult = (enemy) => (enemy.weak.includes(p.char.skillType) ? 1.5 : 1);
+
+    switch (sk.fx) {
+      case 'strike': {
+        this.line(`${tag}!`);
+        await this.attack(u, tgtUnit, { mult: sk.mult * weakMult(tgtUnit), sure: sk.sure, label: sk.name });
+        if (sk.root && !tgtUnit.dead) { tgtUnit.status.root = 1; this.line(`→ ${tgtUnit.name}이(가) 결계에 묶였다.`); }
+        break;
+      }
+      case 'multi':
+        this.line(`${tag}!`);
+        for (let i = 0; i < sk.hits && !tgtUnit.dead; i++) await this.attack(u, tgtUnit, { mult: weakMult(tgtUnit), label: `${i + 1}연격` });
+        break;
+      case 'charge': {
+        // 적 옆 칸으로 이동한 뒤 공격
+        const spots = [];
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+          const x = tgtUnit.x + dx, y = tgtUnit.y + dy;
+          if ((dx || dy) && x >= 0 && y >= 0 && x < 9 && y < 9 && this.occupancy(x, y) < 2) spots.push({ x, y });
+        }
+        spots.sort((a, c) => dist(u, a) - dist(u, c));
+        if (spots[0]) { u.x = spots[0].x; u.y = spots[0].y; }
+        this.line(`${tag}! ${cellName(u.x, u.y)}까지 돌진.`);
+        await this.attack(u, tgtUnit, { mult: sk.mult * weakMult(tgtUnit), label: sk.name });
+        u.status.taunt = 2;
+        break;
+      }
+      case 'drain': {
+        this.line(`${tag}!`);
+        const d = await this.attack(u, tgtUnit, { mult: sk.mult * weakMult(tgtUnit), label: sk.name });
+        if (d) { const h = Math.round(d / 2); u.hp = Math.min(u.maxHp, u.hp + h); this.line(`→ ${u.name} HP +${h}`); }
+        break;
+      }
+      case 'blast': {
+        const cells = areaCells('square', target, sk.area);
+        const hit = this.living('enemy').filter((e) => cells.includes(cellName(e.x, e.y)));
+        this.line(`${tag}! ${cellLabel} 중심 폭발.`);
+        if (!hit.length) this.line('→ 범위 안에 적이 없었다.');
+        for (const e of hit) {
+          const dmg = Math.round(((await this.roll(6)) + u.main) * pw * sk.mult * weakMult(e));
+          this.damage(e, dmg);
+          this.line(`→ ${e.name}에게 ${dmg} 피해. HP ${e.hp}/${e.maxHp}`);
+        }
+        break;
+      }
+      case 'aura':
+        u.status.guard = sk.turns;
+        u.status.aura = sk.turns;
+        this.line(`${tag}! 원소가 몸을 감싼다. 받는 피해 절반, 붙은 적에게 반격.`);
+        break;
+      case 'guard':
+        u.status.guard = sk.turns;
+        if (sk.taunt) u.status.taunt = sk.turns;
+        this.line(`${tag}! ${sk.turns}턴 동안 받는 피해 절반.${sk.taunt ? ' 적의 시선이 쏠린다.' : ''}`);
+        break;
+      case 'guardArea': {
+        const cells = areaCells('square', u, sk.area);
+        for (const x of this.living('party')) if (cells.includes(cellName(x.x, x.y))) x.status.guard = 1;
+        u.status.taunt = 1;
+        this.line(`${tag}! 주변 아군이 다음 턴까지 받는 피해 절반.`);
+        break;
+      }
+      case 'heal': {
+        if (sk.dash && tgtUnit.id !== u.id) {
+          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+            const x = tgtUnit.x + dx, y = tgtUnit.y + dy;
+            if (x >= 0 && y >= 0 && x < 9 && y < 9 && this.occupancy(x, y) < 2 && (u.x !== tgtUnit.x || u.y !== tgtUnit.y)) { u.x = x; u.y = y; dx = 2; break; }
+          }
+        }
+        const h = await heal(tgtUnit, sk.base);
+        this.line(`${tag}! ${tgtUnit.name} HP +${h}.`);
+        if (sk.extra === 'guard') tgtUnit.status.guard = 1;
+        if (sk.extra === 'reveal') { for (const x of this.living('party')) x.status.evade = Math.max(x.status.evade || 0, 0); this.b.revealed = true; this.line('→ 적의 다음 공격이 손에 잡힐 듯 보인다. 아군 회피 +5.'); }
+        break;
+      }
+      case 'healArea': {
+        const cells = areaCells('square', sk.target === 'self' ? u : target, sk.area);
+        const hit = this.living('party').filter((x) => cells.includes(cellName(x.x, x.y)));
+        this.line(`${tag}!`);
+        for (const x of hit) { const h = await heal(x, sk.base); this.line(`→ ${x.name} HP +${h}`); }
+        if (!hit.length) this.line('→ 범위 안에 아군이 없었다.');
+        break;
+      }
+      case 'empower':
+        tgtUnit.status.empower = { mult: sk.mult, reach: sk.reach || 0 };
+        this.line(`${tag}! ${tgtUnit.name}의 다음 공격 피해 ${sk.mult}배${sk.reach ? `, 사거리 +${sk.reach}` : ''}.`);
+        break;
+      case 'haste':
+        tgtUnit.status.haste = 1;
+        this.line(`${tag}! ${tgtUnit.name}의 다음 턴 이동 +3, 행동 1회 추가.`);
+        break;
+      case 'evade':
+        u.status.evade = 1;
+        u.status.taunt = 1;
+        this.line(`${tag}! 다음 적 공격을 전부 읽어 낸다.`);
+        break;
+      case 'mark':
+        tgtUnit.status.mark = sk.turns + 1;
+        this.line(`${tag}! ${tgtUnit.name}을(를) 표적으로 지정. 명중 +4, 피해 1.5배.`);
+        break;
+      case 'shield': {
+        const amt = Math.round(sk.base * 2 * pw);
+        tgtUnit.status.shield = (tgtUnit.status.shield || 0) + amt;
+        this.line(`${tag}! ${tgtUnit.name}에게 보호막 ${amt}.`);
+        break;
+      }
+      case 'seal':
+        tgtUnit.status.seal = sk.turns + 1;
+        this.line(`${tag}! ${tgtUnit.name}이(가) 묶였다. 이동 불가, 명중 -4.`);
+        break;
+      default:
+    }
+  }
+
+  // ---------- 적 행동 ----------
+
+  aggroTarget(e) {
+    const party = this.living('party');
+    const taunter = party.find((x) => x.status.taunt);
+    if (taunter) return taunter;
+    return party.slice().sort((a, c) => dist(e, a) - dist(e, c) || a.hp - c.hp)[0];
+  }
+
+  stepToward(e, target, steps) {
+    if (e.status.root || e.status.seal) return;
+    for (let i = 0; i < steps; i++) {
+      if (dist(e, target) <= e.range) return;
+      let best = null;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const x = e.x + dx, y = e.y + dy;
+        if ((!dx && !dy) || x < 0 || y < 0 || x >= 9 || y >= 9) continue;
+        const need = e.kind === 'boss' ? 0 : 1;
+        if (this.occupancy(x, y) > need) continue;
+        if (this.living().some((o) => o !== e && o.x === x && o.y === y && (o.kind === 'boss' || e.kind === 'boss'))) continue;
+        const d = dist({ x, y }, target);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+      if (!best || best.d >= dist(e, target)) return;
+      e.x = best.x;
+      e.y = best.y;
+    }
+  }
+
+  declareIntent(boss) {
+    const b = this.b;
+    const pat = b.pattern[b.patternIdx % b.pattern.length];
+    b.patternIdx += 1;
+    const target = this.aggroTarget(boss);
+    const intent = { ...pat, cells: [] };
+    if (pat.shape && target) {
+      const center = pat.from === 'self' ? boss : target;
+      intent.cells = areaCells(pat.shape, center, pat.r ?? 1);
+      intent.center = cellName(center.x, center.y);
+    }
+    b.intent = intent;
+    if (b.revealed) b.revealed = false;
+  }
+
+  async enemyAct(e) {
+    const b = this.b;
+    if (e.kind === 'minion') {
+      const t = this.aggroTarget(e);
+      if (!t) return;
+      const before = cellName(e.x, e.y);
+      this.stepToward(e, t, e.move);
+      if (before !== cellName(e.x, e.y)) this.line(`${e.name}: ${before} → ${cellName(e.x, e.y)} 이동.`);
+      if (dist(e, t) <= e.range) await this.enemyHit(e, t, 1, 'def');
+      else this.line(`${e.name}: 아직 닿지 않는다.`);
+      return;
+    }
+    // 보스: 예고한 행동을 실행하고 다음 행동을 예고한다.
+    const it = b.intent;
+    const mult = e.status.charged ? 2 : 1;
+    if (it.type === 'charge') {
+      e.status.charged = true;
+      this.line(`${e.name}: ${it.text}`);
+    } else if (it.shape) {
+      this.line(`${e.name}: ${it.text}${it.shape === 'all' ? '' : ` (${it.center} 중심)`}`);
+      delete e.status.charged;
+      const victims = this.living('party').filter((x) => it.cells.includes(cellName(x.x, x.y)));
+      if (!victims.length) this.line('→ 범위 안에 아무도 없었다. 모두 피했다!');
+      for (const v of victims) await this.enemyHit(e, v, mult, it.save || 'def');
+    } else {
+      const t = this.aggroTarget(e);
+      const before = cellName(e.x, e.y);
+      this.stepToward(e, t, e.move);
+      if (before !== cellName(e.x, e.y)) this.line(`${e.name}: ${before} → ${cellName(e.x, e.y)} 이동.`);
+      if (t && dist(e, t) <= e.range) {
+        this.line(`${e.name}: ${it.text}`);
+        delete e.status.charged;
+        await this.enemyHit(e, t, mult, 'def');
+      } else this.line(`${e.name}: 공격이 닿지 않았다.`);
+    }
+    // 원소 갑주: 붙어 있는 적에게 반격 피해
+    for (const x of this.living('party')) {
+      if (x.status.aura && dist(x, e) <= 1 && !e.dead) {
+        const d = Math.round(((await this.roll(6)) + x.main) * x.power * 0.6);
+        this.damage(e, d);
+        this.line(`→ ${x.name}의 원소 갑주가 ${e.name}에게 ${d} 피해.`);
+      }
+    }
+    if (!e.dead) this.declareIntent(e);
+  }
+
+  async enemyHit(e, v, mult, save) {
+    if (v.status.evade) {
+      this.line(`→ ${v.name}: 예측대로 피했다.`);
+      return;
+    }
+    const die = await this.roll(20);
+    const hitB = e.hit - (e.status.seal ? 4 : 0);
+    const total = die + hitB;
+    const defense = (save === 'mdef' ? v.mdef : v.def) + (this.b.revealed ? 5 : 0);
+    if (die === 1 || (die !== 20 && total < defense)) {
+      this.line(`→ ${v.name}: ${e.name}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense} → 피했다`);
+      return;
+    }
+    let dmg = 0;
+    for (let i = 0; i < e.dmgN; i++) dmg += await this.roll(6);
+    dmg = Math.round((dmg + e.dmgPlus) * e.scale * mult);
+    if (v.status.guard) dmg = Math.ceil(dmg / 2);
+    if (v.status.shield) {
+      const ab = Math.min(v.status.shield, dmg);
+      v.status.shield -= ab;
+      dmg -= ab;
+      if (v.status.shield <= 0) delete v.status.shield;
+      if (ab) this.line(`→ 보호막이 ${ab} 흡수.`);
+    }
+    this.damage(v, dmg);
+    this.line(`→ ${v.name}: 공격 ${total} vs 방어 ${defense} → ${dmg} 피해. HP ${v.hp}/${v.maxHp}`);
+  }
+}

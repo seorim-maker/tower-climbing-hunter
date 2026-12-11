@@ -5,6 +5,7 @@ import {
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost } from './game.js';
+import { skillOf } from './skills.js';
 import { renderGame, moodFor } from './game-ui.js';
 import { bgm } from './bgm.js';
 
@@ -146,7 +147,8 @@ function renderStatus(c, { ready = false } = {}) {
   const sb = document.createElement('b');
   sb.textContent = c.skillName || '(미정)';
   const small = document.createElement('small');
-  small.textContent = `${skill.unique} · 층당 ${d.uniqueUses}회`;
+  const own = skillOf(c);
+  small.textContent = `${own.name}: ${own.desc} 층당 ${d.uniqueUses}회`;
   sk.append(sb, small);
 
   node.querySelector('.sw-bio').textContent = c.bio ? `"${c.bio}"` : '';
@@ -180,7 +182,7 @@ function renderForm() {
     renderForm();
   });
   $('grade-info').textContent =
-    `능력치 ${g.points}점 (각 최대 ${g.max}) · HP +${g.hp} · MP +${g.mp} · 모든 판정 +${g.bonus} · 고유 스킬 층당 ${g.unique}회`;
+    `능력치 ${g.points}점 (각 최대 ${g.max}) · HP +${g.hp} · MP +${g.mp} · 모든 판정 +${g.bonus} · 스킬 위력 x${g.power} · 고유 스킬 층당 ${g.unique}회`;
 
   chipGroup('position-options', Object.entries(POSITIONS).map(([k, p]) => [k, p.name]), c.position, (k) => {
     c.position = k;
@@ -193,7 +195,8 @@ function renderForm() {
     renderForm();
   });
   const st = SKILL_TYPES[c.skillType];
-  $('skill-info').textContent = `주 능력치 ${STATS[st.stat].name} · ${st.unique}`;
+  const own = skillOf(c);
+  $('skill-info').textContent = `주 능력치 ${STATS[st.stat].name} · ${POSITIONS[c.position].name}용 스킬 「${own.name}」: ${own.desc}`;
 
   const rows = $('stat-rows');
   rows.replaceChildren();
@@ -466,6 +469,12 @@ async function startGame() {
 }
 
 function gameAct(a) {
+  if (a.type === 'local-reset') {
+    // 영구 사망: 저장된 캐릭터를 지우고 처음부터
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+    return;
+  }
   if (state.link?.role === 'host') state.game?.act('host', a);
   else state.link?.send({ t: 'act', a });
 }
