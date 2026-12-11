@@ -5,7 +5,8 @@ import {
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost } from './game.js';
-import { renderGame } from './game-ui.js';
+import { renderGame, moodFor } from './game-ui.js';
+import { bgm } from './bgm.js';
 
 const PROTOCOL_VERSION = 1;
 const STORAGE_KEY = 'tower-hunter.character';
@@ -44,7 +45,40 @@ function show(screen) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== `screen-${screen}`;
   const slot = screen === 'game' ? 'game-chat-slot' : 'room-chat-slot';
   $(slot).append($('chat-panel'));
+  if (screen !== 'game') bgm.play('calm');
   window.scrollTo(0, 0);
+}
+
+// ---------- 브금 ----------
+
+function renderBgmCtl() {
+  $('bgm-toggle').textContent = bgm.muted ? '브금 꺼짐' : '브금 켜짐';
+  $('bgm-volume').value = bgm.volume;
+}
+bgm.onChange(renderBgmCtl);
+renderBgmCtl();
+$('bgm-toggle').addEventListener('click', () => {
+  bgm.unlock();
+  bgm.setMuted(!bgm.muted);
+});
+$('bgm-volume').addEventListener('input', (e) => {
+  bgm.unlock();
+  bgm.setVolume(Number(e.target.value));
+});
+// 브라우저는 첫 클릭 전에는 소리를 못 낸다.
+document.addEventListener('pointerdown', () => bgm.unlock(), { once: true });
+document.addEventListener('keydown', () => bgm.unlock(), { once: true });
+
+let toastTimer = null;
+let lastToast = null;
+function showToast(t) {
+  if (!t || t.id === lastToast) return;
+  lastToast = t.id;
+  const box = $('toast');
+  box.textContent = t.text;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; }, 3500);
 }
 
 function setConn(stateName, text) {
@@ -423,13 +457,7 @@ $('chat-form').addEventListener('submit', (e) => {
 // ---------- 탑 진행 ----------
 
 async function startGame() {
-  try {
-    state.floor = await loadFloor(1);
-  } catch (err) {
-    sysChat(err.message);
-    return;
-  }
-  state.game = new GameHost(state.floor, { host: state.me, guest: state.partner }, state.dice, (s) => {
+  state.game = new GameHost(loadFloor, { host: state.me, guest: state.partner }, state.dice, (s) => {
     state.gameState = s;
     state.link?.send({ t: 'state', s });
     renderGameScreen();
@@ -443,9 +471,19 @@ function gameAct(a) {
 }
 
 function renderGameScreen() {
-  if (!state.gameState || !state.floor) return;
+  const s = state.gameState;
+  if (!s) return;
   show('game');
-  renderGame($('screen-game'), state.gameState, state.link.role, state.floor, gameAct);
+  showToast(s.toast);
+  if (state.floor?.floor !== s.floor) {
+    state.floor = null;
+    loadFloor(s.floor).then((f) => {
+      state.floor = f;
+      renderGameScreen();
+    }).catch((err) => sysChat(err.message));
+  }
+  renderGame($('screen-game'), s, state.link.role, state.floor, gameAct);
+  bgm.play(state.floor ? moodFor(s, state.floor) : 'explore');
 }
 
 // ---------- 메시지 처리 ----------
@@ -484,8 +522,7 @@ function onMessage(msg) {
     case 'state':
       if (state.link?.role !== 'guest' || !msg.s) return;
       state.gameState = msg.s;
-      if (state.floor) renderGameScreen();
-      else loadFloor(msg.s.floor).then((f) => { state.floor = f; renderGameScreen(); }).catch((err) => sysChat(err.message));
+      renderGameScreen();
       break;
     case 'act':
       if (state.link?.role === 'host') state.game?.act('guest', msg.a);

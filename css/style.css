@@ -226,3 +226,47 @@ button.link { background: none; border: none; color: var(--quiet); padding: 8px 
   .preview { position: static; }
 }
 #game-party { display: flex; flex-direction: column; gap: 8px; }
+
+/* 이야기 연출 */
+.story p { line-height: 1.75; margin: 0 0 10px; animation: rise 0.5s ease both; }
+.story p:nth-child(2) { animation-delay: 0.15s; }
+.story p:nth-child(3) { animation-delay: 0.3s; }
+.story p:nth-child(4) { animation-delay: 0.45s; }
+.story p:nth-child(5) { animation-delay: 0.6s; }
+.story p:nth-child(n+6) { animation-delay: 0.75s; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dialogue .who, .sys-line .who { display: inline-block; min-width: 72px; margin-right: 10px; color: var(--blue); font-weight: 800; }
+.sys-line { background: var(--blue); color: var(--white); padding: 8px 12px; border-radius: 4px; font-weight: 600; }
+.sys-line .who { color: var(--white); opacity: 0.85; }
+.titles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+/* 전투 */
+.enemy { border-bottom: 1px solid var(--blue-line); padding-bottom: 12px; margin-bottom: 12px; }
+.enemy-head { display: flex; justify-content: space-between; align-items: baseline; }
+.enemy-head h2 { margin: 0 0 6px; }
+.bar.boss { height: 12px; }
+.enemy-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--quiet); margin-top: 6px; }
+.mods { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.intent { margin: 10px 0 0; font-weight: 700; color: var(--blue-dark); }
+.intent::before { content: '▶ '; color: var(--blue); }
+.battle-lines { background: var(--blue-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
+.battle-lines p { margin: 0 0 4px; }
+.actions .choice { padding: 8px 14px; }
+.reward { border-top: 1px solid var(--blue-line); margin-top: 12px; padding-top: 12px; }
+.reward ul { margin: 0; padding-left: 18px; line-height: 1.8; }
+
+/* 칭호 알림 */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--blue); color: var(--white); padding: 10px 18px; border-radius: 8px;
+  font-weight: 700; font-size: 14px; box-shadow: 0 6px 24px rgba(77, 99, 172, 0.35);
+  animation: rise 0.3s ease both; z-index: 10; max-width: 90vw;
+}
+
+/* 브금 조절 */
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.bgm-ctl { display: flex; align-items: center; gap: 6px; }
+.bgm-ctl button { background: transparent; color: var(--white); border-color: rgba(255, 255, 255, 0.6); padding: 2px 10px; font-size: 13px; }
+.bgm-ctl button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); }
+.bgm-ctl input { width: 80px; margin: 0; padding: 0; accent-color: var(--white); }
+.no-anim .story p { animation: none; }

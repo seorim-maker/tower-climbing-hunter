@@ -12,7 +12,13 @@
 <body>
   <header class="topbar">
     <h1>탑을등반하는헌터</h1>
-    <span id="conn-status" class="conn-status" data-state="none">연결 안 됨</span>
+    <div class="topbar-right">
+      <div class="bgm-ctl">
+        <button id="bgm-toggle" type="button" aria-label="배경음악 켜기/끄기">브금 켜짐</button>
+        <input id="bgm-volume" type="range" min="0" max="1" step="0.05" aria-label="배경음악 볼륨">
+      </div>
+      <span id="conn-status" class="conn-status" data-state="none">연결 안 됨</span>
+    </div>
   </header>
 
   <main>
@@ -181,5 +187,6 @@
       <div class="sw-bio"></div>
     </div>
   </template>
+  <div id="toast" class="toast" hidden></div>
 </body>
 </html>

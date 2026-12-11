@@ -70,7 +70,7 @@ export function fitStatsToGrade(stats, gradeKey) {
 export function derive(c) {
   const g = GRADES[c.grade];
   return {
-    maxHp: 10 + c.stats.str * 2 + g.hp,
+    maxHp: 10 + c.stats.str * 2 + g.hp + (c.bonusHp || 0),
     maxMp: 3 + c.stats.mind + g.mp,
     checkBonus: g.bonus,
     uniqueUses: g.unique,
