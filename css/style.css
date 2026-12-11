@@ -292,11 +292,12 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .grid.picking .cell:hover { border-color: var(--blue); background: var(--blue-soft); }
 .grid .cell.danger { background: repeating-linear-gradient(45deg, rgba(77,99,172,0.22) 0 4px, transparent 4px 8px), var(--panel-2); border-color: var(--blue-mid); }
 .grid .cell.active { box-shadow: inset 0 0 0 2px var(--blue); }
-.tok { font-size: 11px; line-height: 1; padding: 3px 4px; border-radius: 3px; max-width: 100%; overflow: hidden; white-space: nowrap; font-weight: 700; }
+.tok { font-size: 10px; line-height: 1.15; padding: 2px 3px; border-radius: 3px; max-width: 100%; font-weight: 700; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .tok.party { background: var(--blue-soft); color: var(--blue-dark); border: 1px solid var(--blue); }
 .tok.party.me { background: var(--blue); color: var(--white); }
 .tok.enemy { background: var(--sub); color: var(--white); }
-.tok.boss { background: var(--ink); color: var(--white); font-size: 14px; padding: 4px 6px; }
+.tok.boss { background: var(--ink); color: var(--white); padding: 3px 4px; }
+.tok.object.marked { border: 2px solid var(--blue); color: var(--blue-dark); background: var(--blue-soft); }
 .tok.object { background: var(--panel); border: 1px dashed var(--ink); color: var(--ink); }
 .units { display: grid; grid-template-columns: 1fr; gap: 6px; font-size: 12px; }
 .unit-row { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
@@ -355,3 +356,14 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
   .lobby-grid, .char-cards { grid-template-columns: 1fr; }
   .story-card { padding: 16px; }
 }
+
+/* 암호 입력 */
+.code-box { background: var(--blue-soft); border: 1px solid var(--blue); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.code-box form { display: flex; gap: 8px; margin-top: 6px; }
+.code-box form button { flex: none; }
+.code-wrong { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+/* 층별 게이지 */
+.bar.meter > span { background: linear-gradient(90deg, #6f84c9, #b4c0e6); }
+.bar.meter.low > span { background: linear-gradient(90deg, #8a2d2d, #c25b5b); }
+.meter-row span:first-child { font-size: 11px; }
+.survive-line { font-weight: 700; color: var(--blue-dark); margin: 6px 0; }

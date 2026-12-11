@@ -1,0 +1,6 @@
+{
+ "id": "demo",
+ "title": "탑을 등반하는 헌터",
+ "chapters": ["chapter77"],
+ "start": { "ihun": "i_wake", "sol": "s_wake" }
+}

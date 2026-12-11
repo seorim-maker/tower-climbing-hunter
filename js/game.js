@@ -6,7 +6,7 @@
 //   선택은 기본적으로 '각자'(서로 다른 곳을 살피고 각자 결과를 받음)이고,
 //   갈등 장면(mode: agree)에서만 의견을 맞추거나 강행해야 한다.
 // - 대화(talk): NPC에게 직접 쓴 말로 말을 건다. 핵심어와 건넨 물건으로 반응하고, 설득할 수 있다.
-// - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 분기점(checkpoint)마다 한 장으로 묶인다.
+// - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 층(챕터)이 끝날 때 한 장으로 묶인다.
 import { GRADES, STATS, derive } from './rules.js';
 import { Battle } from './battle.js';
 
@@ -28,7 +28,9 @@ export function meets(cond, ctx) {
   if (cond.know && !ctx.know?.[cond.know]) return false;
   if (cond.noKnow && ctx.know?.[cond.noKnow]) return false;
   if (cond.item && !(ctx.items?.[cond.item] > 0)) return false;
-  if (cond.noItem && ctx.items?.[cond.item] > 0) return false;
+  if (cond.noItem && ctx.items?.[cond.noItem] > 0) return false;
+  if (cond.varMin) for (const [k, v] of Object.entries(cond.varMin)) if ((ctx.vars?.[k] ?? 0) < v) return false;
+  if (cond.varMax) for (const [k, v] of Object.entries(cond.varMax)) if ((ctx.vars?.[k] ?? 0) > v) return false;
   if (cond.char && ctx.charId !== cond.char) return false;
   if (cond.partnerDead && !ctx.partnerDead) return false;
   if (cond.statMin && ctx.char) {
@@ -39,7 +41,7 @@ export function meets(cond, ctx) {
 
 export function ctxFor(s, role) {
   const p = s.players[role];
-  return { flags: s.flags, know: p.know, items: p.items, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead };
+  return { flags: s.flags, know: p.know, items: p.items, vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead };
 }
 
 // 두 사람 중 누구라도 아는 것 (전투 보정 등)
@@ -47,11 +49,13 @@ export function ctxUnion(s) {
   const alive = ROLES.filter((r) => !s.players[r].dead);
   const know = {};
   const items = {};
+  const vars = {};
   for (const r of alive) {
     Object.assign(know, s.players[r].know);
     for (const [k, v] of Object.entries(s.players[r].items)) items[k] = (items[k] || 0) + v;
+    for (const [k, v] of Object.entries(s.players[r].vars || {})) vars[k] = Math.max(vars[k] ?? -Infinity, v);
   }
-  return { flags: s.flags, know, items };
+  return { flags: s.flags, know, items, vars };
 }
 
 export function checkLabel(choice) {
@@ -125,6 +129,7 @@ export class GameHost {
       log: [],
       toast: null,
       over: null, // 'dead' | 'clear'
+      chat: [], // 폰 메시지 (이어하기 때도 남는다)
     };
   }
 
@@ -138,7 +143,7 @@ export class GameHost {
       items: { ...(char.items || {}) }, know: {},
       at: null, stage: 'read', result: null,
       journal: [], records: [], secrets: [],
-      talk: {}, said: 0,
+      talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null,
     };
   }
 
@@ -171,6 +176,45 @@ export class GameHost {
 
   node(id) {
     return this.ch.nodes[id];
+  }
+
+  chapOf(id) {
+    const n = this.node(id);
+    return n?.chap ? this.ch.chapters?.[n.chap] : null;
+  }
+
+  recordTitle(chapId) {
+    const c = this.ch.chapters?.[chapId];
+    if (!c) return '기록';
+    return c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} 「${c.title}」`;
+  }
+
+  // 지금 있는 곳에 신호가 잡히는가
+  signal(role) {
+    const p = this.s.players[role];
+    if (!p || p.dead) return false;
+    return this.node(p.at)?.signal !== false;
+  }
+
+  // ---------- 폰 메시지 ----------
+
+  pushChat(m) {
+    this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), ...m });
+    if (this.s.chat.length > 300) this.s.chat.shift();
+  }
+
+  onChat(role, text, ts) {
+    const t = String(text || '').trim().slice(0, 200);
+    if (!t) return;
+    // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
+    const ok = this.signal(role) && this.signal(other(role));
+    this.pushChat({ from: role, text: t, ts: ts || Date.now(), fail: !ok, to: ok ? null : role });
+    this.emit();
+  }
+
+  // 대기실에서 나눈 메시지를 게임 기록으로 옮긴다
+  seedChat(list) {
+    for (const m of list || []) this.pushChat({ from: m.from, text: m.text, ts: m.ts });
   }
 
   ctx(role) {
@@ -211,7 +255,7 @@ export class GameHost {
 
   async handle(role, a) {
     const p = this.s.players[role];
-    if (this.s.over && a.type !== 'speak') return;
+    if (this.s.over && a.type !== 'speak' && a.type !== 'chat') return;
     switch (a.type) {
       case 'go': return this.onGo(role);
       case 'choose': return this.onChoose(role, a.choice);
@@ -222,6 +266,8 @@ export class GameHost {
       case 'exit': return this.onExit(role, a.exit);
       case 'jpick': return this.onJointPick(role, a.choice, Boolean(a.force));
       case 'jgo': return this.onJointGo(role);
+      case 'code': return this.onCode(role, a.text);
+      case 'chat': return this.onChat(role, a.text, a.ts);
       case 'b-move':
       case 'b-act':
       case 'b-end':
@@ -248,6 +294,14 @@ export class GameHost {
     const p = this.s.players[role];
     const node = this.node(id);
     if (!node) throw new Error(`없는 장면: ${id}`);
+    // 층(챕터)이 바뀌면 지난 층의 기록을 한 장으로 묶고, 강행 횟수를 되돌린다
+    const prev = p.at ? this.node(p.at) : null;
+    if (node.chap && (!prev || prev.chap !== node.chap)) {
+      if (prev?.chap) this.compileRecord(role, this.recordTitle(prev.chap));
+      p.forceLeft = 2;
+      const chap = this.ch.chapters?.[node.chap];
+      if (chap?.init) Object.assign(p.vars, chap.init);
+    }
     p.at = id;
     p.result = null;
     p.stage = 'read';
@@ -265,7 +319,7 @@ export class GameHost {
       this.toast(`비밀 정보: ${sec.title}`, role);
     }
     if (node.end) {
-      this.compileRecord(role, node.end === true ? '마지막 장' : node.end);
+      this.compileRecord(role, node.end === true ? this.recordTitle(node.chap) : node.end);
       p.stage = 'end';
       if (this.alive().every((r) => this.s.players[r].stage === 'end')) this.s.over = 'clear';
       return;
@@ -351,7 +405,7 @@ export class GameHost {
       this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
       this.toast(`비밀 정보: ${sec.title}`, role);
     }
-    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, stones: r.stones || 0 }, to: r.to || null, choiceId: choice.id };
+    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, vars: r.add || null }, to: r.to || null, choiceId: choice.id };
   }
 
   // 효과: hp, mp, flag, know, item(들), take, title
@@ -370,6 +424,20 @@ export class GameHost {
     }
     for (const it of [].concat(r.take || [])) if (p.items[it]) p.items[it] -= 1;
     if (r.title) this.grantTitle(role, r.title);
+    if (r.healFull) { p.hp = p.maxHp; p.mp = p.maxMp; }
+    if (r.set) Object.assign(p.vars, r.set);
+    if (r.add) {
+      const meter = this.chapOf(p.at)?.meter;
+      for (const [k, v] of Object.entries(r.add)) {
+        let n = (p.vars[k] || 0) + v;
+        if (meter && meter.var === k) n = Math.max(0, Math.min(meter.max ?? 100, n));
+        p.vars[k] = n;
+      }
+    }
+    if (r.addBoth) for (const rr of this.alive()) for (const [k, v] of Object.entries(r.addBoth)) this.s.players[rr].vars[k] = (this.s.players[rr].vars[k] || 0) + v;
+    // 누군가 동료인 척 보낸 메시지 (받는 사람에게만 보인다)
+    if (r.fakeMsg) this.pushChat({ from: other(role), to: role, text: fillText(r.fakeMsg, this.s, role), fake: true });
+    if (r.sysMsg) this.pushChat({ from: 'sys', to: role, text: fillText(r.sysMsg, this.s, role) });
     if (p.hp === 0 && !p.dead) this.kill(role);
   }
 
@@ -379,13 +447,41 @@ export class GameHost {
     p.hp = 0;
     p.stage = 'dead';
     this.journal(role, { k: 'sys', t: `${p.char.name}은(는) 여기서 숨을 거뒀다.` });
-    this.compileRecord(role, '마지막 장');
+    this.compileRecord(role, `${this.recordTitle(this.node(p.at)?.chap)} · 마지막 장`);
     this.log(`${p.char.name} 사망.`);
     this.toast(`${p.char.name}이(가) 숨을 거뒀다.`);
     if (!this.alive().length) this.s.over = 'dead';
     // 동료가 함께하는 장면에서 나를 기다리고 있었다면 풀어 준다
     const partner = this.s.players[other(role)];
     if (!partner.dead && partner.stage === 'wait') this.tryStartJoint(partner.at);
+  }
+
+  // ---------- 암호 입력 ----------
+
+  // 'code' 장면: 정답(동료가 본 것일 때가 많다)을 직접 입력한다
+  onCode(role, text) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    if (p.dead || node?.type !== 'code' || p.stage !== 'read') return;
+    const t = norm(text);
+    if (!t) return;
+    const ok = (node.answers || []).some((a) => t.includes(norm(a)));
+    if (ok) {
+      p.codeMsg = null;
+      this.journal(role, { k: 'choice', t: fillText(node.okNarr || `{me}은(는) 「${String(text).trim()}」라고 답했다.`, this.s, role) });
+      this.enter(role, this.resolveNext(node.ok || node.next, role));
+      return this.emit();
+    }
+    p.codeTries[p.at] = (p.codeTries[p.at] || 0) + 1;
+    const left = (node.tries || 0) - p.codeTries[p.at];
+    if (node.tries && left <= 0 && node.fail) {
+      p.codeMsg = null;
+      this.journal(role, { k: 'choice', t: fillText(node.failNarr || '{me}은(는) 끝내 답을 찾지 못했다.', this.s, role) });
+      this.enter(role, this.resolveNext(node.fail, role));
+      return this.emit();
+    }
+    p.codeMsg = { t: String(text).trim().slice(0, 40), left: node.tries ? left : null, hint: fillText(node.wrong || '아무 일도 일어나지 않는다.', this.s, role) };
+    this.emit();
   }
 
   // ---------- 말하기 ----------
@@ -739,10 +835,7 @@ export class GameHost {
     this.s.phase = 'battle-enemy';
     this.emit();
     this.battle = new Battle(this);
-    await this.battle.setup(boss, {
-      check: (c) => meets(c, ctxUnion(this.s)),
-      checkFor: (r, c) => meets(c, ctxFor(this.s, r)),
-    });
+    await this.battle.setup(boss, this.battleChecks());
   }
 
   battleEnded(result) {
@@ -770,17 +863,14 @@ export class GameHost {
     this.battle = null;
     const s = structuredClone(saved);
     s.toast = null;
-    s.phase = null;
-    if (s.battle) {
-      // 전투 도중 저장: 전투 시작 화면으로 되돌린다
-      const id = s.battleNode;
-      s.battle = null;
-      for (const r of ROLES) {
-        const p = s.players[r];
-        if (!p.dead && p.stage === 'battle') p.stage = 'battle-intro';
-      }
-      s.joint = { node: id, picks: {}, res: {}, done: {}, said: [], saidBy: {}, talk: null, notice: '' };
+    s.chat = s.chat || [];
+    for (const r of ROLES) {
+      const p = s.players[r];
+      p.vars = p.vars || {};
+      p.codeTries = p.codeTries || {};
     }
+    const fighting = s.battle && !s.battle.over;
+    if (!fighting) { s.phase = null; if (s.battle) s.battle = null; }
     for (const r of ROLES) {
       const p = s.players[r];
       if (p.stage === 'rolling') { p.stage = 'read'; p.result = null; }
@@ -792,7 +882,33 @@ export class GameHost {
       j.done = {};
     }
     this.s = s;
+    if (fighting) {
+      // 전투 도중 저장: 그 턴부터 그대로 이어 간다
+      const node = this.node(s.battleNode);
+      this.battle = new Battle(this);
+      this.battle.resume(this.ch.bosses[node.boss], this.battleChecks());
+      const b = s.battle;
+      const cur = b.units.find((u) => u.id === b.turn?.unitId);
+      if (cur && cur.side === 'party' && !cur.dead) {
+        s.phase = 'battle';
+        this.emit();
+      } else {
+        b.turnIdx = Math.max(-1, b.turnIdx - 1);
+        if (b.turnIdx < 0) { b.turnIdx = b.order.length - 1; b.round -= 1; }
+        s.phase = 'battle-enemy';
+        this.emit();
+        this.queue = this.queue.then(() => this.battle?.nextTurn()).catch((err) => console.error(err));
+      }
+      return;
+    }
     this.emit();
+  }
+
+  battleChecks() {
+    return {
+      check: (c) => meets(c, ctxUnion(this.s)),
+      checkFor: (r, c) => meets(c, ctxFor(this.s, r)),
+    };
   }
 
   playerDied(role) {
@@ -802,7 +918,7 @@ export class GameHost {
     p.hp = 0;
     p.stage = 'dead';
     this.journal(role, { k: 'sys', t: `${p.char.name}은(는) 전투 중에 숨을 거뒀다.` });
-    this.compileRecord(role, '마지막 장');
+    this.compileRecord(role, `${this.recordTitle(this.node(p.at)?.chap)} · 마지막 장`);
     this.log(`${p.char.name} 사망.`);
   }
 }

@@ -82,7 +82,12 @@ export class Battle {
   announce(u, text) {
     const b = this.b;
     b.fxN = (b.fxN || 0) + 1;
-    b.feed = { id: b.fxN, who: u.name, side: u.side, kind: u.kind, text };
+    b.feed = { id: b.fxN, who: this.nm(u), side: u.side, kind: u.kind, text };
+  }
+
+  // 정체를 숨긴 보스는 이름 대신 ???
+  nm(u) {
+    return u?.disguised ? '???' : u?.name;
   }
 
   unit(id) {
@@ -100,6 +105,13 @@ export class Battle {
   // ---------- 시작 ----------
 
   // check(cond): 두 사람 중 누구라도 만족하면 true / checkFor(role, cond): 그 사람 기준
+  // 저장해 둔 전투를 이어 갈 때: 상태는 그대로 두고 규칙만 다시 붙인다
+  resume(bossDef, { check, checkFor }) {
+    this.check = check;
+    this.checkFor = checkFor;
+    this.def = bossDef;
+  }
+
   async setup(bossDef, { check, checkFor }) {
     this.check = check;
     this.checkFor = checkFor;
@@ -133,6 +145,8 @@ export class Battle {
       };
     };
     const boss = mk(bossDef, 'boss', 'boss');
+    // 정체를 숨긴 보스: 단서를 아는 사람에게만 진짜가 보인다
+    if (bossDef.disguise) boss.disguised = true;
     const notes = [];
     for (const mod of bossDef.mods || []) {
       if (!check(mod.if)) continue;
@@ -155,6 +169,7 @@ export class Battle {
         id: `o${i}`, side: 'enemy', kind: 'object', name: o.name, x: pos.x, y: pos.y,
         hp: Math.round(o.hp * avgP), maxHp: Math.round(o.hp * avgP), def: (o.def || 8) + avgB, mdef: 99, hit: 0, agi: -99,
         move: 0, range: 0, dmgN: 0, dmgPlus: 0, scale: 1, weak: [], status: {}, anchor: Boolean(o.anchor), see: o.see || null, seen: !o.see, onBreak: o.onBreak || null,
+        decoy: Boolean(o.decoy), label: o.label || null,
       });
     });
 
@@ -167,8 +182,13 @@ export class Battle {
       name: bossDef.name, round: 1, units, order, turnIdx: -1, turn: null, lines: [], mods: notes,
       pattern: bossDef.pattern, patternIdx: 0, intent: null, potionsUsed: 0, over: null, used: {}, phaseDone: {},
       specials: (bossDef.specials || []).map((x) => ({ id: x.id, label: x.label, if: x.if, range: x.range ?? 9, desc: x.desc || '' })),
+      survive: bossDef.survive || 0,
+      surviveLabel: bossDef.surviveLabel || '',
+      immortal: Boolean(bossDef.immortal),
+      disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
+      bgm: bossDef.bgm || 'boss',
     };
-    this.line(`행동 순서: ${order.map((id) => this.unit(id).name).join(' → ')}`);
+    this.line(`행동 순서: ${order.map((id) => this.nm(this.unit(id))).join(' → ')}`);
     this.declareIntent(boss);
     await this.nextTurn();
   }
@@ -210,7 +230,7 @@ export class Battle {
       if (u.status.stun) {
         u.status.stun -= 1;
         if (u.status.stun <= 0) delete u.status.stun;
-        this.line(`${u.name}: 움직이지 못한다.`);
+        this.line(`${this.nm(u)}: 움직이지 못한다.`);
       } else await this.enemyAct(u);
       this.syncPlayers();
       this.host.emit();
@@ -234,6 +254,13 @@ export class Battle {
   checkEnd() {
     const b = this.b;
     if (b.over) return true;
+    if (b.survive && b.round > b.survive && this.living('party').length) {
+      b.over = 'win';
+      for (const t of [].concat(this.def.surviveText || '버텨 냈다.')) this.line(t);
+      this.syncPlayers();
+      this.host.battleEnded('win');
+      return true;
+    }
     const boss = this.unit('boss');
     if (boss.dead) {
       b.over = 'win';
@@ -394,7 +421,7 @@ export class Battle {
     if (enemy.status.mark) dmg *= 1.5;
     if (die === 20) { dmg *= 2; this.pop(enemy, '치명타!', 'crit'); }
     dmg = this.damage(enemy, Math.round(dmg));
-    this.line(`${u.name}: ${label} ${sure ? '(필중)' : `d20 ${die} + ${u.hit + mark} = ${total}`} → ${die === 20 ? '치명타! ' : ''}${dmg} 피해. ${enemy.name} HP ${enemy.hp}/${enemy.maxHp}`);
+    this.line(`${u.name}: ${label} ${sure ? '(필중)' : `d20 ${die} + ${u.hit + mark} = ${total}`} → ${die === 20 ? '치명타! ' : ''}${dmg} 피해. ${enemy.label || enemy.name} HP ${enemy.hp}/${enemy.maxHp}`);
     if (die === 20) this.host.grantTitle(u.id, '일격필살');
     return dmg;
   }
@@ -409,6 +436,20 @@ export class Battle {
     }
     target.hp = Math.max(0, target.hp - dmg);
     this.pop(target, `-${dmg}`, target.side === 'party' ? 'hurt' : 'dmg');
+    if (target.kind === 'boss' && target.disguised) {
+      target.disguised = false;
+      for (const t of [].concat(this.def.disguise?.unmask || `${target.name}의 정체가 드러났다!`)) this.line(t);
+      this.pop(target, '정체 발각!', 'ko');
+    }
+    // 죽지 않는 보스: 쓰러져도 다시 일어난다
+    if (target.kind === 'boss' && this.def.immortal && target.hp === 0) {
+      const im = this.def.immortal;
+      target.hp = Math.round(target.maxHp * (im.heal ?? 1));
+      b.revived = (b.revived || 0) + 1;
+      for (const t of [].concat(b.revived === 1 ? (im.text || '쓰러졌던 적이 다시 일어난다.') : (im.again || im.text || '다시 일어난다.'))) this.line(t);
+      this.pop(target, '부활', 'ko');
+      return dmg;
+    }
     if (target.hp === 0 && !target.dead) {
       this.pop(target, target.side === 'party' ? '쓰러짐' : target.kind === 'object' ? '파괴!' : '격파!', 'ko');
       target.dead = true;
@@ -651,9 +692,9 @@ export class Battle {
     const mult = e.status.charged ? 2 : 1;
     if (it.type === 'charge') {
       e.status.charged = true;
-      this.line(`${e.name}: ${it.text}`);
+      this.line(`${this.nm(e)}: ${it.text}`);
     } else if (it.shape) {
-      this.line(`${e.name}: ${it.text}${it.shape === 'all' ? '' : ` (${it.center} 중심)`}`);
+      this.line(`${this.nm(e)}: ${it.text}${it.shape === 'all' ? '' : ` (${it.center} 중심)`}`);
       delete e.status.charged;
       const victims = this.living('party').filter((x) => it.cells.includes(cellName(x.x, x.y)));
       if (!victims.length) this.line('→ 범위 안에 아무도 없었다. 모두 피했다!');
@@ -662,12 +703,12 @@ export class Battle {
       const t = this.aggroTarget(e);
       const before = cellName(e.x, e.y);
       this.stepToward(e, t, e.move);
-      if (before !== cellName(e.x, e.y)) this.line(`${e.name}: ${before} → ${cellName(e.x, e.y)} 이동.`);
+      if (before !== cellName(e.x, e.y)) this.line(e.disguised ? '무언가가 사이에 섞여 자리를 옮겼다.' : `${e.name}: ${before} → ${cellName(e.x, e.y)} 이동.`);
       if (t && dist(e, t) <= e.range) {
-        this.line(`${e.name}: ${it.text}`);
+        this.line(`${this.nm(e)}: ${it.text}`);
         delete e.status.charged;
         await this.enemyHit(e, t, mult, 'def');
-      } else this.line(`${e.name}: 공격이 닿지 않았다.`);
+      } else this.line(`${this.nm(e)}: 공격이 닿지 않았다.`);
     }
     // 원소 갑주: 붙어 있는 적에게 반격 피해
     for (const x of this.living('party')) {
@@ -691,7 +732,7 @@ export class Battle {
     const defense = (save === 'mdef' ? v.mdef : v.def) + (this.b.revealed ? 5 : 0);
     if (die === 1 || (die !== 20 && total < defense)) {
       this.pop(v, '회피', 'miss');
-      this.line(`→ ${v.name}: ${e.name}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense} → 피했다`);
+      this.line(`→ ${v.name}: ${this.nm(e)}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense} → 피했다`);
       return;
     }
     let dmg = 0;

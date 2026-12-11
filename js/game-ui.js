@@ -24,6 +24,11 @@ const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', cr
 // 화면 쪽에서만 쓰는 상태
 const ui = { pageKey: null, page: 0, mode: null, voice: 'say', rec: 'me', drafts: {}, rerender: null, act: null };
 
+// 장면이 속한 층(챕터) 정보
+export function chapOf(ch, node) {
+  return (node?.chap && ch?.chapters?.[node.chap]) || { floor: ch?.floor || '', title: ch?.title || '' };
+}
+
 export function signalOf(s, ch, role) {
   const p = s.players[role];
   if (!p || p.dead) return false;
@@ -33,10 +38,10 @@ export function signalOf(s, ch, role) {
 
 export function moodFor(s, me, ch) {
   if (s.over === 'dead') return 'tension';
-  if (s.phase) return 'boss';
+  if (s.phase) return s.battle?.bgm || 'boss';
   const p = s.players[me];
   const node = ch?.nodes[p.at];
-  if (p.stage === 'battle-intro') return 'boss';
+  if (p.stage === 'battle-intro') return ch?.bosses?.[node?.boss]?.bgm || 'boss';
   return node?.bgm || 'explore';
 }
 
@@ -62,7 +67,7 @@ function plate(node, ch, s, me) {
   const box = $('plate');
   box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
-    el('div', { class: 'pl-floor' }, `${ch.floor} · ${ch.title}`),
+    el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
     el('div', { class: 'pl-place' }, node?.place || '')));
   if (!signalOf(s, ch, me)) box.append(el('div', { class: 'pl-signal' }, '신호 없음'));
 }
@@ -165,6 +170,7 @@ function rollView(r, s, me, who) {
   const fx = [];
   if (r.fx?.hp) fx.push(`HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
   if (r.fx?.mp) fx.push(`MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
+  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   return out;
 }
@@ -185,6 +191,17 @@ function sayBox(key, prompt, onSay, onSkip) {
     el('div', { class: 'row' },
       onSkip ? el('button', { type: 'button', class: 'say-skip', on: { click: onSkip } }, '말하지 않는다') : null,
       el('button', { type: 'button', class: 'primary say-send', on: { click: send } }, '말한다')));
+}
+
+// 'code' 장면: 답을 직접 입력한다 (답은 대개 동료 쪽에 있다)
+function codeBox(node, p, s, me, act) {
+  const input = el('input', { id: 'code-input', maxlength: '40', autocomplete: 'off', placeholder: node.placeholder || '답을 입력' });
+  const send = (e) => { e?.preventDefault(); const t = input.value.trim(); if (t) act({ type: 'code', text: t }); };
+  const msg = p.codeMsg;
+  return el('div', { class: 'code-box' },
+    el('div', { class: 'hint' }, fillText(node.prompt || '답을 입력하세요.', s, me)),
+    el('form', { on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, '확인')),
+    msg ? el('p', { class: 'code-wrong' }, `「${msg.t}」 ${msg.hint}${msg.left != null ? ` (남은 기회 ${msg.left})` : ''}`) : null);
 }
 
 function npcOf(node, ch) {
@@ -274,6 +291,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(continueBtn('계속', () => act({ type: 'go' })));
     } else if (node.type === 'say') {
       bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'go' })));
+    } else if (node.type === 'code') {
+      bottom.append(codeBox(node, p, s, me, act));
     } else if (node.type === 'talk') {
       const npc = npcOf(node, ch);
       const exits = (npc.exits || []).filter((e) => meets(e.if, ctx));
@@ -427,13 +446,19 @@ export function renderHud(s, me, ch) {
   put($('hud-portrait'), c.mark || c.name[0]);
   $('hud-name').textContent = c.name;
   $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
-  $('hud-place').textContent = node?.place ? `◆ ${ch.floor} ${node.place}` : ch.floor;
+  const chap = chapOf(ch, node);
+  $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
   put($('hud-stats'), STAT_KEYS.map((k) => el('div', { class: 'stat-chip', title: STATS[k].name }, el('b', {}, STATS[k].name[0]), String(c.stats[k]))));
   const potions = p.items.potion || 0;
+  const meter = chap.meter;
+  if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
+  const mv = meter ? (p.vars?.[meter.var] ?? 0) : 0;
   put($('hotbar'),
     el('div', { class: 'bars' },
       el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(p.hp, p.maxHp, '', `${p.hp} / ${p.maxHp}`)),
-      el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`))),
+      el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`)),
+      meter ? el('div', { class: 'bar-row meter-row', title: meter.desc || '' }, el('span', {}, meter.short || '◇'),
+        bar(mv, meter.max ?? 100, `meter${meter.low != null && mv <= meter.low ? ' low' : ''}`, `${meter.label} ${mv}${meter.unit || ''}`)) : null),
     el('div', { class: 'slots' },
       el('button', {
         class: 'slot', type: 'button', title: '회복약 (전투 밖에서 바로 사용)',
@@ -470,17 +495,13 @@ export function renderMenus(tab, s, me, ch, act) {
       el('button', { type: 'button', class: mineView ? 'on' : '', on: { click: () => { ui.rec = 'me'; rerender(); } } }, `${p.char.name}의 이야기`),
       el('button', { type: 'button', class: mineView ? '' : 'on', on: { click: () => { ui.rec = 'partner'; rerender(); } } }, `${s.players[other(me)].char.name}의 이야기`));
     const chapters = q.records.map((r, i) => recChapter(r.title, r.entries, mineView, !mineView && i === q.records.length - 1));
-    if (mineView) {
-      const from = q.records.reduce((n, r) => n + r.count, 0);
-      const cur = q.journal.slice(from);
-      if (cur.length) chapters.push(recChapter('지금 쓰고 있는 장', cur, true, true));
-    }
+
     put($('tab-rec'), el('div', { class: 'panel' }, el('h2', {}, '기록'),
       el('p', { class: 'hint' }, mineView
-        ? '본 장면, 고른 행동, 직접 한 말과 생각이 분기를 지날 때마다 한 장으로 묶입니다.'
-        : '동료의 기록은 분기를 지나 묶인 장만 읽을 수 있어요. 속마음과 비밀 정보는 보이지 않습니다.'),
+        ? '한 층이나 탑 밖의 이야기 한 편이 끝날 때마다, 그동안 본 장면과 고른 행동, 직접 한 말과 생각이 한 장의 소설로 묶입니다. 지금 진행 중인 이야기는 끝나야 여기에 실려요. 방금 지나온 장면은 이야기 화면의 ‘직전 장면 다시 보기’로 볼 수 있습니다.'
+        : '동료의 이야기도 한 층이 끝나야 읽을 수 있어요. 속마음과 비밀 정보는 보이지 않습니다.'),
       tabs,
-      chapters.length ? chapters : el('p', { class: 'hint' }, mineView ? '아직 기록이 없다.' : '아직 묶인 장이 없다.')));
+      chapters.length ? chapters : el('p', { class: 'hint' }, '아직 끝난 이야기가 없다. 첫 층이 끝나면 여기에 실린다.')));
     return;
   }
   if (tab === 'stat') {
@@ -516,7 +537,7 @@ function recBody(entries, mineView) {
       case 'npc': body.append(el('p', { class: 'r-npc' }, el('span', { class: 'who' }, e.who), ` “${e.t}”`)); break;
       case 'say': case 'heard': body.append(el('p', { class: 'r-say' }, `“${e.t}”`, el('span', { class: 'hint' }, ` ― ${e.who}${e.alone ? ', 혼잣말' : ''}`))); break;
       case 'think': body.append(el('p', { class: 'r-think' }, `(${e.t})`)); break;
-      case 'roll': body.append(el('p', { class: 'r-roll' }, e.t)); break;
+      case 'roll': break; // 소설에는 주사위 숫자를 싣지 않는다
       case 'sys': body.append(el('p', { class: 'r-sys' }, e.t)); break;
       case 'secret': body.append(el('div', { class: 'secret-card' }, el('div', { class: 'sc-head' }, '비밀 정보'), el('h3', {}, e.t), (e.body || []).map((t) => el('p', {}, t)))); break;
       default:
@@ -542,6 +563,11 @@ function battleView(s, me, ch, act) {
   const ctx = ctxFor(s, me);
   if (!myTurn) ui.mode = null;
   const visible = (u) => u.kind !== 'object' || u.seen || meets(u.see, ctx);
+  // 정체를 숨긴 보스: 단서를 아는 사람에게는 진짜가 보인다
+  const knowsBoss = !b.disguise || meets(b.disguise.see, ctx);
+  const masked = (u) => u.kind === 'boss' && u.disguised;
+  const tokName = (u) => (masked(u) ? (knowsBoss ? `${b.disguise.as}?` : b.disguise.as) : u.kind === 'object' ? (u.label || u.name) : u.name);
+  const tokClass = (u) => (masked(u) ? `enemy object${knowsBoss ? ' marked' : ''}` : `${u.side} ${u.kind}`);
 
   const pick = (name) => {
     if (!myTurn || !ui.mode) return;
@@ -563,11 +589,11 @@ function battleView(s, me, ch, act) {
       if (intentCells.has(name) && b.intent?.shape !== 'all') cls.push('danger');
       if (here.some((u) => u.id === t?.unitId)) cls.push('active');
       grid.append(el('button', { class: cls.join(' '), type: 'button', title: name, 'aria-label': name, 'data-cell': name, on: { click: () => pick(name) } },
-        here.map((u) => el('span', { class: `tok ${u.side} ${u.kind}${u.id === me ? ' me' : ''}` },
-          u.kind === 'boss' || u.kind === 'object' ? u.name.slice(-1) : u.name.slice(0, 2)))));
+        here.map((u) => el('span', { class: `tok ${tokClass(u)}${u.id === me ? ' me' : ''}`, title: tokName(u) }, tokName(u)))));
     }
   }
   const boss = b.units.find((u) => u.kind === 'boss');
+  const bossShown = boss && !masked(boss);
   const units = el('div', { class: 'units' }, b.units.filter((u) => u.kind !== 'boss' && visible(u)).map((u) => el('div', { class: `unit-row${u.dead ? ' dead' : ''}${u.id === t?.unitId ? ' active' : ''}` },
     el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? (u.side === 'party' ? '사망' : '쓰러짐') : cellName(u.x, u.y)}`)),
     bar(u.hp, u.maxHp),
@@ -575,7 +601,7 @@ function battleView(s, me, ch, act) {
 
   const order = el('div', { class: 'order' }, el('span', { class: 'hint' }, '순서 '), b.order.map((id) => {
     const u = b.units.find((x) => x.id === id);
-    return el('span', { class: `tag${id === t?.unitId ? ' now' : ''}${u.dead ? ' gone' : ''}` }, u.name);
+    return el('span', { class: `tag${id === t?.unitId ? ' now' : ''}${u.dead ? ' gone' : ''}` }, masked(u) ? '???' : u.name);
   }));
 
   const panel = [];
@@ -608,7 +634,8 @@ function battleView(s, me, ch, act) {
       ? `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`
       : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
   } else {
-    panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${actor.name}의 차례. 기다리는 중…` : `${actor.name}이(가) 움직인다…`) : ''));
+    const an = actor && masked(actor) ? '???' : actor?.name;
+    panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${an}의 차례. 기다리는 중…` : `${an}이(가) 움직인다…`) : ''));
   }
 
   // 방금 누가 무엇을 했는지 (두 사람 화면에 똑같이)
@@ -620,9 +647,12 @@ function battleView(s, me, ch, act) {
 
   return [
     el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}`)),
-    boss ? el('div', { class: 'boss-bar' }, bar(boss.hp, boss.maxHp, 'boss', `${boss.name} ${boss.hp}/${boss.maxHp}${boss.status.stun ? ' · 정지' : ''}`)) : null,
+    boss ? el('div', { class: 'boss-bar' }, bar(bossShown ? boss.hp : boss.maxHp, boss.maxHp, 'boss', bossShown
+      ? `${boss.name} ${boss.hp}/${boss.maxHp}${boss.status.stun ? ' · 정지' : ''}${b.immortal && b.revived ? ' · 죽지 않는다' : ''}`
+      : `??? · ${knowsBoss ? `단서를 아는 당신에게는 ‘${b.disguise.as}?’ 하나가 다르게 보인다` : '어딘가에 숨어 있다'}`)) : null,
+    b.survive ? el('p', { class: 'survive-line' }, `${b.surviveLabel || '버텨야 할 라운드'}: ${Math.min(b.round, b.survive)} / ${b.survive}`) : null,
     banner,
-    b.intent ? el('p', { class: 'warn' }, `${boss?.name || '적'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
+    b.intent ? el('p', { class: 'warn' }, `${bossShown ? boss.name : '???'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
     b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
     order,
     el('div', { class: 'battle-board' },

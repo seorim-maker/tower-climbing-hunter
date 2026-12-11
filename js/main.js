@@ -5,8 +5,9 @@ import { GameHost, other, swapRoles } from './game.js';
 import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
+import { loadCampaign } from './campaign.js';
 
-const PROTOCOL_VERSION = 3;
+const PROTOCOL_VERSION = 4;
 const SAVE_KEY = 'tower-hunter.saves.v1';
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
@@ -27,10 +28,16 @@ const state = {
   introShown: false,
 };
 
-const loadJson = (path) => fetch(path).then((r) => {
+const loadJson = (path) => fetch(path, { cache: 'no-cache' }).then((r) => {
   if (!r.ok) throw new Error(`${path}를 불러오지 못했어요 (${r.status})`);
   return r.json();
 });
+
+let campaignPromise = null;
+function getCampaign() {
+  if (!campaignPromise) campaignPromise = loadCampaign(loadJson).catch((err) => { campaignPromise = null; throw err; });
+  return campaignPromise;
+}
 
 // ---------- 화면 ----------
 
@@ -269,12 +276,10 @@ function saveTime(sv) {
   return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(sv.at)}`;
 }
 
-// 마지막으로 전투 밖이던 상태 (전투 중 저장은 전투 직전으로)
-let lastCalm = null;
+// 상태가 바뀔 때마다 자동 저장 (전투 도중도 그대로)
 function autosave(s) {
   if (s.over === 'dead') return;
-  if (!s.battle) lastCalm = s;
-  if (!s.battle) writeSave('auto', makeSave(s));
+  writeSave('auto', makeSave(s));
 }
 
 function saveRow(slot, name, sv, buttons) {
@@ -322,7 +327,7 @@ function requestLoad(save) {
 async function loadGame(save, requester) {
   let s = save.s;
   if (s.players[requester]?.charId !== save.mine) s = swapRoles(s);
-  if (!state.chapter) state.chapter = await loadJson('data/chapter77.json');
+  if (!state.chapter) state.chapter = await getCampaign();
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
   }
@@ -343,17 +348,16 @@ function renderSettings() {
   h.textContent = '저장 / 불러오기';
   const hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = '장면이 바뀔 때마다 자동 저장돼요. 게임을 닫았다가 다시 연결해도 방에서 ‘이어하기’로 계속할 수 있어요. 불러오면 두 사람 모두 그 시점으로 돌아가고, 전투 중에 저장한 것은 전투 직전으로 돌아갑니다.';
+  hint.textContent = '무언가 바뀔 때마다 자동 저장돼요. 게임을 닫았다가 다시 연결해도 방에서 ‘이어하기’로 계속할 수 있어요. 메시지, 기록, 전투 중인 맵까지 그대로 돌아옵니다. 불러오면 두 사람 모두 그 시점으로 돌아가요.';
   const list = document.createElement('div');
   list.className = 'save-list';
   for (const [k, name] of SLOTS) {
     const buttons = [];
     if (k !== 'auto') {
       buttons.push(btn('저장', () => {
-        const base = inBattle ? lastCalm : s;
-        if (!base) return showToast('아직 저장할 수 있는 시점이 없어요.');
-        writeSave(k, makeSave(base));
-        showToast(`${name}에 저장했어요${inBattle ? ' (전투 직전 시점)' : ''}.`);
+        if (!s) return showToast('아직 저장할 수 있는 시점이 없어요.');
+        writeSave(k, makeSave(s));
+        showToast(`${name}에 저장했어요.`);
         renderSettings();
       }));
     } else buttons.push(document.createElement('span'));
@@ -422,13 +426,18 @@ $('btn-ready').addEventListener('click', () => {
 
 // ---------- 폰 메시지 ----------
 
-const phoneMsgs = [];
+const phoneMsgs = []; // 게임 전 대기실 메시지와 연결 알림
 function hhmm(ts) {
   const d = new Date(ts);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 function phoneLine(m) {
-  phoneMsgs.push(m);
+  phoneMsgs.push({ ts: Date.now(), ...m });
+  if (state.gameState) return renderPhone();
+  $('phone-log').append(phoneEl(m));
+  scrollPhone();
+}
+function phoneEl(m) {
   const el = document.createElement('div');
   el.className = `msg${m.me ? ' me' : ''}${m.fail ? ' fail' : ''}${m.sys ? ' sys' : ''}`;
   el.textContent = m.text;
@@ -437,7 +446,23 @@ function phoneLine(m) {
     t.textContent = m.fail ? '전송 실패 · 신호 없음' : hhmm(m.ts || Date.now());
     el.append(t);
   }
-  $('phone-log').append(el);
+  return el;
+}
+// 게임 중: 방장이 들고 있는 메시지 기록(s.chat)과 내 화면의 알림을 시간순으로
+let phoneShown = '';
+function renderPhone() {
+  const s = state.gameState;
+  const me = state.link?.role;
+  if (!s || !me) return;
+  const list = (s.chat || []).filter((m) => !m.to || m.to === me).map((m) => ({
+    ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys',
+  }));
+  for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) list.push(m);
+  list.sort((a, b) => a.ts - b.ts);
+  const key = list.map((m) => `${m.ts}${m.text}`).join('|');
+  if (key === phoneShown) return;
+  phoneShown = key;
+  $('phone-log').replaceChildren(...list.map(phoneEl));
   scrollPhone();
 }
 function scrollPhone() {
@@ -460,23 +485,21 @@ $('phone-form').addEventListener('submit', (e) => {
   const text = input.value.trim().slice(0, 200);
   if (!text || !state.link?.isOpen) return;
   input.value = '';
-  const s = state.gameState;
-  const me = state.link.role;
-  // 두 사람 모두 신호가 있어야 전송된다
-  const ok = !s || (signalOf(s, state.chapter, me) && signalOf(s, state.chapter, other(me)));
-  if (!ok) return phoneLine({ me: true, fail: true, text });
   const ts = Date.now();
+  // 게임 중이면 방장이 기록하고 신호를 확인한다 (저장·이어하기 때도 남는다)
+  if (state.gameState) return gameAct({ type: 'chat', text, ts });
   state.link.send({ t: 'chat', text, ts });
-  phoneLine({ me: true, text, ts });
+  phoneLine({ me: true, text, ts, from: state.link.role });
 });
 
 // ---------- 게임 ----------
 
 async function startGame() {
-  const chapter = await loadJson('data/chapter77.json');
+  const chapter = await getCampaign();
   state.chapter = chapter;
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
   state.game = new GameHost(chapter, chars, state.dice, publishState);
+  state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
 }
 
@@ -496,7 +519,7 @@ async function renderGameScreen() {
   const s = state.gameState;
   if (!s) return;
   if (!state.chapter) {
-    state.chapter = await loadJson('data/chapter77.json');
+    state.chapter = await getCampaign();
   }
   show('game');
   const me = state.link.role;
@@ -511,6 +534,7 @@ async function renderGameScreen() {
   }
   renderHud(s, me, state.chapter);
   renderSignal();
+  renderPhone();
   if (state.tab === 'story') renderGame(document.body, s, me, state.chapter, gameAct);
   else if (state.tab === 'set') renderSettings();
   else renderMenus(state.tab, s, me, state.chapter, gameAct);
@@ -541,7 +565,7 @@ function onMessage(msg) {
       renderRoom();
       break;
     case 'chat':
-      phoneLine({ text: String(msg.text || '').slice(0, 200), ts: msg.ts });
+      phoneLine({ text: String(msg.text || '').slice(0, 200), ts: msg.ts, from: other(state.link.role) });
       break;
     case 'state':
       if (state.link?.role !== 'guest') return;
