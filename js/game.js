@@ -1,103 +1,130 @@
-// 탑 진행 엔진. 방장 브라우저가 게임 상태를 들고 있고, 바뀔 때마다 참가자에게 보낸다.
-// 장면(이야기/선택) → 보스 전투 → 층 클리어 → 야영지(매점) → 다음 층. 죽으면 끝.
-import { GRADES, GRADE_ORDER, STATS, derive } from './rules.js';
-import { seededRandom } from './dice.js';
+// 탑 진행 엔진 (2판). 방장 브라우저가 상태를 들고 있고, 바뀔 때마다 참가자에게 보낸다.
+//
+// 캐릭터마다 자기 길(노드)을 따라 따로 진행한다.
+// - 혼자 있는 장면: 내가 고르면 바로 다음으로 넘어간다. 동료를 기다리지 않는다.
+// - 함께 있는 장면(joint): 둘 다 그 장면에 도착해야 시작하고, 둘 다 넘겨야 끝난다.
+//   선택은 기본적으로 '각자'(서로 다른 곳을 살피고 각자 결과를 받음)이고,
+//   갈등 장면(mode: agree)에서만 의견을 맞추거나 강행해야 한다.
+// - 대화(talk): NPC에게 직접 쓴 말로 말을 건다. 핵심어와 건넨 물건으로 반응하고, 설득할 수 있다.
+// - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 분기점(checkpoint)마다 한 장으로 묶인다.
+import { GRADES, STATS, derive } from './rules.js';
 import { Battle } from './battle.js';
 
 export const ROLES = ['host', 'guest'];
 export const other = (role) => (role === 'host' ? 'guest' : 'host');
-export const LAST_FLOOR = 3;
 
 const FORCE_PENALTY = 2;
 const HELP_BONUS = 2;
-export const SHOP = {
-  potion: { name: '회복약', price: 2, desc: '전투 중 HP 2d6 회복 (파티 공용)' },
-  ether: { name: '마력석', price: 2, desc: '산 사람의 MP를 모두 회복' },
-};
+const PAGE_BREAK = '---';
 
 // ---------- 조건 ----------
-
-export function meets(cond, c, flags = {}) {
+// ctx: { flags, know, items, charId, char }
+export function meets(cond, ctx) {
   if (!cond) return true;
-  if (cond.any) return cond.any.some((sub) => meets(sub, c, flags));
-  if (cond.flag && !flags[cond.flag]) return false;
-  if (cond.noFlag && flags[cond.noFlag]) return false;
-  if (cond.seat && flags.__seat !== cond.seat) return false;
-  if (!c) return !(cond.gradeMin || cond.position || cond.skillType || cond.ageMin || cond.ageMax || cond.statMin);
-  if (cond.gradeMin && GRADE_ORDER.indexOf(c.grade) < GRADE_ORDER.indexOf(cond.gradeMin)) return false;
-  if (cond.gradeMax && GRADE_ORDER.indexOf(c.grade) > GRADE_ORDER.indexOf(cond.gradeMax)) return false;
-  if (cond.position && c.position !== cond.position) return false;
-  if (cond.skillType && c.skillType !== cond.skillType) return false;
-  if (cond.ageMin && c.age < cond.ageMin) return false;
-  if (cond.ageMax && c.age > cond.ageMax) return false;
-  if (cond.statMin) {
-    for (const [k, v] of Object.entries(cond.statMin)) if ((c.stats[k] ?? 0) < v) return false;
+  if (cond.any) return cond.any.some((sub) => meets(sub, ctx));
+  if (cond.all) return cond.all.every((sub) => meets(sub, ctx));
+  if (cond.flag && !ctx.flags?.[cond.flag]) return false;
+  if (cond.noFlag && ctx.flags?.[cond.noFlag]) return false;
+  if (cond.know && !ctx.know?.[cond.know]) return false;
+  if (cond.noKnow && ctx.know?.[cond.noKnow]) return false;
+  if (cond.item && !(ctx.items?.[cond.item] > 0)) return false;
+  if (cond.noItem && ctx.items?.[cond.item] > 0) return false;
+  if (cond.char && ctx.charId !== cond.char) return false;
+  if (cond.partnerDead && !ctx.partnerDead) return false;
+  if (cond.statMin && ctx.char) {
+    for (const [k, v] of Object.entries(cond.statMin)) if ((ctx.char.stats[k] ?? 0) < v) return false;
   }
   return true;
 }
 
-// 보는 사람 기준의 조건 문맥 (플래그 + 이번 층에서 맡은 자리 a/b)
-export const ctxFor = (s, role) => ({ ...s.flags, __seat: s.seats?.[role] });
-// 갈라지는 장면이면 내 자리(a/b)의 장면을 돌려준다.
-export const partFor = (scene, s, role) => (scene.mode === 'split' ? scene.parts[s.seats?.[role] || 'a'] : scene);
-export const visibleChoices = (scene, c, flags) => (scene.choices || []).filter((ch) => meets(ch.if, c, flags));
-export const privateViews = (scene, c, flags) => (scene.views || []).filter((v) => meets(v.if, c, flags)).map((v) => v.text);
+export function ctxFor(s, role) {
+  const p = s.players[role];
+  return { flags: s.flags, know: p.know, items: p.items, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead };
+}
+
+// 두 사람 중 누구라도 아는 것 (전투 보정 등)
+export function ctxUnion(s) {
+  const alive = ROLES.filter((r) => !s.players[r].dead);
+  const know = {};
+  const items = {};
+  for (const r of alive) {
+    Object.assign(know, s.players[r].know);
+    for (const [k, v] of Object.entries(s.players[r].items)) items[k] = (items[k] || 0) + v;
+  }
+  return { flags: s.flags, know, items };
+}
 
 export function checkLabel(choice) {
-  if (!choice.stat) return '판정 없음';
+  if (!choice.stat) return '';
   return `${STATS[choice.stat].name} 판정 · 난이도 ${choice.dc}`;
 }
 
-// 대사 한 줄의 {me} {partner} {bio} 등을 보는 사람 기준으로 바꾼다.
+// {me} {partner} 등을 보는 사람 기준으로 바꾼다.
 export function fillText(text, s, me) {
-  const mine = s.players[me].char;
-  const theirs = s.players[other(me)].char;
-  return String(text)
-    .replaceAll('{me}', mine.name)
-    .replaceAll('{partner}', theirs.name)
-    .replaceAll('{bio}', mine.bio || '평범한 사람')
-    .replaceAll('{ability}', mine.abilityName)
-    .replaceAll('{skill}', mine.skillName)
-    .replaceAll('{p1}', s.players.host.char.name)
-    .replaceAll('{p2}', s.players.guest.char.name);
+  const mine = s.players[me]?.char;
+  const theirs = s.players[other(me)]?.char;
+  return String(text ?? '')
+    .replaceAll('{me}', mine?.name ?? '')
+    .replaceAll('{partner}', theirs?.name ?? '')
+    .replaceAll('{ability}', mine?.abilityName ?? '')
+    .replaceAll('{skill}', mine?.skillName ?? '');
+}
+
+const norm = (t) => String(t || '').replace(/\s+/g, '').toLowerCase();
+
+// 노드의 본문 + 조건이 맞는 묘사를 페이지 배열로 만든다. (각 페이지는 문자열/대사 객체 배열)
+export function pagesOf(lines, views, ctx) {
+  const pages = [[]];
+  for (const item of lines || []) {
+    if (item === PAGE_BREAK) pages.push([]);
+    else pages.at(-1).push(item);
+  }
+  for (const v of views || []) {
+    if (!meets(v.if, ctx)) continue;
+    const i = Math.min(v.page ?? pages.length - 1, pages.length - 1);
+    pages[i].push(v.text);
+  }
+  return pages.filter((pg) => pg.length);
 }
 
 // ---------- 방장 쪽 진행기 ----------
 
 export class GameHost {
-  // loadFloor(n): 층 데이터를 돌려주는 함수. chars: {host, guest}. publish: 상태를 알리는 함수
-  constructor(loadFloor, chars, dice, publish) {
-    this.loadFloor = loadFloor;
+  // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
+  constructor(chapter, chars, dice, publish) {
+    this.ch = chapter;
     this.dice = dice;
     this.publish = publish;
     this.rollCount = 0;
-    this.busy = false;
+    this.queue = Promise.resolve();
     const players = {};
     for (const r of ROLES) players[r] = this.makePlayer(chars[r]);
     this.s = {
-      floor: 1,
-      phase: 'starting',
-      order: [],
-      idx: -1,
+      ver: 2,
+      chapter: chapter.id,
       players,
-      stones: 0,
-      potions: 1,
       flags: {},
-      picks: { host: null, guest: null },
-      result: null,
-      next: { host: false, guest: false },
+      joint: null,
       battle: null,
-      camp: null,
+      phase: null, // 전투 중에만 'battle' | 'battle-enemy'
       log: [],
-      notice: '',
       toast: null,
+      over: null, // 'dead' | 'clear'
     };
   }
 
-  makePlayer(char) {
-    const c = structuredClone(char);
-    const d = derive(c);
-    return { char: c, hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp, uniqueLeft: d.uniqueUses, forceLeft: 2, dead: false, titles: [] };
+  makePlayer(c) {
+    const char = structuredClone(c);
+    const d = derive(char);
+    return {
+      charId: char.id, char,
+      hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp,
+      uniqueLeft: d.uniqueUses, forceLeft: 2, dead: false, titles: [],
+      items: { ...(char.items || {}) }, know: {},
+      at: null, stage: 'read', result: null,
+      journal: [], records: [], secrets: [],
+      talk: {}, said: 0,
+    };
   }
 
   emit() {
@@ -105,22 +132,21 @@ export class GameHost {
     this.s.toast = null;
   }
 
-  // to를 주면 그 사람에게만 보이는 기록 (흩어진 장면의 행동은 동료에게 숨긴다)
-  log(text, to) {
-    this.s.log.push(to ? { t: text, to } : text);
+  log(text) {
+    this.s.log.push(text);
     if (this.s.log.length > 80) this.s.log.shift();
   }
 
-  toast(text) {
-    this.s.toast = { id: `${Date.now()}-${Math.random()}`, text };
-    this.log(text);
+  toast(text, to) {
+    this.s.toast = { id: `${Date.now()}-${Math.random()}`, text, to: to || null };
   }
 
   grantTitle(role, title) {
     const p = this.s.players[role];
     if (p.titles.includes(title)) return;
     p.titles.push(title);
-    this.toast(`[탑의 목소리] ${p.char.name}에게 칭호 「${title}」이(가) 주어졌다.`);
+    this.journal(role, { k: 'sys', t: `칭호 「${title}」을(를) 얻었다.` });
+    this.toast(`칭호 「${title}」`, role);
   }
 
   async roll(sides) {
@@ -128,299 +154,591 @@ export class GameHost {
     return this.dice.roll(`r${this.rollCount}`, sides);
   }
 
-  get fl() {
-    return this.floorData;
+  node(id) {
+    return this.ch.nodes[id];
   }
 
-  async start() {
-    await this.enterFloor(1);
-  }
-
-  async enterFloor(n) {
-    this.s.phase = 'starting';
-    this.s.floor = n;
-    this.s.battle = null;
-    this.s.camp = null;
-    this.emit();
-    this.floorData = await this.loadFloor(n);
-    for (const r of ROLES) {
-      this.s.players[r].uniqueLeft = derive(this.s.players[r].char).uniqueUses;
-      this.s.players[r].forceLeft = 2;
-    }
-    // 공동 주사위 하나로 이번 층의 장면 순서를 정한다.
-    const rand = seededRandom(await this.roll(1_000_000_000));
-    // 갈라지는 장면에서 누가 어느 쪽으로 가는지 (a/b)
-    const swap = rand() < 0.5;
-    this.s.seats = { host: swap ? 'b' : 'a', guest: swap ? 'a' : 'b' };
-    const order = [];
-    for (const entry of this.fl.flow) {
-      if (typeof entry === 'string') order.push({ id: entry });
-      else if (entry.from) {
-        const ids = entry.from.slice();
-        for (let i = ids.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          [ids[i], ids[j]] = [ids[j], ids[i]];
-        }
-        for (const id of ids.slice(0, entry.pick)) order.push({ id });
-      } else order.push({ id: entry.scene, if: entry.if });
-    }
-    this.s.order = order;
-    this.s.idx = -1;
-    this.log(`── ${n}층 「${this.fl.world}」 ──`);
-    this.advance();
-  }
-
-  scene() {
-    return this.fl.scenes.find((sc) => sc.id === this.s.order[this.s.idx]?.id);
+  ctx(role) {
+    return ctxFor(this.s, role);
   }
 
   alive() {
-    return ROLES.filter((r) => this.s.players[r].hp > 0);
+    return ROLES.filter((r) => !this.s.players[r].dead);
+  }
+
+  journal(role, entry) {
+    this.s.players[role].journal.push(entry);
+  }
+
+  // 화면에 보인 글을 일지에 옮긴다 (보는 사람 기준으로 이름을 채워서)
+  journalLines(role, lines) {
+    for (const item of lines) {
+      if (item === PAGE_BREAK) continue;
+      if (typeof item === 'string') this.journal(role, { k: 'text', t: fillText(item, this.s, role) });
+      else this.journal(role, { k: item.who === '탑의 목소리' ? 'sys' : 'npc', who: item.who, t: fillText(item.text, this.s, role) });
+    }
+  }
+
+  // ---------- 시작 ----------
+
+  async start() {
+    for (const r of ROLES) {
+      const p = this.s.players[r];
+      this.enter(r, this.ch.start[p.charId]);
+    }
+    this.emit();
   }
 
   act(role, a) {
-    if (!ROLES.includes(role) || !a || typeof a !== 'object' || this.busy) return;
+    if (!ROLES.includes(role) || !a || typeof a !== 'object') return;
+    this.queue = this.queue.then(() => this.handle(role, a)).catch((err) => console.error(err));
+  }
+
+  async handle(role, a) {
+    const p = this.s.players[role];
+    if (this.s.over && a.type !== 'speak') return;
     switch (a.type) {
-      case 'next': return this.onNext(role);
-      case 'pick': return this.onPick(role, a);
+      case 'go': return this.onGo(role);
+      case 'choose': return this.onChoose(role, a.choice);
+      case 'say': return this.onSay(role, a.text);
+      case 'speak': return this.onSpeak(role, a.mode, a.text);
+      case 'give': return this.onGive(role, a.item);
+      case 'use': return this.onUse(role, a.item);
+      case 'exit': return this.onExit(role, a.exit);
+      case 'jpick': return this.onJointPick(role, a.choice, Boolean(a.force));
+      case 'jgo': return this.onJointGo(role);
       case 'b-move':
       case 'b-act':
-      case 'b-end': return this.onBattleAction(role, a);
-      case 'buy': return this.onBuy(role, a.item);
+      case 'b-end':
+        if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
+        return;
       default:
     }
   }
 
-  // ---------- 장면 진행 ----------
+  // ---------- 노드 이동 ----------
 
-  onNext(role) {
-    if (!['scene', 'result', 'battle-intro', 'clear', 'camp'].includes(this.s.phase)) return;
-    this.s.next[role] = true;
-    if (!ROLES.every((r) => this.s.next[r] || this.s.players[r].dead)) return this.emit();
-    this.s.next = { host: false, guest: false };
-    const ph = this.s.phase;
-    if (ph === 'battle-intro') return this.startBattle();
-    if (ph === 'clear') return this.openCamp();
-    if (ph === 'camp') return this.leaveCamp();
-    this.advance();
+  resolveNext(next, role) {
+    if (!next) return null;
+    if (typeof next === 'string') return next;
+    if (Array.isArray(next)) {
+      const ctx = this.ctx(role);
+      return next.find((n) => meets(n.if, ctx))?.to ?? null;
+    }
+    if (typeof next === 'object') return this.resolveNext(next[this.s.players[role].charId], role);
+    return null;
   }
 
-  advance() {
-    this.s.picks = { host: null, guest: null };
-    this.s.result = null;
-    this.s.notice = '';
-    if (this.alive().length === 0) {
-      this.s.phase = 'over';
-      this.log('파티 전원 사망.');
-      return this.emit();
+  enter(role, id) {
+    const p = this.s.players[role];
+    const node = this.node(id);
+    if (!node) throw new Error(`없는 장면: ${id}`);
+    p.at = id;
+    p.result = null;
+    p.stage = 'read';
+    const ctx = this.ctx(role);
+    if (node.checkpoint) this.compileRecord(role, node.checkpoint);
+    if (node.effects) this.applyEffects(role, node.effects);
+    // 일지: 본문 + 조건 묘사
+    if (node.title) this.journal(role, { k: 'scene', t: node.title, place: node.place || '' });
+    this.journalLines(role, pagesOf(node.text, node.views, ctx).flat());
+    // 은닉 정보 (각자에게만)
+    for (const sec of [].concat(node.secret || [])) {
+      if (!meets(sec.if, ctx) || p.secrets.some((x) => x.id === sec.id)) continue;
+      p.secrets.push({ id: sec.id, title: sec.title, text: sec.text.map((t) => fillText(t, this.s, role)), at: id });
+      this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
+      this.toast(`비밀 정보: ${sec.title}`, role);
     }
-    // 조건이 맞지 않는 장면은 건너뛴다.
-    do {
-      this.s.idx += 1;
-    } while (this.s.idx < this.s.order.length && !meets(this.s.order[this.s.idx].if, null, this.s.flags));
+    if (node.end) {
+      this.compileRecord(role, node.end === true ? '마지막 장' : node.end);
+      p.stage = 'end';
+      if (this.alive().every((r) => this.s.players[r].stage === 'end')) this.s.over = 'clear';
+      return;
+    }
+    if (node.joint || node.type === 'battle') {
+      p.stage = 'wait';
+      this.tryStartJoint(id);
+    }
+  }
 
-    if (this.s.idx >= this.s.order.length) {
-      this.s.phase = 'battle-intro';
-      this.log(`${this.fl.boss.name} 출현.`);
-      return this.emit();
+  // 분기점: 지금까지의 일지를 한 장으로 묶는다
+  compileRecord(role, title) {
+    const p = this.s.players[role];
+    const from = p.records.reduce((n, r) => n + r.count, 0);
+    const entries = p.journal.slice(from);
+    if (!entries.length) return;
+    p.records.push({ title, count: entries.length, entries });
+  }
+
+  onGo(role) {
+    const p = this.s.players[role];
+    if (p.dead || !['read', 'result'].includes(p.stage)) return;
+    const node = this.node(p.at);
+    if (node.joint || node.type === 'battle') return;
+    if (p.stage === 'read' && (node.choices?.length || node.type === 'say' || node.type === 'talk')) {
+      // 말하기 장면은 대사를 써야 넘어간다 (빈칸이면 침묵으로 기록)
+      if (node.type === 'say') this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
+      else return;
     }
-    const sc = this.scene();
-    this.s.phase = sc.type === 'story' ? 'scene' : 'choose';
-    if (sc.type === 'story') this.applyEffects(null, sc.effects);
-    this.log(`장면: ${sc.title}`);
+    const to = p.stage === 'result' ? (p.result?.to || this.resolveNext(node.next, role)) : this.resolveNext(node.next, role);
+    if (!to) return;
+    this.enter(role, to);
     this.emit();
   }
 
-  onPick(role, a) {
-    if (this.s.phase !== 'choose') return;
-    const sc = this.scene();
-    const me = this.s.players[role];
-    if (me.hp <= 0) return;
-    const part = partFor(sc, this.s, role);
-    const together = sc.mode !== 'each' && sc.mode !== 'split';
-    // 동료만 떠올린 방법이라도, 동료가 고른 것이면 따를 수 있다.
-    const choice = visibleChoices(part, me.char, ctxFor(this.s, role)).find((ch) => ch.id === a.choice)
-      || (together && this.s.picks[other(role)]?.choice === a.choice ? (part.choices || []).find((ch) => ch.id === a.choice) : null);
+  // ---------- 혼자 고르는 선택 ----------
+
+  async onChoose(role, choiceId) {
+    const p = this.s.players[role];
+    if (p.dead || p.stage !== 'read') return;
+    const node = this.node(p.at);
+    if (node.joint) return;
+    const choice = (node.choices || []).find((c) => c.id === choiceId && meets(c.if, this.ctx(role)));
     if (!choice) return;
-    let force = Boolean(a.force) && together;
-    if (force && (me.forceLeft <= 0 || this.s.picks[other(role)]?.force)) force = false;
-    this.s.picks[role] = { choice: choice.id, force };
-    this.tryResolve();
+    p.stage = 'rolling';
+    this.emit();
+    p.result = await this.resolveChoice(role, choice, {});
+    p.stage = p.dead ? 'dead' : 'result';
+    this.emit();
   }
 
-  tryResolve() {
-    const sc = this.scene();
-    const alive = this.alive();
-    const picks = this.s.picks;
-    let plan = null;
+  // 판정하고 결과를 적용한다. 결과 객체를 돌려준다 (화면용)
+  async resolveChoice(role, choice, { help = false, force = false } = {}) {
+    const p = this.s.players[role];
+    const roll = { label: fillText(choice.label, this.s, role) };
+    let outcome = 'success';
+    if (choice.stat) {
+      const die = await this.roll(20);
+      const statVal = p.char.stats[choice.stat];
+      const grade = GRADES[p.char.grade].bonus;
+      const total = die + statVal + grade + (help ? HELP_BONUS : 0) - (force ? FORCE_PENALTY : 0);
+      Object.assign(roll, { stat: choice.stat, die, statVal, grade, total, dc: choice.dc, help, force });
+      if (die === 20) outcome = 'crit';
+      else if (die === 1) outcome = 'critFail';
+      else outcome = total >= choice.dc ? 'success' : 'fail';
+    }
+    roll.outcome = outcome;
+    const res = choice.results || {};
+    let r;
+    if (outcome === 'crit') r = { ...(res.success || {}) };
+    else if (outcome === 'critFail') r = res.critFail ? { ...res.critFail } : { ...(res.fail || res.success || {}), hp: ((res.fail || {}).hp || 0) - 2 };
+    else r = { ...((outcome === 'success' ? res.success : res.fail) || res.success || {}) };
+    if (choice.narr) this.journal(role, { k: 'choice', t: fillText(choice.narr, this.s, role) });
+    if (roll.stat) this.journal(role, { k: 'roll', t: `${STATS[roll.stat].name} 판정 ${roll.total} / ${roll.dc} → ${{ crit: '대성공', success: '성공', fail: '실패', critFail: '대실패' }[outcome]}` });
+    const lines = r.lines || (r.text ? [r.text] : []);
+    this.journalLines(role, lines);
+    this.applyEffects(role, r);
+    if (outcome === 'crit') this.grantTitle(role, '주사위의 총아');
+    // 결과에 붙은 은닉 정보
+    for (const sec of [].concat(r.secret || [])) {
+      if (p.secrets.some((x) => x.id === sec.id)) continue;
+      p.secrets.push({ id: sec.id, title: sec.title, text: sec.text.map((t) => fillText(t, this.s, role)), at: p.at });
+      this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
+      this.toast(`비밀 정보: ${sec.title}`, role);
+    }
+    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, stones: r.stones || 0 }, to: r.to || null, choiceId: choice.id };
+  }
 
-    if (sc.mode === 'each' || sc.mode === 'split') {
-      if (alive.every((r) => picks[r])) plan = alive.map((r) => ({ role: r, choiceId: picks[r].choice }));
+  // 효과: hp, mp, flag, know, item(들), take, title
+  applyEffects(role, r) {
+    if (!r) return;
+    const p = this.s.players[role];
+    if (r.hp) p.hp = Math.max(0, Math.min(p.maxHp, p.hp + r.hp));
+    if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + r.mp));
+    for (const f of [].concat(r.flag || [])) this.s.flags[f] = true;
+    for (const k of [].concat(r.know || [])) p.know[k] = true;
+    for (const it of [].concat(r.item || [])) {
+      p.items[it] = (p.items[it] || 0) + 1;
+      const name = this.ch.items?.[it]?.name || it;
+      this.journal(role, { k: 'sys', t: `「${name}」을(를) 얻었다.` });
+      this.toast(`획득: ${name}`, role);
+    }
+    for (const it of [].concat(r.take || [])) if (p.items[it]) p.items[it] -= 1;
+    if (r.title) this.grantTitle(role, r.title);
+    if (p.hp === 0 && !p.dead) this.kill(role);
+  }
+
+  kill(role) {
+    const p = this.s.players[role];
+    p.dead = true;
+    p.hp = 0;
+    p.stage = 'dead';
+    this.journal(role, { k: 'sys', t: `${p.char.name}은(는) 여기서 숨을 거뒀다.` });
+    this.compileRecord(role, '마지막 장');
+    this.log(`${p.char.name} 사망.`);
+    this.toast(`${p.char.name}이(가) 숨을 거뒀다.`);
+    if (!this.alive().length) this.s.over = 'dead';
+    // 동료가 함께하는 장면에서 나를 기다리고 있었다면 풀어 준다
+    const partner = this.s.players[other(role)];
+    if (!partner.dead && partner.stage === 'wait') this.tryStartJoint(partner.at);
+  }
+
+  // ---------- 말하기 ----------
+
+  // 'say' 장면: 직접 쓴 대사를 남기고 다음으로
+  onSay(role, text) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    const t = String(text || '').trim().slice(0, 300);
+    if (p.dead) return;
+    if (node.type === 'say' && p.stage === 'read' && !node.joint) {
+      if (t) this.journal(role, { k: 'say', who: p.char.name, t });
+      else this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
+      const to = this.resolveNext(node.next, role);
+      if (to) this.enter(role, to);
+      return this.emit();
+    }
+    // 함께 있는 장면의 말하기 칸
+    if (this.s.joint?.node === p.at && node.type === 'say' && t) {
+      this.sayJoint(role, t);
+      this.s.joint.saidBy[role] = true;
+      return this.emit();
+    }
+  }
+
+  sayJoint(role, t) {
+    const p = this.s.players[role];
+    this.s.joint.said.push({ role, who: p.char.name, t });
+    this.journal(role, { k: 'say', who: p.char.name, t });
+    const o = other(role);
+    if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
+  }
+
+  // 나만 보는 대사칸: 생각(think) 또는 말하기(say)
+  onSpeak(role, mode, text) {
+    const p = this.s.players[role];
+    const t = String(text || '').trim().slice(0, 300);
+    if (!t) return;
+    if (mode === 'think' || p.dead) {
+      this.journal(role, { k: 'think', t });
+      return this.emit();
+    }
+    const node = this.node(p.at);
+    if (node?.type === 'talk' && this.talkActive(role)) return this.talkSay(role, t);
+    if (this.s.joint?.node === p.at) {
+      this.sayJoint(role, t);
+      return this.emit();
+    }
+    // 혼자 있을 때 소리 내어 한 말
+    this.journal(role, { k: 'say', who: p.char.name, t, alone: true });
+    this.emit();
+  }
+
+  // ---------- NPC 자유 대화 ----------
+
+  npcOf(node) {
+    return typeof node.npc === 'string' ? this.ch.npcs[node.npc] : node.npc;
+  }
+
+  talkActive(role) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    if (node?.type !== 'talk') return false;
+    if (node.joint) return this.s.joint?.node === p.at;
+    return p.stage === 'read';
+  }
+
+  talkState(role) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    if (node.joint) {
+      if (!this.s.joint.talk) this.s.joint.talk = this.newTalk(node);
+      return this.s.joint.talk;
+    }
+    if (!p.talk[p.at]) p.talk[p.at] = this.newTalk(node);
+    return p.talk[p.at];
+  }
+
+  newTalk(node) {
+    return { log: [], trust: 0, hit: {}, fb: 0, persuaded: false, shown: {} };
+  }
+
+  // 대화 상대에게 들리는 쪽 (함께 있는 대화면 두 사람 모두)
+  talkAudience(role) {
+    const node = this.node(this.s.players[role].at);
+    return node.joint ? this.alive() : [role];
+  }
+
+  talkPush(role, entry) {
+    const st = this.talkState(role);
+    st.log.push(entry);
+    if (st.log.length > 60) st.log.shift();
+    for (const r of this.talkAudience(role)) {
+      if (entry.who === '__me') continue;
+      this.journal(r, entry.kind === 'player'
+        ? { k: r === role ? 'say' : 'heard', who: entry.who, t: entry.t }
+        : { k: 'npc', who: entry.who, t: fillText(entry.t, this.s, r) });
+    }
+  }
+
+  talkSay(role, text) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    const npc = this.npcOf(node);
+    const st = this.talkState(role);
+    this.talkPush(role, { kind: 'player', role, who: p.char.name, t: text });
+    const n = norm(text);
+    const ctx = this.ctx(role);
+    let reply = null;
+    for (const tp of npc.topics || []) {
+      if (!tp.keys.some((k) => n.includes(norm(k)))) continue;
+      if (!meets(tp.if, ctx)) continue;
+      if (tp.once !== false && st.hit[tp.id]) { reply = tp.again || null; if (reply) break; continue; }
+      st.hit[tp.id] = true;
+      reply = tp.reply;
+      if (tp.trust) st.trust += tp.trust;
+      for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know });
+      if (tp.flag) this.applyEffects(role, { flag: tp.flag });
+      if (tp.item) this.applyEffects(role, { item: tp.item });
+      break;
+    }
+    if (!reply) {
+      const fb = npc.fallback || ['…….'];
+      reply = [fb[st.fb % fb.length]];
+      st.fb += 1;
+    }
+    for (const line of [].concat(reply)) this.talkPush(role, { kind: 'npc', who: npc.name, t: line });
+    this.checkPersuade(role);
+    this.emit();
+  }
+
+  checkPersuade(role) {
+    const node = this.node(this.s.players[role].at);
+    const npc = this.npcOf(node);
+    const per = npc.persuade;
+    const st = this.talkState(role);
+    if (!per || st.persuaded) return;
+    if (st.trust < (per.trust || 0)) return;
+    const ok = this.talkAudience(role).some((r) => meets(per.if, this.ctx(r)));
+    if (!ok) return;
+    st.persuaded = true;
+    for (const line of per.success) this.talkPush(role, { kind: 'npc', who: line.who || npc.name, t: line.text || line });
+    if (per.flag) this.applyEffects(role, { flag: per.flag });
+    if (per.title) for (const r of this.talkAudience(role)) this.grantTitle(r, per.title);
+  }
+
+  // 대화 중 물건을 보여 주거나 건넨다
+  onGive(role, itemId) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    if (node?.type !== 'talk' || !this.talkActive(role) || !(p.items[itemId] > 0)) return;
+    const st = this.talkState(role);
+    const npc = this.npcOf(node);
+    const g = npc.gifts?.[itemId];
+    const name = this.ch.items?.[itemId]?.name || itemId;
+    this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) 「${name}」을(를) 내민다.` });
+    if (!g || st.shown[itemId]) {
+      this.talkPush(role, { kind: 'npc', who: npc.name, t: (npc.noGift || '…그걸 왜 나한테 보여 주지?') });
     } else {
-      const forcer = alive.find((r) => picks[r]?.force);
-      if (forcer) {
-        this.s.players[forcer].forceLeft -= 1;
-        plan = [{ role: forcer, choiceId: picks[forcer].choice, force: true }];
-        this.log(`${this.s.players[forcer].char.name}이(가) 상의를 무시하고 행동을 강행했다. (이번 층 남은 강행 ${this.s.players[forcer].forceLeft}회)`);
-      } else if (alive.every((r) => picks[r])) {
-        const ids = new Set(alive.map((r) => picks[r].choice));
-        if (ids.size === 1) {
-          const choiceId = picks[alive[0]].choice;
-          const choice = sc.choices.find((ch) => ch.id === choiceId);
-          const score = (r) => (choice.stat ? this.s.players[r].char.stats[choice.stat] + GRADES[this.s.players[r].char.grade].bonus : 0);
-          const able = alive.filter((r) => meets(choice.if, this.s.players[r].char, ctxFor(this.s, r)));
-          const actor = (able.length ? able : alive).reduce((x, y) => (score(y) > score(x) ? y : x));
-          plan = [{ role: actor, choiceId, help: alive.length > 1 && Boolean(choice.stat) }];
-        } else {
-          this.s.notice = '의견이 갈렸다. 한쪽이 선택을 바꾸거나, 강행할 수 있다.';
-        }
+      st.shown[itemId] = true;
+      if (g.trust) st.trust += g.trust;
+      for (const line of g.reply) this.talkPush(role, { kind: 'npc', who: line.who || npc.name, t: line.text || line });
+      if (g.keep) this.applyEffects(role, { take: itemId });
+      for (const r of this.talkAudience(role)) this.applyEffects(r, { know: g.know });
+      if (g.flag) this.applyEffects(role, { flag: g.flag });
+    }
+    this.checkPersuade(role);
+    this.emit();
+  }
+
+  // 대화를 끝내고 나가는 길 (혼자일 때 바로, 함께일 때는 둘이 같은 길을 골라야)
+  onExit(role, exitId) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    if (node?.type !== 'talk' || !this.talkActive(role)) return;
+    const ex = (this.npcOf(node).exits || []).find((e) => e.id === exitId && meets(e.if, this.ctx(role)));
+    if (!ex) return;
+    if (!node.joint) {
+      if (ex.narr) this.journal(role, { k: 'choice', t: fillText(ex.narr, this.s, role) });
+      this.enter(role, this.resolveNext(ex.to, role));
+      return this.emit();
+    }
+    const j = this.s.joint;
+    j.picks[role] = { choice: exitId };
+    const alive = this.alive();
+    if (alive.every((r) => j.picks[r]?.choice === exitId)) {
+      const to = ex.to;
+      this.s.joint = null;
+      for (const r of alive) {
+        if (ex.narr) this.journal(r, { k: 'choice', t: fillText(ex.narr, this.s, r) });
+        this.enter(r, this.resolveNext(to, r));
+      }
+    }
+    this.emit();
+  }
+
+  // 회복약 등 소모품 (전투 밖)
+  onUse(role, itemId) {
+    const p = this.s.players[role];
+    const it = this.ch.items?.[itemId];
+    if (p.dead || !it?.use || !(p.items[itemId] > 0) || this.s.phase) return;
+    p.items[itemId] -= 1;
+    if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * GRADES[p.char.grade].power));
+    if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + it.use.mp);
+    this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 썼다.` });
+    this.emit();
+  }
+
+  // ---------- 함께 있는 장면 ----------
+
+  tryStartJoint(id) {
+    const alive = this.alive();
+    if (!alive.length) return;
+    if (!alive.every((r) => this.s.players[r].at === id && this.s.players[r].stage === 'wait')) return;
+    const node = this.node(id);
+    this.s.joint = { node: id, picks: {}, res: {}, done: {}, said: [], saidBy: {}, talk: null, notice: '' };
+    for (const r of alive) this.s.players[r].stage = node.type === 'battle' ? 'battle-intro' : 'joint';
+  }
+
+  onJointPick(role, choiceId, force) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead) return;
+    const node = this.node(j.node);
+    if (!node.choices?.length || j.res[role] || j.shared) return;
+    const ctx = this.ctx(role);
+    const agree = node.mode === 'agree';
+    // 동료만 떠올린 방법이라도, 동료가 고른 것이면 따를 수 있다
+    const theirs = j.picks[other(role)]?.choice;
+    const choice = node.choices.find((c) => c.id === choiceId && (meets(c.if, ctx) || (agree && theirs === c.id)));
+    if (!choice) return;
+    if (!agree) {
+      j.picks[role] = { choice: choiceId };
+      return this.resolveJointEach(role, choice);
+    }
+    if (force && (p.forceLeft <= 0 || j.picks[other(role)]?.force)) force = false;
+    j.picks[role] = { choice: choiceId, force };
+    return this.tryResolveAgree();
+  }
+
+  async resolveJointEach(role, choice) {
+    const j = this.s.joint;
+    j.res[role] = { pending: true };
+    this.emit();
+    const r = await this.resolveChoice(role, choice, {});
+    // 동료에게 보이는 한 줄 (무엇을 하러 갔는지만, 결과는 숨긴다)
+    r.public = fillText(choice.seen || choice.narr || choice.label, this.s, role);
+    if (this.s.joint === j) j.res[role] = r;
+    this.emit();
+  }
+
+  async tryResolveAgree() {
+    const j = this.s.joint;
+    const node = this.node(j.node);
+    const alive = this.alive();
+    const picks = j.picks;
+    let plan = null;
+    const forcer = alive.find((r) => picks[r]?.force);
+    if (forcer) {
+      this.s.players[forcer].forceLeft -= 1;
+      plan = { role: forcer, choiceId: picks[forcer].choice, force: true };
+      for (const r of alive) this.journal(r, { k: 'sys', t: `${this.s.players[forcer].char.name}이(가) 의견을 무시하고 강행했다.` });
+    } else if (alive.every((r) => picks[r])) {
+      const ids = new Set(alive.map((r) => picks[r].choice));
+      if (ids.size === 1) {
+        const choice = node.choices.find((c) => c.id === picks[alive[0]].choice);
+        const score = (r) => (choice.stat ? this.s.players[r].char.stats[choice.stat] + GRADES[this.s.players[r].char.grade].bonus : 0);
+        const able = alive.filter((r) => meets(choice.if, this.ctx(r)));
+        const actor = (able.length ? able : alive).reduce((x, y) => (score(y) > score(x) ? y : x));
+        plan = { role: actor, choiceId: choice.id, help: alive.length > 1 && Boolean(choice.stat) };
+      } else {
+        j.notice = '의견이 갈렸다. 한쪽이 생각을 바꾸거나, 강행해야 한다.';
       }
     }
     if (!plan) return this.emit();
-    this.resolve(plan);
-  }
-
-  async resolve(plan) {
-    this.busy = true;
-    const sc = this.scene();
-    this.s.phase = 'rolling';
-    this.s.notice = '';
-    this.s.result = { rolls: plan.map((p) => ({ role: p.role, choiceId: p.choiceId, pending: true })) };
+    j.notice = '';
+    j.shared = { pending: true, role: plan.role };
     this.emit();
-
-    const rolls = [];
-    for (const p of plan) {
-      const choice = partFor(sc, this.s, p.role).choices.find((ch) => ch.id === p.choiceId);
-      const pl = this.s.players[p.role];
-      const roll = { role: p.role, choiceId: choice.id, label: choice.label, help: Boolean(p.help), force: Boolean(p.force) };
-      if (!choice.stat) {
-        roll.outcome = 'success';
-      } else {
-        const die = await this.roll(20);
-        const statVal = pl.char.stats[choice.stat];
-        const grade = GRADES[pl.char.grade].bonus;
-        const total = die + statVal + grade + (p.help ? HELP_BONUS : 0) - (p.force ? FORCE_PENALTY : 0);
-        Object.assign(roll, { stat: choice.stat, die, statVal, grade, total, dc: choice.dc });
-        if (die === 20) roll.outcome = 'crit';
-        else if (die === 1) roll.outcome = 'critFail';
-        else roll.outcome = total >= choice.dc ? 'success' : 'fail';
-      }
-      roll.effect = this.applyOutcome(p.role, choice, roll.outcome);
-      rolls.push(roll);
+    const choice = node.choices.find((c) => c.id === plan.choiceId);
+    const r = await this.resolveChoice(plan.role, choice, { help: plan.help, force: plan.force });
+    // 같은 결과를 함께 겪는다
+    const o = other(plan.role);
+    if (!this.s.players[o].dead) {
+      if (choice.narr) this.journal(o, { k: 'choice', t: fillText(choice.narr, this.s, o) });
+      this.journalLines(o, r.lines);
+      const sharedFx = choice.results?.[r.roll.outcome === 'fail' || r.roll.outcome === 'critFail' ? 'fail' : 'success'] || {};
+      if (sharedFx.flag || sharedFx.know) this.applyEffects(o, { know: sharedFx.know });
     }
-    this.s.result = { rolls };
-    this.s.phase = 'result';
-    this.busy = false;
+    r.actor = plan.role;
+    j.shared = r;
     this.emit();
   }
 
-  applyOutcome(role, choice, outcome) {
-    const res = choice.results;
-    let r;
-    if (outcome === 'crit') r = { ...res.success, stones: (res.success.stones || 0) + 1 };
-    else if (outcome === 'critFail') r = res.critFail ? { ...res.critFail } : { ...res.fail, hp: (res.fail.hp || 0) - 2 };
-    else r = { ...(outcome === 'success' ? res.success : res.fail) };
-    this.applyEffects(role, r);
-    if (outcome === 'crit') this.grantTitle(role, '주사위의 총아');
-    const name = this.s.players[role].char.name;
-    const word = { crit: '대성공', success: '성공', fail: '실패', critFail: '대실패' }[outcome];
-    this.log(`${name}: ${fillText(choice.label.replace(/^\[[^\]]+\]\s*/, ''), this.s, role)} → ${word}`, this.scene()?.mode === 'split' ? role : undefined);
-    return { text: r.text, lines: r.lines || null, hp: r.hp || 0, mp: r.mp || 0, stones: r.stones || 0, party: r.target === 'party' || !role };
-  }
-
-  // 효과: hp, mp, stones, potions, flag, title, target('actor'|'party')
-  applyEffects(role, r) {
-    if (!r) return;
-    const targets = r.target === 'party' || !role ? this.alive() : [role];
-    for (const t of targets) {
-      const p = this.s.players[t];
-      if (r.hp) p.hp = Math.max(0, Math.min(p.maxHp, p.hp + r.hp));
-      if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + r.mp));
-      if (p.hp === 0 && !p.dead) {
-        p.dead = true;
-        this.log(`${p.char.name} 사망.`);
-        this.toast(`${p.char.name}이(가) 숨을 거뒀다.`);
-      }
+  onJointGo(role) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead) return;
+    const node = this.node(j.node);
+    if (node.type === 'battle') {
+      j.done[role] = true;
+      if (this.alive().every((r) => j.done[r])) return this.startBattle(j.node);
+      return this.emit();
     }
-    if (r.stones) this.s.stones = Math.max(0, this.s.stones + r.stones);
-    if (r.potions) this.s.potions += r.potions;
-    if (r.flag) this.s.flags[r.flag] = true;
-    if (r.title) for (const t of role ? [role] : ROLES) this.grantTitle(t, r.title);
+    if (node.type === 'talk') return;
+    if (node.type === 'say' && !j.saidBy[role]) {
+      j.saidBy[role] = true;
+      this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
+    }
+    if (node.choices?.length) {
+      if (node.mode === 'agree' ? !j.shared || j.shared.pending : !j.res[role] || j.res[role].pending) return;
+    }
+    j.done[role] = true;
+    const alive = this.alive();
+    if (!alive.every((r) => j.done[r])) return this.emit();
+    this.s.joint = null;
+    for (const r of alive) {
+      let to;
+      if (node.mode === 'agree' && j.shared) to = j.shared.to || this.resolveNext(node.next, r);
+      else to = j.res[r]?.to || this.resolveNext(node.next, r);
+      this.enter(r, to);
+    }
+    this.emit();
   }
 
-  // ---------- 전투 (마스레이드) ----------
+  // ---------- 전투 ----------
 
-  async startBattle() {
-    this.busy = true;
+  async startBattle(nodeId) {
+    const node = this.node(nodeId);
+    const boss = this.ch.bosses[node.boss];
+    this.s.joint = null;
+    for (const r of this.alive()) this.s.players[r].stage = 'battle';
+    this.s.battleNode = nodeId;
     this.s.phase = 'battle-enemy';
     this.emit();
-    this.battleEngine = new Battle(this);
-    try {
-      await this.battleEngine.setup(this.fl.boss, this.s.flags);
-    } finally {
-      this.busy = false;
-    }
-  }
-
-  async onBattleAction(role, a) {
-    if (this.s.phase !== 'battle' || !this.battleEngine) return;
-    await this.battleEngine.playerAct(role, a);
+    this.battle = new Battle(this);
+    await this.battle.setup(boss, {
+      check: (c) => meets(c, ctxUnion(this.s)),
+      checkFor: (r, c) => meets(c, ctxFor(this.s, r)),
+    });
   }
 
   battleEnded(result) {
+    const nodeId = this.s.battleNode;
+    const node = this.node(nodeId);
+    this.s.phase = null;
     if (result === 'win') {
-      this.s.phase = 'clear';
-      this.applyClearRewards();
+      const boss = this.ch.bosses[node.boss];
+      for (const r of this.alive()) {
+        this.journal(r, { k: 'sys', t: `${boss.name} 토벌.` });
+        if (boss.title) this.grantTitle(r, boss.title);
+        this.enter(r, this.resolveNext(node.win, r));
+      }
+      this.s.battleLast = this.s.battle;
+      this.s.battle = null;
     } else {
-      this.s.phase = 'over';
-      this.log('파티 전원 사망.');
+      this.s.over = 'dead';
     }
     this.emit();
   }
 
   playerDied(role) {
     const p = this.s.players[role];
-    p.hp = 0;
+    if (p.dead) return;
     p.dead = true;
+    p.hp = 0;
+    p.stage = 'dead';
+    this.journal(role, { k: 'sys', t: `${p.char.name}은(는) 전투 중에 숨을 거뒀다.` });
+    this.compileRecord(role, '마지막 장');
     this.log(`${p.char.name} 사망.`);
-  }
-
-  applyClearRewards() {
-    const reward = this.fl.boss.reward || 3;
-    this.s.stones += reward;
-    this.log(`${this.fl.boss.name} 토벌. 마석 +${reward}.`);
-    this.s.clearInfo = { stones: reward };
-    if (this.fl.boss.title) for (const r of this.alive()) this.grantTitle(r, this.fl.boss.title);
-  }
-
-  // ---------- 야영지 ----------
-
-  openCamp() {
-    for (const r of this.alive()) {
-      const p = this.s.players[r];
-      p.hp = p.maxHp;
-      p.mp = p.maxMp;
-    }
-    this.s.phase = this.s.floor >= LAST_FLOOR ? 'end' : 'camp';
-    this.s.camp = { bought: [] };
-    this.log(this.s.phase === 'end' ? '데모의 마지막 층을 돌파했다.' : '야영지에서 하룻밤을 보냈다. 살아 있는 자의 HP와 MP가 모두 회복됐다.');
-    this.emit();
-  }
-
-  onBuy(role, item) {
-    if (this.s.phase !== 'camp') return;
-    const it = SHOP[item];
-    if (!it || this.s.stones < it.price) return;
-    const p = this.s.players[role];
-    this.s.stones -= it.price;
-    if (item === 'potion') this.s.potions += 1;
-    if (item === 'ether') p.mp = p.maxMp;
-    this.s.camp.bought.push(`${p.char.name}: ${it.name}`);
-    this.log(`${p.char.name}이(가) ${it.name}을(를) 샀다.`);
-    this.emit();
-  }
-
-  leaveCamp() {
-    this.enterFloor(this.s.floor + 1);
   }
 }

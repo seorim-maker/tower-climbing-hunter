@@ -1,8 +1,8 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
-import { STATS, POSITIONS } from './rules.js';
+import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, visibleChoices, privateViews, checkLabel, fillText, SHOP, LAST_FLOOR, ctxFor, partFor } from './game.js';
-import { COLS, SIZE, cellName, playerCombat } from './battle.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel } from './game.js';
+import { COLS, SIZE, cellName } from './battle.js';
 
 const el = (tag, props = {}, ...children) => {
   const n = document.createElement(tag);
@@ -10,340 +10,495 @@ const el = (tag, props = {}, ...children) => {
     if (k === 'class') n.className = v;
     else if (k === 'on') for (const [ev, fn] of Object.entries(v)) n.addEventListener(ev, fn);
     else if (k === 'style') n.style.cssText = v;
+    else if (k === 'value') n.value = v;
     else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
   }
   for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
   return n;
 };
+const $ = (id) => document.getElementById(id);
+const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
 
 const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', critFail: '대실패' };
-const stripTag = (label) => label.replace(/^\[[^\]]+\]\s*/, '');
-const PAGE_BREAK = '---';
 
-// 화면 쪽에서만 쓰는 상태 (페이지 넘김, 전투 조작 모드)
-const ui = { pageKey: null, page: 0, mode: null, rerender: null };
+// 화면 쪽에서만 쓰는 상태
+const ui = { pageKey: null, page: 0, mode: null, voice: 'say', rec: 'me', drafts: {}, rerender: null, act: null };
 
-// 지금 상황에 어울리는 브금
-export function moodFor(s, floor) {
-  if (!floor) return 'calm';
-  switch (s.phase) {
-    case 'battle-intro':
-    case 'battle':
-    case 'battle-enemy':
-      return floor.boss.bgm || 'boss';
-    case 'clear':
-      return 'victory';
-    case 'camp':
-      return 'calm';
-    case 'end':
-      return 'story';
-    case 'over':
-      return 'tension';
-    case 'scene':
-    case 'choose':
-    case 'rolling':
-    case 'result': {
-      const sc = floor.scenes.find((x) => x.id === s.order[s.idx]?.id);
-      return sc?.bgm || floor.bgm || 'explore';
-    }
-    default:
-      return floor.bgm || 'explore';
-  }
+export function signalOf(s, ch, role) {
+  const p = s.players[role];
+  if (!p || p.dead) return false;
+  const node = ch?.nodes[p.at];
+  return node?.signal !== false;
 }
 
-function bar(cur, max, cls) {
-  const pct = max > 0 ? Math.max(0, Math.round((cur / max) * 100)) : 0;
-  return el('div', { class: `bar ${cls}` }, el('span', { style: `width:${pct}%` }));
+export function moodFor(s, me, ch) {
+  if (s.over === 'dead') return 'tension';
+  if (s.phase) return 'boss';
+  const p = s.players[me];
+  const node = ch?.nodes[p.at];
+  if (p.stage === 'battle-intro') return 'boss';
+  return node?.bgm || 'explore';
 }
 
-function partyMini(p, label) {
-  return el('div', { class: `party-mini${p.hp <= 0 ? ' down' : ''}` },
-    el('div', { class: 'pm-name' }, `${p.char.grade}급 ${p.char.name}`, el('small', {}, `${label} · ${POSITIONS[p.char.position].name}`)),
-    bar(p.hp, p.maxHp, 'hp'),
-    el('div', { class: 'bar-label' }, el('span', {}, 'HP'), el('span', {}, p.dead || p.hp <= 0 ? '사망' : `${p.hp} / ${p.maxHp}`)),
-    bar(p.mp, p.maxMp, 'mp'),
-    el('div', { class: 'bar-label' }, el('span', {}, 'MP'), el('span', {}, `${p.mp} / ${p.maxMp}`)),
-    el('div', { class: 'bar-label' }, el('span', {}, `「${p.char.skillName}」`), el('span', {}, `${p.uniqueLeft}회 · 강행 ${p.forceLeft ?? 0}회`)),
-    p.titles.length ? el('div', { class: 'titles' }, p.titles.map((t) => el('span', { class: 'tag' }, t))) : null,
-  );
+export function portrait(c, size = '') {
+  return el('div', { class: `portrait ${size}`, title: c.name }, c.mark || c.name[0]);
 }
 
-// 대사 한 줄: 문자열이면 서술, {who, text}면 대사
+// ---------- 장면 그림 (실루엣) ----------
+
+const ARTS = {
+  city: { sky: ['#3a4d8c', '#8fa0d8'], shapes: 'M0 70h8v-22h10v14h8v-30h12v38h6v-18h14v18h10v-26h8v26h12v-40h10v40h10v-16h12v16h8v-28h14v28h10V70z' },
+  street: { sky: ['#2a3567', '#6f82c4'], shapes: 'M0 70v-22l14-10 14 10v22zm32 0v-30l16-12 16 12v30zm36 0v-20l12-8 12 8v20zm28 0v-34l18-12 18 12v34zm40 0v-24l14-10 14 10v24zm32 0v-18l10-6 10 6v18z' },
+  archive: { sky: ['#1a2142', '#3a4d8c'], shapes: 'M10 70V20h40v50zm4-46v8h32v-8zm0 12v8h32v-8zm0 12v8h32v-8zm56 22V20h40v50zm4-46v8h32v-8zm0 12v8h32v-8zm0 12v8h32v-8zm56 22V20h40v50zm4-46v8h32v-8zm0 12v8h32v-8z' },
+  gate: { sky: ['#4d63ac', '#c9d1ea'], shapes: 'M70 70V24h60v46h-8V32h-44v38zm-70 0h40v-6h10v-6h10v-6h10v18zm130 0v-18h10v6h10v6h10v6h40v6z' },
+  dusk: { sky: ['#1a2142', '#8fa0d8'], shapes: 'M0 70v-14h20v-10h8v-16l6-10 6 10v16h8v10h40v-30l10-18 10 18v30h40v-10h8v-16l6-10 6 10v16h8v10h20v14z' },
+  barracks: { sky: ['#2a3567', '#8fa0d8'], shapes: 'M10 70V36h60v34zm8-28v10h12V42zm24 0v10h12V42zm38 28V30l4-10 4 10v40zm20 0V30l4-10 4 10v40zm20 0V36h70v34zm10-28v10h12V42zm24 0v10h12V42z' },
+  cathedral: { sky: ['#121730', '#4d63ac'], shapes: 'M40 70V40l10-14v-12l6-12 6 12v12l10 14v30zm32 0V30h56v40zm6-36v14h10V34zm34 0v14h10V34zm16 36V40l10-14v-12l6-12 6 12v12l10 14v30zM92 70V54h16v16z' },
+  tower: { sky: ['#1a2142', '#8fa0d8'], shapes: 'M88 70V22l-6-6 18-14 18 14-6 6v48zm8-40v8h8v-8zM0 70v-8h70v8zm130 0v-8h70v8z' },
+};
+
+function plate(node, ch, s, me) {
+  const art = ARTS[node?.art] || ARTS.dusk;
+  const box = $('plate');
+  box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
+  box.append(el('div', { class: 'pl-text' },
+    el('div', { class: 'pl-floor' }, `${ch.floor} · ${ch.title}`),
+    el('div', { class: 'pl-place' }, node?.place || '')));
+  if (!signalOf(s, ch, me)) box.append(el('div', { class: 'pl-signal' }, '신호 없음'));
+}
+
+// ---------- 공통 조각 ----------
+
 function line(item, s, me) {
-  if (typeof item === 'string') return el('p', {}, fillText(item, s, me));
-  const sys = item.who === '탑의 목소리';
-  return el('p', { class: sys ? 'sys-line' : 'dialogue' }, el('b', { class: 'who' }, item.who), el('span', {}, fillText(item.text, s, me)));
+  if (typeof item === 'string') {
+    if (item.startsWith('※')) return el('p', { class: 'note' }, item.slice(1).trim());
+    return el('p', {}, fillText(item, s, me));
+  }
+  if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
+  return el('p', { class: 'dlg' }, el('span', { class: 'who' }, item.who), el('span', { class: 'line' }, fillText(item.text, s, me)));
 }
 
-// 본문 + 나에게 해당하는 묘사(라벨 없이 자연스럽게 섞음)를 페이지로 나눈다.
-// 묘사 항목에 page가 있으면 그 페이지 끝에 붙고, 없으면 마지막 페이지에 붙는다.
-function pagesOf(body, views, after, c, ctx) {
-  const pages = [[]];
-  for (const item of body || []) {
-    if (item === PAGE_BREAK) pages.push([]);
-    else pages.at(-1).push(item);
-  }
-  for (const v of views || []) {
-    if (v.if && !privateViews({ views: [v] }, c, ctx).length) continue;
-    const i = Math.min(v.page ?? pages.length - 1, pages.length - 1);
-    pages[i].push(v.text);
-  }
-  for (const item of after || []) {
-    if (item === PAGE_BREAK) pages.push([]);
-    else pages.at(-1).push(item);
-  }
-  return pages.filter((pg) => pg.length);
+function bar(cur, max, cls = '', label = '') {
+  const pct = max > 0 ? Math.max(0, Math.round((cur / max) * 100)) : 0;
+  return el('div', { class: `bar ${cls}` }, el('span', { style: `width:${pct}%` }), label ? el('em', {}, label) : null);
 }
 
-// 여러 페이지짜리 이야기. 마지막 페이지에서만 bottom(선택지/다음 버튼)을 보여 준다.
-function storyBlock(key, pages, s, me, bottom) {
-  if (ui.pageKey !== key) {
-    ui.pageKey = key;
-    ui.page = 0;
-  }
+// 여러 쪽짜리 본문. 마지막 쪽에서만 bottom(선택지 등)을 보여 준다.
+function storyPages(key, pages, s, me, bottom) {
+  if (ui.pageKey !== key) { ui.pageKey = key; ui.page = 0; }
   const page = Math.min(ui.page, Math.max(0, pages.length - 1));
   const last = page >= pages.length - 1;
   return [
     el('div', { class: 'story' }, (pages[page] || []).map((x) => line(x, s, me))),
-    last ? bottom : el('div', { class: 'pick-actions' },
-      el('button', { class: 'primary', on: { click: () => { ui.page += 1; ui.rerender?.(); } } }, '계속'),
-      el('span', { class: 'pick-status' }, `${page + 1} / ${pages.length}`)),
+    last ? bottom : el('div', { class: 'more' },
+      el('button', { type: 'button', class: 'next-page', on: { click: () => { ui.page += 1; ui.rerender?.(); window.scrollTo(0, 0); } } },
+        el('span', { class: 'arrow' }, '▼'), ` 계속 (${page + 1}/${pages.length})`)),
   ];
 }
 
-function fxText(fx) {
-  const parts = [];
-  if (fx.hp) parts.push(`HP ${fx.hp > 0 ? '+' : ''}${fx.hp}`);
-  if (fx.mp) parts.push(`MP ${fx.mp > 0 ? '+' : ''}${fx.mp}`);
-  if (fx.stones) parts.push(`마석 ${fx.stones > 0 ? '+' : ''}${fx.stones}`);
-  if (!parts.length) return null;
-  return el('span', { class: 'fx' }, ` (${fx.party ? '파티 ' : ''}${parts.join(', ')})`);
+function secretCard(sec, head = '비밀 정보 · 당신에게만') {
+  return el('div', { class: 'secret-card' }, el('div', { class: 'sc-head' }, head), el('h3', {}, sec.title), sec.text.map((t) => el('p', {}, t)));
 }
 
-// s: 상태, me: 'host'|'guest', floor: 층 데이터, act: 행동 보내기 함수
-export function renderGame(root, s, me, floor, act) {
-  ui.rerender = () => renderGame(root, s, me, floor, act);
-  const myP = s.players[me];
-  const theirP = s.players[other(me)];
+function secretCards(p, nodeId) {
+  return p.secrets.filter((x) => x.at === nodeId).map((sec) => secretCard(sec));
+}
+
+function choiceButton(c, s, me, { mine, tags = [], onClick, disabled }) {
+  const ck = checkLabel(c);
+  return el('button', { class: `choice${mine ? ' mine' : ''}`, type: 'button', disabled, on: { click: onClick } },
+    el('span', {}, fillText(c.label, s, me), ck ? el('span', { class: 'ck' }, ck) : null, tags.map((t) => el('span', { class: 'tg' }, t))));
+}
+
+function rollView(r, s, me, who) {
+  if (r.pending) {
+    return [el('div', { class: 'roll' }, el('div', { class: 'die rolling' }, '?'),
+      el('div', {}, el('div', { class: 'verdict' }, '판정 중…'), el('div', { class: 'calc' }, '두 사람의 비밀값을 합쳐 주사위를 굴리는 중')))];
+  }
+  const out = [];
+  const rr = r.roll;
+  if (rr?.stat) {
+    const calc = [`d20 ${rr.die}`, `${STATS[rr.stat].name} +${rr.statVal}`, rr.grade ? `등급 +${rr.grade}` : null, rr.help ? '도움 +2' : null, rr.force ? '강행 -2' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}`;
+    out.push(el('div', { class: 'roll' },
+      el('div', { class: `die${rr.die === 20 || rr.die === 1 ? ' crit' : ''}` }, String(rr.die)),
+      el('div', {}, el('div', { class: 'verdict' }, `${who ? `${who} · ` : ''}${OUTCOME_WORD[rr.outcome]}`), el('div', { class: 'calc' }, calc))));
+  }
+  out.push(el('div', { class: 'story' }, (r.lines || []).map((x) => line(x, s, me))));
+  const fx = [];
+  if (r.fx?.hp) fx.push(`HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
+  if (r.fx?.mp) fx.push(`MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
+  if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
+  return out;
+}
+
+function continueBtn(label, onClick, disabled = false) {
+  return el('div', { class: 'more' }, el('button', { type: 'button', class: 'go-btn', disabled, on: { click: onClick } }, el('span', { class: 'arrow' }, '▶'), ` ${label}`));
+}
+
+// 'say' 장면: 대사를 직접 쓴다
+function sayBox(key, prompt, onSay, onSkip) {
+  const ta = el('textarea', { id: 'say-input', maxlength: '300', rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다.' });
+  ta.value = ui.drafts[key] || '';
+  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; });
+  const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; onSay(t); };
+  return el('div', { class: 'say-box' },
+    el('div', { class: 'hint' }, prompt),
+    ta,
+    el('div', { class: 'row' },
+      onSkip ? el('button', { type: 'button', class: 'say-skip', on: { click: onSkip } }, '말하지 않는다') : null,
+      el('button', { type: 'button', class: 'primary say-send', on: { click: send } }, '말한다')));
+}
+
+function npcOf(node, ch) {
+  return typeof node.npc === 'string' ? ch.npcs[node.npc] : node.npc;
+}
+
+function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
+  const p = s.players[me];
+  const log = el('div', { class: 'talk-log', id: 'talk-log' });
+  for (const e of st?.log || []) {
+    if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '' }, el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
+    else if (e.kind === 'act') log.append(el('p', { class: 'act' }, e.t));
+    else log.append(el('p', {}, el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
+  }
+  if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
+  setTimeout(() => { const l = $('talk-log'); if (l) l.scrollTop = l.scrollHeight; }, 0);
+  const items = Object.entries(p.items).filter(([, n]) => n > 0);
+  const gifts = items.length ? el('div', { class: 'gift-row' }, el('span', {}, '보여 주기'),
+    items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, ch.items[id]?.name || id))) : null;
+  const ex = el('div', { class: 'choices' }, exits.map((e) => {
+    const tags = picks && picks[other(me)]?.choice === e.id ? ['동료가 고름'] : [];
+    return choiceButton(e, s, me, { mine: picks?.[me]?.choice === e.id, tags, onClick: () => act({ type: 'exit', exit: e.id }) });
+  }));
+  return [log, gifts, ex];
+}
+
+// ---------- 이야기 화면 ----------
+
+export function renderGame(root, s, me, ch, act) {
+  ui.rerender = () => renderGame(root, s, me, ch, act);
+  ui.act = act;
+  const p = s.players[me];
+  const partner = s.players[other(me)];
+  const node = ch.nodes[p.at];
   const ctx = ctxFor(s, me);
+  const card = $('story');
+  const focused = document.activeElement?.id === 'say-input';
+  const key = `${p.at}:${p.stage}`;
+  plate(node, ch, s, me);
+  renderVoice(s, me, ch);
 
-  root.querySelector('#game-party').replaceChildren(
-    partyMini(myP, '나'),
-    partyMini(theirP, '동료'),
-    el('div', { class: 'stones' }, `마석 ${s.stones}개 · 회복약 ${s.potions}개`),
-  );
-  root.querySelector('#game-log').replaceChildren(...s.log.filter((x) => typeof x === 'string' || x.to === me).reverse().map((x) => el('p', {}, x.t ?? x)));
-  root.querySelector('#game-floor').replaceChildren(
-    el('span', { class: 'floor' }, floor ? `${s.floor}층 · ${floor.world}` : `${s.floor}층`),
-    el('span', { class: 'progress' }, floor ? `의뢰: ${floor.mission}` : ''),
-  );
-
-  const card = root.querySelector('#game-scene');
-  // null/false는 빼고 붙인다 (그대로 넘기면 'null' 글자가 찍힌다)
-  const put = (...nodes) => card.replaceChildren(...nodes.filter((n) => n !== null && n !== undefined && n !== false));
-  root.classList.toggle('wide', s.phase === 'battle' || s.phase === 'battle-enemy');
-  const nextButton = (label = '다음으로') => {
-    const waiting = s.next[me];
-    const partnerWaiting = s.next[other(me)];
-    return el('div', { class: 'pick-actions' },
-      el('button', { class: 'primary', disabled: waiting, on: { click: () => act({ type: 'next' }) } }, waiting ? '동료 기다리는 중…' : label),
-      el('span', { class: 'pick-status' }, partnerWaiting && !waiting ? '동료는 넘어갈 준비가 됐어요.' : ''),
-    );
-  };
-
-  if (!floor || s.phase === 'starting') {
-    put(el('p', { class: 'sys-line' }, el('b', { class: 'who' }, '탑의 목소리'), el('span', {}, '다음 층의 문이 열린다…')));
+  if (s.over === 'dead') {
+    put(card, el('h2', {}, 'GAME OVER'), el('div', { class: 'story' },
+      line('탑은 아무 일도 없었다는 듯 조용하다. 관리국 기록보관소에 헌터 카드 두 장이 새로 꽂힐 것이다.', s, me),
+      line('※ 기록 메뉴에서 두 사람의 마지막 이야기를 읽을 수 있습니다.', s, me)),
+    continueBtn('처음부터', () => act({ type: 'reload' })));
+    return;
+  }
+  if (p.dead) {
+    put(card, el('h2', {}, '숨을 거두다'), el('div', { class: 'story' },
+      line(`${p.char.name}의 이야기는 여기서 끝났다.`, s, me),
+      line(`${partner.char.name}은(는) 아직 탑 안에 있다. 메시지는 더 이상 닿지 않는다.`, s, me),
+      line('※ 기록 메뉴에서 동료의 이야기가 이어지는 것을 볼 수 있습니다.', s, me)));
     return;
   }
 
-  const phase = s.phase;
-  const animKey = `${s.floor}:${s.idx}:${phase.replace(/^(choose|rolling|result)$/, 'scene-choice').replace(/^battle.*/, 'battle')}`;
-  card.classList.toggle('no-anim', card.dataset.animKey === animKey && card.dataset.page === String(ui.page));
-  card.dataset.animKey = animKey;
-  card.dataset.page = String(ui.pageKey === animKey ? ui.page : 0);
-  const scene = floor.scenes.find((sc) => sc.id === s.order[s.idx]?.id);
-  const boss = floor.boss;
-  const deadNote = myP.dead ? el('p', { class: 'dead-note' }, '당신은 이미 숨을 거뒀다. 남은 동료의 이야기를 지켜본다.') : null;
-
-  // ---------- 이야기 장면 ----------
-  if (phase === 'scene') {
-    const pages = pagesOf(scene.lines, scene.views, scene.after, myP.char, ctx);
-    put(el('h2', {}, scene.title), deadNote, ...storyBlock(animKey, pages, s, me, nextButton()));
+  // ----- 만날 곳에 먼저 도착해 기다리는 중 -----
+  if (p.stage === 'wait') {
+    put(card, el('h2', {}, node.title || node.place), el('div', { class: 'wait-card' },
+      el('div', { class: 'big' }, '⋯'),
+      el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
+      el('p', { class: 'hint' }, '기다리는 동안 메시지를 보내거나 기록을 읽어 보세요. 신호가 없는 곳에서는 메시지가 가지 않습니다.')));
     return;
   }
 
-  // ---------- 선택 장면 ----------
-  if (['choose', 'rolling', 'result'].includes(phase)) {
-    const part = partFor(scene, s, me);
-    const split = scene.mode === 'split';
-    const together = scene.mode !== 'each' && !split;
-    const mine = s.picks[me];
-    const theirs = s.picks[other(me)];
-    const myChoices = visibleChoices(part, myP.char, ctx);
-    const pages = pagesOf(part.text, part.views, null, myP.char, ctx);
-    const parts = [el('h2', {}, part.title || scene.title), deadNote];
+  // ----- 이야기의 끝 -----
+  if (p.stage === 'end') {
+    const pages = pagesOf(node.text, node.views, ctx);
+    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, el('div', {},
+      partner.stage !== 'end' && !partner.dead ? el('p', { class: 'status-line' }, `${partner.char.name}의 이야기는 아직 이어지는 중이다.`) : null,
+      el('p', { class: 'note' }, '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
+      continueBtn('처음부터 다시', () => act({ type: 'reload' })))));
+    return;
+  }
 
-    const bottom = [];
-    bottom.push(el('p', { class: 'mode-note' }, split
-      ? '흩어진 상태: 동료는 지금 다른 곳에 있다. 서로의 상황은 채팅으로만 알 수 있다.'
-      : together
-        ? '함께 행동: 같은 선택이면 능력치가 높은 쪽이 맡고, 판정이 있으면 동료가 +2를 보탠다. 의견이 갈리면 강행(층마다 2회, 판정 -2).'
-        : '각자 행동: 각자 고르고 각자 결과를 받는다.'));
+  // ----- 혼자 있는 장면 -----
+  if (['read', 'rolling', 'result'].includes(p.stage)) {
+    const pages = pagesOf(node.text, node.views, ctx);
+    const bottom = el('div', {});
+    bottom.append(...secretCards(p, p.at));
+    if (p.stage === 'rolling') {
+      bottom.append(el('div', { class: 'roll-box' }, rollView({ pending: true }, s, me)));
+    } else if (p.stage === 'result') {
+      bottom.append(el('div', { class: 'roll-box' }, rollView(p.result, s, me)));
+      bottom.append(continueBtn('계속', () => act({ type: 'go' })));
+    } else if (node.type === 'say') {
+      bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'go' })));
+    } else if (node.type === 'talk') {
+      const npc = npcOf(node, ch);
+      const exits = (npc.exits || []).filter((e) => meets(e.if, ctx));
+      bottom.append(...talkPanel(p.talk[p.at], s, me, ch, act, { exits, npc }));
+    } else if (node.choices?.length) {
+      bottom.append(el('div', { class: 'choices' }, node.choices.filter((c) => meets(c.if, ctx))
+        .map((c) => choiceButton(c, s, me, { onClick: () => act({ type: 'choose', choice: c.id }) }))));
+    } else {
+      bottom.append(continueBtn('계속', () => act({ type: 'go' })));
+    }
+    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, bottom));
+    if (focused) refocus();
+    return;
+  }
 
-    if (phase === 'choose') {
-      if (myP.hp <= 0) {
-        bottom.push(el('p', { class: 'dead-note' }, '움직일 몸이 없다.'));
+  // ----- 함께 있는 장면 -----
+  if (p.stage === 'joint' || p.stage === 'battle-intro') {
+    const j = s.joint;
+    const pages = pagesOf(node.text, node.views, ctx);
+    const bottom = el('div', {});
+    bottom.append(...secretCards(p, p.at));
+    if (j?.said?.length) {
+      bottom.append(el('div', { class: 'story said' }, j.said.map((x) => el('p', { class: `dlg${x.role === me ? ' mine-line' : ''}` },
+        el('span', { class: 'who' }, x.who), el('span', { class: 'line' }, `“${x.t}”`)))));
+    }
+    const doneMe = j?.done?.[me];
+    const waitNote = (txt) => el('p', { class: 'status-line' }, txt);
+    const goBtn = (label = '계속') => continueBtn(doneMe ? '동료를 기다리는 중…' : label, () => act({ type: 'jgo' }), doneMe);
+    if (p.stage === 'battle-intro') {
+      bottom.append(goBtn('전투 시작'));
+    } else if (node.type === 'talk') {
+      const npc = npcOf(node, ch);
+      const exits = (npc.exits || []).filter((e) => meets(e.if, ctx));
+      bottom.append(el('p', { class: 'mode-note' }, `함께 하는 대화: 두 사람의 말이 모두 ${npc.name}에게 들립니다. 대화를 끝내려면 둘 다 같은 행동을 골라야 해요.`));
+      bottom.append(...talkPanel(j?.talk, s, me, ch, act, { exits, picks: j?.picks, npc }));
+    } else if (node.type === 'say') {
+      if (!j?.saidBy?.[me]) {
+        bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'jgo' })));
       } else {
-        const list = el('div', { class: 'choices' });
-        for (const ch of myChoices) {
-          const tags = [];
-          if (together && theirs?.choice === ch.id) tags.push(el('span', { class: 'tag' }, '동료도 이것을 골랐어요'));
-          list.append(el('button', {
-            class: `choice${mine?.choice === ch.id ? ' mine' : ''}`,
-            on: { click: () => act({ type: 'pick', choice: ch.id }) },
-          }, el('div', {}, fillText(ch.label, s, me), tags.length ? el('div', { class: 'tags' }, tags) : null), el('span', { class: 'check' }, checkLabel(ch))));
-        }
-        bottom.push(list);
-        const status = [];
-        if (together) {
-          const theirLabel = theirs ? scene.choices.find((c) => c.id === theirs.choice)?.label : null;
-          if (theirs && !myChoices.some((c) => c.id === theirs.choice)) {
-            status.push('동료는 당신이 떠올리지 못한 방법을 골랐다.');
-            if (mine?.choice !== theirs.choice) {
-              list.append(el('button', { class: 'choice', on: { click: () => act({ type: 'pick', choice: theirs.choice }) } },
-                el('div', {}, `동료의 방법을 따른다: ${fillText(theirLabel, s, other(me))}`), el('span', { class: 'check' }, '동료에게 맡김')));
-            }
+        bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘말하기’로 이어서 말할 수 있어요.'));
+        bottom.append(goBtn());
+      }
+    } else if (node.choices?.length) {
+      const agree = node.mode === 'agree';
+      bottom.append(el('p', { class: 'mode-note' }, agree
+        ? '함께 정하는 선택: 같은 것을 골라야 진행됩니다. 의견이 갈리면 한쪽이 강행할 수 있어요 (층마다 2회, 판정 -2).'
+        : '각자 고르는 선택: 서로 다른 것을 골라도 됩니다. 결과는 각자에게만 보입니다.'));
+      const myPick = j?.picks?.[me];
+      const theirPick = j?.picks?.[other(me)];
+      if (agree) {
+        if (!j.shared) {
+          bottom.append(el('div', { class: 'choices' }, node.choices.filter((c) => meets(c.if, ctx) || theirPick?.choice === c.id).map((c) => choiceButton(c, s, me, {
+            mine: myPick?.choice === c.id, tags: theirPick?.choice === c.id ? ['동료가 고름'] : [], onClick: () => act({ type: 'jpick', choice: c.id }),
+          }))));
+          if (j.notice) bottom.append(waitNote(j.notice));
+          else if (myPick && !theirPick) bottom.append(waitNote(`${partner.char.name}이(가) 고르는 중…`));
+          if (myPick && theirPick && myPick.choice !== theirPick.choice) {
+            bottom.append(el('div', { class: 'more' }, el('button', {
+              type: 'button', class: 'primary force-btn', disabled: p.forceLeft <= 0,
+              on: { click: () => act({ type: 'jpick', choice: myPick.choice, force: true }) },
+            }, p.forceLeft > 0 ? `내 선택으로 강행하기 (판정 -2 · 남은 ${p.forceLeft}회)` : '이번 층 강행 횟수를 다 썼다')));
           }
-          else if (theirLabel) status.push(`동료의 선택: ${fillText(theirLabel, s, other(me))}`);
-          else if (theirP.hp > 0) status.push('동료가 고르는 중…');
-        } else if (theirP.hp > 0 && theirs) status.push('동료도 무언가를 정한 것 같다.');
-        if (s.notice) status.push(s.notice);
-        const actions = el('div', { class: 'pick-actions' });
-        if (together && mine && theirs && mine.choice !== theirs.choice) {
-          actions.append(el('button', {
-            class: 'primary', disabled: myP.forceLeft <= 0,
-            on: { click: () => act({ type: 'pick', choice: mine.choice, force: true }) },
-          }, myP.forceLeft > 0 ? `내 선택으로 강행하기 (판정 -2, 남은 ${myP.forceLeft}회)` : '이번 층 강행 횟수를 다 썼다'));
+        } else {
+          const actor = s.players[j.shared.actor || j.shared.role];
+          bottom.append(el('div', { class: 'roll-box' }, rollView(j.shared, s, me, actor?.char.name)));
+          if (!j.shared.pending) bottom.append(goBtn());
         }
-        actions.append(el('span', { class: 'pick-status' }, status.join(' ')));
-        bottom.push(actions);
+      } else {
+        const mine = j?.res?.[me];
+        if (!mine) {
+          bottom.append(el('div', { class: 'choices' }, node.choices.filter((c) => meets(c.if, ctx))
+            .map((c) => choiceButton(c, s, me, { onClick: () => act({ type: 'jpick', choice: c.id }) }))));
+        } else {
+          bottom.append(el('div', { class: 'roll-box' }, rollView(mine, s, me)));
+        }
+        const theirs = j?.res?.[other(me)];
+        if (!partner.dead) bottom.append(waitNote(theirs && !theirs.pending ? theirs.public : `${partner.char.name}은(는) 아직 무엇을 할지 고르는 중이다.`));
+        if (mine && !mine.pending) bottom.append(goBtn());
       }
     } else {
-      const box = el('div', { class: 'roll-box' });
-      for (const r of s.result.rolls) {
-        const p = s.players[r.role];
-        const mineRoll = r.role === me;
-        if (split && !mineRoll) {
-          box.append(el('p', { class: 'mode-note' }, '동료가 어떻게 됐는지는 알 수 없다.'));
-          continue;
-        }
-        if (r.pending) {
-          box.append(el('div', { class: 'roll' }, el('div', { class: 'die rolling' }, '?'),
-            el('div', {}, el('div', { class: 'verdict' }, `${p.char.name} 판정 중…`), el('div', { class: 'calc' }, '두 사람의 비밀값을 합쳐 굴리는 중'))));
-          continue;
-        }
-        const who = mineRoll ? '나' : '동료';
-        if (r.stat) {
-          const calc = [`d20 ${r.die}`, `${STATS[r.stat].name} +${r.statVal}`, r.grade ? `등급 +${r.grade}` : null, r.help ? '동료 도움 +2' : null, r.force ? '강행 -2' : null]
-            .filter(Boolean).join(' · ') + ` = ${r.total} (난이도 ${r.dc})`;
-          box.append(el('div', { class: 'roll' },
-            el('div', { class: `die${r.die === 20 || r.die === 1 ? ' crit' : ''}` }, String(r.die)),
-            el('div', {}, el('div', { class: 'verdict' }, `${p.char.name}(${who}) · ${fillText(stripTag(r.label), s, r.role)} → ${OUTCOME_WORD[r.outcome]}`), el('div', { class: 'calc' }, calc))));
-        }
-        const resText = Array.isArray(r.effect.lines) ? r.effect.lines : [r.effect.text];
-        box.append(el('div', { class: 'result-text story' }, resText.map((tx, i) => {
-          const n = line(tx, s, me);
-          if (i === resText.length - 1) { const fx = fxText(r.effect); if (fx) n.append(fx); }
-          return n;
-        })));
-      }
-      bottom.push(box);
-      if (phase === 'result') bottom.push(nextButton());
+      bottom.append(goBtn());
     }
-    parts.push(...storyBlock(animKey, pages, s, me, el('div', {}, bottom)));
-    put(...parts);
+    put(card, el('h2', {}, node.title), ...storyPages(key, pages, s, me, bottom));
+    if (focused) refocus();
     return;
   }
 
-  // ---------- 보스 등장 ----------
-  if (phase === 'battle-intro') {
-    const pages = pagesOf(boss.intro, boss.introViews, null, myP.char, ctx);
-    put(el('h2', {}, boss.name), ...storyBlock(animKey, pages, s, me, nextButton('전투 시작')));
+  // ----- 전투 -----
+  if (p.stage === 'battle' && s.battle) {
+    put(card, ...battleView(s, me, ch, act));
     return;
   }
+  put(card, el('p', { class: 'hint' }, '잠시 기다리는 중…'));
+}
 
-  // ---------- 전투 ----------
-  if ((phase === 'battle' || phase === 'battle-enemy') && s.battle) {
-    put(...battleView(s, me, act));
+function refocus() {
+  const ta = $('say-input');
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+
+// ---------- 나만 보는 대사칸 ----------
+
+function renderVoice(s, me, ch) {
+  const box = $('voice');
+  if (!box.dataset.built) {
+    box.dataset.built = '1';
+    const input = el('input', { id: 'voice-input', maxlength: '300', autocomplete: 'off' });
+    const form = el('form', { id: 'voice-form', on: { submit: (e) => {
+      e.preventDefault();
+      const t = input.value.trim();
+      if (!t) return;
+      input.value = '';
+      ui.act?.({ type: 'speak', mode: ui.voice, text: t });
+    } } }, input, el('button', { type: 'submit', class: 'primary' }, '보내기'));
+    box.append(
+      el('div', { class: 'voice-head' }, el('b', {}, '대사칸'), el('span', { class: 'hint' }, ' · 동료 화면에는 보이지 않아요'),
+        el('div', { class: 'voice-modes' },
+          el('button', { type: 'button', id: 'vm-say', on: { click: () => { ui.voice = 'say'; ui.voiceRefresh?.(); } } }, '말하기'),
+          el('button', { type: 'button', id: 'vm-think', on: { click: () => { ui.voice = 'think'; ui.voiceRefresh?.(); } } }, '생각'))),
+      form,
+      el('div', { class: 'voice-hint', id: 'voice-hint' }),
+      el('div', { class: 'voice-hint last', id: 'voice-last' }));
+  }
+  ui.voiceRefresh = () => renderVoice(s, me, ch);
+  const p = s.players[me];
+  const node = ch.nodes[p.at];
+  $('vm-say').classList.toggle('on', ui.voice === 'say');
+  $('vm-think').classList.toggle('on', ui.voice === 'think');
+  const inJoint = s.joint && s.joint.node === p.at;
+  const talking = node?.type === 'talk' && (node.joint ? inJoint : p.stage === 'read');
+  let hint;
+  if (ui.voice === 'think') hint = '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
+  else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
+  else if (inJoint) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
+  else hint = '말하기: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
+  $('voice-hint').textContent = hint;
+  const input = $('voice-input');
+  input.placeholder = ui.voice === 'think' ? '속으로 생각하기…' : '소리 내어 말하기…';
+  input.disabled = p.dead || s.over === 'dead' || p.stage === 'battle';
+  const last = [...p.journal].reverse().find((e) => e.k === 'think' || (e.k === 'say' && e.alone));
+  $('voice-last').textContent = last ? (last.k === 'think' ? `방금 한 생각: ${last.t}` : `방금 한 혼잣말: “${last.t}”`) : '';
+}
+
+// ---------- 상단과 하단 ----------
+
+export function renderHud(s, me, ch) {
+  const p = s.players[me];
+  const c = p.char;
+  const node = ch.nodes[p.at];
+  put($('hud-portrait'), c.mark || c.name[0]);
+  $('hud-name').textContent = c.name;
+  $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
+  $('hud-place').textContent = node?.place ? `◆ ${ch.floor} ${node.place}` : ch.floor;
+  put($('hud-stats'), STAT_KEYS.map((k) => el('div', { class: 'stat-chip', title: STATS[k].name }, el('b', {}, STATS[k].name[0]), String(c.stats[k]))));
+  const potions = p.items.potion || 0;
+  put($('hotbar'),
+    el('div', { class: 'bars' },
+      el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(p.hp, p.maxHp, '', `${p.hp} / ${p.maxHp}`)),
+      el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`))),
+    el('div', { class: 'slots' },
+      el('button', {
+        class: 'slot', type: 'button', title: '회복약 (전투 밖에서 바로 사용)',
+        disabled: !potions || s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => ui.act?.({ type: 'use', item: 'potion' }) },
+      }, '회복약', el('b', {}, String(potions))),
+      el('div', { class: 'slot', title: '고유 스킬 남은 횟수' }, '스킬', el('b', {}, String(p.uniqueLeft))),
+      el('div', { class: 'slot', title: '이번 층 강행 남은 횟수' }, '강행', el('b', {}, String(p.forceLeft)))));
+}
+
+// ---------- 메뉴: 인벤토리 / 기록 / 상태 ----------
+
+export function renderMenus(tab, s, me, ch, act) {
+  ui.act = act;
+  const p = s.players[me];
+  if (tab === 'inv') {
+    const items = Object.entries(p.items).filter(([, n]) => n > 0);
+    put($('tab-inv'), el('div', { class: 'panel' }, el('h2', {}, '인벤토리'),
+      items.length ? el('div', { class: 'inv-list' }, items.map(([id, n]) => {
+        const it = ch.items[id] || { name: id, desc: '' };
+        return el('div', { class: 'inv-item' },
+          el('div', {}, el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`)), el('div', { class: 'ds' }, it.desc || '')),
+          it.use ? el('button', { type: 'button', disabled: s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => act({ type: 'use', item: id }) } }, '사용') : null);
+      })) : el('p', { class: 'hint' }, '가진 것이 없다.'),
+      el('h3', {}, '칭호'),
+      p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')));
     return;
   }
-
-  // ---------- 층 클리어 ----------
-  if (phase === 'clear') {
-    const pages = pagesOf(boss.victory, boss.victoryViews, null, myP.char, ctx);
-    const bottom = el('div', {},
-      el('div', { class: 'reward' }, el('h3', {}, '토벌 보상'), el('ul', {}, el('li', {}, `마석 +${s.clearInfo?.stones ?? 0}`))),
-      nextButton(s.floor >= LAST_FLOOR ? '에필로그로' : '야영지로'));
-    put(el('h2', {}, `${s.floor}층 토벌 완료`), ...storyBlock(animKey, pages, s, me, bottom));
-    return;
-  }
-
-  // ---------- 야영지 ----------
-  if (phase === 'camp') {
-    const shop = el('div', { class: 'choices' });
-    for (const [id, it] of Object.entries(SHOP)) {
-      shop.append(el('button', { class: 'choice', disabled: s.stones < it.price || myP.dead, on: { click: () => act({ type: 'buy', item: id }) } },
-        el('div', {}, it.name), el('span', { class: 'check' }, `${it.price}마석 · ${it.desc}`)));
+  if (tab === 'rec') {
+    const who = ui.rec === 'me' ? me : other(me);
+    const q = s.players[who];
+    const mineView = who === me;
+    const rerender = () => renderMenus(tab, s, me, ch, act);
+    const tabs = el('div', { class: 'rec-tabs' },
+      el('button', { type: 'button', class: mineView ? 'on' : '', on: { click: () => { ui.rec = 'me'; rerender(); } } }, `${p.char.name}의 이야기`),
+      el('button', { type: 'button', class: mineView ? '' : 'on', on: { click: () => { ui.rec = 'partner'; rerender(); } } }, `${s.players[other(me)].char.name}의 이야기`));
+    const chapters = q.records.map((r, i) => recChapter(r.title, r.entries, mineView, !mineView && i === q.records.length - 1));
+    if (mineView) {
+      const from = q.records.reduce((n, r) => n + r.count, 0);
+      const cur = q.journal.slice(from);
+      if (cur.length) chapters.push(recChapter('지금 쓰고 있는 장', cur, true, true));
     }
-    const pages = pagesOf(floor.camp || ['계단참에 관리국이 세워 둔 작은 야영지가 있다. 형광등 하나, 낡은 침낭 두 개, 그리고 자판기.'], floor.campViews, null, myP.char, ctx);
-    put(
-      el('h2', {}, '야영지'),
-      ...storyBlock(animKey, pages, s, me, el('div', {},
-        el('p', { class: 'mode-note' }, `살아 있는 사람의 HP와 MP가 모두 회복됐다. 파티 마석 ${s.stones}개.`),
-        shop,
-        s.camp?.bought.length ? el('p', { class: 'pick-status' }, `구입: ${s.camp.bought.join(', ')}`) : null,
-        nextButton(`${s.floor + 1}층으로`))),
-    );
+    put($('tab-rec'), el('div', { class: 'panel' }, el('h2', {}, '기록'),
+      el('p', { class: 'hint' }, mineView
+        ? '본 장면, 고른 행동, 직접 한 말과 생각이 분기를 지날 때마다 한 장으로 묶입니다.'
+        : '동료의 기록은 분기를 지나 묶인 장만 읽을 수 있어요. 속마음과 비밀 정보는 보이지 않습니다.'),
+      tabs,
+      chapters.length ? chapters : el('p', { class: 'hint' }, mineView ? '아직 기록이 없다.' : '아직 묶인 장이 없다.')));
     return;
   }
-
-  // ---------- 엔딩 ----------
-  if (phase === 'end') {
-    const pages = pagesOf(boss.ending, boss.endingViews, null, myP.char, ctx);
-    put(el('h2', {}, '에필로그'), ...storyBlock(animKey, pages, s, me, el('div', { class: 'reward' }, el('h3', {}, '칭호'),
-      el('ul', {}, Object.values(s.players).map((p) => el('li', {}, `${p.char.grade}급 ${p.char.name}${p.dead ? ' (사망)' : ''}: ${p.titles.join(', ') || '없음'}`))))));
-    return;
+  if (tab === 'stat') {
+    const c = p.char;
+    const sk = skillOf(c);
+    put($('tab-stat'),
+      el('div', { class: 'panel sheet' },
+        el('div', { class: 'sheet-head' }, portrait(c), el('div', {}, el('div', { class: 'nameplate' }, c.name), el('div', { class: 'hint' }, `${c.age}세 · ${c.title}`))),
+        el('dl', {},
+          el('dt', {}, '등급'), el('dd', {}, `${c.grade}급`),
+          el('dt', {}, '포지션'), el('dd', {}, POSITIONS[c.position].name),
+          el('dt', {}, '이능력'), el('dd', {}, `「${c.abilityName}」 · ${SKILL_TYPES[c.skillType].name}`),
+          el('dt', {}, '고유 스킬'), el('dd', {}, `「${c.skillName}」 ${sk.name}. ${sk.desc}`),
+          el('dt', {}, 'HP / MP'), el('dd', {}, `${p.hp}/${p.maxHp} · ${p.mp}/${p.maxMp}`)),
+        el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name))),
+        p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : null),
+      el('div', { class: 'panel' }, el('h3', {}, '지나온 이야기'), (c.backstory || []).map((t) => el('p', {}, t))),
+      p.secrets.length ? el('div', { class: 'panel' }, el('h3', {}, '나만 아는 것'), p.secrets.map((sec) => secretCard(sec, '비밀 정보'))) : null);
   }
+}
 
-  // ---------- 전멸 ----------
-  if (phase === 'over') {
-    put(
-      el('h2', {}, 'GAME OVER'),
-      el('div', { class: 'story' },
-        line('탑은 아무 일도 없었다는 듯 조용하다. 관리국 기록에는 두 줄이 추가될 것이다. 이름, 등급, 그리고 "탑 내부에서 사망".', s, me),
-        line({ who: '탑의 목소리', text: '이야기가 끝났다. 기록하겠다.' }, s, me)),
-      el('div', { class: 'pick-actions' }, el('button', { class: 'primary', on: { click: () => act({ type: 'local-reset' }) } }, '새 캐릭터로 처음부터')),
-    );
+function recChapter(title, entries, mineView, open) {
+  const body = el('div', { class: 'rec-body' });
+  for (const e of entries) {
+    if (!mineView && (e.k === 'think' || e.k === 'secret')) continue;
+    switch (e.k) {
+      case 'scene': body.append(el('p', { class: 'r-scene' }, `― ${e.t} ―`)); break;
+      case 'text': case 'choice': body.append(el('p', {}, e.t)); break;
+      case 'npc': body.append(el('p', { class: 'r-npc' }, el('span', { class: 'who' }, e.who), ` “${e.t}”`)); break;
+      case 'say': case 'heard': body.append(el('p', { class: 'r-say' }, `“${e.t}”`, el('span', { class: 'hint' }, ` ― ${e.who}${e.alone ? ', 혼잣말' : ''}`))); break;
+      case 'think': body.append(el('p', { class: 'r-think' }, `(${e.t})`)); break;
+      case 'roll': body.append(el('p', { class: 'r-roll' }, e.t)); break;
+      case 'sys': body.append(el('p', { class: 'r-sys' }, e.t)); break;
+      case 'secret': body.append(el('div', { class: 'secret-card' }, el('div', { class: 'sc-head' }, '비밀 정보'), el('h3', {}, e.t), (e.body || []).map((t) => el('p', {}, t)))); break;
+      default:
+    }
   }
+  return el('details', { class: 'rec-chapter', open }, el('summary', {}, title), body);
 }
 
 // ---------- 전투 화면 ----------
 
 const STATUS_WORD = {
   guard: '방어', evade: '예측', mark: '표적', root: '묶임', seal: '봉쇄', taunt: '도발', aura: '갑주',
-  empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음',
+  empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지',
 };
 
-function battleView(s, me, act) {
+function battleView(s, me, ch, act) {
   const b = s.battle;
   const t = b.turn;
   const myTurn = s.phase === 'battle' && t?.unitId === me;
   const actor = b.units.find((u) => u.id === t?.unitId);
   const meU = b.units.find((u) => u.id === me);
   const p = s.players[me];
+  const ctx = ctxFor(s, me);
   if (!myTurn) ui.mode = null;
+  const visible = (u) => u.kind !== 'object' || u.seen || meets(u.see, ctx);
 
-  const choose = (name) => {
+  const pick = (name) => {
     if (!myTurn || !ui.mode) return;
     const m = ui.mode;
     ui.mode = null;
@@ -358,23 +513,24 @@ function battleView(s, me, act) {
     grid.append(el('div', { class: 'gh' }, String(y + 1)));
     for (let x = 0; x < SIZE; x++) {
       const name = cellName(x, y);
-      const here = b.units.filter((u) => !u.dead && u.x === x && u.y === y);
+      const here = b.units.filter((u) => !u.dead && u.x === x && u.y === y && visible(u));
       const cls = ['cell'];
-      if (intentCells.has(name)) cls.push('danger');
+      if (intentCells.has(name) && b.intent?.shape !== 'all') cls.push('danger');
       if (here.some((u) => u.id === t?.unitId)) cls.push('active');
-      grid.append(el('button', { class: cls.join(' '), title: name, 'aria-label': name, on: { click: () => choose(name) } },
-        here.map((u) => el('span', { class: `tok ${u.side} ${u.kind}${u.id === me ? ' me' : ''}` }, u.kind === 'boss' ? '보스' : u.name.slice(0, 2)))));
+      grid.append(el('button', { class: cls.join(' '), type: 'button', title: name, 'aria-label': name, 'data-cell': name, on: { click: () => pick(name) } },
+        here.map((u) => el('span', { class: `tok ${u.side} ${u.kind}${u.id === me ? ' me' : ''}` },
+          u.kind === 'boss' || u.kind === 'object' ? u.name.slice(-1) : u.name.slice(0, 2)))));
     }
   }
+  const boss = b.units.find((u) => u.kind === 'boss');
+  const units = el('div', { class: 'units' }, b.units.filter((u) => u.kind !== 'boss' && visible(u)).map((u) => el('div', { class: `unit-row${u.dead ? ' dead' : ''}${u.id === t?.unitId ? ' active' : ''}` },
+    el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? (u.side === 'party' ? '사망' : '쓰러짐') : cellName(u.x, u.y)}`)),
+    bar(u.hp, u.maxHp),
+    el('div', { class: 'calc' }, `HP ${u.hp}/${u.maxHp}${u.side === 'party' ? ` · 이동 ${u.move} · 사거리 ${u.range}` : ''}${Object.keys(u.status).length ? ` · ${Object.keys(u.status).map((k) => STATUS_WORD[k] || k).join(', ')}` : ''}`))));
 
-  const unitRow = (u) => el('div', { class: `unit-row${u.dead ? ' dead' : ''}${u.id === t?.unitId ? ' active' : ''}` },
-    el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? '사망' : cellName(u.x, u.y)}`)),
-    bar(u.hp, u.maxHp, u.side === 'party' ? 'hp' : 'hp boss'),
-    el('div', { class: 'calc' }, `HP ${u.hp}/${u.maxHp} · 방어 ${u.def}${u.side === 'party' ? ` · 이동 ${u.move} · 사거리 ${u.range}` : ''}${Object.keys(u.status).length ? ` · ${Object.keys(u.status).map((k) => STATUS_WORD[k] || k).join(', ')}` : ''}`));
-
-  const order = el('div', { class: 'order' }, el('span', { class: 'calc' }, '순서 '), b.order.map((id) => {
+  const order = el('div', { class: 'order' }, el('span', { class: 'hint' }, '순서 '), b.order.map((id) => {
     const u = b.units.find((x) => x.id === id);
-    return el('span', { class: `tag${id === t?.unitId ? ' solid' : ''}${u.dead ? ' gone' : ''}` }, u.name);
+    return el('span', { class: `tag${id === t?.unitId ? ' now' : ''}${u.dead ? ' gone' : ''}` }, u.name);
   }));
 
   const panel = [];
@@ -382,35 +538,43 @@ function battleView(s, me, act) {
     const sk = skillOf(p.char);
     const canSkill = p.uniqueLeft > 0 || p.mp >= 2;
     const modeBtn = (m, label, disabled) => el('button', {
-      class: `choice${ui.mode === m ? ' mine' : ''}`, disabled,
+      class: ui.mode === m ? 'on' : '', type: 'button', disabled, 'data-mode': m,
       on: { click: () => { ui.mode = ui.mode === m ? null : m; ui.rerender?.(); } },
     }, label);
     const skillBtn = sk.target === 'self'
-      ? el('button', { class: 'choice', disabled: t.actions <= 0 || !canSkill, on: { click: () => act({ type: 'b-act', kind: 'skill', cell: cellName(meU.x, meU.y) }) } }, `「${p.char.skillName}」 (자신)`)
-      : modeBtn('skill', `「${p.char.skillName}」 (사거리 ${sk.range})`, t.actions <= 0 || !canSkill);
-    panel.push(el('p', { class: 'intent' }, `내 차례 · ${cellName(meU.x, meU.y)} · 행동 ${t.actions}회 남음${t.moved ? ' · 이동 끝' : ''}`));
+      ? el('button', { type: 'button', 'data-mode': 'skill-self', disabled: t.actions <= 0 || !canSkill, on: { click: () => act({ type: 'b-act', kind: 'skill', cell: cellName(meU.x, meU.y) }) } }, `「${p.char.skillName}」`)
+      : modeBtn('skill', `「${p.char.skillName}」 ${sk.range}칸`, t.actions <= 0 || !canSkill);
+    const specials = (b.specials || []).filter((x) => !b.used[x.id] && meets(x.if, ctx));
+    panel.push(el('p', { class: 'intent-line' }, `▶ 내 차례 · ${cellName(meU.x, meU.y)} · 행동 ${t.actions}회${t.moved ? ' · 이동 끝' : ''}`));
     panel.push(el('div', { class: 'battle-actions' },
-      modeBtn('move', `이동 (${meU.move + (t.bonusMove || 0)}칸)`, t.moved),
-      modeBtn('attack', `공격 (사거리 ${meU.range + (meU.status.empower?.reach || 0)})`, t.actions <= 0),
+      modeBtn('move', `이동 ${meU.move + (t.bonusMove || 0)}칸`, t.moved),
+      modeBtn('attack', `공격 ${meU.range + (meU.status.empower?.reach || 0)}칸`, t.actions <= 0),
       skillBtn,
-      modeBtn('item', `회복약 ${s.potions}개 (자신/옆칸)`, t.actions <= 0 || s.potions <= 0),
-      el('button', { class: 'choice', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
-      el('button', { class: 'choice', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료'),
-    ));
+      modeBtn('item', `회복약 ${p.items.potion || 0}`, t.actions <= 0 || !(p.items.potion > 0)),
+      el('button', { type: 'button', 'data-mode': 'defend', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
+      el('button', { type: 'button', 'data-mode': 'end', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료')));
+    if (specials.length) {
+      panel.push(el('div', { class: 'battle-actions specials' }, specials.map((x) => el('button', {
+        class: 'special', type: 'button', disabled: t.actions <= 0, title: x.desc, 'data-special': x.id,
+        on: { click: () => act({ type: 'b-act', kind: 'special', id: x.id }) },
+      }, `✦ ${x.label}`, x.desc ? el('small', {}, ` ${x.desc}`) : null))));
+    }
     panel.push(el('p', { class: 'mode-note' }, ui.mode
-      ? `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 좌표를 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효가 됩니다.`
-      : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} 남은 ${p.uniqueLeft}회 (다 쓰면 MP 2).`));
+      ? `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`
+      : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
   } else {
-    panel.push(el('p', { class: 'intent' }, actor ? (s.phase === 'battle' ? `${actor.name}의 차례. 기다리는 중…` : `${actor.name}이(가) 움직인다…`) : ''));
+    panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${actor.name}의 차례. 기다리는 중…` : `${actor.name}이(가) 움직인다…`) : ''));
   }
 
   return [
-    el('div', { class: 'enemy-head' }, el('h2', {}, b.name), el('span', { class: 'progress' }, `라운드 ${b.round}`)),
+    el('div', { class: 'battle-head' }, el('h2', {}, b.name), el('span', { class: 'hint' }, `라운드 ${b.round}`)),
+    boss ? el('div', { class: 'boss-bar' }, bar(boss.hp, boss.maxHp, 'boss', `${boss.name} ${boss.hp}/${boss.maxHp}${boss.status.stun ? ' · 정지' : ''}`)) : null,
     b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
-    b.intent ? el('p', { class: 'warn' }, `보스 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' · 맵 전체 (피할 수 없음, 정신 방어로 버팀)' : b.intent.cells?.length ? ` · 빗금 친 ${b.intent.cells.length}칸이 위험` : ''}`) : null,
+    b.intent ? el('p', { class: 'warn' }, `${boss?.name || '적'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
     order,
-    el('div', { class: 'battle-layout' }, grid, el('div', { class: 'battle-side' }, b.units.map(unitRow))),
+    grid,
     ...panel,
-    el('div', { class: 'battle-lines' }, b.lines.slice(-10).map((x) => el('p', {}, x))),
+    units,
+    el('div', { class: 'battle-lines' }, b.lines.slice(-12).map((x) => el('p', {}, x))),
   ];
 }
