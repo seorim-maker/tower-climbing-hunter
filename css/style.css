@@ -372,3 +372,14 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .bar.meter.low > span { background: linear-gradient(90deg, #8a2d2d, #c25b5b); }
 .meter-row span:first-child { font-size: 11px; }
 .survive-line { font-weight: 700; color: var(--blue-dark); margin: 6px 0; }
+
+/* 대사 옆 두상 (64x64 픽셀 그림을 정수배로) */
+.story .dlg.has-face { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: start; }
+.story .dlg .face { width: 64px; height: 64px; image-rendering: pixelated; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+.story .dlg-body { display: block; min-width: 0; }
+.talk-log p { display: flex; align-items: flex-end; gap: 8px; }
+.talk-log p.me { flex-direction: row-reverse; }
+.talk-log p.act { display: block; }
+.talk-log .tl-face { width: 32px; height: 32px; image-rendering: pixelated; flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+.plate.has-px::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(to top, rgba(10, 14, 32, 0.55), transparent); pointer-events: none; z-index: 1; }
+.plate .pl-text { z-index: 2; }

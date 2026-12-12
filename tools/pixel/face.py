@@ -1,7 +1,9 @@
 # 64x64 anime-style pixel portraits from a few parameters: cel shading, coloured outline, transparent background.
 import numpy as np
 from PIL import Image, ImageDraw
-def hx(h): h = h.lstrip('#'); return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float)
+def hx(h):
+    if not isinstance(h, str): return np.asarray(h, float)
+    h = h.lstrip('#'); return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float)
 N = 64
 Y, X = np.mgrid[0:N, 0:N].astype(float)
 class P:

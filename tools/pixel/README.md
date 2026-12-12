@@ -1,28 +1,18 @@
-# 장면 그림 빠른 생성기
+# 픽셀 그림 생성기
 
-파이썬(numpy, Pillow)으로 410x102 픽셀 그림을 그린다. 게임 배너는 이걸 2배로 보여 준다.
-
-```sh
-cd tools/pixel && mkdir -p out && python3 bg77.py && python3 king.py
-cp out/bg77.png ../../img/scenes/cathedral.png
-cp out/king.png ../../img/bosses/king.png
-```
-
-- `pxlib.py`: 도형 채우기, 그라데이션, 노이즈 구름, 점광원, 번짐(bloom), 팔레트 고정과 디더링
-- 장면 하나는 스크립트 하나. 새 장면은 기존 스크립트를 복사해서 고친다
-
-## 두상
+파이썬(numpy, Pillow)으로 게임의 모든 그림을 다시 그린다. 렌더는 몇 초.
 
 ```sh
-cd tools/pixel && python3 portraits.py ../../img/portraits
+cd tools/pixel
+python3 scenes.py ../../img/scenes          # 장소 배경 41장 (410x102, 화면에선 2배)
+python3 bosses.py ../../img/bosses          # 보스 4장 (상복의 왕은 king.py)
+python3 people.py ../../img/portraits       # 두상 29명 (64x64)
+python3 icons.py ../../img/items            # 소지품 아이콘 (16x16)
 ```
 
-- `face.py`: 64x64 두상 도우미(얼굴, 눈, 앞머리 그림자, 색 외곽선). 인물 하나는 `portraits.py` 안의 함수 하나
-
-## 소지품 아이콘
-
-```sh
-cd tools/pixel && python3 icons.py ../../img/items
-```
-
-- 16x16 글자 지도로 그리고 외곽선은 자동. 화면에선 2배. 새 아이템은 ICONS에 한 줄 추가하고 js/game-ui.js의 ITEM_ICONS에 id를 넣는다
+- `kit.py`: 층별 테마(색과 시간대)와 배경 도구(하늘, 스카이라인, 거리, 방, 창문, 등불, 사람 실루엣)
+  - 하란: 밤 / 77층: 노을 / 지상 막간1·에필로그: 봄 낮 / 막간3: 불꽃놀이 밤 / 78층: 비 오는 저녁
+  - 79층: 파스텔 낮 / 80층: 낮섬 한낮, 밤섬 달밤 / 81층: 백야
+- `scenes.py`: 장소 하나에 함수 하나. 어느 장소가 어느 그림을 쓰는지는 js/game-ui.js의 SCENE_RULES
+- `face2.py` + `people.py`: 두상. 인물 하나는 사양 한 줄(피부, 머리 모양과 색, 눈, 표정, 옷). 대사의 이름이 js/game-ui.js의 FACES에 있으면 대사 옆에 뜬다
+- `bg77.py`, `king.py`: 첫 견본 (77층 대성당 정문, 상복의 왕)

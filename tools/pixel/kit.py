@@ -1,0 +1,257 @@
+# Scene kit: themes (one per floor: palette + time of day) and three builders (outdoor, street, room).
+import numpy as np
+from pxlib import Canvas, hexc
+W, H = 410, 102
+VX, VY = 205, 46
+
+TH = {
+ # 70층 하란: 늘 밤인 종착도시. 깊은 남색 + 호박색 등불
+ 'haran': dict(sky=[(0, '080e26'), (34, '17224e'), (64, '33427a'), (90, '4a5890')], glow=(300, 70, 'ffb070', .12), moon=(352, 14, 6), stars=70,
+               cloud=('18204a', '3a4a86'), haze='33427a', amb=.62, ambc=(.8, .85, 1.1), lamp='ffb860', win='ffc070',
+               b1='2c3458', b2='222844', b3='161c34', ground='232a44', wall='3c4262', wall2='2c3150', floor='3a3448', ceil='1c2038', trim='5a6490'),
+ # 77층 흑종성: 끝나지 않는 노을. 진홍 + 보라
+ 'k77': dict(sky=[(0, '1d1838'), (22, '3a2350'), (44, '7a2f4e'), (62, 'c4513f'), (78, 'f0a05a'), (90, 'ffd08a')], glow=(205, 66, 'ff9a50', .5), moon=None, stars=30,
+             cloud=('2b1d40', 'ff8a5a'), haze='d9705a', amb=.78, ambc=(.9, .78, 1.0), lamp='ffa858', win='ffb050',
+             b1='3a3450', b2='2a2540', b3='181428', ground='2a2438', wall='3e3448', wall2='2c2436', floor='3a2a30', ceil='1c1424', trim='8a5a4a'),
+ # 지상 서울(막간1, 에필로그): 맑은 봄 낮
+ 'seoul': dict(sky=[(0, '5a9ae0'), (40, '8cc0f0'), (75, 'd4ecfa'), (90, 'eef8ff')], glow=(90, 14, 'fffbe8', .25), moon=None, stars=0,
+               cloud=('c8dcf0', 'ffffff'), haze='c8e0f4', amb=1.0, ambc=(1, 1, 1), lamp='ffe8b0', win='d8ecff',
+               b1='b8b4b0', b2='9a96a0', b3='7a7888', ground='a8a4a0', wall='e8e2d6', wall2='cfc8ba', floor='b89070', ceil='f2eee6', trim='6a7aa8'),
+ # 지상 서울 막간3: 불꽃놀이 밤
+ 'seoulnight': dict(sky=[(0, '0a1028'), (40, '1c2450'), (70, '3a3a6a'), (90, '5a4a70')], glow=(205, 60, 'ff9ac0', .15), moon=None, stars=40,
+                    cloud=('1a2040', '6a5a90'), haze='4a4a7a', amb=.66, ambc=(.85, .85, 1.1), lamp='ffd090', win='ffe0a0',
+                    b1='2a2c48', b2='20223a', b3='14162a', ground='22243a', wall='3a3c58', wall2='2c2e48', floor='3a3444', ceil='1c1e30', trim='6a70a0'),
+ # 78층 해송 기숙학교: 비 오는 흐린 저녁. 회청록
+ 'school': dict(sky=[(0, '2a3436'), (40, '465452'), (75, '6a7670'), (90, '7a847c')], glow=(120, 60, 'a8b49a', .1), moon=None, stars=0,
+                cloud=('323c3c', '5a6662'), haze='5e6a66', amb=.74, ambc=(.85, .95, .92), lamp='e8e4a0', win='d8d890', rain=True,
+                b1='5a6660', b2='48524e', b3='343c3a', ground='3e4644', wall='7a8478', wall2='5e685e', floor='5a5244', ceil='4a524c', trim='3a4a48'),
+ # 79층 라온: 지나치게 밝은 파스텔 낮
+ 'raon': dict(sky=[(0, 'ffb8d8'), (40, 'ffd4e4'), (75, 'fff0d0'), (90, 'fff8e8')], glow=(205, 30, 'fff8d0', .35), moon=None, stars=0,
+              cloud=('ffe4f0', 'ffffff'), haze='ffe8f0', amb=1.0, ambc=(1, 1, 1), lamp='fff0b0', win='fff8e0',
+              b1='f4a8c4', b2='a8e0d0', b3='ffe08a', ground='f0d8d0', wall='fff0f4', wall2='f4d8e4', floor='f0c8d4', ceil='fff8fa', trim='f080a8'),
+ # 80층 낮섬: 한낮의 금빛 바다
+ 'day80': dict(sky=[(0, '4aa0e0'), (40, '8ccaf0'), (70, 'e0f0f0'), (90, 'fff4d8')], glow=(300, 12, 'ffffff', .35), moon=None, stars=0,
+               cloud=('d8ecf8', 'ffffff'), haze='d8ecf4', amb=1.0, ambc=(1, 1, .96), lamp='fff0c0', win='e0f4ff', sea=('2a8ab0', '5ac0d8', 'c8f0f0'),
+               b1='e8d8b8', b2='c8b890', b3='8a7a5a', ground='e8d4a0', wall='f4ecdc', wall2='dcd0b8', floor='b89068', ceil='f8f2e6', trim='c84a3a'),
+ # 80층 밤섬: 달밤의 깊은 파랑
+ 'night80': dict(sky=[(0, '040a20'), (40, '0e1c48'), (70, '1e3266'), (90, '2a4078')], glow=(120, 16, 'c8d8ff', .2), moon=(120, 16, 9), stars=110,
+                 cloud=('0e1838', '3a4a80'), haze='22346a', amb=.6, ambc=(.75, .85, 1.15), lamp='ffd890', win='ffe0a0', sea=('061430', '16306a', '8aa8e0'),
+                 b1='2a3458', b2='1e2644', b3='121832', ground='2a3050', wall='36405e', wall2='283048', floor='2e2c3c', ceil='181e34', trim='5a6a9a'),
+ # 81층 대사냥제: 백야의 초원. 낮게 뜬 해, 연보라와 금빛
+ 'steppe': dict(sky=[(0, '9a96c8'), (36, 'c8c0e0'), (66, 'f0dcd0'), (82, 'ffe8c0')], glow=(80, 60, 'fff0c0', .4), moon=None, stars=8,
+                cloud=('b0a8d0', 'fff0d8'), haze='e8d8d8', amb=.95, ambc=(1, .96, .94), lamp='ffc870', win='ffe0a0',
+                b1='8a8aa8', b2='6a7a6a', b3='4a5a48', ground='9a9a5a', wall='c8b08a', wall2='a8906a', floor='8a6a4a', ceil='b89a72', trim='b03a3a'),
+}
+
+class Scene(Canvas):
+    def __init__(s, theme, seed=1):
+        super().__init__(W, H, seed); s.t = TH[theme]; s.lamps = []
+    def C(s, k): return hexc(s.t[k]) if k in s.t else hexc(k)
+    def mix(s, a, b, t): return s.C(a) * (1 - t) + s.C(b) * t
+
+    # ---------- sky
+    def sky(s, horizon=70, clouds=True, cloud_y=(26, 48)):
+        t = s.t
+        s.fill(np.ones((H, W), bool), s.vgrad([(y, hexc(c)) for y, c in t['sky']]), lit=False)
+        gx, gy, gc, gk = t['glow']
+        d = np.sqrt((s.X - gx) ** 2 + ((s.Y - gy) * 1.6) ** 2)
+        s.rgb += (np.clip(1 - d / 170, 0, 1) ** 2)[..., None] * hexc(gc) * gk
+        for _ in range(t['stars']):
+            x, y = s.rng.integers(0, W), s.rng.integers(0, 40)
+            s.rgb[y, x] = s.rgb[y, x] * .4 + hexc('e0e4ff') * s.rng.uniform(.3, .8)
+        if t['moon']:
+            mx, my, mr = t['moon']
+            s.rgb += (np.clip(1 - np.hypot(s.X - mx, s.Y - my) / (mr * 4), 0, 1) ** 2)[..., None] * hexc('a0b0e0') * .4
+            s.glowfill(s.disc(mx, my, mr), hexc('f4f0e0'), .5); s.fill(s.disc(mx + 2, my - 1, mr * .35), hexc('d8d4c8'), .6, lit=False)
+        if clouds:
+            n = s.noise(70, 7, 4, seed=s.rng.integers(99))
+            band = np.exp(-((s.Y - cloud_y[0]) / 12) ** 2) + .7 * np.exp(-((s.Y - cloud_y[1]) / 6) ** 2)
+            dens = (n - .52) * 3 * band; cl = np.clip(dens, 0, 1)
+            under = np.clip((dens - np.roll(dens, -2, 0)) * 3, 0, 1)
+            col = s.C(s.t['cloud'][0]) * (1 - under[..., None]) + s.C(s.t['cloud'][1]) * under[..., None]
+            s.fill(cl > .08, col, np.clip(cl * 2.2, 0, .9), lit=False)
+
+    def haze(s, k): return lambda col: s.C(col) * (1 - k) + s.C('haze') * k
+
+    def skyline(s, base, top, seed, haze=.5, color='b2', spires=.2, wins=0, rim=None, x0=0, x1=W, roofs=True):
+        r = np.random.default_rng(seed); pts = [(x0, H)]; x = x0
+        while x < x1:
+            w = r.integers(6, 18); h = r.integers(top, base)
+            if roofs and r.random() < .45: pts += [(x, h + 4), (x + w / 2, h), (x + w, h + 4)]
+            else: pts += [(x, h), (x + w, h)]
+            if r.random() < spires: sx = x + w / 2; pts += [(sx - 1.5, h), (sx, h - r.integers(6, 14)), (sx + 1.5, h)]
+            x += w
+        pts += [(x1, H)]; m = s.poly(pts)
+        s.fill(m, s.haze(haze)(color), lit=False)
+        if rim: s.rim(m, 0, 1, s.C(rim), .5)
+        for _ in range(wins):
+            x, y = r.integers(x0, x1), r.integers(top, H)
+            if m[min(y, H - 1), min(x, W - 1)] and m[max(y - 3, 0), min(x, W - 1)]:
+                s.glowfill(s.rect(x, y, x + 1, y + 1 + (r.random() < .4)), s.C('win') * (1 - haze * .5), .45)
+        return m
+
+    def ground(s, y, color='ground', tex=True):
+        m = s.rect(0, y, W, H); s.fill(m, s.C(color))
+        if tex: s.fill(m & (s.noise(6, 2, 2, seed=4) > .62), s.C(color) * 1.18, .8)
+        return m
+
+    def sea(s, y):
+        a, b, c = s.t['sea']; m = s.rect(0, y, W, H)
+        s.fill(m, s.vgrad([(y, hexc(b)), (H, hexc(a))]), lit=False)
+        n = s.noise(12, 1.5, 2, seed=7)
+        s.fill(m & (n > .62) & (s.Y % 2 == 0), hexc(c), .55, lit=False)
+        return m
+
+    def rain(s, k=.35):
+        for _ in range(260):
+            x, y = s.rng.integers(0, W), s.rng.integers(0, H)
+            s.fill(s.line([(x, y), (x - 1, y + 4)]), hexc('b8c8c4'), k, lit=False)
+
+    def lamp(s, x, y, r=30, k=1.0, post=True, scale=1.0, col=None):
+        col = s.C(col or 'lamp')
+        if post:
+            s.fill(s.rect(x - .5 * scale, y, x + .5 * scale + 1, y + 22 * scale), s.C('b3'))
+            s.fill(s.rect(x - 1.5 * scale, y - 4 * scale, x + 1.5 * scale + 1, y), s.C('b3'))
+        s.glowfill(s.rect(x - scale, y - 3 * scale, x + scale + 1, y - scale + 1), col, 1.2)
+        s.lamps.append((x, y - 2 * scale, r, col, k))
+
+    def people(s, spots, col='0c0a12', carry=None):
+        for x, y, sc in spots:
+            b = s.poly([(x - 2 * sc, y), (x - 1.5 * sc, y - 6 * sc), (x - .8 * sc, y - 7 * sc), (x, y - 8.5 * sc), (x + .8 * sc, y - 7 * sc), (x + 1.5 * sc, y - 6 * sc), (x + 2 * sc, y)])
+            s.fill(b | s.disc(x, y - 8.5 * sc, 1.3 * sc), hexc(col))
+
+    def finish(s, path, amb_mul=1.0, bloom=(7, .5, 2, .5), ncolors=72):
+        s.light(s.lamps, ambient=s.t['amb'] * amb_mul, ambient_col=s.t['ambc'])
+        s.bloom(*bloom)
+        if s.t.get('rain') and not getattr(s, 'indoor', False): s.rain()
+        return s.save(path, ncolors=ncolors)
+
+    # ---------- room in one-point perspective
+    def room(s, bx0=118, by0=12, bx1=292, by1=72, wall=None, floor_kind='planks', windows=3, win_y=(20, 52), win_kind='arch'):
+        wall = wall or 'wall'
+        L = s.poly([(0, 0), (bx0, by0), (bx0, by1), (0, H)]); R = s.poly([(W, 0), (bx1, by0), (bx1, by1), (W, H)])
+        Cm = s.poly([(0, 0), (W, 0), (bx1, by0), (bx0, by0)]); F = s.poly([(0, H), (bx0, by1), (bx1, by1), (W, H)])
+        B = s.rect(bx0, by0, bx1 + 1, by1 + 1)
+        s.fill(B, s.C(wall)); s.fill(L, s.C('wall2')); s.fill(R, s.C('wall2') * .85); s.fill(Cm, s.C('ceil')); s.fill(F, s.C('floor'))
+        s.fill(B & (s.Y > by1 - 6), s.C('trim'), .5)
+        s.fill((L | R) & (s.X.astype(int) % 14 == 0), s.C('wall2') * .9, .6); s.indoor = True
+        # floor pattern
+        if floor_kind == 'planks':
+            for k in range(-20, 21):
+                s.fill(s.line([(VX + k * 4.4, by1), (VX + k * 26, H)]) & F, s.C('floor') * .72, .8)
+        elif floor_kind == 'tiles':
+            u = (s.X - VX) / np.maximum(s.Y - VY, 1) * 9; v = 110 / np.maximum(s.Y - VY, 1)
+            s.fill(F & ((np.floor(u) + np.floor(v * 2)) % 2 == 0), s.C('floor') * 1.18, .9)
+        elif floor_kind == 'carpet':
+            s.fill(F & (np.abs(s.X - VX) < (s.Y - VY) * 1.2), s.C('trim') * .8, .9)
+        s.fill(s.line([(bx0, by1), (bx1, by1)]), s.C('floor') * .5)
+        s.fill(s.line([(0, 0), (bx0, by0)]) | s.line([(W, 0), (bx1, by0)]) | s.line([(0, H), (bx0, by1)]) | s.line([(W, H), (bx1, by1)]), s.C('ceil') * .7, .7)
+        s.wins = []
+        if windows:
+            span = (bx1 - bx0) / windows
+            for i in range(windows):
+                cx = bx0 + span * (i + .5); w = min(span * .5, 22)
+                s.window(cx - w / 2, win_y[0], cx + w / 2, win_y[1], win_kind)
+        s.box = (bx0, by0, bx1, by1, L, R, F)
+        return s
+
+    def window(s, x0, y0, x1, y1, kind='arch', city=True):
+        if kind == 'arch':
+            m = s.poly([(x0, y1), (x0, y0 + (x1 - x0) / 2), ((x0 + x1) / 2, y0), (x1, y0 + (x1 - x0) / 2), (x1, y1)])
+        elif kind == 'round':
+            m = s.rect(x0, y0 + (x1 - x0) / 2, x1, y1) | s.disc((x0 + x1) / 2, y0 + (x1 - x0) / 2, (x1 - x0) / 2)
+        else:
+            m = s.rect(x0, y0, x1, y1)
+        sky = s.vgrad([(y0, hexc(s.t['sky'][1][1])), (y1, hexc(s.t['sky'][-2][1]))])
+        s.fill(m, sky, lit=False)
+        s.emis = np.where(m[..., None], sky * .25, s.emis)
+        if city:
+            r = np.random.default_rng(int(x0)); xs = np.arange(int(x0), int(x1) + 1)
+            for x in xs:
+                hgt = y1 - r.integers(2, max(3, int((y1 - y0) * .35)))
+                s.fill(m & (s.X == x) & (s.Y >= hgt), s.haze(.4)('b2'), lit=False)
+        fr = s.C('trim') * .6
+        s.fill(s.rect((x0 + x1) / 2 - .5, y0, (x0 + x1) / 2 + .5, y1) & m, fr, lit=False)
+        s.fill(s.rect(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2 + 1) & m, fr, lit=False)
+        edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+        s.fill(edge, fr * .8, lit=False)
+        # light falling on the floor below
+        bx0, by0, bx1, by1 = getattr(s, 'box', (118, 12, 292, 72, None, None, None))[:4]
+        p = s.poly([(x0, by1), (x1, by1), (x1 + (x1 - VX) * .5 + 6, by1 + 18), (x0 + (x0 - VX) * .5 - 6, by1 + 18)])
+        s.rgb += (p * .12)[..., None] * hexc(s.t['sky'][-1][1])
+        s.wins.append((x0, y0, x1, y1))
+        return m
+
+    def pendant(s, x, y, len_=8, r=36, k=.8):
+        s.fill(s.line([(x, 0), (x, y)]), s.C('ceil') * .5)
+        s.fill(s.poly([(x - 3, y + 2), (x + 3, y + 2), (x + 1.5, y), (x - 1.5, y)]), s.C('b3'))
+        s.glowfill(s.rect(x - 1, y + 2, x + 2, y + 3), s.C('lamp'), 1.1)
+        s.lamps.append((x, y + 3, r, s.C('lamp'), k))
+
+    def shelves(s, side, color='6a4a3a', books=True):
+        bx0, by0, bx1, by1 = s.box[:4]
+        for k in range(5):
+            t0, t1 = k / 5, (k + .8) / 5
+            if side < 0:
+                xa, xb = t0 * bx0, t1 * bx0
+                ya0, ya1 = by0 * t0 + 4 * (1 - t0), by1 * t0 + H * (1 - t0)
+                yb0, yb1 = by0 * t1 + 4 * (1 - t1), by1 * t1 + H * (1 - t1)
+            else:
+                xa, xb = W - t0 * (W - bx1), W - t1 * (W - bx1)
+                ya0, ya1 = by0 * t0 + 4 * (1 - t0), by1 * t0 + H * (1 - t0)
+                yb0, yb1 = by0 * t1 + 4 * (1 - t1), by1 * t1 + H * (1 - t1)
+            m = s.poly([(xa, ya0), (xb, yb0), (xb, yb1), (xa, ya1)]); s.fill(m, hexc(color))
+            if books:
+                n = s.noise(1.2, 30, 1, seed=k + (side > 0) * 9)
+                rows = ((s.Y - ya0) / max(1, (ya1 - ya0)) * 6) % 1
+                bk = m & (rows > .2) & (rows < .9)
+                pal = [hexc('8a3a3a'), hexc('3a4a7a'), hexc('6a6a3a'), hexc('d8cfb8'), hexc('3a2a2a')]
+                for i, c in enumerate(pal):
+                    s.fill(bk & (n >= i / 5) & (n < (i + 1) / 5), c * .85)
+
+    def desk_row(s, n, y, w, h, color='6a5040', top=None, gap=1.0):
+        top = top or color
+        for i in range(n):
+            x = VX + (i - (n - 1) / 2) * w * (1 + gap)
+            s.fill(s.rect(x - w / 2, y, x + w / 2, y + h), hexc(color))
+            s.fill(s.rect(x - w / 2, y, x + w / 2, y + 1.5), hexc(top) * 1.3)
+            s.fill(s.rect(x - w / 2 + 1, y + h, x - w / 2 + 2, y + h + 3) | s.rect(x + w / 2 - 2, y + h, x + w / 2 - 1, y + h + 3), hexc(color) * .6)
+
+    # ---------- street in one-point perspective
+    def street(s, side_h=(70, 14), wins=.5, banners=None, signs=None, road='ground'):
+        s.sky(); s.skyline(66, 40, 3, haze=.55, color='b1', x0=150, x1=260, wins=12)
+        for sgn in (-1, 1):
+            for i in range(5):
+                d0, d1 = i / 5, (i + 1) / 5
+                xa = VX + sgn * (205 - 190 * d0 ** .7) if False else None
+            # facades: a strip of buildings from the edge toward the centre
+            r = np.random.default_rng(10 + sgn)
+            x = 0
+            segs = []
+            while x < 150:
+                w = r.integers(14, 34) * (1 - x / 220); segs.append((x, x + w)); x += w
+            for j, (a, b) in enumerate(segs):
+                xa, xb = (a, b) if sgn < 0 else (W - b, W - a)
+                ta = 6 + a * .25 + r.integers(-4, 8); tb = 6 + b * .25 + r.integers(-4, 8)
+                ba, bb = H - a * .16, H - b * .16
+                pts = [(xa, ta), (xb, tb), (xb, H), (xa, H)] if sgn < 0 else [(xa, tb), (xb, ta), (xb, H), (xa, H)]
+                m = s.poly(pts); col = s.C('b1') * (1 - j * .05) if j % 2 == 0 else s.C('b2') * (1 - j * .04)
+                s.fill(m, col)
+                s.fill(m & (s.Y.astype(int) % 5 == 0), col * .8, .6)
+                for k in range(int((b - a) / 6)):
+                    wx = xa + 3 + k * (xb - xa - 4) / max(1, (b - a) / 6)
+                    for wy in range(int(max(ta, tb)) + 4, H - 20, 9):
+                        lit = r.random() < wins
+                        wm = s.rect(wx, wy, wx + 2.5 * (1 - a / 200) + 1, wy + 4)
+                        if lit: s.glowfill(wm & m, s.C('win'), .45)
+                        else: s.fill(wm & m, col * .55)
+                if signs and r.random() < .5:
+                    sy = H - 26 + r.integers(-4, 4)
+                    s.glowfill(s.rect(xa + 2, sy, xb - 2, sy + 4) & m, hexc(r.choice(signs)), .55)
+                if banners and r.random() < .6:
+                    bx = (xa + xb) / 2; by = max(ta, tb) + 4
+                    s.fill(s.poly([(bx - 2, by), (bx + 2, by), (bx + 2, by + 14), (bx, by + 11), (bx - 2, by + 14)]), hexc(banners))
+        F = s.poly([(150, 70), (260, 70), (W, H), (0, H)]); s.fill(F, s.C(road))
+        s.fill(F & (s.noise(5, 1.5, 2, seed=8) > .62), s.C(road) * 1.2, .8)
+        s.fill(s.line([(205, 70), (205, H)], 2) & (s.Y.astype(int) % 6 < 3), s.C(road) * 1.5, .5)
+        return F

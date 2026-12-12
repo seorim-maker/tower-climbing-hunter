@@ -77,15 +77,39 @@ const ARTS = {
 const PX_ART = new Set(['cathedral', 'smile', 'lighthouse']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
 const ITEM_ICONS = new Set(['bellRope', 'blankCards', 'duskStone', 'holyOil', 'iulShoe', 'kingLetter', 'noodleBox', 'photo', 'potion', 'recordCard', 'starShard', 'towerKey']);
-const PX_BOSS = new Set(['king']);
+const PX_BOSS = new Set(['king', 'thirteenth', 'doyun_duel', 'smile', 'beast']);
+// 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
+const SCENE_RULES = [
+  [/옥상/, 'seoul_rooftop', 'interlude3'], [/천막/, 'seoul_tent', 'interlude3'], [/여의도|한강/, 'seoul_fireworks', 'interlude3'],
+  [/대성당 · 정문/, 'cathedral'], [/필사실|근위대장 집무실/, 'k77_room'], [/대성당|왕궁 예배당/, 'k77_nave'], [/연병장|왕도 대로|77층 「/, 'k77_street'],
+  [/근위대/, 'k77_barracks'], [/서쪽 탑/, 'k77_tower'],
+  [/77층 입구|워프 게이트|북쪽 게이트/, 'haran_gate'], [/추모의 종탑/, 'haran_bell'], [/투기장/, 'haran_arena'], [/등불 시장|하란 · 중앙 거리/, 'haran_street'],
+  [/기록보관소|기록관 휴게실/, 'haran_archive'], [/오빠의 방|가게 2층/, 'seoul_room'], [/길드 숙소|길드장실|브리핑실|대회의실/, 'haran_office'],
+  [/관리국 본부/, 'seoul_office'], [/망원 한강공원|여의도 탑 광장/, 'seoul_river'], [/윤가네 국수/, 'seoul_shop'], [/망원|을지로|사진관/, 'seoul_street'],
+  [/해송 기숙학교 정문|운동장|구름다리/, 's78_gate'], [/복도/, 's78_corridor'], [/기숙사동/, 's78_dorm'], [/3학년 2반|교무실/, 's78_classroom'], [/강당|식당/, 's78_hall'],
+  [/교정소|상황실|지하 3층|울음 관리실/, 'r79_center'], [/미소 호텔/, 'r79_hotel'], [/놀이공원/, 'r79_park'], [/수로 거리|주택가/, 'r79_street'], [/라온/, 'r79_plaza'],
+  [/모래길/, 'l80_sandpath'], [/밤섬 · 등대 (꼭대기|안)/, 'l80_top_night'], [/밤섬 · 등대지기/, 'l80_house_night'], [/밤섬/, 'l80_nightcoast'],
+  [/낮섬 · 등대 꼭대기/, 'l80_top'], [/등대지기/, 'l80_house_day'], [/등대 계단/, 'l80_daytower'], [/80층|낮섬|두 섬/, 'l80_daycoast'],
+  [/천막/, 's81_tent'], [/야영지/, 's81_camp'], [/81층/, 's81_hill'],
+];
+function sceneArt(node) {
+  const place = node?.place || '';
+  const hit = SCENE_RULES.find(([re, , chap]) => (!chap || chap === node?.chap) && re.test(place));
+  return hit ? hit[1] : PX_ART.has(node?.art) ? node.art : null;
+}
+// 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
+const FACES = {"차이헌": "ihun", "윤솔": "sol", "리세": "rise", "카엘": "kael", "오렌": "oren", "한서진": "seojin", "백문": "baekmun", "정미래": "mirae", "서이나": "ina", "백하준": "hajun", "마도윤": "doyun", "오승재": "seungjae", "한별": "hanbyeol", "류강": "ryugang", "문지아": "jia", "권태오": "taeo", "진세린": "selin", "진하율": "hayul", "어머니": "mom", "오윤서": "yunseo", "사진관 주인": "photographer", "한결": "gyeol", "문지기": "gatekeeper", "이울": "iul", "달래": "dallae", "해수": "haesu", "바르칸": "barkan", "울란": "ulan", "상복의 왕": "king", "엄마": "mom"};
+const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
+
 
 function plate(node, ch, s, me) {
   const art = ARTS[node?.art] || ARTS.dusk;
   const box = $('plate');
   const boss = node?.type === 'battle' && PX_BOSS.has(node.boss);
-  const px = boss || PX_ART.has(node?.art);
+  const scene = boss ? null : sceneArt(node);
+  const px = boss || !!scene;
   box.classList.toggle('has-px', px);
-  if (px) box.innerHTML = `<img class="px-art" src="${boss ? `img/bosses/${node.boss}.png` : `img/scenes/${node.art}.png`}" alt="" aria-hidden="true">`;
+  if (px) box.innerHTML = `<img class="px-art" src="${boss ? `img/bosses/${node.boss}.png` : `img/scenes/${scene}.png`}" alt="" aria-hidden="true">`;
   else box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
     el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
@@ -101,7 +125,8 @@ function line(item, s, me) {
     return el('p', {}, fillText(item, s, me));
   }
   if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
-  return el('p', { class: 'dlg' }, el('span', { class: 'who' }, item.who), el('span', { class: 'line' }, fillText(item.text, s, me)));
+  const f = face(item.who);
+  return el('p', { class: f ? 'dlg has-face' : 'dlg' }, f, el('span', { class: 'dlg-body' }, el('span', { class: 'who' }, item.who), el('span', { class: 'line' }, fillText(item.text, s, me))));
 }
 
 function bar(cur, max, cls = '', label = '') {
@@ -132,9 +157,10 @@ function myLines(s, me) {
   const from = p.journal.findLastIndex((e) => e.k === 'scene');
   const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone));
   if (!mine.length) return null;
-  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { class: e.k === 'think' ? 'dlg my-think' : 'dlg my-say' },
-    el('span', { class: 'who' }, `${p.char.name} ${e.k === 'think' ? '(생각)' : '(혼잣말)'}`),
-    el('span', { class: 'line' }, e.k === 'think' ? e.t : `“${e.t}”`))));
+  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { class: `${e.k === 'think' ? 'dlg my-think' : 'dlg my-say'}${FACES[p.char.name] ? ' has-face' : ''}` },
+    face(p.char.name), el('span', { class: 'dlg-body' },
+      el('span', { class: 'who' }, `${p.char.name} ${e.k === 'think' ? '(생각)' : '(혼잣말)'}`),
+      el('span', { class: 'line' }, e.k === 'think' ? e.t : `“${e.t}”`)))));
 }
 
 // 장면 제목 + 공통/개인 표시 + 직전 장면 다시 보기
@@ -236,9 +262,9 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   const p = s.players[me];
   const log = el('div', { class: 'talk-log', id: 'talk-log' });
   for (const e of st?.log || []) {
-    if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '' }, el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
+    if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '' }, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
     else if (e.kind === 'act') log.append(el('p', { class: 'act' }, e.t));
-    else log.append(el('p', {}, el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
+    else log.append(el('p', {}, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
   }
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
   setTimeout(() => { const l = $('talk-log'); if (l) l.scrollTop = l.scrollHeight; }, 0);
