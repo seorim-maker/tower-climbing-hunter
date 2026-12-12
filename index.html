@@ -23,6 +23,7 @@
         <div id="hud-place" class="hud-place"></div>
       </div>
       <div id="hud-stats" class="hud-stats"></div>
+      <div id="hud-clock" class="hud-clock"></div>
       <div class="hud-tools">
         <button id="bgm-toggle" class="icon-btn" type="button" aria-label="배경음악 켜기/끄기">♪</button>
         <span id="conn-status" class="conn-dot" data-state="none" title="연결 안 됨"></span>
@@ -41,8 +42,10 @@
 
     <nav id="tabs" class="tabs" hidden>
       <button type="button" data-tab="story" class="on">스토리</button>
-      <button type="button" data-tab="inv">인벤토리</button>
+      <button type="button" data-tab="inv">아이템</button>
+      <button type="button" data-tab="memo">메모</button>
       <button type="button" data-tab="rec">기록</button>
+      <button type="button" data-tab="shop">상점</button>
       <button type="button" data-tab="stat">상태</button>
       <button type="button" data-tab="set">설정</button>
     </nav>
@@ -98,7 +101,7 @@
       <section id="screen-room" class="screen" hidden>
         <div class="panel">
           <h2>누구로 오를까</h2>
-          <p class="hint">두 캐릭터 중 한 명씩 고르세요. 둘 다 고르고 준비하면 77층으로 들어갑니다.</p>
+          <p class="hint">두 캐릭터 중 한 명씩 고르세요. 둘 다 고르고 준비하면 이야기가 시작됩니다.</p>
           <div id="char-cards" class="char-cards"></div>
           <div class="room-actions">
             <button id="btn-ready" class="primary" type="button" disabled>준비 완료</button>
@@ -118,13 +121,16 @@
 
       <!-- 3. 게임 -->
       <section id="screen-game" class="screen game-layout" hidden>
+        <aside id="battle-side" class="battle-side" hidden></aside>
         <div class="game-main">
           <div id="tab-story" class="tab-page">
             <div id="plate" class="plate"></div>
             <div id="story" class="story-card"></div>
           </div>
           <div id="tab-inv" class="tab-page" hidden></div>
+          <div id="tab-memo" class="tab-page" hidden></div>
           <div id="tab-rec" class="tab-page" hidden></div>
+          <div id="tab-shop" class="tab-page" hidden></div>
           <div id="tab-stat" class="tab-page" hidden></div>
           <div id="tab-set" class="tab-page" hidden></div>
         </div>
@@ -147,6 +153,7 @@
       <button id="intro-close" class="primary" type="button">탑으로 들어간다</button>
     </div>
   </div>
+  <div id="day-flash" class="day-flash" hidden></div>
   <div id="pop-layer" class="pop-layer" aria-hidden="true"></div>
 
   <!-- 폰 (대기실과 게임에서 함께 쓴다) -->
@@ -155,7 +162,7 @@
     <div id="phone-list" class="phone-list" hidden></div>
     <div id="phone-log" class="phone-log" aria-live="polite" data-keep="phone" data-stick="1"></div>
     <form id="phone-form" class="phone-form">
-      <input id="phone-input" maxlength="200" placeholder="메시지 보내기" autocomplete="off">
+      <input id="phone-input" maxlength="300" placeholder="메시지 보내기" autocomplete="off">
       <button type="submit">전송</button>
     </form>
   </div>

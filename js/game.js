@@ -7,14 +7,23 @@
 //   갈등 장면(mode: agree)에서만 의견을 맞추거나 강행해야 한다.
 // - 대화(talk): NPC에게 직접 쓴 말로 말을 건다. 핵심어와 건넨 물건으로 반응하고, 설득할 수 있다.
 // - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 층(챕터)이 끝날 때 한 장으로 묶인다.
-import { GRADES, STATS, derive } from './rules.js';
+import { koFix } from './ko.js';
+export { koFix };
+import { GRADES, derive, statVal, statName, checkBonus, dcName } from './rules.js';
 import { Battle } from './battle.js';
 
 export const ROLES = ['host', 'guest'];
 export const other = (role) => (role === 'host' ? 'guest' : 'host');
 
-const FORCE_PENALTY = 2;
-const HELP_BONUS = 2;
+const FORCE_PENALTY = 4;
+const HELP_BONUS = 3;
+export const SAY_MAX = 500; // 대사 한 번에 쓸 수 있는 글자 수
+export const POUCH_MAX = 6; // 주머니에 넣을 수 있는 물건 수 (인벤토리는 무한)
+export const FOOD_MAX = 100;
+export const HUNGRY = 50; // 포만도가 이 값 이하면 쉬어도 체력이 돌아오지 않는다
+const FOOD_PER_HOUR = 2;
+// 음식 등급: 5 아주 맛있음 ~ 1 쓰레기
+export const FOOD_TIERS = { 5: '아주 맛있음', 4: '맛있음', 3: '먹을만함', 2: '맛없음', 1: '쓰레기' };
 const PAGE_BREAK = '---';
 
 // ---------- 조건 ----------
@@ -35,14 +44,45 @@ export function meets(cond, ctx) {
   if (cond.partnerDead && !ctx.partnerDead) return false;
   if (cond.partnerAlive && ctx.partnerDead) return false;
   if (cond.statMin && ctx.char) {
-    for (const [k, v] of Object.entries(cond.statMin)) if ((ctx.char.stats[k] ?? 0) < v) return false;
+    for (const [k, v] of Object.entries(cond.statMin)) if (statVal(ctx.char, k) < v) return false;
   }
+  if (cond.goldMin != null && (ctx.gold ?? 0) < cond.goldMin) return false;
+  if (cond.foodMax != null && (ctx.food ?? 100) > cond.foodMax) return false;
+  if (cond.hintOk && !ctx.hintOk) return false;
+  if (cond.title && !ctx.titles?.includes(cond.title)) return false;
+  if (cond.dayMin != null && (ctx.day ?? 1) < cond.dayMin) return false;
   return true;
 }
 
 export function ctxFor(s, role) {
   const p = s.players[role];
-  return { flags: s.flags, know: p.know, items: p.items, vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead };
+  return {
+    flags: s.flags, know: p.know, items: allItems(p), vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead,
+    titles: p.titles || [], gold: p.gold ?? 0, food: p.food ?? 100, hintOk: Boolean(p.hints?.[p.at]?.ok), day: s.clock?.day ?? 1,
+  };
+}
+
+// 주머니 + 인벤토리
+export function allItems(p) {
+  const out = { ...(p.items || {}) };
+  for (const [k, v] of Object.entries(p.pouch || {})) out[k] = (out[k] || 0) + v;
+  return out;
+}
+export const haveItem = (p, id) => (p.pouch?.[id] || 0) + (p.items?.[id] || 0);
+export const pouchCount = (p) => Object.values(p.pouch || {}).reduce((a, b) => a + b, 0);
+
+// 게임 안의 달력: 1일째 = 3월 3일 월요일
+const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export function clockLabel(c) {
+  const day = c?.day ?? 1;
+  const hour = c?.hour ?? 9;
+  let m = 2, d = 3 + day - 1;
+  while (d > MONTH_DAYS[m]) { d -= MONTH_DAYS[m]; m = (m + 1) % 12; }
+  const wd = '월화수목금토일'[(day - 1) % 7];
+  const part = hour < 5 ? '새벽' : hour < 12 ? '오전' : hour < 18 ? '오후' : '밤';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  const dn = hour >= 6 && hour < 18 ? '낮' : hour >= 18 && hour < 20 ? '저녁' : '밤';
+  return { date: `${m + 1}월 ${d}일 (${wd})`, time: `${part} ${h12}시`, dn, day };
 }
 
 // 두 사람 중 누구라도 아는 것 (전투 보정 등)
@@ -53,7 +93,7 @@ export function ctxUnion(s) {
   const vars = {};
   for (const r of alive) {
     Object.assign(know, s.players[r].know);
-    for (const [k, v] of Object.entries(s.players[r].items)) items[k] = (items[k] || 0) + v;
+    for (const [k, v] of Object.entries(allItems(s.players[r]))) items[k] = (items[k] || 0) + v;
     for (const [k, v] of Object.entries(s.players[r].vars || {})) vars[k] = Math.max(vars[k] ?? -Infinity, v);
   }
   return { flags: s.flags, know, items, vars };
@@ -61,18 +101,18 @@ export function ctxUnion(s) {
 
 export function checkLabel(choice) {
   if (!choice.stat) return '';
-  return `${STATS[choice.stat].name} 판정 · 난이도 ${choice.dc}`;
+  return `${statName(choice.stat)} 판정 · ${dcName(choice.dc)} ${choice.dc}`;
 }
 
 // {me} {partner} 등을 보는 사람 기준으로 바꾼다.
 export function fillText(text, s, me) {
   const mine = s.players[me]?.char;
   const theirs = s.players[other(me)]?.char;
-  return String(text ?? '')
+  return koFix(String(text ?? '')
     .replaceAll('{me}', mine?.name ?? '')
     .replaceAll('{partner}', theirs?.name ?? '')
     .replaceAll('{ability}', mine?.abilityName ?? '')
-    .replaceAll('{skill}', mine?.skillName ?? '');
+    .replaceAll('{skill}', mine?.skillName ?? ''));
 }
 
 const norm = (t) => String(t || '').replace(/\s+/g, '').toLowerCase();
@@ -95,7 +135,7 @@ export function pagesOf(lines, views, ctx) {
 
 // 지금 장면에서 쓸 수 있는 힌트 (장면 힌트가 없으면 층 전체 힌트). 없으면 null
 // node.hint: 문자열 | [문자열 또는 {if, text}] | {if, text, dc}
-export const HINT_DC = 15;
+export const HINT_DC = 20;
 export function hintFor(ch, nodeId, ctx) {
   const node = ch.nodes[nodeId];
   if (!node) return null;
@@ -117,6 +157,15 @@ export function hintFor(ch, nodeId, ctx) {
 }
 
 // 흩어지기 배치가 끝났는가: 살아 있는 사람이 모두 골랐고, 혼자 가는 자리는 겹치지 않으며, 함께 가는 자리(both)는 모두가 골랐다
+// 하루 고르기에서 고를 수 있는 일 (돈이 모자라면 빠진다)
+export function dayOptionsFor(ch, node, ctx) {
+  const all = ch.daily?.options || [];
+  const ids = node.options || all.map((o) => o.id);
+  const list = ids.map((id) => all.find((o) => o.id === id) || (node.extra || []).find((o) => o.id === id)).filter(Boolean);
+  for (const o of node.extra || []) if (!list.includes(o)) list.push(o);
+  return list.filter((o) => meets(o.if, ctx) && (o.cost ? (ctx.gold || 0) >= o.cost : true));
+}
+
 export function assignReady(node, claims, alive) {
   if (!alive.length || !alive.every((r) => claims[r])) return false;
   const picked = alive.map((r) => claims[r]);
@@ -124,6 +173,7 @@ export function assignReady(node, claims, alive) {
     const sl = (node.slots || []).find((x) => x.id === id);
     if (!sl) return false;
     const n = picked.filter((x) => x === id).length;
+    if (sl.open) continue;
     if (sl.both ? n !== alive.length : n > 1) return false;
   }
   return true;
@@ -168,6 +218,10 @@ export class GameHost {
       toast: null,
       over: null, // 'dead' | 'clear'
       chat: [], // 폰 메시지 (이어하기 때도 남는다)
+      chatRead: {}, // 역할 → 동료와의 대화방을 마지막으로 읽은 시각 (카톡 '1')
+      clock: { day: 1, hour: 7 },
+      clockDone: {},
+      dayFlash: null,
     };
   }
 
@@ -178,7 +232,8 @@ export class GameHost {
       charId: char.id, char,
       hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp,
       uniqueLeft: d.uniqueUses, forceLeft: 2, dead: false, titles: [],
-      items: { ...(char.items || {}) }, know: {},
+      items: { ...(char.bag || {}) }, pouch: { ...(char.items || {}) }, know: {},
+      gold: char.gold ?? 0, food: 80, memos: [], meal: null,
       at: null, stage: 'read', result: null,
       journal: [], records: [], secrets: [],
       talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null, hints: {},
@@ -244,7 +299,7 @@ export class GameHost {
   }
 
   onChat(role, text, ts) {
-    const t = String(text || '').trim().slice(0, 200);
+    const t = String(text || '').trim().slice(0, 300);
     if (!t) return;
     // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
     const ok = this.signal(role) && this.signal(other(role));
@@ -262,6 +317,14 @@ export class GameHost {
     this.emit();
   }
 
+  // 동료와의 대화방을 읽었다 (상대 화면의 '1'이 지워진다)
+  onRead(role, ts) {
+    const t = Number(ts) || 0;
+    if (t <= (this.s.chatRead[role] || 0)) return;
+    this.s.chatRead[role] = t;
+    this.emit();
+  }
+
   // 대기실에서 나눈 메시지를 게임 기록으로 옮긴다
   seedChat(list) {
     for (const m of list || []) this.pushChat({ from: m.from, text: m.text, ts: m.ts });
@@ -276,6 +339,8 @@ export class GameHost {
   }
 
   journal(role, entry) {
+    if (typeof entry.t === 'string') entry.t = koFix(entry.t);
+    if (Array.isArray(entry.body)) entry.body = entry.body.map((x) => (typeof x === 'string' ? koFix(x) : x));
     this.s.players[role].journal.push(entry);
   }
 
@@ -305,7 +370,7 @@ export class GameHost {
 
   async handle(role, a) {
     const p = this.s.players[role];
-    if (this.s.over && a.type !== 'speak' && a.type !== 'chat') return;
+    if (this.s.over && !['speak', 'chat', 'read', 'memo', 'memo-del'].includes(a.type)) return;
     switch (a.type) {
       case 'go': return this.onGo(role);
       case 'choose': return this.onChoose(role, a.choice);
@@ -320,6 +385,16 @@ export class GameHost {
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts);
+      case 'read': return this.onRead(role, a.ts);
+      case 'stow': return this.onStow(role, a.item, a.to);
+      case 'gift': return this.onGift(role, a.item);
+      case 'buy': return this.onBuy(role, a.item);
+      case 'cook': return this.onCook(role, a.recipe);
+      case 'memo': return this.onMemo(role, a.text, a.imp);
+      case 'memo-del': return this.onMemoDel(role, a.idx);
+      case 'dpick': return this.onDayPick(role, a.pick);
+      case 'dans': return this.onDayAnswer(role, Boolean(a.yes));
+      case 'b-close': return this.onBattleClose(role);
       case 'b-move':
       case 'b-act':
       case 'b-end':
@@ -360,6 +435,8 @@ export class GameHost {
     p.stage = 'read';
     const ctx = this.ctx(role);
     if (node.checkpoint) this.compileRecord(role, node.checkpoint);
+    // 장면의 시각 (먼저 도착한 사람이 시계를 움직인다. 한 장면에 한 번)
+    if (node.clock && !this.s.clockDone[id]) { this.s.clockDone[id] = true; this.advanceClock(node.clock); }
     if (node.effects) this.applyEffects(role, node.effects);
     // 조건부 효과 (그 캐릭터만, 그 조건일 때만)
     for (const e of node.effectsIf || []) if (meets(e.if, this.ctx(role))) this.applyEffects(role, e);
@@ -372,6 +449,7 @@ export class GameHost {
       p.secrets.push({ id: sec.id, title: sec.title, text: sec.text.map((t) => fillText(t, this.s, role)), at: id });
       this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
       this.toast(`비밀 정보: ${sec.title}`, role);
+      p.memos.push({ t: `[비밀] ${sec.title}`, imp: true, at: p.at, sec: sec.id, day: this.s.clock?.day ?? 1 });
     }
     if (node.end) {
       this.compileRecord(role, node.end === true ? this.recordTitle(node.chap) : node.end);
@@ -379,7 +457,7 @@ export class GameHost {
       if (this.alive().every((r) => this.s.players[r].stage === 'end')) this.s.over = 'clear';
       return;
     }
-    if (node.joint || node.type === 'battle') {
+    if (node.joint || node.type === 'battle' || node.type === 'day') {
       p.stage = 'wait';
       this.tryStartJoint(id);
     }
@@ -399,7 +477,7 @@ export class GameHost {
     const p = this.s.players[role];
     if (p.dead || !['read', 'result'].includes(p.stage)) return;
     const node = this.node(p.at);
-    if (node.joint || node.type === 'battle') return;
+    if (node.joint || node.type === 'battle' || node.type === 'day') return;
     if (p.stage === 'read' && (node.choices?.length || node.type === 'say' || node.type === 'talk')) {
       // 말하기 장면은 대사를 써야 넘어간다 (빈칸이면 침묵으로 기록)
       if (node.type === 'say') this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
@@ -428,7 +506,7 @@ export class GameHost {
     const to = this.resolveNext(r.to || node.next, role);
     if (!to) { p.result = r; p.stage = 'result'; return this.emit(); }
     this.enter(role, to);
-    if (r.roll.stat || r.lines.length || r.fx.hp || r.fx.mp) p.carry = { ...r, at: to, label: r.roll.label };
+    if (r.roll.stat || r.lines.length || r.fx.hp || r.fx.mp || r.fx.gold) p.carry = { ...r, at: to, label: r.roll.label };
     this.emit();
   }
 
@@ -439,10 +517,10 @@ export class GameHost {
     let outcome = 'success';
     if (choice.stat) {
       const die = await this.roll(20);
-      const statVal = p.char.stats[choice.stat];
-      const grade = GRADES[p.char.grade].bonus;
-      const total = die + statVal + grade + (help ? HELP_BONUS : 0) - (force ? FORCE_PENALTY : 0);
-      Object.assign(roll, { stat: choice.stat, die, statVal, grade, total, dc: choice.dc, help, force });
+      const sv = statVal(p.char, choice.stat);
+      const bonus = checkBonus(sv);
+      const total = die + bonus + (help ? HELP_BONUS : 0) - (force ? FORCE_PENALTY : 0);
+      Object.assign(roll, { stat: choice.stat, die, statVal: sv, bonus, total, dc: choice.dc, help, force });
       if (die === 20) outcome = 'crit';
       else if (die === 1) outcome = 'critFail';
       else outcome = total >= choice.dc ? 'success' : 'fail';
@@ -453,9 +531,17 @@ export class GameHost {
     if (outcome === 'crit') r = { ...(res.success || {}) };
     else if (outcome === 'critFail') r = res.critFail ? { ...res.critFail } : { ...(res.fail || res.success || {}), hp: ((res.fail || {}).hp || 0) - 2 };
     else r = { ...((outcome === 'success' ? res.success : res.fail) || res.success || {}) };
+    r = r || {};
     if (choice.narr) this.journal(role, { k: 'choice', t: fillText(choice.narr, this.s, role) });
-    if (roll.stat) this.journal(role, { k: 'roll', t: `${STATS[roll.stat].name} 판정 ${roll.total} / ${roll.dc} → ${{ crit: '대성공', success: '성공', fail: '실패', critFail: '대실패' }[outcome]}` });
-    const lines = r.lines || (r.text ? [r.text] : []);
+    if (roll.stat) this.journal(role, { k: 'roll', t: `${statName(roll.stat)} 판정 ${roll.total} / ${roll.dc} → ${{ crit: '대성공', success: '성공', fail: '실패', critFail: '대실패' }[outcome]}` });
+    const lines = [...(r.lines || (r.text ? [r.text] : []))];
+    // 강행했다가 실패하면 무리한 대가를 치른다
+    if (force && (outcome === 'fail' || outcome === 'critFail')) {
+      const pen = choice.forceFail || { hp: -Math.max(4, Math.round(p.maxHp * 0.15)), food: -10, lines: ['의견을 꺾고 밀어붙인 결과다. 무리한 만큼 몸이 대가를 치른다.'] };
+      lines.push(...[].concat(pen.lines || []));
+      r = { ...r, hp: (r.hp || 0) + (pen.hp || 0), food: (r.food || 0) + (pen.food || 0), flag: [].concat(r.flag || [], pen.flag || []) };
+      roll.penalty = pen.hp || 0;
+    }
     this.journalLines(role, lines);
     this.applyEffects(role, r);
     if (outcome === 'crit') this.grantTitle(role, '주사위의 총아');
@@ -465,8 +551,9 @@ export class GameHost {
       p.secrets.push({ id: sec.id, title: sec.title, text: sec.text.map((t) => fillText(t, this.s, role)), at: p.at });
       this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
       this.toast(`비밀 정보: ${sec.title}`, role);
+      p.memos.push({ t: `[비밀] ${sec.title}`, imp: true, at: p.at, sec: sec.id, day: this.s.clock?.day ?? 1 });
     }
-    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, vars: r.add || r.addBoth || null }, to: r.to || null, choiceId: choice.id };
+    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, gold: r.gold || 0, food: r.food || 0, item: r.item || null, vars: r.add || r.addBoth || null }, to: r.to || null, choiceId: choice.id };
   }
 
   // 효과: hp, mp, flag, know, item(들), take, title
@@ -479,14 +566,37 @@ export class GameHost {
     for (const f of [].concat(r.flag || [])) this.s.flags[f] = true;
     for (const k of [].concat(r.know || [])) p.know[k] = true;
     for (const it of [].concat(r.item || [])) {
-      p.items[it] = (p.items[it] || 0) + 1;
-      const name = this.ch.items?.[it]?.name || it;
+      this.addItem(role, it, 1);
+      const name = this.itemName(it);
       this.journal(role, { k: 'sys', t: `「${name}」을(를) 얻었다.` });
       this.toast(`획득: ${name}`, role);
     }
-    for (const it of [].concat(r.take || [])) if (p.items[it]) p.items[it] -= 1;
+    for (const it of [].concat(r.take || [])) this.takeItem(p, it);
+    if (r.gold) {
+      p.gold = Math.max(0, (p.gold || 0) + r.gold);
+      this.journal(role, { k: 'sys', t: r.gold > 0 ? `${r.gold} G를 받았다. (소지금 ${p.gold} G)` : `${-r.gold} G를 썼다. (소지금 ${p.gold} G)` });
+      if (r.gold > 0) this.toast(`+${r.gold} G`, role);
+    }
+    if (r.food) p.food = Math.max(0, Math.min(FOOD_MAX, (p.food ?? 0) + r.food));
+    if (r.food > 0 && p.restOwed && p.food > HUNGRY && !(r.healFull || r.rest)) {
+      if (p.restOwed === 'full') { p.hp = p.maxHp; p.mp = p.maxMp; } else { p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp / 2)); p.mp = Math.min(p.maxMp, p.mp + Math.round(p.maxMp / 2)); }
+      p.restOwed = null;
+      this.journal(role, { k: 'sys', t: '배가 차니 미뤄 둔 휴식이 몸에 돈다. 체력이 돌아왔다.' });
+    }
+    for (const m of [].concat(r.memo || [])) this.addMemo(role, m);
     if (r.title) this.grantTitle(role, r.title);
-    if (r.healFull) { p.hp = p.maxHp; p.mp = p.maxMp; }
+    if (r.healFull || r.rest) {
+      // 배가 고프면(포만도 50 이하) 쉬어도 체력이 돌아오지 않는다
+      if ((p.food ?? 100) <= HUNGRY) {
+        p.mp = r.healFull ? p.maxMp : Math.min(p.maxMp, p.mp + Math.round(p.maxMp / 2));
+        p.restOwed = r.healFull ? 'full' : (p.restOwed || 'half');
+        this.journal(role, { k: 'sys', t: `배가 고파서 몸이 회복되지 않는다. (포만도 ${Math.round(p.food)} / ${FOOD_MAX}) 뭘 먹고 배가 차면 그때 몸이 풀린다.` });
+        this.toast('배가 고파 체력이 회복되지 않는다. 뭘 좀 먹자', role);
+      } else if (r.healFull) { p.hp = p.maxHp; p.mp = p.maxMp; p.restOwed = null; }
+      else { p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp / 2)); p.mp = Math.min(p.maxMp, p.mp + Math.round(p.maxMp / 2)); }
+    }
+    if (r.meal) p.meal = { kind: r.meal, name: r.meal === 'good' ? '맛있는 한 끼' : '이상한 것' };
+    if (r.clock) this.advanceClock(r.clock);
     if (r.set) Object.assign(p.vars, r.set);
     if (r.add) {
       const meter = this.chapOf(p.at)?.meter;
@@ -511,7 +621,11 @@ export class GameHost {
     if (r.fakeMsg) this.pushChat({ from: other(role), to: role, text: fillText(r.fakeMsg, this.s, role), fake: true });
     if (r.sysMsg) this.pushChat({ from: 'sys', to: role, text: fillText(r.sysMsg, this.s, role) });
     // 동료가 아닌 사람에게서 온 문자 (엄마, 관리국 등)
-    for (const m of [].concat(r.npcMsg || [])) this.pushChat({ from: 'npc', who: m.who, to: role, text: fillText(m.text, this.s, role) });
+    // mine: true면 내가 그 사람에게 보낸 문자 (그 사람과의 대화방에 내 말풍선으로 남는다)
+    for (const m of [].concat(r.npcMsg || [])) {
+      if (m.mine) this.pushChat({ from: role, npc: m.who, to: role, text: fillText(m.text, this.s, role) });
+      else this.pushChat({ from: 'npc', who: m.who, to: role, text: fillText(m.text, this.s, role) });
+    }
     if (p.hp === 0 && !p.dead) this.kill(role);
   }
 
@@ -564,12 +678,20 @@ export class GameHost {
   onSay(role, text) {
     const p = this.s.players[role];
     const node = this.node(p.at);
-    const t = String(text || '').trim().slice(0, 300);
+    const t = String(text || '').trim().slice(0, SAY_MAX);
     if (p.dead) return;
     if (node.type === 'say' && p.stage === 'read' && !node.joint) {
       if (t) this.journal(role, { k: 'say', who: p.char.name, t });
       else this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
+      // 말했을 때와 말하지 않았을 때의 결과가 다른 장면 (74층의 문 등)
+      const fx = t ? node.onSaid : node.onSilent;
       const to = this.resolveNext(node.next, role);
+      if (fx) {
+        const lines = [].concat(fx.lines || []).map((x) => fillText(x, this.s, role));
+        this.journalLines(role, lines);
+        this.applyEffects(role, fx);
+        p.carry = { roll: {}, lines, fx: { hp: fx.hp || 0 }, at: to, label: t ? '말했다' : '말하지 않았다' };
+      }
       if (to) this.enter(role, to);
       return this.emit();
     }
@@ -592,7 +714,7 @@ export class GameHost {
   // 나만 보는 대사칸: 생각(think) 또는 말하기(say)
   onSpeak(role, mode, text) {
     const p = this.s.players[role];
-    const t = String(text || '').trim().slice(0, 300);
+    const t = String(text || '').trim().slice(0, SAY_MAX);
     if (!t) return;
     // 전투 중: 말은 동료에게 들리고(전투 기록과 말풍선), 생각은 나만 본다
     if (this.s.battle && p.stage === 'battle' && !p.dead) {
@@ -600,13 +722,14 @@ export class GameHost {
       const u = b.units.find((x) => x.id === role);
       if (mode === 'think') {
         this.journal(role, { k: 'think', t });
-        b.lines.push({ k: 'think', to: role, t: `(${p.char.name}의 생각) ${t}` });
+        const loud = this.chapOf(p.at)?.thoughtsLoud;
+        b.lines.push({ k: 'think', to: loud ? undefined : role, who: p.char.name, role, t });
         this.battle?.pop(u, t, 'think', role);
       } else {
         this.journal(role, { k: 'say', who: p.char.name, t });
         const o = other(role);
         if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
-        b.lines.push({ k: 'say', t: `${p.char.name}: “${t}”` });
+        b.lines.push({ k: 'say', who: p.char.name, role, t });
         this.battle?.pop(u, t, 'say');
       }
       if (b.lines.length > 400) b.lines.shift();
@@ -614,6 +737,15 @@ export class GameHost {
     }
     if (mode === 'think' || p.dead) {
       this.journal(role, { k: 'think', t });
+      // 숨긴 말이 소리를 내는 곳: 속마음이 동료에게 들린다
+      const loud = !p.dead && this.chapOf(p.at)?.thoughtsLoud;
+      const o = other(role);
+      if (loud && !this.s.players[o].dead) {
+        this.journal(o, { k: 'heard', who: `${p.char.name}의 속마음`, t });
+        this.toast(`들려온 속마음 · ${p.char.name}: ${t.slice(0, 40)}`, o);
+        const meter = this.chapOf(p.at)?.meter;
+        if (meter?.thinkAdd) this.applyEffects(role, { addBoth: { [meter.var]: meter.thinkAdd } });
+      }
       return this.emit();
     }
     const node = this.node(p.at);
@@ -703,7 +835,7 @@ export class GameHost {
       st.hit[tp.id] = true;
       reply = tp.reply;
       if (tp.trust) st.trust += tp.trust;
-      for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know });
+      for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know, memo: tp.memo });
       if (tp.flag) this.applyEffects(role, { flag: tp.flag });
       if (tp.item) this.applyEffects(role, { item: tp.item });
       break;
@@ -739,7 +871,7 @@ export class GameHost {
   onGive(role, itemId) {
     const p = this.s.players[role];
     const node = this.node(p.at);
-    if (node?.type !== 'talk' || !this.talkActive(role) || !(p.items[itemId] > 0)) return;
+    if (node?.type !== 'talk' || !this.talkActive(role) || !this.usable(role, itemId)) return;
     const st = this.talkState(role);
     const npc = this.npcOf(node);
     const g = npc.gifts?.[itemId];
@@ -756,6 +888,8 @@ export class GameHost {
       if (g.trust) st.trust += g.trust;
       for (const line of g.reply) this.talkReply(role, line, npc.name);
       if (g.keep) this.applyEffects(role, { take: itemId });
+      if (g.gold) this.applyEffects(role, { gold: g.gold });
+      if (g.memo) this.applyEffects(role, { memo: g.memo });
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: g.know });
       if (g.flag) this.applyEffects(role, { flag: g.flag });
     }
@@ -791,16 +925,192 @@ export class GameHost {
     this.emit();
   }
 
-  // 회복약 등 소모품 (전투 밖)
+  // ---------- 물건: 주머니(한정) · 인벤토리(무한) ----------
+
+  itemName(id) {
+    return this.ch.items?.[id]?.name || id;
+  }
+
+  // 환경이 열악한 곳: 인벤토리와 상점을 못 쓰고 주머니에 든 것만 쓸 수 있다
+  harsh(role) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    return Boolean(node?.harsh ?? this.chapOf(p.at)?.harsh);
+  }
+
+  // 얻은 물건은 주머니에 자리가 있으면 주머니로, 없으면 인벤토리로 (열악한 곳에서는 주머니에 억지로 넣는다)
+  addItem(role, id, n = 1) {
+    const p = this.s.players[role];
+    for (let i = 0; i < n; i++) {
+      if (pouchCount(p) < POUCH_MAX || this.harsh(role)) p.pouch[id] = (p.pouch[id] || 0) + 1;
+      else p.items[id] = (p.items[id] || 0) + 1;
+    }
+  }
+
+  takeItem(p, id, from) {
+    if (from !== 'bag' && p.pouch?.[id] > 0) { p.pouch[id] -= 1; if (!p.pouch[id]) delete p.pouch[id]; return true; }
+    if (from !== 'pouch' && p.items?.[id] > 0) { p.items[id] -= 1; if (!p.items[id]) delete p.items[id]; return true; }
+    return false;
+  }
+
+  // 지금 쓸 수 있는 물건인가 (열악한 곳에서는 주머니만)
+  usable(role, id) {
+    const p = this.s.players[role];
+    return this.harsh(role) ? (p.pouch[id] || 0) > 0 : haveItem(p, id) > 0;
+  }
+
+  onStow(role, id, to) {
+    const p = this.s.players[role];
+    if (p.dead || this.s.phase || this.harsh(role)) return;
+    if (to === 'pouch') {
+      if (!(p.items[id] > 0) || pouchCount(p) >= POUCH_MAX) return;
+      this.takeItem(p, id, 'bag');
+      p.pouch[id] = (p.pouch[id] || 0) + 1;
+    } else {
+      if (!(p.pouch[id] > 0)) return;
+      this.takeItem(p, id, 'pouch');
+      p.items[id] = (p.items[id] || 0) + 1;
+    }
+    this.emit();
+  }
+
+  // 동료에게 물건 선물
+  onGift(role, id) {
+    const p = this.s.players[role];
+    const o = other(role);
+    const q = this.s.players[o];
+    if (p.dead || q.dead || this.s.phase || !this.usable(role, id)) return;
+    if (this.ch.items?.[id]?.noGift) return;
+    this.takeItem(p, id, this.harsh(role) ? 'pouch' : undefined);
+    q.items[id] = (q.items[id] || 0) + 1;
+    const name = this.itemName(id);
+    this.journal(role, { k: 'sys', t: `${q.char.name}에게 「${name}」을(를) 선물했다.` });
+    this.journal(o, { k: 'sys', t: `${p.char.name}에게서 「${name}」을(를) 선물받았다. (인벤토리)` });
+    this.toast(`${p.char.name}의 선물: ${name}`, o);
+    this.emit();
+  }
+
+  onBuy(role, id) {
+    const p = this.s.players[role];
+    const entry = (this.ch.shop || []).find((x) => x.item === id);
+    if (p.dead || !entry || this.s.phase || this.harsh(role)) return;
+    if ((p.gold || 0) < entry.price) return;
+    p.gold -= entry.price;
+    p.items[id] = (p.items[id] || 0) + 1;
+    this.journal(role, { k: 'sys', t: `상점에서 「${this.itemName(id)}」을(를) ${entry.price} G에 샀다. (남은 돈 ${p.gold} G)` });
+    this.emit();
+  }
+
+  // 회복약·음식 등 소모품 (전투 밖)
   onUse(role, itemId) {
     const p = this.s.players[role];
     const it = this.ch.items?.[itemId];
-    if (p.dead || !it?.use || !(p.items[itemId] > 0) || this.s.phase) return;
-    p.items[itemId] -= 1;
+    if (p.dead || !it || this.s.phase || !this.usable(role, itemId)) return;
+    if (it.food) return this.eat(role, itemId);
+    if (!it.use) return;
+    this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
     if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * GRADES[p.char.grade].power));
-    if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + it.use.mp);
+    if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + Math.round(it.use.mp * GRADES[p.char.grade].power / 2));
+    if (it.use.food) p.food = Math.min(FOOD_MAX, (p.food || 0) + it.use.food);
     this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 썼다.` });
     this.emit();
+  }
+
+  // 음식 먹기: 포만도를 채우고, 맛에 따라 다음 전투에 짧은 강화/약화가 붙는다
+  eat(role, itemId) {
+    const p = this.s.players[role];
+    const it = this.ch.items[itemId];
+    const f = it.food;
+    this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
+    p.food = Math.min(FOOD_MAX, (p.food || 0) + (f.sat || 20));
+    const tier = f.tier || 3;
+    const pw = GRADES[p.char.grade].power;
+    const notes = [];
+    if (tier >= 4) { const h = Math.round((tier === 5 ? 12 : 6) * pw); p.hp = Math.min(p.maxHp, p.hp + h); notes.push(`체력 +${h}`); }
+    if (tier === 1) { const h = Math.round(3 * pw); p.hp = Math.max(1, p.hp - h); notes.push(`체력 -${h}`); }
+    if (tier === 5) { p.meal = { kind: 'good', name: it.name }; notes.push('다음 전투 3턴 동안 명중 +3, 피해 1.2배'); }
+    if (tier === 1) { p.meal = { kind: 'bad', name: it.name }; notes.push('다음 전투 3턴 동안 명중 -3, 방어 -2'); }
+    const taste = { 5: '정말 맛있다!', 4: '맛있다.', 3: '먹을 만하다.', 2: '맛이 없다…', 1: '이건 음식이 아니다. 속이 뒤집힌다.' }[tier];
+    if (p.restOwed && p.food > HUNGRY) {
+      if (p.restOwed === 'full') { p.hp = p.maxHp; p.mp = p.maxMp; } else { p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp / 2)); p.mp = Math.min(p.maxMp, p.mp + Math.round(p.maxMp / 2)); }
+      notes.push('배가 차니 미뤄 둔 휴식이 몸에 돈다 (체력 회복)');
+      p.restOwed = null;
+    }
+    this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 먹었다. ${taste} 포만도 ${Math.round(p.food)}${notes.length ? ` · ${notes.join(' · ')}` : ''}` });
+    this.toast(`${it.name}: ${taste}`, role);
+    this.emit();
+  }
+
+  // 요리: 요리 판정 결과에 따라 음식의 맛(등급)이 정해진다
+  async onCook(role, recipeId) {
+    const p = this.s.players[role];
+    const rc = this.ch.recipes?.[recipeId];
+    const node = this.node(p.at);
+    if (p.dead || !rc || this.s.phase || !(node?.kitchen || this.s.joint?.kitchen?.[role])) return;
+    if ((p.cooked?.[p.at] || 0) >= (node?.kitchen?.max ?? 2)) return;
+    for (const [id, n] of Object.entries(rc.needs || {})) if (haveItem(p, id) < n) return;
+    for (const [id, n] of Object.entries(rc.needs || {})) for (let i = 0; i < n; i++) this.takeItem(p, id);
+    p.cooked = p.cooked || {};
+    p.cooked[p.at] = (p.cooked[p.at] || 0) + 1;
+    const die = await this.roll(20);
+    const total = die + checkBonus(statVal(p.char, 'cook'));
+    const m = total - (rc.dc ?? 20);
+    const tier = die === 20 ? 5 : die === 1 ? 1 : m >= 8 ? 5 : m >= 0 ? 4 : m >= -6 ? 3 : m >= -12 ? 2 : 1;
+    const id = `${recipeId}_${tier}`;
+    const made = rc.makes || 1;
+    for (let i = 0; i < made; i++) p.items[id] = (p.items[id] || 0) + 1;
+    const name = this.itemName(id);
+    this.journal(role, { k: 'roll', t: `요리 판정 ${total} / ${rc.dc ?? 20} → ${FOOD_TIERS[tier]}` });
+    this.journal(role, { k: 'sys', t: `「${name}」 ${made}인분을 만들었다. (인벤토리)` });
+    this.toast(`요리 완성: ${name} (${FOOD_TIERS[tier]})`, role);
+    this.emit();
+  }
+
+  // ---------- 메모 ----------
+
+  addMemo(role, m) {
+    const p = this.s.players[role];
+    const t = fillText(typeof m === 'string' ? m : m.t, this.s, role);
+    if (!t || p.memos.some((x) => x.t === t)) return;
+    p.memos.push({ t, imp: Boolean(m.imp), at: p.at, own: Boolean(m.own), day: this.s.clock?.day ?? 1 });
+    if (!m.own) this.toast(m.imp ? '메모에 중요한 정보가 추가됐다' : '메모에 정보가 추가됐다', role);
+  }
+
+  onMemo(role, text, imp) {
+    const t = String(text || '').trim().slice(0, 200);
+    if (!t) return;
+    this.addMemo(role, { t, imp: Boolean(imp), own: true });
+    this.emit();
+  }
+
+  onMemoDel(role, idx) {
+    const p = this.s.players[role];
+    if (!p.memos[idx]?.own) return;
+    p.memos.splice(idx, 1);
+    this.emit();
+  }
+
+  // ---------- 시계 ----------
+
+  // {h: +3} 몇 시간 뒤 / {day: 2, h: 9} 그날 그 시각 / {next: 8} 다음 날 아침 8시
+  advanceClock(c) {
+    const ck = this.s.clock;
+    const before = ck.day * 24 + ck.hour;
+    let day = ck.day, hour = ck.hour;
+    if (c.next != null) { day += 1; hour = c.next; } else if (c.day != null) { day = Math.max(day, c.day); hour = c.h ?? hour; if (day === ck.day && hour < ck.hour) hour = ck.hour; } else if (c.h) { hour += c.h; while (hour >= 24) { hour -= 24; day += 1; } }
+    if (c.days) day += c.days;
+    const hours = Math.max(0, day * 24 + hour - before);
+    ck.day = day;
+    ck.hour = hour;
+    // 시간이 지나면 배가 고파진다 (자는 동안은 덜)
+    for (const r of this.alive()) {
+      const p = this.s.players[r];
+      p.food = Math.max(0, (p.food ?? 0) - Math.min(hours, 14) * FOOD_PER_HOUR - Math.max(0, hours - 14) * 0.5);
+    }
+    if (day * 24 > before - (before % 24) + 23) {
+      this.s.dayFlash = { id: `${day}-${Date.now()}`, ...clockLabel(ck) };
+      for (const r of ROLES) this.journal(r, { k: 'day', t: clockLabel(ck).date });
+    }
   }
 
   // ---------- 함께 있는 장면 ----------
@@ -861,7 +1171,7 @@ export class GameHost {
       const ids = new Set(alive.map((r) => picks[r].choice));
       if (ids.size === 1) {
         const choice = node.choices.find((c) => c.id === picks[alive[0]].choice);
-        const score = (r) => (choice.stat ? this.s.players[r].char.stats[choice.stat] + GRADES[this.s.players[r].char.grade].bonus : 0);
+        const score = (r) => (choice.stat ? statVal(this.s.players[r].char, choice.stat) : 0);
         const able = alive.filter((r) => meets(choice.if, this.ctx(r)));
         const actor = (able.length ? able : alive).reduce((x, y) => (score(y) > score(x) ? y : x));
         plan = { role: actor, choiceId: choice.id, help: alive.length > 1 && Boolean(choice.stat) };
@@ -900,6 +1210,7 @@ export class GameHost {
     }
     if (node.type === 'talk') return;
     if (node.type === 'assign') return this.assignGo(role);
+    if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
     if (node.type === 'say' && !j.saidBy[role]) {
       j.saidBy[role] = true;
       this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
@@ -922,6 +1233,121 @@ export class GameHost {
   }
 
 
+  // ---------- 하루 고르기: 일이 없는 날 무엇을 하며 보낼지 ----------
+
+  dayOptions(role, node) {
+    return dayOptionsFor(this.ch, node, this.ctx(role));
+  }
+
+  onDayPick(role, pickId) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead) return;
+    const node = this.node(j.node);
+    if (node.type !== 'day' || j.res[role]) return;
+    const o = other(role);
+    const solo = this.s.players[o].dead;
+    const opt = this.dayOptions(role, node).find((x) => x.id === pickId);
+    if (!opt) return;
+    if (opt.invite && solo) return;
+    // 이미 받은 초대가 있으면 새로 고를 수 없다 (먼저 답한다)
+    if (j.invite && j.invite.from === o && j.invite.ans == null) return;
+    j.dpicks = j.dpicks || {};
+    j.dpicks[role] = pickId;
+    if (opt.invite) {
+      // 둘이 동시에 서로 초대하면 그냥 성사된다
+      if (j.invite?.from === o && j.invite.kind === opt.invite) j.invite.ans = true;
+      else j.invite = { from: role, kind: opt.invite, ans: null, opt: opt.id };
+      this.toast(opt.invite === 'spar' ? `${p.char.name}의 대련 신청이 왔다` : `${p.char.name}에게서 초대장이 왔다`, o);
+    }
+    return this.tryResolveDay();
+  }
+
+  onDayAnswer(role, yes) {
+    const j = this.s.joint;
+    const p = this.s.players[role];
+    if (!j?.invite || j.invite.from === role || j.invite.ans != null || j.node !== p.at) return;
+    j.invite.ans = yes;
+    j.dpicks = j.dpicks || {};
+    if (yes) j.dpicks[role] = `accept:${j.invite.opt}`;
+    else this.journal(role, { k: 'choice', t: `${this.s.players[j.invite.from].char.name}의 ${j.invite.kind === 'spar' ? '대련 신청' : '초대'}을(를) 거절했다.` });
+    return this.tryResolveDay();
+  }
+
+  async tryResolveDay() {
+    const j = this.s.joint;
+    const node = this.node(j.node);
+    const alive = this.alive();
+    const picks = j.dpicks || {};
+    if (j.invite && j.invite.ans == null) return this.emit();
+    if (!alive.every((r) => picks[r])) return this.emit();
+    if (j.dayResolving) return;
+    j.dayResolving = true;
+    const inv = j.invite;
+    const opts = (id) => (this.ch.daily?.options || []).concat(node.extra || []).find((o) => o.id === id);
+    // 대련: 바로 전투를 연다
+    if (inv?.ans && inv.kind === 'spar') {
+      for (const r of alive) this.journal(r, { k: 'choice', t: `${this.s.players[inv.from].char.name}의 대련 신청. 두 사람이 관리국 훈련장에 마주 섰다.` });
+      this.s.duelReturn = Object.fromEntries(alive.map((r) => [r, this.resolveNext(node.next, r)]));
+      const spar = this.ch.bosses?.spar || { pvp: true, name: '대련' };
+      this.s.battleNode = j.node;
+      return this.startBattle(j.node, spar);
+    }
+    for (const r of alive) j.res[r] = { pending: true };
+    this.emit();
+    const sameOut = alive.length === 2 && picks.host === picks.guest && opts(picks.host)?.group === 'out';
+    for (const r of alive) {
+      let id = picks[r];
+      let opt = opts(id);
+      // 초대가 성사됐으면 초대한 쪽과 받은 쪽 모두 같은 장면, 거절됐으면 초대한 쪽은 혼자 집에서 쉰다
+      if (inv && inv.kind === 'home') {
+        if (inv.ans) opt = { ...(this.ch.daily?.invite || {}), id: 'invite', label: '집으로 초대', host: inv.from };
+        else if (r === inv.from) opt = this.ch.daily?.declined || opts('home_rest');
+      }
+      if (id.startsWith('accept:') && !inv?.ans) opt = opts('home_rest');
+      const choice = { ...opt, results: structuredClone(opt.results || { success: { lines: opt.lines || [] } }) };
+      if (opt.id === 'invite') {
+        const hostName = this.s.players[inv.from].char.name;
+        choice.narr = r === inv.from ? '{partner}을(를) 집으로 불렀다.' : `${hostName}의 집에 갔다.`;
+        // 초대한 사람이 요리한다
+        if (opt.cook) await this.cookAt(inv.from, opt.cook, alive);
+      } else if (opt.cook) await this.cookAt(r, opt.cook, [r]);
+      if (opt.cost) for (const k of Object.keys(choice.results)) choice.results[k] = { ...choice.results[k], gold: (choice.results[k].gold || 0) - opt.cost };
+      const res = await this.resolveChoice(r, choice, {});
+      if (sameOut && opt.meet) {
+        const meet = [].concat(opt.meet).map((t) => fillText(t, this.s, r));
+        res.lines = [...res.lines, '---', ...meet];
+        this.journalLines(r, meet);
+        this.s.players[r].vars.met = (this.s.players[r].vars.met || 0) + 1;
+      }
+      if (inv && !inv.ans && r === inv.from) res.lines = [`${this.s.players[other(r)].char.name}에게서 답장이 왔다. 오늘은 안 되겠다고.`, ...res.lines];
+      res.public = '';
+      j.res[r] = res;
+    }
+    j.dayResolving = false;
+    this.emit();
+  }
+
+  // 요리 판정으로 끼니를 만들어 먹인다 (eaters 각자 한 그릇씩, 남으면 요리한 사람 인벤토리로)
+  async cookAt(cook, recipeId, eaters) {
+    const p = this.s.players[cook];
+    const rc = this.ch.recipes?.[recipeId];
+    if (!rc) return;
+    const die = await this.roll(20);
+    const total = die + checkBonus(statVal(p.char, 'cook'));
+    const m = total - (rc.dc ?? 20);
+    const tier = die === 20 ? 5 : die === 1 ? 1 : m >= 8 ? 5 : m >= 0 ? 4 : m >= -6 ? 3 : m >= -12 ? 2 : 1;
+    const id = `${recipeId}_${tier}`;
+    for (const r of eaters) this.journal(r, { k: 'roll', t: `${p.char.name}의 요리 판정 ${total} / ${rc.dc ?? 20} → ${FOOD_TIERS[tier]}` });
+    const made = Math.max(rc.makes || 1, eaters.length);
+    p.items[id] = (p.items[id] || 0) + made;
+    for (const r of eaters) {
+      if (r !== cook) { this.takeItem(p, id, 'bag'); this.s.players[r].items[id] = (this.s.players[r].items[id] || 0) + 1; }
+      const q = this.s.players[r];
+      if (haveItem(q, id) > 0) this.eat(r, id);
+    }
+  }
+
   // ---------- 흩어지기: 누가 어디로 갈지 직접 정한다 ----------
 
   slotsFor(role, node) {
@@ -941,7 +1367,7 @@ export class GameHost {
       if (!sl) return;
       const o = other(role);
       // 동료가 이미 맡은 곳은 고를 수 없다 (함께 가는 자리는 예외)
-      if (!sl.both && j.claims[o] === slotId && !this.s.players[o].dead) return;
+      if (!sl.both && !sl.open && j.claims[o] === slotId && !this.s.players[o].dead) return;
       j.claims[role] = slotId;
     }
     j.done = {};
@@ -962,7 +1388,8 @@ export class GameHost {
       const sl = node.slots.find((x) => x.id === j.claims[r]);
       for (const rr of alive) {
         const sl2 = node.slots.find((x) => x.id === j.claims[rr]);
-        this.journal(r, { k: 'choice', t: `${names[rr]}은(는) ${sl2.label}${sl2.both ? '. 함께 간다.' : '을(를) 맡았다.'}` });
+        const together = (sl2.both || sl2.open) && alive.every((x) => j.claims[x] === sl2.id) && alive.length > 1;
+        this.journal(r, { k: 'choice', t: `${names[rr]}은(는) ${sl2.label}${together ? '. 함께 간다.' : '을(를) 맡았다.'}` });
       }
       if (sl.effects) this.applyEffects(r, sl.effects);
       this.enter(r, this.resolveNext(sl.to, r));
@@ -991,19 +1418,21 @@ export class GameHost {
     p.hints[p.at] = { pending: true };
     this.emit();
     const die = await this.roll(20);
-    const total = die + intel + grade;
+    const total = die + checkBonus(intel);
     const ok = die === 20 || (die !== 1 && total >= dc);
     const text = ok ? h.text.map((t) => fillText(t, this.s, role)) : [fillText(p.char.hintFail || '생각을 정리해 보지만, 지금은 실마리가 잡히지 않는다.', this.s, role)];
     p.hints[p.at] = { ok, die, intel, grade, total, dc, text };
     this.journal(role, { k: 'hint', t: `지능 판정 ${total} / ${dc} → ${ok ? '성공' : '실패'}`, body: text, ok });
+    if (ok) for (const t of text) this.addMemo(role, { t, imp: false });
     this.emit();
   }
 
   // ---------- 전투 ----------
 
-  async startBattle(nodeId) {
+  async startBattle(nodeId, bossOverride) {
     const node = this.node(nodeId);
-    const boss = this.ch.bosses[node.boss];
+    const boss = bossOverride || this.ch.bosses[node.boss];
+    this.s.duelDef = boss.pvp ? boss : null;
     this.s.joint = null;
     for (const r of this.alive()) this.s.players[r].stage = 'battle';
     this.s.battleNode = nodeId;
@@ -1013,10 +1442,61 @@ export class GameHost {
     await this.battle.setup(boss, this.battleChecks());
   }
 
+  // 전투가 끝났다: 두 사람이 모두 '전투 종료'를 눌러야 다음으로 넘어간다
+  battleOver(result) {
+    const b = this.s.battle;
+    b.result = result;
+    b.closed = {};
+    this.s.phase = 'battle-over';
+    this.emit();
+  }
+
+  onBattleClose(role) {
+    const b = this.s.battle;
+    if (!b?.over || this.s.phase !== 'battle-over') return;
+    b.closed[role] = true;
+    const need = b.pvp ? ROLES.filter((r) => !this.s.players[r].dead) : this.alive();
+    if (need.length && !need.every((r) => b.closed[r])) return this.emit();
+    this.battleEnded(b.result);
+  }
+
+  // 전투 기록(우리가 나눈 말 포함)을 일지에 남긴다. 생각은 그 사람 것만
+  archiveBattle() {
+    const b = this.s.battle;
+    if (!b) return;
+    for (const r of ROLES) {
+      if (this.s.players[r].dead && !b.units.some((u) => u.id === r)) continue;
+      const lines = b.lines.filter((l) => !(l && typeof l === 'object' && l.to && l.to !== r)).map((l) => (typeof l === 'string' ? l : { k: l.k, who: l.who, t: l.t }));
+      this.journal(r, { k: 'battle', t: b.name, lines });
+    }
+  }
+
   battleEnded(result) {
     const nodeId = this.s.battleNode;
     const node = this.node(nodeId);
+    this.archiveBattle();
     this.s.phase = null;
+    if (result === 'pvp') {
+      const b = this.s.battle;
+      for (const r of ROLES) {
+        const p = this.s.players[r];
+        if (p.dead) continue;
+        p.hp = Math.max(p.hp, Math.round(p.maxHp * 0.25));
+        p.stage = 'read';
+        p.vars.duels = (p.vars.duels || 0) + 1;
+        if (b.winner === r) { p.vars.duelWins = (p.vars.duelWins || 0) + 1; this.journal(r, { k: 'sys', t: '대련에서 이겼다.' }); }
+        else this.journal(r, { k: 'sys', t: '대련에서 졌다. 잠깐 정신을 잃었다가 깨어났다.' });
+      }
+      this.s.flags[`duelWin_${this.s.players[b.winner]?.charId}`] = true;
+      // 이야기 속 대련: 누가 이겼는지 그 장면의 플래그로 남긴다 (예: duel61_haru)
+      if (node?.duelFlag && b.winner) this.s.flags[`${node.duelFlag}_${this.s.players[b.winner].charId}`] = true;
+      this.s.battleLast = b;
+      this.s.battle = null;
+      const back = this.s.duelReturn;
+      this.s.duelReturn = null;
+      for (const r of this.alive()) this.enter(r, back?.[r] || this.resolveNext(node?.next || node?.win, r));
+      return this.emit();
+    }
     if (result === 'win') {
       const boss = this.ch.bosses[node.boss];
       for (const r of this.alive()) {
@@ -1055,12 +1535,22 @@ export class GameHost {
       const p = s.players[r];
       p.vars = p.vars || {};
       p.codeTries = p.codeTries || {};
+      p.pouch = p.pouch || {};
+      p.memos = p.memos || [];
+      p.gold = p.gold ?? 0;
+      p.food = p.food ?? 80;
       // 예전 저장은 기록마다 본문을 따로 들고 있었다. 일지와 맞으면 범위만 남긴다.
       const total = (p.records || []).reduce((n, x) => n + (x.count || 0), 0);
       if (total <= (p.journal || []).length) for (const x of p.records || []) delete x.entries;
     }
+    s.clock = s.clock || { day: 1, hour: 7 };
+    s.clockDone = s.clockDone || {};
+    s.chatRead = s.chatRead || {};
+    s.dayFlash = null;
     const fighting = s.battle && !s.battle.over;
-    if (!fighting) { s.phase = null; if (s.battle) s.battle = null; }
+    const closing = s.battle && s.battle.over;
+    if (!fighting && !closing) { s.phase = null; if (s.battle) s.battle = null; }
+    if (closing) { s.phase = 'battle-over'; s.battle.closed = {}; }
     for (const r of ROLES) {
       const p = s.players[r];
       if (p.stage === 'rolling') { p.stage = 'read'; p.result = null; }
@@ -1073,14 +1563,18 @@ export class GameHost {
       j.done = {};
     }
     this.s = s;
+    if (closing) {
+      this.battle = new Battle(this);
+      this.battle.resume(s.battle.pvp ? s.duelDef : this.ch.bosses[this.node(s.battleNode)?.boss], this.battleChecks());
+    }
     if (fighting) {
       // 전투 도중 저장: 그 턴부터 그대로 이어 간다
       const node = this.node(s.battleNode);
       this.battle = new Battle(this);
-      this.battle.resume(this.ch.bosses[node.boss], this.battleChecks());
+      this.battle.resume(s.battle.pvp ? s.duelDef : this.ch.bosses[node.boss], this.battleChecks());
       const b = s.battle;
       const cur = b.units.find((u) => u.id === b.turn?.unitId);
-      if (cur && cur.side === 'party' && !cur.dead) {
+      if (cur && cur.kind === 'player' && !cur.dead) {
         s.phase = 'battle';
         this.emit();
       } else {

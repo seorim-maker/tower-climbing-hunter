@@ -2,112 +2,80 @@ import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Scene, W, H, VX, VY
 from pxlib import hexc
-import scenes as SC   # reuse helpers (carriage, moon, curtain, chandelier)
+import scenes as SC   # 배경 장면과 눈꺼풀 도구를 빌려 쓴다
 OUT = sys.argv[1]
 
-def frost():
-    """77층 화물칸의 서리 먹는 것: 다리가 많은 얼음 짐승"""
-    s = Scene('snow77', 201); SC.carriage(s, 201, wall='2a2c3a', windows=2, lamps=False); s.t = dict(s.t, floor='2a2a36', amb=.7)
-    for i, x in enumerate([60, 90, 330, 360]):
-        b = s.poly([(x - 5, 92), (x - 4, 74), (x, 68), (x + 4, 74), (x + 5, 92)]) | s.disc(x, 66, 3.4)
-        s.fill(b, hexc('9ab8e0')); s.fill(b & (s.X > x), hexc('7a98c8'))
-    cx, cy = 205, 66
-    for k in range(8):  # legs
-        a = np.pi * (k / 7) ; sx = cx + np.cos(a) * 26; sy = cy - np.sin(a) * 8
-        knee = (cx + np.cos(a) * 52, cy - 20 - np.sin(a) * 6); foot = (cx + np.cos(a) * 64, 94)
-        s.fill(s.line([(sx, sy), knee, foot], 2), hexc('c8dcf4')); s.fill(s.line([(sx, sy), knee], 1), hexc('ffffff'), .6, lit=False)
-    body = s.disc(cx, cy, 24) | s.disc(cx, cy + 8, 20)
-    s.fill(body, hexc('b8d0f0')); s.fill(body & (s.noise(3, 3, 2, seed=3) > .55), hexc('e8f4ff')); s.fill(body & (s.X > cx + 8), hexc('8aa8d8'))
-    mouth = s.poly([(cx - 14, cy + 4), (cx + 14, cy + 4), (cx + 8, cy + 14), (cx - 8, cy + 14)]); s.fill(mouth, hexc('1a2440'))
-    for x in range(cx - 12, cx + 13, 4): s.fill(s.poly([(x, cy + 4), (x + 2, cy + 4), (x + 1, cy + 9)]), hexc('ffffff'))
-    s.lamps.append((cx, cy, 120, hexc('a8c8ff'), 1.0))
-    s.fill((s.noise(10, 3, 3, seed=5) > .6) & (s.Y > 80), hexc('e8f0ff'), .3, lit=False)
+def agwi():
+    """망원시장 균열의 아귀 어미: 골목을 메운 입, 이마의 등불, 이빨의 숲"""
+    s = SC.S['market_rift'](); s.t = dict(s.t, amb=.55)
+    cx, cy = 205, 60
+    body = (((s.X - cx) / 120) ** 2 + ((s.Y - cy) / 38) ** 2 < 1) & (s.Y > 30)
+    s.fill(body, hexc('2a1a24')); s.fill(body & (s.noise(4, 3, 3, seed=2) > .55), hexc('3a2430')); s.fill(body & (s.Y < cy - 20), hexc('4a3040'), .7)
+    mouth = (((s.X - cx) / 96) ** 2 + ((s.Y - cy - 10) / 20) ** 2 < 1)
+    s.fill(mouth, hexc('0a0408'), lit=False); s.fill(mouth & (s.Y > cy + 14), hexc('5a1a2a'), .6, lit=False)
+    for x in range(cx - 88, cx + 89, 7):
+        top = cy - 10 + abs(x - cx) * .1; s.fill(s.poly([(x - 2, top), (x + 2, top), (x, top + 9 + (x * 7 % 5))]), hexc('e8dcc8'))
+        bot = cy + 30 - abs(x - cx) * .1; s.fill(s.poly([(x + 1, bot), (x + 5, bot), (x + 3, bot - 7 - (x * 3 % 4))]), hexc('d8ccb8'))
+    s.fill(s.line([(cx, cy - 34), (cx + 6, cy - 50), (cx + 18, cy - 46)], 1), hexc('4a3040'))
+    s.glowfill(s.disc(cx + 18, cy - 44, 4), hexc('c8ffe0'), 1.2); s.lamps.append((cx + 18, cy - 44, 90, hexc('a8ffd0'), 1.0))
+    for x, y in [(cx - 70, cy - 20), (cx + 74, cy - 18), (cx - 40, cy - 28), (cx + 44, cy - 26)]:
+        s.fill(s.disc(x, y, 2.6), hexc('e8e070'), lit=False); s.fill(s.rect(x - .5, y - 2, x + .5, y + 2), hexc('0a0408'), lit=False)
+    for x in (60, 100, 320, 350):  # 새끼들
+        b = s.disc(x, 92, 6) & (s.Y < 94); s.fill(b, hexc('2a1a24')); s.fill(s.rect(x - 4, 90, x + 4, 91), hexc('e8dcc8'))
     return s
 
-def white():
-    """77층 열세 번째 표지의 흰 것: 얼굴 없는 눈보라 거인, 숨은 눈 셋"""
-    s = Scene('snow77', 203); s.t = dict(s.t, sky=[(0, '4a5a80'), (40, '7a8ab0'), (80, 'b8c4e0'), (90, 'd8e0f4')], haze='c8d4ec')
-    s.sky(clouds=False); s.ground(80, 'ground')
-    s.fill(s.rect(0, 86, W, 88) | s.rect(0, 94, W, 96), hexc('6a7088'))
-    n = s.noise(18, 10, 4, seed=7)
-    giant = (((s.X - 205) / 70) ** 2 + ((s.Y - 60) / 58) ** 2 < 1) | (((np.abs(s.X - 205) - 62) / 40) ** 2 + ((s.Y - 82) / 30) ** 2 < 1) | (((s.X - 205) / 140) ** 2 + ((s.Y - 96) / 14) ** 2 < 1)
-    giant &= (n + (s.Y < 20) * -.2 > .25)
-    s.fill(giant & (n > .35), hexc('f4f8ff'), .85, lit=False); s.fill(giant & (n > .55), hexc('ffffff'), .95, lit=False)
-    s.fill(giant & (n < .4), hexc('c8d4ec'), .6, lit=False)
-    for x, y in [(150, 52), (260, 52), (205, 78)]:
-        s.glowfill(s.disc(x, y, 4), hexc('6a8aff'), .9); s.fill(s.disc(x, y, 1.6), hexc('101830'), lit=False); s.lamps.append((x, y, 30, hexc('7a9aff'), .8))
-    lev = s.line([(320, 90), (334, 60)], 2); s.fill(lev, hexc('3a3a48'))
-    s.snow(n=1100, k=.95); s.nosnow = True
+def shepherd():
+    """61층 소금 목자: 얼굴 자리에 구멍이 난 키 큰 형체와 소금 양 떼"""
+    s = SC.S['salt_plain'](); s.t = dict(s.t, amb=.95)
+    cx = 205
+    robe = s.poly([(cx - 30, 100), (cx - 14, 30), (cx, 14), (cx + 14, 30), (cx + 30, 100)])
+    s.fill(robe, hexc('e8e6f2')); s.fill(robe & (s.X > cx + 4), hexc('c8c4dc')); s.fill(robe & (s.X.astype(int) % 7 == 0) & (s.Y > 40), hexc('b8b4d0'), .6)
+    hood = s.disc(cx, 22, 11); s.fill(hood, hexc('f4f2f8')); s.fill(hood & (s.X > cx + 3), hexc('d8d4e8'))
+    hole = (((s.X - cx) / 5.5) ** 2 + ((s.Y - 23) / 7) ** 2 < 1); s.fill(hole, hexc('0a0612'), lit=False)
+    for k in range(5): s.fill(s.disc(cx + np.sin(k) * 1.5, 22 - k * 4 - 6, 1.6 + k * .6), hexc('0a0612'), .25 + k * .05, lit=False)
+    s.fill(s.line([(cx + 34, 100), (cx + 40, 6)], 2), hexc('8a7a64')); s.fill(s.line([(cx + 40, 6), (cx + 48, 2), (cx + 50, 10)], 2), hexc('8a7a64'))
+    for x, y in [(90, 92), (120, 86), (150, 96), (270, 94), (300, 86), (334, 92), (360, 98)]:
+        b = s.disc(x, y, 7) | s.disc(x + 5, y - 2, 6) | s.disc(x - 5, y - 1, 5)
+        s.fill(b, hexc('ffffff')); s.fill(b & (s.Y > y + 2), hexc('d8d4e8')); s.fill(s.disc(x + 8, y - 4, 3), hexc('c8c4dc')); s.fill(s.disc(x + 9, y - 5, .9), hexc('0a0612'), lit=False)
+        s.fill(s.rect(x - 4, y + 5, x - 3, y + 9) | s.rect(x + 3, y + 5, x + 4, y + 9), hexc('a8a4c4'))
     return s
 
-def firedog():
-    """78층 불개: 검은 불꽃의 거대한 개, 기우는 달"""
-    s = Scene('dusk78', 205); s.sky(cloud_y=(18, 34))
-    SC.moon(s, 320, 26, 22)
-    water = s.rect(0, 76, W, 88); s.fill(water, s.vgrad([(76, hexc('c4513f')), (88, hexc('3a2350'))]), lit=False)
-    s.fill(s.rect(0, 88, W, H), hexc('2a1c24'))
-    cx = 170
-    body = s.ell(cx, 62, 54, 16) if hasattr(s, 'ell') else (((s.X - cx) / 54) ** 2 + ((s.Y - 62) / 16) ** 2 < 1)
-    head = (((s.X - (cx - 54)) / 16) ** 2 + ((s.Y - 46) / 13) ** 2 < 1) | s.poly([(cx - 82, 50), (cx - 60, 42), (cx - 58, 56), (cx - 80, 56)])
-    ears = s.poly([(cx - 62, 36), (cx - 58, 22), (cx - 52, 36)]) | s.poly([(cx - 52, 36), (cx - 44, 24), (cx - 42, 38)])
-    legs = s.poly([(cx - 40, 66), (cx - 32, 66), (cx - 36, 92), (cx - 46, 92)]) | s.poly([(cx - 20, 70), (cx - 10, 70), (cx - 8, 92), (cx - 18, 92)]) | s.poly([(cx + 24, 70), (cx + 34, 70), (cx + 36, 92), (cx + 26, 92)]) | s.poly([(cx + 40, 66), (cx + 48, 66), (cx + 56, 92), (cx + 46, 92)])
-    tail = s.line([(cx + 52, 58), (cx + 70, 44), (cx + 84, 30)], 4)
-    dog = body | head | ears | legs | tail
-    s.fill(dog, hexc('140a10'))
-    n = s.noise(6, 4, 3, seed=11)
-    flame = dog & ~np.roll(np.roll(dog, 2, 0), 0, 1) | (np.roll(dog, 3, 0) & ~dog & (n > .45))
-    s.glowfill(flame, hexc('ff6a2a'), 1.0); s.glowfill(flame & (n > .6), hexc('ffd070'), 1.0)
-    s.glowfill(s.disc(cx - 62, 44, 2.2), hexc('fff0a0'), 1.6)
-    s.glowfill(s.poly([(cx - 82, 52), (cx - 120, 46), (cx - 126, 60), (cx - 84, 56)]) & (n > .4), hexc('ff8a3a'), .8)  # breath
-    s.lamps.append((cx, 60, 160, hexc('ff6a30'), 1.3))
+def gatekeepers():
+    """한강 기도회의 문지기: 길고 얼굴 없는 것, 가슴에 감긴 눈 하나"""
+    s = SC.S['hangang_night'](); s.t = dict(s.t, amb=.55)
+    cx = 205
+    body = s.poly([(cx - 16, 92), (cx - 12, 30), (cx - 6, 8), (cx, 2), (cx + 6, 8), (cx + 12, 30), (cx + 16, 92)])
+    s.fill(body, hexc('0c0a14'), lit=False); s.fill(body & (s.X > cx + 4), hexc('16121e'), lit=False)
+    for sg in (-1, 1):
+        arm = s.line([(cx + sg * 10, 34), (cx + sg * 44, 52), (cx + sg * 70, 86), (cx + sg * 74, 98)], 3); s.fill(arm, hexc('0c0a14'), lit=False)
+        for k in range(4): s.fill(s.line([(cx + sg * 74, 98), (cx + sg * (78 + k * 3), 100 - k)], 1), hexc('0c0a14'), lit=False)
+    eye = (((s.X - cx) / 9) ** 2 + ((s.Y - 44) / 5) ** 2 < 1); s.fill(eye, hexc('3a1a3c'), lit=False)
+    s.fill((np.abs(s.Y - 45) < 1) & (np.abs(s.X - cx) < 8.5), hexc('f0c0e0'), .9, lit=False)
+    for k in range(-4, 5): s.fill(s.line([(cx + k * 2, 46), (cx + k * 2.6, 50)]), hexc('0a0610'), lit=False)
+    s.lamps.append((cx, 46, 70, hexc('c890ff'), .7))
     return s
 
-def blackknight():
-    """79층 2막: 흑기사 기태윤 (손목에 실)"""
-    s = Scene('theatre', 207); SC.s79_stage.__wrapped__ if False else None
-    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('12060a')), (H, hexc('1e0a10'))]), lit=False); s.indoor = True
-    stage = s.rect(40, 18, 370, 80); s.fill(stage, hexc('2a3a2a'))
-    s.fill(stage & (s.Y > 60) & (s.noise(3, 1, 2, seed=2) > .45), hexc('4a6a3a'))  # paper grass
-    s.fill(stage & (s.Y < 56), s.vgrad([(18, hexc('2a3a6a')), (56, hexc('8a6a8a'))]), lit=False)
-    s.fill(s.poly([(60, 56), (90, 30), (120, 56)]) | s.poly([(290, 56), (320, 34), (350, 56)]), hexc('3a2a3a'))
-    SC.curtain(s, 40, 370, 18, 32, drape=8); SC.curtain(s, 20, 60, 10, 84); SC.curtain(s, 350, 390, 10, 84)
-    s.fill(s.rect(0, 0, W, 12), hexc('6a1a26')); s.fill(s.rect(0, 10, W, 13), hexc('d8a848'))
-    K = 205
-    knight = s.poly([(K - 14, 80), (K - 12, 50), (K - 8, 40), (K + 8, 40), (K + 12, 50), (K + 14, 80)]) | s.disc(K, 34, 7)
-    s.fill(knight, hexc('16141c')); s.fill(knight & (s.X < K - 6), hexc('3a3848'))
-    s.fill(s.rect(K - 5, 32, K + 5, 34), hexc('c8c8d8'), lit=False)  # visor slit
-    s.fill(s.line([(K - 12, 52), (K - 36, 30)], 2) | s.line([(K + 12, 52), (K + 38, 34)], 2), hexc('d8dce8'))
-    s.fill(s.line([(K - 13, 56), (K - 20, 0)]) | s.line([(K + 13, 56), (K + 22, 0)]), hexc('f0e8d0'), .7, lit=False)  # strings
-    s.fill(s.rect(30, 80, 380, 84), hexc('3a2010')); s.fill(s.rect(30, 80, 380, 81), hexc('d8a848'))
-    for x in range(60, 360, 24): s.glowfill(s.rect(x, 78, x + 4, 80), hexc('fff0c0'), 1.0); s.lamps.append((x + 2, 78, 26, hexc('ffe0a0'), .5))
-    for k in range(3):
-        for x in range(0, W, 12): s.fill(s.disc(x + (k % 2) * 6, 90 + k * 5, 4), hexc('0a0406'))
-    s.lamps.append((K, 40, 90, hexc('fff4d8'), 1.2))
-    return s
-
-def curtain():
-    """79층 막: 객석의 눈이 뜬 살아 있는 진홍 막"""
-    s = Scene('theatre', 209)
-    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('0e0408')), (H, hexc('1a080c'))]), lit=False); s.indoor = True
-    m = SC.curtain(s, 20, 390, 0, 84, col='a81a2a', drape=60)
-    r = np.random.default_rng(3)
-    for _ in range(46):
-        x, y = r.integers(30, 380), r.integers(8, 64)
-        if not m[y, x]: continue
-        e = (((s.X - x) / 3.2) ** 2 + ((s.Y - y) / 1.6) ** 2 < 1)
-        s.fill(e, hexc('f4ecdc'), lit=False); s.fill(s.disc(x, y, 1), hexc('1a0a0a'), lit=False)
-    for x in range(30, 390, 18): s.glowfill(s.line([(x, 60), (x + 2, 74)]), hexc('e8b848'), .8)  # tassels
-    s.fill(s.rect(0, 0, W, 6), hexc('d8a848'))
-    for x in (30, 380):
-        s.fill(s.rect(x - 4, 60, x + 4, 76), hexc('3a3a44')); s.fill(s.line([(x, 0), (x, 60)]), hexc('8a7a5a'))  # counterweights
-    s.fill(s.rect(0, 84, W, 88), hexc('3a2010')); s.fill(s.rect(0, 84, W, 85), hexc('d8a848'))
-    for k in range(3):
-        for x in range(0, W, 12): s.fill(s.disc(x + (k % 2) * 6, 92 + k * 5, 4), hexc('0a0406'))
-    s.lamps.append((205, 30, 160, hexc('ffd8a0'), 1.0))
+def dreamer():
+    """74층 잠든 것의 그림자: 하늘을 덮은 겹겹의 눈꺼풀과 손가락이 너무 긴 팔"""
+    s = SC.S['eyelid_sky'](); s.t = dict(s.t, amb=.45)
+    for k, (y, rx) in enumerate([(14, 120), (40, 90)]):
+        SC.eyelid(s, 205 + (k * 2 - 1) * 60, y, rx * .5, 10, open_=.6 if k == 1 else 0)
+    r = np.random.default_rng(74)
+    for _ in range(14):  # 하늘 가득 작은 눈꺼풀들, 몇 개는 실눈을 떴다
+        x, y = r.integers(10, 400), r.integers(4, 60); rx = r.integers(6, 16)
+        SC.eyelid(s, x, y, rx, rx * .4, open_=.7 if r.random() < .4 else 0)
+    cx = 205
+    for sg in (-1, 1):
+        pts = [(cx + sg * 30, 30), (cx + sg * 70, 50), (cx + sg * 100, 76)]
+        s.fill(s.line(pts, 3), hexc('08040c'), lit=False)
+        for k in range(5):
+            fx = cx + sg * 100; fy = 76
+            s.fill(s.line([(fx, fy), (fx + sg * (10 + k * 6), fy + 4 + k * 4), (fx + sg * (14 + k * 8), fy + 16 + k * 2)], 1), hexc('08040c'), lit=False)
+    s.lamps.append((205, 40, 140, hexc('c890ff'), .6))
     return s
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for f in (frost, white, firedog, blackknight, curtain):
+    for f in (agwi, shepherd, gatekeepers, dreamer):
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

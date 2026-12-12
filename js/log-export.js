@@ -52,6 +52,13 @@ function entryHtml(e, faces) {
     case 'think': return `<p class="think">(속마음) ${esc(e.t)}</p>`;
     case 'sys': return `<p class="sys">${esc(e.t)}</p>`;
     case 'secret': return `<div class="secret"><div class="tag">비밀 정보</div><h5>${esc(e.t)}</h5>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
+    case 'day': return `<h4 class="day">― ${esc(e.t)} ―</h4>`;
+    case 'battle': return `<div class="battle"><div class="tag">전투 기록 · ${esc(e.t)}</div>${(e.lines || []).map((l) => {
+      if (typeof l === 'string') return `<p${l.startsWith('──') ? ' class="rnd"' : ''}>${esc(l)}</p>`;
+      if (l.k === 'say') return `<p class="bsay"><b>${esc(l.who || '')}</b> ${quote(l.t)}</p>`;
+      if (l.k === 'think') return `<p class="think">(속마음${l.who ? ` · ${esc(l.who)}` : ''}) ${esc(l.t)}</p>`;
+      return `<p>${esc(l.t || '')}</p>`;
+    }).join('')}</div>`;
     case 'hint': return `<div class="hint${e.ok ? '' : ' fail'}"><div class="tag">지능 판정 · ${esc(e.t)}</div>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
     default: return e.t ? `<p>${esc(e.t)}</p>` : '';
   }
@@ -121,6 +128,7 @@ ${Object.keys(faces).map((n) => `.line .f.${faceKey(n, faces)}{background-image:
 .line b{display:block;font-size:12px;color:#3a4d8c}.line i{font-weight:400;color:#6a7290}.line.pc span{color:#121730;font-weight:600}.line.heard{opacity:.8}
 .secret{border:1px solid #4d63ac;background:linear-gradient(160deg,#e4e9f7,#fff);border-radius:8px;padding:10px 14px;margin:10px 0}
 .secret h5{margin:0 0 6px;font-size:15px}.tag{font-size:11px;color:#4d63ac;font-weight:700;letter-spacing:1px}
+.battle{border:1px solid #c2cae0;background:#f3f5fb;border-radius:8px;padding:8px 14px;margin:10px 0;font-size:13px}.battle p{margin:2px 0}.battle .rnd{text-align:center;color:#3a4d8c;font-weight:700;margin-top:8px}.battle .bsay b{color:#4d63ac}h4.day{text-align:center;color:#3a4d8c;margin:22px 0 10px}
 .hint{border-left:3px solid #4d63ac;background:#f3f5fb;padding:6px 12px;margin:8px 0}.hint.fail{border-left-color:#9aa1b8;color:#6a7290}
 .chat{margin:0 18px 30px;background:#fff;border:1px solid #dde2ef;border-radius:10px;padding:16px 20px}.chat h2{margin-top:0}
 .msg{border-bottom:1px dashed #dde2ef;padding:6px 0}.msg small{color:#6a7290}.msg p{margin:2px 0 0}

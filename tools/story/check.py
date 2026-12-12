@@ -18,6 +18,13 @@ for cid in camp['chapters']:
                 print('CONFLICT', key, k)
             store[k] = v
 
+common = None
+if camp.get('common'):
+    common = json.load(open(ROOT + camp['common'] + '.json'))
+    items.update(common.get('items', {}))
+    bosses.update(common.get('bosses', {}))
+chars = [c['id'] for c in json.load(open(ROOT + 'characters.json'))['list']]
+
 errors, warns = [], []
 set_flags, set_know, used_flags, used_know = set(), set(), set(), set()
 set_vars, used_vars = set(), set()
@@ -119,7 +126,20 @@ def check_npc(npc, where):
         errors.append(f'{where}: 대화에 나가는 길이 없음')
 
 
+if common:
+    for o in common.get('daily', {}).get('options', []):
+        for r in (o.get('results') or {}).values():
+            eff(r, 'daily/' + o['id'])
 for k, n in nodes.items():
+    if n.get('duelFlag'):
+        for c in chars:
+            set_flags.add(f"{n['duelFlag']}_{c}")
+    for key in ('onSaid', 'onSilent'):
+        eff(n.get(key), k)
+    for o in n.get('extra') or []:
+        cond(o.get('if'), k)
+        for r in (o.get('results') or {}).values():
+            eff(r, k)
     for key in ('next', 'win', 'lose', 'ok', 'fail'):
         link(k, n.get(key), key)
     eff(n.get('effects'), k)

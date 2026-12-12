@@ -8,6 +8,26 @@ export const STATS = {
 };
 export const STAT_KEYS = Object.keys(STATS);
 
+// 능력치는 0~40. 일반인 평균 1, E 2, D 6, C 12, B 20, A 28, S 38 (고등급일수록 같은 등급 안에서도 편차가 크다).
+export const STAT_MAX = 40;
+// 판정에 쓰는 이름 (전투 능력치 + 지능 + 캐릭터마다 하나씩 있는 자유 능력치)
+export const STAT_NAMES = { str: '근력', agi: '민첩', mind: '정신', sense: '감각', int: '지능', cook: '요리', luck: '행운' };
+export function statName(key) { return STAT_NAMES[key] || key; }
+// 캐릭터의 능력치 값 (없는 자유 능력치는 0)
+export function statVal(c, key) {
+  if (!c) return 0;
+  if (key in (c.stats || {})) return c.stats[key];
+  if (key === 'int') return c.int ?? 0;
+  if (c.free?.key === key) return c.free.value;
+  return 0;
+}
+// 판정: d20 + 능력치의 절반 (내림). 난이도 기준: 쉬움 15 · 보통 22 · 어려움 28 · 아주 어려움 33
+export const checkBonus = (v) => Math.floor((Number(v) || 0) / 2);
+export const DC_NAMES = [[33, '아주 어려움'], [28, '어려움'], [22, '보통'], [0, '쉬움']];
+export const dcName = (dc) => DC_NAMES.find(([n]) => dc >= n)[1];
+// 전투 계산은 예전 0~15 눈금으로 줄여서 쓴다 (40 → 15)
+export const combatStat = (v) => Math.round((Number(v) || 0) * 0.375);
+
 // 등급이 높을수록 모든 면에서 유리하고, 위로 갈수록 격차가 더 벌어진다. 등급은 평생 바뀌지 않는다.
 // power: 스킬과 공격 피해 배율
 export const GRADES = {
@@ -73,8 +93,8 @@ export function fitStatsToGrade(stats, gradeKey) {
 export function derive(c) {
   const g = GRADES[c.grade];
   return {
-    maxHp: 14 + c.stats.str * 2 + g.hp,
-    maxMp: 3 + c.stats.mind + g.mp,
+    maxHp: 14 + combatStat(c.stats.str) * 2 + g.hp,
+    maxMp: 3 + combatStat(c.stats.mind) + g.mp,
     checkBonus: g.bonus,
     uniqueUses: g.unique,
     mainStat: SKILL_TYPES[c.skillType].stat,

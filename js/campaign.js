@@ -15,12 +15,24 @@ export async function loadCampaign(loadJson) {
     items: {},
     npcs: {},
     bosses: {},
+    shop: [], // 상점 목록 [{item, price}]
+    recipes: {}, // 요리법
+    daily: {}, // 일상 하루 고르기 문장
   };
+  // 공용 데이터: 상점·요리·일상 (층 파일과 같은 방식으로 아이템을 합친다)
+  if (camp.common) {
+    const common = await loadJson(`data/${camp.common}.json`);
+    Object.assign(out.items, common.items || {});
+    Object.assign(out.bosses, common.bosses || {});
+    out.shop = common.shop || [];
+    out.recipes = common.recipes || {};
+    out.daily = common.daily || {};
+  }
   for (const c of files) {
     out.chapters[c.id] = {
       id: c.id, kind: c.kind || 'floor', floor: c.floor, title: c.title, mission: c.mission || '',
       meter: c.meter || null, init: c.init || null, chatWatch: c.chatWatch || null,
-      places: c.places || {}, people: c.people || {},
+      places: c.places || {}, people: c.people || {}, harsh: Boolean(c.harsh), thoughtsLoud: Boolean(c.thoughtsLoud),
     };
     for (const key of ['items', 'npcs', 'bosses']) {
       for (const [k, v] of Object.entries(c[key] || {})) {

@@ -2,13 +2,13 @@
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost, other, swapRoles } from './game.js';
-import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId } from './game-ui.js';
+import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 
-const PROTOCOL_VERSION = 5;
-const SAVE_KEY = 'tower-hunter.saves.v1';
+const PROTOCOL_VERSION = 6;
+const SAVE_KEY = 'tower-hunter.saves.v2'; // 7차 새 데모부터 v2 (옛 이야기 저장은 쓰지 않는다)
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
 
@@ -59,7 +59,7 @@ function show(screen) {
 function setTab(tab) {
   state.tab = tab;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-  for (const t of ['story', 'inv', 'rec', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
+  for (const t of ['story', 'inv', 'memo', 'rec', 'shop', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
   renderGameScreen(true);
   window.scrollTo(0, 0);
 }
@@ -238,7 +238,7 @@ function renderRoom() {
   btn.disabled = !ok || !state.link?.isOpen;
   btn.textContent = state.myReady ? '준비 취소' : '준비 완료';
   $('ready-state').textContent = state.myReady && state.partnerReady
-    ? '77층으로 들어갑니다…'
+    ? '이야기가 시작됩니다…'
     : state.myReady ? '동료를 기다리는 중…' : state.partnerReady ? '동료는 준비를 마쳤어요.' : !state.partnerPick ? '동료가 고르는 중…' : '';
   if (ok && state.myReady && state.partnerReady && state.link?.role === 'host' && !state.game) startGame();
   renderResume();
@@ -452,6 +452,7 @@ function phoneEl(m) {
   if (!m.sys) {
     const t = document.createElement('time');
     t.textContent = m.fail ? '전송 실패 · 신호 없음' : hhmm(m.ts || Date.now());
+    if (m.unread) { const one = document.createElement('i'); one.className = 'msg-one'; one.textContent = '1'; t.prepend(one); }
     el.append(t);
   }
   return el;
@@ -465,14 +466,21 @@ function phoneRooms(s, me) {
   const partner = s.players[other(me)];
   const rooms = new Map();
   rooms.set('partner', { key: 'partner', name: partner.char.name, face: faceId(partner.char), msgs: [] });
+  const seen = s.chatRead?.[other(me)] || 0;
   for (const m of s.chat || []) {
     if (m.to && m.to !== me) continue;
     const msg = { ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
-    if (m.from === 'npc') {
-      const key = `npc:${m.who}`;
-      if (!rooms.has(key)) rooms.set(key, { key, name: m.who, face: faceId({ name: m.who }), msgs: [], readOnly: true });
+    // NPC 방: 그 사람이 보낸 문자와, 이야기 속에서 내가 그 사람에게 보낸 문자
+    const npc = m.from === 'npc' ? m.who : m.npc;
+    if (npc) {
+      const key = `npc:${npc}`;
+      if (!rooms.has(key)) rooms.set(key, { key, name: npc, face: faceId({ name: npc }), msgs: [], readOnly: true });
       rooms.get(key).msgs.push(msg);
-    } else rooms.get('partner').msgs.push(msg);
+    } else {
+      // 카톡처럼: 동료가 아직 읽지 않은 내 메시지 옆에 '1'
+      if (msg.me && !msg.fail && !partner.dead && m.ts > seen) msg.unread = true;
+      rooms.get('partner').msgs.push(msg);
+    }
   }
   for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) rooms.get('partner').msgs.push(m);
   for (const r of rooms.values()) r.msgs.sort((a, b) => a.ts - b.ts);
@@ -491,8 +499,13 @@ function renderPhone() {
   const rooms = phoneRooms(s, me);
   const room = rooms.find((r) => r.key === state.phoneRoom);
   if (room) state.phoneSeen[room.key] = room.msgs.at(-1)?.ts || 0;
+  // 동료 방을 열어 두고 있으면 읽음 표시를 보낸다 (동료 화면의 '1'이 지워진다)
+  if (room?.key === 'partner' && !document.hidden) {
+    const last = Math.max(0, ...room.msgs.filter((m) => !m.sys).map((m) => m.ts || 0));
+    if (last > (s.chatRead?.[me] || 0) && last !== state.readSent) { state.readSent = last; gameAct({ type: 'read', ts: last }); }
+  }
   const unread = (r) => r.msgs.filter((m) => !m.me && !m.sys && m.ts > (state.phoneSeen[r.key] || 0)).length;
-  const key = `${state.phoneRoom}|${rooms.map((r) => `${r.key}:${r.msgs.length}:${r.msgs.at(-1)?.ts}:${unread(r)}`).join('|')}`;
+  const key = `${state.phoneRoom}|${s.chatRead?.[other(me)] || 0}|${rooms.map((r) => `${r.key}:${r.msgs.length}:${r.msgs.at(-1)?.ts}:${unread(r)}`).join('|')}`;
   if (key === phoneShown) return;
   phoneShown = key;
   const listMode = !room;
@@ -552,7 +565,7 @@ function renderSignal() {
 $('phone-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('phone-input');
-  const text = input.value.trim().slice(0, 200);
+  const text = input.value.trim().slice(0, 300);
   if (!text || !state.link?.isOpen) return;
   input.value = '';
   const ts = Date.now();
@@ -637,7 +650,7 @@ async function renderGameScreen(force = false) {
   renderSignal();
   renderPhone();
   // 메시지만 바뀌었으면 본문은 다시 그리지 않는다 (읽던 자리와 펼친 기록을 지킨다)
-  const sig = `${state.tab}|${JSON.stringify(s, (k, v) => (k === 'chat' || k === 'toast' || k === 'chatN' ? undefined : v))}`;
+  const sig = `${state.tab}|${JSON.stringify(s, (k, v) => (k === 'chat' || k === 'toast' || k === 'chatN' || k === 'chatRead' ? undefined : v))}`;
   if (sig !== state.lastSig || force) {
     state.lastSig = sig;
     const at = s.players[me]?.at;
@@ -650,6 +663,7 @@ async function renderGameScreen(force = false) {
     if (state.lastAt === at) window.scrollTo(0, y);
     state.lastAt = at;
   }
+  scrollToMine();
   bgm.play(moodFor(s, me, state.chapter));
 }
 
@@ -677,7 +691,7 @@ function onMessage(msg) {
       renderRoom();
       break;
     case 'chat':
-      phoneLine({ text: String(msg.text || '').slice(0, 200), ts: msg.ts, from: other(state.link.role) });
+      phoneLine({ text: String(msg.text || '').slice(0, 300), ts: msg.ts, from: other(state.link.role) });
       break;
     case 'state': {
       if (state.link?.role !== 'guest') return;
@@ -706,3 +720,6 @@ function onMessage(msg) {
     default:
   }
 }
+
+// 창으로 돌아오면 열린 대화방을 읽은 것으로 한다
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { phoneShown = ''; renderPhone(); } });

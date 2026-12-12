@@ -1,8 +1,9 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
-import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES } from './rules.js';
+import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES } from './game.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
+import { koFix } from './ko.js';
 
 const el = (tag, props = {}, ...children) => {
   const n = document.createElement(tag);
@@ -13,7 +14,7 @@ const el = (tag, props = {}, ...children) => {
     else if (k === 'value') n.value = v;
     else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(typeof c === 'string' ? koFix(c) : c);
   return n;
 };
 const $ = (id) => document.getElementById(id);
@@ -79,20 +80,53 @@ const ARTS = {
 };
 
 // 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
-const PX_ART = new Set(['m78_starnight']);
+const PX_ART = new Set([]);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
-const ITEM_ICONS = new Set(['aronLamp', 'bellHammer', 'cueBook', 'envelope2', 'holoCard', 'lastPage', 'logbook', 'potion', 'quenchWater', 'recorder', 'snowFeather', 'ssukTteok', 'starChart', 'ticket']);
-const PX_BOSS = new Set(['frost', 'white', 'firedog', 'blackknight', 'curtain']);
+const ITEM_ICONS = new Set(['campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'pork', 'potion', 'ration', 'rice', 'saltBread', 'saltLetter', 'saltRice', 'sandwich', 'soupCoupon', 'springNoodle', 'tofu']);
+// 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
+function iconKey(id, ch) {
+  const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');
+  return ITEM_ICONS.has(k) ? k : null;
+}
+function itemIcon(id, ch, cls = 'mini-icon') {
+  const k = iconKey(id, ch);
+  return k ? el('img', { class: cls, src: `img/items/${k}.png`, alt: '', 'aria-hidden': 'true' }) : null;
+}
+// 환경이 열악한 곳: 주머니 속 물건만 쓸 수 있다
+export function isHarsh(s, me, ch) {
+  const node = ch.nodes[s.players[me].at];
+  return Boolean(node?.harsh ?? chapOf(ch, node)?.harsh);
+}
+function usableItems(s, me, ch) {
+  const p = s.players[me];
+  return Object.entries(isHarsh(s, me, ch) ? (p.pouch || {}) : allItems(p)).filter(([, n]) => n > 0);
+}
+// 내가 말을 보낸 뒤, 화면에 내 마지막 말이 보이도록 스크롤한다 (동료의 말에는 움직이지 않는다)
+function markSend() {
+  ui.sendMark = { at: Date.now(), n: document.querySelectorAll('[data-mine]').length };
+}
+export function scrollToMine() {
+  const m = ui.sendMark;
+  if (!m) return;
+  if (Date.now() - m.at > 6000) { ui.sendMark = null; return; }
+  const all = document.querySelectorAll('[data-mine]');
+  if (all.length <= m.n) return;
+  ui.sendMark = null;
+  const last = all[all.length - 1];
+  requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
+}
+const PX_BOSS = new Set(['agwi', 'shepherd', 'gatekeepers', 'dreamer']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
-  [/관리국 본부 옥상/, 'seoul_roofday'], [/특수대응실|관리국 본부/, 'seoul_office'], [/의무실/, 'seoul_clinic'], [/추모공원/, 'seoul_memorial'],
-  [/세탁소 2층/, 'seoul_room'], [/세탁소/, 'seoul_laundry'],
-  [/지부 옥상|북쪽 게이트|워프 게이트/, 'haran_gate'], [/상황실/, 'haran_office'], [/헌터 숙소/, 'haran_room'], [/등불 시장/, 'haran_street'],
-  [/제0역/, 't77_platform'], [/객차 사이|출입문|3호차와 4호차 사이|3호차 맨 끝/, 't77_corridor'], [/일등석/, 't77_first'], [/식당칸/, 't77_dining'],
-  [/기관실/, 't77_engine'], [/삼등칸/, 't77_third'], [/화물칸/, 't77_cargo'], [/차장칸/, 't77_conductor'], [/열세 번째 표지/, 't77_marker'], [/새벽역/, 't77_dawn'],
-  [/별언덕/, 'm78_starhill'], [/노을골 언덕/, 'm78_hill'], [/촌장의 집/, 'm78_house'], [/종루 아래|광장|잔치 마당/, 'm78_plaza'], [/종루/, 'm78_belltop'],
-  [/대장간/, 'm78_forge'], [/달못/, 'm78_pond'],
-  [/극장 로비/, 's79_lobby'], [/무대 뒤/, 's79_backstage'], [/로열 박스/, 's79_box'], [/분장실/, 's79_dressing'], [/극장 무대|앙코르 극장/, 's79_stage'],
+  // 망원동·관리국 (3월 서울)
+  [/하루식당 옥상/, 'rooftop_dusk'], [/2층 집/, 'home_night'], [/하루식당|백반|식당」/, 'sikdang'], [/숙소/, 'dorm_night'],
+  [/성산대교|관용차/, 'bridge'], [/본부 정문/, 'bureau_front'], [/로비/, 'bureau_lobby'], [/작전실/, 'ops_room'], [/대강당/, 'press_hall'],
+  [/귀빈 식당/, 'vip_dining'], [/S급 전담실|관리국 본부/, 'bureau_room'], [/부속 병원|병원/, 'hospital'], [/추모의 집/, 'memorial'], [/카페/, 'cafe'],
+  [/한강 공원|한강/, 'hangang_night'], [/^서울 · 3월 \d+일/, 'market_day'], [/망원시장 중앙 골목/, 'market_rift'], [/망원시장|떡집|시장/, 'market_day'], [/워프 홀/, 'warp_hall'],
+  // 61층 소금 정원
+  [/오두막/, 'salt_hut'], [/돌우물|우물/, 'salt_well'], [/정원/, 'salt_garden'], [/소금 평원|소금상|61층/, 'salt_plain'],
+  // 74층 끝없는 집
+  [/눈꺼풀|지붕 위/, 'eyelid_sky'], [/아이 방/, 'house_child'], [/서재/, 'house_study'], [/거실/, 'house_living'], [/74층/, 'house_hall'],
 ];
 function sceneArt(node) {
   if (PX_ART.has(node?.art)) return node.art;
@@ -101,7 +135,7 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"차이헌": "ihun", "윤솔": "sol", "석지환": "jihwan", "도은서": "eunseo", "허진": "heojin", "할머니": "grandma", "기태윤": "taeyun", "채이령": "ryeong", "남궁혁": "namgung", "오르헨": "orhen", "벨라도나": "bella", "보로": "boro", "미샤": "misha", "한올": "hanol", "무진": "mujin", "연화": "yeonhwa", "다루": "daru", "여울 할멈": "yeoul", "에녹": "enoch", "루미": "lumi", "프롬프터": "prompter"};
+export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "차명우": "myeongwoo", "서다온": "daon", "박도현": "dohyeon", "임다솜": "dasom", "다솜": "dasom", "복순 할머니": "boksun", "백하진": "hajin", "케일럽 웨스트": "caleb", "케일럽": "caleb", "한유채": "yuchae", "소금지기": "gardener", "재단 사무국장": "director"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
 
 
@@ -181,7 +215,7 @@ function myLines(s, me) {
   const from = p.journal.findLastIndex((e) => e.k === 'scene');
   const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone));
   if (!mine.length) return null;
-  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { class: `${e.k === 'think' ? 'dlg my-think' : 'dlg my-say'}${FACES[p.char.name] ? ' has-face' : ''}` },
+  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { 'data-mine': '1', class: `${e.k === 'think' ? 'dlg my-think' : 'dlg my-say'}${FACES[p.char.name] ? ' has-face' : ''}` },
     face(p.char.name), el('span', { class: 'dlg-body' },
       el('span', { class: 'who' }, `${p.char.name} ${e.k === 'think' ? '(생각)' : '(혼잣말)'}`),
       el('span', { class: 'line' }, e.k === 'think' ? e.t : `“${e.t}”`)))));
@@ -224,7 +258,7 @@ function hintStrip(s, me, ch, act) {
   const got = p.hints?.[p.at];
   if (got && !got.pending) {
     return el('div', { class: `hint-card${got.ok ? '' : ' fail'}` },
-      el('div', { class: 'hc-head' }, `지능 판정 · d20 ${got.die} + 지능 ${got.intel}${got.grade ? ` + 등급 ${got.grade}` : ''} = ${got.total} / 목표 ${got.dc} → ${got.ok ? '성공' : '실패'}`),
+      el('div', { class: 'hc-head' }, `지능 판정 · d20 ${got.die} + 지능 보너스 ${checkBonus(got.intel)} = ${got.total} / 목표 ${got.dc} → ${got.ok ? '성공' : '실패'}`),
       got.text.map((t) => el('p', {}, t)));
   }
   const h = hintFor(ch, p.at, ctxFor(s, me));
@@ -232,13 +266,14 @@ function hintStrip(s, me, ch, act) {
   return el('div', { class: 'hint-strip' },
     el('button', { type: 'button', class: 'hint-btn', disabled: Boolean(got?.pending), on: { click: () => act({ type: 'hint' }) } },
       got?.pending ? '생각하는 중…' : `힌트 찾기 · 지능 판정 (목표 ${h.dc ?? HINT_DC})`),
-    el('span', { class: 'hint' }, '장면마다 한 번. 성공하면 실마리가 떠오릅니다.'));
+    el('span', { class: 'hint' }, '장면마다 한 번. 성공하면 실마리가 떠오르고, 정답에 가까운 선택지가 생기기도 합니다.'));
 }
 
 function choiceButton(c, s, me, { mine, tags = [], onClick, disabled }) {
   const ck = checkLabel(c);
-  return el('button', { class: `choice${mine ? ' mine' : ''}`, type: 'button', disabled, on: { click: onClick } },
-    el('span', {}, fillText(c.label, s, me), ck ? el('span', { class: 'ck' }, ck) : null, tags.map((t) => el('span', { class: 'tg' }, t))));
+  const clue = c.if?.hintOk ? el('span', { class: 'tg clue' }, '지능 판정으로 떠오른 실마리') : null;
+  return el('button', { class: `choice${mine ? ' mine' : ''}${clue ? ' clue' : ''}`, type: 'button', disabled, on: { click: onClick } },
+    el('span', {}, fillText(c.label, s, me), ck ? el('span', { class: 'ck' }, ck) : null, clue, tags.map((t) => el('span', { class: 'tg' }, t))));
 }
 
 function rollView(r, s, me, who) {
@@ -249,7 +284,7 @@ function rollView(r, s, me, who) {
   const out = [];
   const rr = r.roll;
   if (rr?.stat) {
-    const calc = [`d20 ${rr.die}`, `${STATS[rr.stat].name} +${rr.statVal}`, rr.grade ? `등급 +${rr.grade}` : null, rr.help ? '도움 +2' : null, rr.force ? '강행 -2' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}`;
+    const calc = [`d20 ${rr.die}`, `${statName(rr.stat)} ${rr.statVal} → +${rr.bonus ?? rr.statVal}`, rr.help ? '도움 +3' : null, rr.force ? '강행 -4' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}${rr.penalty ? ` · 강행 실패 대가 HP ${rr.penalty}` : ''}`;
     out.push(el('div', { class: 'roll' },
       el('div', { class: `die${rr.die === 20 || rr.die === 1 ? ' crit' : ''}` }, String(rr.die)),
       el('div', {}, el('div', { class: 'verdict' }, `${who ? `${who} · ` : ''}${OUTCOME_WORD[rr.outcome]}`), el('div', { class: 'calc' }, calc))));
@@ -258,6 +293,8 @@ function rollView(r, s, me, who) {
   const fx = [];
   if (r.fx?.hp) fx.push(`HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
   if (r.fx?.mp) fx.push(`MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
+  if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${r.fx.gold} G`);
+  if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
   for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   return out;
@@ -279,14 +316,16 @@ function continueBtn(label, onClick, disabled = false) {
 
 // 'say' 장면: 대사를 직접 쓴다
 function sayBox(key, prompt, onSay, onSkip) {
-  const ta = el('textarea', { id: 'say-input', maxlength: '300', rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다.' });
+  const ta = el('textarea', { id: 'say-input', maxlength: String(SAY_MAX), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다.' });
   ta.value = ui.drafts[key] || '';
-  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; });
-  const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; onSay(t); };
+  const count = el('span', { class: 'say-count' }, `(${ta.value.length})/(${SAY_MAX})`);
+  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; count.textContent = `(${ta.value.length})/(${SAY_MAX})`; });
+  const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; markSend(); onSay(t); };
   return el('div', { class: 'say-box' },
     el('div', { class: 'hint' }, prompt),
     ta,
     el('div', { class: 'row' },
+      count,
       onSkip ? el('button', { type: 'button', class: 'say-skip', on: { click: onSkip } }, '말하지 않는다') : null,
       el('button', { type: 'button', class: 'primary say-send', on: { click: send } }, '말한다')));
 }
@@ -313,19 +352,24 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   const p = s.players[me];
   const log = el('div', { class: 'talk-log', id: 'talk-log', 'data-keep': 'talk', 'data-stick': '1' });
   for (const e of st?.log || []) {
-    if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '' }, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
+    if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '', 'data-mine': e.role === me ? '1' : null }, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
     else if (e.kind === 'act') log.append(el('p', { class: 'act' }, e.t));
     else log.append(el('p', {}, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
   }
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
-  const items = Object.entries(p.items).filter(([, n]) => n > 0);
-  const gifts = items.length ? el('div', { class: 'gift-row' }, el('span', {}, '보여 주기'),
-    items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, ch.items[id]?.name || id))) : null;
+  const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.food || npc.food);
+  const gifts = items.length ? el('details', { class: 'gift-row' }, el('summary', {}, '물건 꺼내기 (보여 주거나 건넨다)'),
+    el('div', {}, items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, itemIcon(id, ch), ch.items[id]?.name || id)))) : null;
+  // 지능 판정에 성공하면 아직 꺼내지 않은 화제가 ‘떠오른 말’로 보인다
+  const ctx = ctxFor(s, me);
+  const hk = ctx.hintOk ? (npc.hintKeys || (npc.topics || []).filter((tp) => !st?.hit?.[tp.id] && meets(tp.if, ctx)).map((tp) => tp.keys[0])).slice(0, 4) : [];
+  const keys = hk.length ? el('div', { class: 'hint-keys' }, el('span', {}, '떠오른 말'),
+    hk.map((k) => el('button', { type: 'button', on: { click: () => { const i = $('voice-input'); if (i) { i.value = k; i.focus(); } } } }, k))) : null;
   const ex = el('div', { class: 'choices' }, exits.map((e) => {
     const tags = picks && picks[other(me)]?.choice === e.id ? ['동료가 고름'] : [];
     return choiceButton(e, s, me, { mine: picks?.[me]?.choice === e.id, tags, onClick: () => act({ type: 'exit', exit: e.id }) });
   }));
-  return [log, gifts, ex];
+  return [log, keys, gifts, ex];
 }
 
 // 흩어지기: 각자 맡을 곳을 고른다. 동료가 맡은 곳은 비어 있지 않다고 표시된다.
@@ -339,9 +383,9 @@ function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const cards = el('div', { class: 'assign' }, slots.map((sl) => {
     const mine = mineId === sl.id;
     const theirs = theirsId === sl.id;
-    const blocked = (theirs && !sl.both && !mine) || !meets(sl.if, ctx);
+    const blocked = (theirs && !sl.both && !sl.open && !mine) || !meets(sl.if, ctx);
     return el('button', { type: 'button', class: `as-slot${mine ? ' mine' : ''}${theirs ? ' theirs' : ''}`, disabled: blocked, on: { click: () => act({ type: 'claim', slot: sl.id }) } },
-      el('span', { class: 'as-label' }, fillText(sl.label, s, me), sl.both ? el('span', { class: 'ck' }, '함께 가는 길') : null),
+      el('span', { class: 'as-label' }, fillText(sl.label, s, me), sl.both ? el('span', { class: 'ck' }, '함께 가는 길') : sl.open ? el('span', { class: 'ck' }, '혼자도 함께도') : null),
       sl.desc ? el('span', { class: 'as-desc' }, fillText(sl.desc, s, me)) : null,
       el('span', { class: 'as-tags' },
         mine ? el('span', { class: 'as-tag mine' }, '내가 맡음') : null,
@@ -357,6 +401,49 @@ function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   if (ready) {
     out.push(goBtn('이대로 출발'));
     if (j?.done?.[other(me)] && !j?.done?.[me]) out.push(waitNote(`${partner.char.name}은(는) 이 배치로 출발할 준비가 됐다.`));
+  }
+  return out;
+}
+
+// 하루 고르기: 일이 없는 날, 각자 어떻게 보낼지 고른다. 초대는 받는 쪽이 거절할 수 있다.
+const DAY_GROUPS = [['home', '집에서'], ['out', '밖으로'], ['work', '헌터 일']];
+function dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote) {
+  const partner = s.players[other(me)];
+  const out = [];
+  const mine = j?.res?.[me];
+  if (mine) {
+    out.push(el('div', { class: 'roll-box' }, rollView(mine, s, me)));
+    if (!mine.pending) out.push(goBtn('하루를 마친다'));
+    return out;
+  }
+  const inv = j?.invite;
+  if (inv && inv.from !== me && inv.ans == null) {
+    out.push(el('div', { class: 'invite-card' },
+      el('div', { class: 'ic-head' }, inv.kind === 'spar' ? '대련 신청' : '초대'),
+      el('p', {}, inv.kind === 'spar'
+        ? `${partner.char.name}이(가) 관리국 훈련장에서 대련하자고 한다. 받으면 오늘은 대련으로 보낸다. 아무도 죽지 않고, 쓰러지면 끝이다.`
+        : `${partner.char.name}이(가) 오늘 자기 집에 오지 않겠냐고 물어 왔다. 받으면 오늘은 그 집에서 보낸다.`),
+      el('div', { class: 'row' },
+        el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'dans', yes: true }) } }, '받는다'),
+        el('button', { type: 'button', on: { click: () => act({ type: 'dans', yes: false }) } }, '거절한다'))));
+    return out;
+  }
+  const picked = j?.dpicks?.[me];
+  if (picked) {
+    if (inv && inv.from === me && inv.ans == null) out.push(waitNote(`${partner.char.name}의 답을 기다리는 중…`));
+    else out.push(waitNote(partner.dead ? '하루가 흘러간다…' : `${partner.char.name}이(가) 오늘 할 일을 고르는 중…`));
+    return out;
+  }
+  const opts = dayOptionsFor(ch, node, ctx).filter((o) => !(o.invite && partner.dead));
+  out.push(el('p', { class: 'mode-note' }, node.prompt || '오늘 하루를 어떻게 보낼지 고르세요. 동료가 무엇을 골랐는지는 하루가 끝나야 압니다. 같은 곳에 가면 우연히 마주칠지도 몰라요.'));
+  const groups = [...DAY_GROUPS, ['etc', '그 밖']];
+  for (const [g, label] of groups) {
+    const list = opts.filter((o) => (o.group || 'etc') === g || (g === 'etc' && !DAY_GROUPS.some(([k]) => k === o.group)));
+    if (!list.length) continue;
+    out.push(el('h3', { class: 'day-group' }, label), el('div', { class: 'day-opts' }, list.map((o) => el('button', {
+      type: 'button', class: 'day-opt', on: { click: () => act({ type: 'dpick', pick: o.id }) },
+    }, el('span', { class: 'do-label' }, fillText(o.label, s, me), o.cost ? el('span', { class: 'ck' }, `${o.cost} G`) : null, o.stat ? el('span', { class: 'ck' }, checkLabel(o)) : null),
+    o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null))));
   }
   return out;
 }
@@ -377,7 +464,7 @@ export function renderGame(root, s, me, ch, act) {
   plate(node, ch, s, me);
   renderHere(s, me, ch);
   renderVoice(s, me, ch);
-  if (!(p.stage === 'battle' && s.battle)) $('side-log').hidden = true;
+  if (!(p.stage === 'battle' && s.battle)) hideBattleSide();
   $('plate').hidden = Boolean(p.stage === 'battle' && s.battle);
 
   if (s.over === 'dead') {
@@ -459,7 +546,7 @@ export function renderGame(root, s, me, ch, act) {
     const bottom = el('div', {});
     bottom.append(...secretCards(p, p.at));
     if (j?.said?.length) {
-      bottom.append(el('div', { class: 'story said' }, j.said.map((x) => el('p', { class: `dlg${x.role === me ? ' mine-line' : ''}` },
+      bottom.append(el('div', { class: 'story said' }, j.said.map((x) => el('p', { class: `dlg${x.role === me ? ' mine-line' : ''}`, 'data-mine': x.role === me ? '1' : null },
         el('span', { class: 'who' }, x.who), el('span', { class: 'line' }, `“${x.t}”`)))));
     }
     const doneMe = j?.done?.[me];
@@ -481,6 +568,8 @@ export function renderGame(root, s, me, ch, act) {
       }
     } else if (node.type === 'assign') {
       bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'day') {
+      bottom.append(...dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote));
     } else if (node.choices?.length) {
       const agree = node.mode === 'agree';
       bottom.append(el('p', { class: 'mode-note' }, agree
@@ -570,14 +659,21 @@ function renderVoice(s, me, ch) {
   const box = $('voice');
   if (!box.dataset.built) {
     box.dataset.built = '1';
-    const input = el('input', { id: 'voice-input', maxlength: '300', autocomplete: 'off' });
-    const form = el('form', { id: 'voice-form', on: { submit: (e) => {
-      e.preventDefault();
+    const input = el('textarea', { id: 'voice-input', maxlength: String(SAY_MAX), rows: '2', autocomplete: 'off' });
+    const count = el('span', { class: 'say-count', id: 'voice-count' }, `(0)/(${SAY_MAX})`);
+    const sendVoice = () => {
       const t = input.value.trim();
       if (!t) return;
       input.value = '';
+      count.textContent = `(0)/(${SAY_MAX})`;
+      markSend();
       ui.act?.({ type: 'speak', mode: ui.voice, text: t });
-    } } }, input, el('button', { type: 'submit', class: 'primary' }, '보내기'));
+    };
+    input.addEventListener('input', () => { count.textContent = `(${input.value.length})/(${SAY_MAX})`; });
+    // Enter로 보내고, Shift+Enter로 줄을 바꾼다
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendVoice(); } });
+    const form = el('form', { id: 'voice-form', on: { submit: (e) => { e.preventDefault(); sendVoice(); } } }, input,
+      el('div', { class: 'voice-send' }, count, el('button', { type: 'submit', class: 'primary' }, '보내기')));
     box.append(
       el('div', { class: 'voice-head' }, el('b', {}, '대사칸'), el('span', { class: 'hint' }, ' · 동료 화면에는 보이지 않아요'),
         el('div', { class: 'voice-modes' },
@@ -595,7 +691,9 @@ function renderVoice(s, me, ch) {
   const talking = node?.type === 'talk' && (node.joint ? inJoint : p.stage === 'read');
   let hint;
   const fighting = p.stage === 'battle' && s.battle;
-  if (ui.voice === 'think') hint = fighting ? '생각: 내 화면에만 말풍선으로 떠오르고 기록에 남습니다.' : '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
+  const loud = chapOf(ch, node)?.thoughtsLoud;
+  if (ui.voice === 'think' && loud) hint = '생각: 이 층에서는 숨긴 말이 소리를 냅니다. 속마음이 동료에게 들려요.';
+  else if (ui.voice === 'think') hint = fighting ? '생각: 내 화면에만 말풍선으로 떠오르고 기록에 남습니다.' : '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
   else if (fighting) hint = `말하기: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
   else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
   else if (inJoint) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
@@ -614,29 +712,63 @@ export function renderHud(s, me, ch) {
   const node = ch.nodes[p.at];
   $('hud-portrait').classList.toggle('has-img', Boolean(faceId(c)));
   put($('hud-portrait'), faceId(c) ? faceImg(c) : (c.mark || c.name[0]));
-  $('hud-name').textContent = c.name;
+  // 칭호는 이름 옆에
+  const shownTitles = p.titles.slice(-2);
+  put($('hud-name'), c.name, p.titles.length ? el('span', { class: 'hud-titles', title: `칭호: ${p.titles.join(', ')}` },
+    shownTitles.map((t) => el('span', { class: 'title-tag' }, `「${t}」`)),
+    p.titles.length > 2 ? el('span', { class: 'title-tag more' }, `+${p.titles.length - 2}`) : null) : null);
   $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
   $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
-  put($('hud-stats'), STAT_KEYS.map((k) => el('div', { class: 'stat-chip', title: STATS[k].name }, el('b', {}, STATS[k].name[0]), String(c.stats[k]))),
-    el('div', { class: 'stat-chip int', title: '지능 (전투와 상관없는 판단력. 힌트 판정에 쓴다)' }, el('b', {}, '지'), String(c.int ?? 5)));
-  const potions = p.items.potion || 0;
+  const chip = (label, v, title, cls = '') => el('div', { class: `stat-chip ${cls}`, title }, el('b', {}, label), String(v));
+  put($('hud-stats'),
+    STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
+    chip('지', c.int ?? 5, `지능 ${c.int ?? 5} / ${STAT_MAX} (힌트 판정)`, 'int'),
+    c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
+    el('div', { class: 'stat-chip gold', title: '가진 돈' }, el('b', {}, 'G'), String(p.gold ?? 0)));
+  // 게임 속 날짜와 시각
+  const ck = clockLabel(s.clock || { day: 1, hour: 7 });
+  put($('hud-clock'), el('div', { class: `clock-dn ${ck.dn === '밤' ? 'night' : ck.dn === '저녁' ? 'eve' : 'day'}` }, ck.dn === '밤' ? '☾' : ck.dn === '저녁' ? '◐' : '☀'),
+    el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${ck.time}`)));
+  dayFlash(s);
+  const pot = p.pouch?.potion || 0;
   const meter = chap.meter;
   if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
   const mv = meter ? (p.vars?.[meter.var] ?? 0) : 0;
+  const food = Math.round(p.food ?? FOOD_MAX);
   put($('hotbar'),
     el('div', { class: 'bars' },
       el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(p.hp, p.maxHp, '', `${p.hp} / ${p.maxHp}`)),
       el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`)),
+      el('div', { class: 'bar-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '배'),
+        bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `포만도 ${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
       meter ? el('div', { class: 'bar-row meter-row', title: meter.desc || '' }, el('span', {}, meter.short || '◇'),
         bar(mv, meter.max ?? 100, `meter${meter.low != null && mv <= meter.low ? ' low' : ''}`, `${meter.label} ${mv}${meter.unit || ''}`)) : null),
     el('div', { class: 'slots' },
       el('button', {
-        class: 'slot', type: 'button', title: '회복약 (전투 밖에서 바로 사용)',
-        disabled: !potions || s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => ui.act?.({ type: 'use', item: 'potion' }) },
-      }, '회복약', el('b', {}, String(potions))),
+        class: 'slot', type: 'button', title: '주머니의 회복약 (전투 밖에서 바로 사용)',
+        disabled: !pot || s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => ui.act?.({ type: 'use', item: 'potion' }) },
+      }, '회복약', el('b', {}, String(pot))),
       el('div', { class: 'slot', title: '고유 스킬 남은 횟수' }, '스킬', el('b', {}, String(p.uniqueLeft))),
       el('div', { class: 'slot', title: '이번 층 강행 남은 횟수' }, '강행', el('b', {}, String(p.forceLeft)))));
+}
+
+// 하루가 넘어가면 화면이 잠깐 어두워지며 날짜가 뜬다 (깜빡이지 않고 한 번 천천히)
+function dayFlash(s) {
+  const f = s.dayFlash;
+  if (!f) { ui.flashSeen ??= null; return; }
+  if (ui.flashSeen === f.id) return;
+  const first = ui.flashSeen === undefined;
+  ui.flashSeen = f.id;
+  if (first) return; // 불러오기 직후에는 띄우지 않는다
+  const box = $('day-flash');
+  put(box, el('div', { class: 'df-date' }, f.date), el('div', { class: 'df-sub' }, `${f.dn} · ${f.time}`));
+  box.hidden = false;
+  box.classList.remove('go');
+  void box.offsetWidth;
+  box.classList.add('go');
+  clearTimeout(ui.flashT);
+  ui.flashT = setTimeout(() => { box.hidden = true; }, 2600);
 }
 
 // ---------- 메뉴: 인벤토리 / 기록 / 상태 ----------
@@ -644,20 +776,9 @@ export function renderHud(s, me, ch) {
 export function renderMenus(tab, s, me, ch, act) {
   ui.act = act;
   const p = s.players[me];
-  if (tab === 'inv') {
-    const items = Object.entries(p.items).filter(([, n]) => n > 0);
-    put($('tab-inv'), el('div', { class: 'panel' }, el('h2', {}, '인벤토리'),
-      items.length ? el('div', { class: 'inv-list' }, items.map(([id, n]) => {
-        const it = ch.items[id] || { name: id, desc: '' };
-        return el('div', { class: 'inv-item' },
-          ITEM_ICONS.has(id) ? el('img', { class: 'inv-icon', src: `img/items/${id}.png`, alt: '', 'aria-hidden': 'true' }) : el('span', { class: 'inv-icon' }),
-          el('div', {}, el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`)), el('div', { class: 'ds' }, it.desc || '')),
-          it.use ? el('button', { type: 'button', disabled: s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => act({ type: 'use', item: id }) } }, '사용') : null);
-      })) : el('p', { class: 'hint' }, '가진 것이 없다.'),
-      el('h3', {}, '칭호'),
-      p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')));
-    return;
-  }
+  if (tab === 'inv') { put($('tab-inv'), itemsTab(s, me, ch, act)); return; }
+  if (tab === 'memo') { put($('tab-memo'), memoTab(s, me, ch, act)); return; }
+  if (tab === 'shop') { put($('tab-shop'), shopTab(s, me, ch, act)); return; }
   if (tab === 'rec') {
     const who = ui.rec === 'me' ? me : other(me);
     const q = s.players[who];
@@ -699,12 +820,126 @@ export function renderMenus(tab, s, me, ch, act) {
           el('dt', {}, '고유 스킬'), el('dd', {}, `「${c.skillName}」 ${sk.name}. ${sk.desc}`),
           c.ult ? el('dt', {}, '필살기') : null, c.ult ? el('dd', {}, `「${c.ult.name}」 전투마다 ${c.ult.uses}회. ${c.ult.desc}`) : null,
           el('dt', {}, 'HP / MP'), el('dd', {}, `${p.hp}/${p.maxHp} · ${p.mp}/${p.maxMp}`)),
-        el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name))),
-        el('p', { class: 'hint' }, `지능 ${c.int ?? 5} · 전투 능력치와 따로 쓰는 판단력. 이야기 화면의 ‘힌트 찾기’ 판정에 쓴다 (d20 + 지능, 목표 보통 15. 전투 등급은 상관없다).`),
-        p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : null),
+        el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name)),
+          el('div', {}, el('b', {}, String(c.int ?? 5)), '지능'),
+          c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null),
+        el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 쉬움 15 · 보통 22 · 어려움 28 · 아주 어려움 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
+        el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${p.gold ?? 0} G`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
+          p.meal ? el('dt', {}, '먹은 것') : null, p.meal ? el('dd', {}, `${p.meal.name}: 다음 전투에 ${p.meal.kind === 'good' ? '힘이 난다' : '속이 안 좋다'}`) : null),
+        el('h3', {}, '칭호'),
+        p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
       el('div', { class: 'panel' }, el('h3', {}, '지나온 이야기'), (c.backstory || []).map((t) => el('p', {}, t))),
       p.secrets.length ? el('div', { class: 'panel' }, el('h3', {}, '나만 아는 것'), p.secrets.map((sec) => secretCard(sec, '비밀 정보'))) : null);
   }
+}
+
+// ---------- 아이템: 주머니(한정) · 인벤토리(무한) ----------
+
+function itemRow(id, n, where, s, me, ch, act) {
+  const p = s.players[me];
+  const it = ch.items[id] || { name: id, desc: '' };
+  const harsh = isHarsh(s, me, ch);
+  const busy = Boolean(s.phase) || p.dead;
+  const canUse = !busy && (!harsh || where === 'pouch');
+  const partner = s.players[other(me)];
+  const btns = [];
+  if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '먹기'));
+  else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '사용'));
+  if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag' }) } }, '인벤토리로'));
+  else btns.push(el('button', { type: 'button', disabled: busy || harsh || pouchCount(p) >= POUCH_MAX, on: { click: () => act({ type: 'stow', item: id, to: 'pouch' }) } }, '주머니로'));
+  if (!partner.dead && !it.noGift) btns.push(el('button', { type: 'button', disabled: !canUse, title: `${partner.char.name}에게 준다`, on: { click: () => act({ type: 'gift', item: id }) } }, '선물'));
+  const tier = it.food?.tier;
+  return el('div', { class: `inv-item${harsh && where === 'bag' ? ' locked' : ''}` },
+    itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+    el('div', {},
+      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null),
+      el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : '')),
+    el('div', { class: 'inv-btns' }, btns));
+}
+
+function itemsTab(s, me, ch, act) {
+  const p = s.players[me];
+  const harsh = isHarsh(s, me, ch);
+  const node = ch.nodes[p.at];
+  const pouch = Object.entries(p.pouch || {}).filter(([, n]) => n > 0);
+  const bag = Object.entries(p.items || {}).filter(([, n]) => n > 0);
+  const out = [el('h2', {}, '아이템')];
+  if (harsh) out.push(el('p', { class: 'warn' }, '이곳은 환경이 열악하다. 인벤토리는 꺼낼 수 없고, 주머니에 든 것만 쓸 수 있다.'));
+  if (s.phase === 'battle') out.push(el('p', { class: 'hint' }, '전투 중에는 전투 화면의 버튼으로 주머니의 회복약만 쓸 수 있다.'));
+  out.push(el('h3', {}, `주머니 ${pouchCount(p)} / ${POUCH_MAX}`),
+    el('p', { class: 'hint' }, '몸에 지니는 물건. 전투 중이나 열악한 곳에서도 쓸 수 있다.'),
+    pouch.length ? el('div', { class: 'inv-list' }, pouch.map(([id, n]) => itemRow(id, n, 'pouch', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+  out.push(el('h3', {}, '인벤토리'),
+    el('p', { class: 'hint' }, '얼마든지 넣어 둘 수 있는 짐. 주머니가 차면 새로 얻은 물건은 여기로 간다.'),
+    bag.length ? el('div', { class: 'inv-list' }, bag.map(([id, n]) => itemRow(id, n, 'bag', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+  // 부엌이 있는 곳에서는 요리할 수 있다
+  if (node?.kitchen && !harsh) {
+    const ids = node.kitchen.recipes || Object.keys(ch.recipes || {});
+    const used = p.cooked?.[p.at] || 0;
+    const max = node.kitchen.max ?? 2;
+    out.push(el('h3', {}, `요리 · 이곳에서 ${max - used}번 더`),
+      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다.`),
+      el('div', { class: 'inv-list' }, ids.map((rid) => {
+        const rc = ch.recipes[rid];
+        if (!rc) return null;
+        const needs = Object.entries(rc.needs || {});
+        const ok = needs.every(([id, n]) => haveItem(p, id) >= n) && used < max && !s.phase;
+        return el('div', { class: 'inv-item' }, itemIcon(`${rid}_3`, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+          el('div', {}, el('div', { class: 'nm' }, rc.name || ch.items[`${rid}_3`]?.name || rid, el('span', { class: 'ct' }, ` 목표 ${rc.dc ?? 20}`)),
+            el('div', { class: 'ds' }, needs.length ? `재료: ${needs.map(([id, n]) => `${ch.items[id]?.name || id} ${haveItem(p, id)}/${n}`).join(', ')}` : '재료 필요 없음')),
+          el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !ok, on: { click: () => act({ type: 'cook', recipe: rid }) } }, '요리하기')));
+      })));
+  }
+  return el('div', { class: 'panel' }, out);
+}
+
+// ---------- 메모: 알게 된 것 ----------
+
+function memoTab(s, me, ch, act) {
+  const p = s.players[me];
+  const memos = p.memos || [];
+  const input = el('input', { maxlength: '200', placeholder: '직접 적어 두기', id: 'memo-input' });
+  const star = el('input', { type: 'checkbox', id: 'memo-star' });
+  const form = el('form', { class: 'memo-form', on: { submit: (e) => {
+    e.preventDefault();
+    const t = input.value.trim();
+    if (!t) return;
+    act({ type: 'memo', text: t, imp: star.checked });
+    input.value = '';
+  } } }, input, el('label', { class: 'memo-star' }, star, ' 중요'), el('button', { type: 'submit', class: 'primary' }, '적기'));
+  const row = (m, i) => el('li', { class: `memo${m.imp ? ' imp' : ''}${m.own ? ' own' : ''}` },
+    el('span', { class: 'memo-day' }, clockLabel({ day: m.day || 1, hour: 9 }).date.replace(/ \(.\)/, '')),
+    el('span', { class: 'memo-t' }, m.imp ? '★ ' : '', m.t),
+    m.own ? el('button', { type: 'button', class: 'memo-del', title: '지우기', on: { click: () => act({ type: 'memo-del', idx: i }) } }, '×') : null);
+  const imp = memos.map((m, i) => [m, i]).filter(([m]) => m.imp);
+  const rest = memos.map((m, i) => [m, i]).filter(([m]) => !m.imp);
+  return el('div', { class: 'panel' }, el('h2', {}, '메모'),
+    el('p', { class: 'hint' }, '이야기에서 알게 된 정보가 저절로 적힌다. ★는 중요한 것. 직접 적어 둘 수도 있다 (내가 쓴 메모만 지울 수 있다).'),
+    form,
+    imp.length ? [el('h3', {}, '중요'), el('ul', { class: 'memo-list' }, imp.map(([m, i]) => row(m, i)))] : null,
+    el('h3', {}, '알게 된 것'),
+    rest.length ? el('ul', { class: 'memo-list' }, rest.map(([m, i]) => row(m, i))) : el('p', { class: 'hint' }, '아직 없다.'));
+}
+
+// ---------- 상점 ----------
+
+function shopTab(s, me, ch, act) {
+  const p = s.players[me];
+  const harsh = isHarsh(s, me, ch);
+  const closed = harsh || Boolean(s.phase) || p.dead;
+  const list = ch.shop || [];
+  return el('div', { class: 'panel' }, el('h2', {}, '상점'),
+    el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${p.gold ?? 0} G`),
+    harsh ? el('p', { class: 'warn' }, '이곳에서는 배달이 닿지 않는다. 상점을 쓸 수 없다.') : null,
+    s.phase === 'battle' ? el('p', { class: 'warn' }, '전투 중에는 살 수 없다.') : null,
+    el('div', { class: 'inv-list' }, list.map((x) => {
+      const it = ch.items[x.item] || { name: x.item };
+      const tier = it.food?.tier;
+      return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null),
+          el('div', { class: 'ds' }, it.desc || '', haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
+        el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${x.price} G`)));
+    })));
 }
 
 function recChapter(title, entries, mineView, open) {
@@ -724,6 +959,13 @@ function recBody(entries, mineView) {
       case 'roll': break; // 소설에는 주사위 숫자를 싣지 않는다
       case 'hint': if (mineView && e.ok) body.append(el('div', { class: 'hint-card' }, el('div', { class: 'hc-head' }, '떠올린 실마리'), (e.body || []).map((t) => el('p', {}, t)))); break;
       case 'sys': body.append(el('p', { class: 'r-sys' }, e.t)); break;
+      case 'day': body.append(el('p', { class: 'r-day' }, `· ${e.t} ·`)); break;
+      case 'battle': {
+        const d = el('details', { class: 'r-battle' }, el('summary', {}, `전투 기록 · ${e.t}`));
+        d.append(battleLines((e.lines || []).filter((l) => mineView || typeof l === 'string' || l.k !== 'think'), null));
+        body.append(d);
+        break;
+      }
       case 'secret': body.append(el('div', { class: 'secret-card' }, el('div', { class: 'sc-head' }, '비밀 정보'), el('h3', {}, e.t), (e.body || []).map((t) => el('p', {}, t)))); break;
       default:
     }
@@ -776,7 +1018,7 @@ function battleView(s, me, ch, act) {
       if (intentCells.has(name) && b.intent?.shape !== 'all') cls.push('danger');
       if (here.some((u) => u.id === t?.unitId)) cls.push('active');
       grid.append(el('button', { class: cls.join(' '), type: 'button', title: name, 'aria-label': name, 'data-cell': name, on: { click: () => pick(name) } },
-        here.map((u) => el('span', { class: `tok ${tokClass(u)}${u.id === me ? ' me' : ''}`, title: tokName(u) }, tokName(u)))));
+        here.map((u) => el('span', { class: `tok ${tokClass(u)}${u.id === me ? ' me' : ''}${u.elite ? ' elite' : ''}`, title: tokName(u) }, tokName(u)))));
     }
   }
   const boss = b.units.find((u) => u.kind === 'boss');
@@ -792,6 +1034,7 @@ function battleView(s, me, ch, act) {
   }));
 
   const panel = [];
+  let overBox = null;
   if (myTurn && meU) {
     const sk = skillOf(p.char);
     const canSkill = p.uniqueLeft > 0 || p.mp >= 2;
@@ -808,7 +1051,7 @@ function battleView(s, me, ch, act) {
       modeBtn('move', `이동 ${meU.move + (t.bonusMove || 0)}칸`, t.moved),
       modeBtn('attack', `공격 ${meU.range + (meU.status.empower?.reach || 0)}칸`, t.actions <= 0),
       skillBtn,
-      modeBtn('item', `회복약 ${p.items.potion || 0}`, t.actions <= 0 || !(p.items.potion > 0)),
+      modeBtn('item', `회복약 ${p.pouch?.potion || 0}`, t.actions <= 0 || !(p.pouch?.potion > 0)),
       el('button', { type: 'button', 'data-mode': 'defend', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
       el('button', { type: 'button', 'data-mode': 'end', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료')));
     const ult = p.char.ult;
@@ -831,6 +1074,17 @@ function battleView(s, me, ch, act) {
         ? `필살기 「${ult.name}」: ${ult.desc} 대상이 있는 칸을 맵에서 고르세요.`
         : `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`)
       : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
+  } else if (s.phase === 'battle-over') {
+    const closed = b.closed?.[me];
+    const partner = s.players[other(me)];
+    const word = b.over === 'pvp'
+      ? (b.winner ? `${b.units.find((u) => u.id === b.winner)?.name}의 승리. 아무도 죽지 않았다.` : '무승부.')
+      : b.over === 'win' ? '전투에서 이겼다.' : '전투가 끝났다.';
+    overBox = (el('div', { class: 'battle-over' },
+      el('p', { class: 'bo-word' }, word),
+      el('p', { class: 'hint' }, '숨을 고르고, 하고 싶은 말이 있으면 대사칸에 남기세요. 두 사람이 모두 ‘전투 종료’를 눌러야 이야기가 이어집니다.'),
+      el('button', { type: 'button', class: 'primary b-close', disabled: closed, on: { click: () => act({ type: 'b-close' }) } }, closed ? `${partner.char.name}을(를) 기다리는 중…` : '전투 종료')));
+    panel.push(el('p', { class: 'intent-line' }, '전투 끝'));
   } else {
     const an = actor && masked(actor) ? '???' : actor?.name;
     panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${an}의 차례. 기다리는 중…` : `${an}이(가) 움직인다…`) : ''));
@@ -852,6 +1106,7 @@ function battleView(s, me, ch, act) {
     banner,
     b.intent ? el('p', { class: 'warn' }, `${bossShown ? boss.name : '???'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
     b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
+    overBox,
     order,
     el('div', { class: 'battle-board' },
       el('div', {}, grid),
@@ -859,17 +1114,40 @@ function battleView(s, me, ch, act) {
   ];
 }
 
+// 전투 기록과 전투 중 나눈 말: 왼쪽 전투 전용 창. 대화창처럼 말은 말풍선으로, 내 말은 오른쪽에.
+function battleLines(lines, me) {
+  const box = el('div', { class: 'battle-lines' });
+  for (const x of lines) {
+    if (typeof x === 'string') { box.append(el('p', { class: x.startsWith('──') ? 'rnd' : '' }, x)); continue; }
+    if (x.k === 'say' && x.who) {
+      const mine = me && x.role === me;
+      box.append(el('p', { class: `b-say${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
+        el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.who), x.t)));
+    } else if (x.k === 'think') {
+      box.append(el('p', { class: 'b-think', 'data-mine': me ? '1' : null }, x.who ? `(${x.who}의 생각) ${x.t}` : x.t));
+    } else box.append(el('p', { class: x.k || '' }, x.t));
+  }
+  return box;
+}
+
 function renderSideLog(s, me) {
-  const box = $('side-log');
+  const box = $('battle-side');
   box.hidden = false;
+  $('screen-game').classList.add('fighting');
   const b = s.battle;
   const lines = b.lines.filter((x) => typeof x === 'string' || !x.to || x.to === me);
   const keep = keepScroll(box);
-  put(box, el('h3', {}, '전투 기록'), el('div', { class: 'battle-lines', id: 'battle-lines', 'data-keep': 'blines', 'data-stick': '1' }, lines.map((x) => {
-    if (typeof x !== 'string') return el('p', { class: x.k }, x.t);
-    return el('p', { class: x.startsWith('──') ? 'rnd' : '' }, x);
-  })));
+  const list = battleLines(lines, me);
+  list.id = 'battle-lines';
+  list.dataset.keep = 'blines';
+  list.dataset.stick = '1';
+  put(box, el('h3', {}, '전투 기록 · 대화'), list);
   keep();
+}
+
+export function hideBattleSide() {
+  const box = $('battle-side');
+  if (box && !box.hidden) { box.hidden = true; $('screen-game').classList.remove('fighting'); }
 }
 
 // 새로 생긴 피해 숫자, 스킬 이름, 말풍선을 맵 위에 띄운다
@@ -889,6 +1167,6 @@ function spawnPops(b, me) {
     const n = stack[k] = (stack[k] || 0) + 1;
     const pop = el('div', { class: `pop ${f.kind}`, style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2 - (n - 1) * 22}px;animation-delay:${(n - 1) * 0.18}s` }, f.text);
     layer.append(pop);
-    setTimeout(() => pop.remove(), f.kind === 'say' || f.kind === 'think' ? 3600 : 2000);
+    setTimeout(() => pop.remove(), f.kind === 'say' || f.kind === 'think' ? 6200 : 2000);
   }
 }

@@ -1,1 +1,1 @@
-{"id": "demo", "title": "탑을 등반하는 헌터", "chapters": ["prologue", "train77", "ground1", "moon78", "stage79", "epilogue"], "start": {"ihun": "p_i_brief", "sol": "p_s_brief"}}
+{"id": "demo", "title": "탑을 등반하는 헌터", "common": "common", "chapters": ["day1", "day2", "f61", "rest1", "f74", "after"], "start": {"haru": "h01", "sian": "s01"}}

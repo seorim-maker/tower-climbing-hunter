@@ -56,6 +56,27 @@ TH = {
  'steppe': dict(sky=[(0, '9a96c8'), (36, 'c8c0e0'), (66, 'f0dcd0'), (82, 'ffe8c0')], glow=(80, 60, 'fff0c0', .4), moon=None, stars=8,
                 cloud=('b0a8d0', 'fff0d8'), haze='e8d8d8', amb=.95, ambc=(1, .96, .94), lamp='ffc870', win='ffe0a0',
                 b1='8a8aa8', b2='6a7a6a', b3='4a5a48', ground='9a9a5a', wall='c8b08a', wall2='a8906a', floor='8a6a4a', ceil='b89a72', trim='b03a3a'),
+ # ===== 새 데모 (3월 서울 · 61층 · 74층) =====
+ # 3월 초 서울 낮: 아직 꽃 없는 옅은 하늘, 맨가지
+ 'march': dict(sky=[(0, '6a9ad0'), (40, '9cc0e4'), (75, 'd8e6f0'), (90, 'eef2f4')], glow=(90, 14, 'fffbe8', .22), moon=None, stars=0,
+               cloud=('c8d4e0', 'f4f8fc'), haze='ccd8e4', amb=1.0, ambc=(1, 1, 1), lamp='ffe8b0', win='d8ecff',
+               b1='b4b0ac', b2='989aa4', b3='70727e', ground='a4a09c', wall='ece6da', wall2='d2cabc', floor='b89070', ceil='f4f0e8', trim='4d63ac'),
+ # 3월 서울 밤
+ 'marchnight': dict(sky=[(0, '0a1028'), (40, '18224a'), (70, '2e3866'), (90, '444a78')], glow=(205, 70, 'ffb070', .12), moon=(330, 16, 5), stars=30,
+                    cloud=('141c3c', '4a5288'), haze='3a4272', amb=.62, ambc=(.85, .85, 1.1), lamp='ffd090', win='ffe0a0',
+                    b1='2a2e4a', b2='20243c', b3='14162a', ground='24263a', wall='4a4a62', wall2='3a3a52', floor='4a3e3e', ceil='22223a', trim='6a74a8'),
+ # 옥상의 저녁
+ 'marchdusk': dict(sky=[(0, '3a3a78'), (30, '7a5a8a'), (56, 'e08a6a'), (78, 'ffc490'), (90, 'ffe4b8')], glow=(300, 66, 'ffb070', .45), moon=None, stars=6,
+                   cloud=('6a4a7a', 'ffb090'), haze='e0a088', amb=.86, ambc=(1.0, .86, .82), lamp='ffc070', win='ffd090',
+                   b1='5a4a6a', b2='4a3c5a', b3='2e2440', ground='6a5a6a', wall='c8a898', wall2='a88878', floor='7a6a6a', ceil='4a3a4a', trim='4d63ac'),
+ # 61층 소금 정원: 해 없는 흰 하늘, 눈부신 소금. 연보라 그림자
+ 'salt61': dict(sky=[(0, 'b8b8d4'), (36, 'd8d6e8'), (70, 'f2f0f6'), (90, 'ffffff')], glow=(205, 40, 'ffffff', .3), moon=None, stars=0,
+                cloud=('d0cee2', 'ffffff'), haze='e8e6f2', amb=1.02, ambc=(.98, .98, 1.04), lamp='fff4e0', win='ffffff',
+                b1='c8c4dc', b2='a8a4c4', b3='7a76a0', ground='ecebf2', wall='b8a890', wall2='988870', floor='8a7a64', ceil='5a4a3a', trim='7a76a0'),
+ # 74층 끝없는 집: 꺼져 가는 노란 전등, 바랜 벽지, 바깥은 감긴 눈꺼풀의 보라
+ 'dream74': dict(sky=[(0, '0e0618'), (30, '24103a'), (60, '4a1e50'), (90, '6a3060')], glow=(205, 30, 'c890ff', .2), moon=None, stars=0,
+                 cloud=('1c0c2a', '5a2a60'), haze='3a1a44', amb=.5, ambc=(.95, .9, 1.0), lamp='e8d890', win='a870c8',
+                 b1='2a1a34', b2='1e1228', b3='120a1a', ground='2a2030', wall='6a6448', wall2='4e4a36', floor='3e3026', ceil='1e1a16', trim='8a7a5a'),
 }
 
 class Scene(Canvas):
