@@ -1,6 +1,1 @@
-{
- "id": "demo",
- "title": "탑을 등반하는 헌터",
- "chapters": ["chapter77"],
- "start": { "ihun": "i_wake", "sol": "s_wake" }
-}
+{"id": "demo", "title": "탑을 등반하는 헌터", "chapters": ["chapter77", "interlude1", "chapter78", "interlude2", "chapter79", "chapter80", "interlude3", "chapter81", "epilogue1"], "start": {"ihun": "i_wake", "sol": "s_wake"}}
