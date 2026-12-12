@@ -454,15 +454,15 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .hud-stats { grid-template-columns: repeat(4, auto); }
 .stat-chip.free b, .stat-chip.gold b { color: var(--white); border-radius: 3px; padding: 0 4px; }
 .stat-chip.free b { background: #6a7fc4; }
-.stat-chip.gold b { background: #8a6d1f; }
+.stat-chip.gold b { background: #f2b705; color: #3a2a00; }
 .hud-clock { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--line); padding-left: 14px; white-space: nowrap; }
 .clock-dn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; border: 1px solid var(--line-strong); }
-.clock-dn.day { background: #fff6d8; color: #8a6d1f; }
+.clock-dn.day { background: #fff3b8; color: #e0a100; }
 .clock-dn.eve { background: #f7e3d4; color: #8a4a1f; }
 .clock-dn.night { background: var(--ink); color: #dfe5f6; }
 .clock-date { font-size: 13px; font-weight: 700; color: var(--ink); }
 .clock-time { font-size: 12px; color: var(--quiet); }
-.bar.food > span { background: #b8893a; }
+.bar.food > span { background: #f5c21b; }
 .bar.food.low > span { background: #b3261e; }
 .day-flash { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; text-align: center; background: rgba(18, 23, 48, 0.82); color: var(--white); pointer-events: none; opacity: 0; }
 .day-flash.go { animation: dayflash 2.6s ease-in-out forwards; }
@@ -543,3 +543,26 @@ details.r-battle summary { cursor: pointer; font-size: 13px; color: var(--blue-d
   .battle-side { grid-column: 1 / -1; position: static; max-height: 320px; order: 2; }
   .hud-clock { border-left: 0; padding-left: 0; }
 }
+
+/* 날씨 (8차) */
+.clock-dn.wx-cloud { background: #e6e9f0; color: #6a7290; }
+.clock-dn.wx-cloud.night, .clock-dn.wx-rain.night, .clock-dn.wx-snow.night { background: #2a3150; color: #c9d1ea; }
+.clock-dn.wx-rain { background: #dfe8f6; color: #3f6fb8; }
+.clock-dn.wx-snow { background: #f4f8ff; color: #6f9ad8; }
+.clock-dn.wx-tower { background: #ece6f7; color: #6b4fa8; }
+/* 칭호 전부 보기 */
+.hud-titles.all { display: inline-flex; flex-wrap: wrap; gap: 2px 0; }
+button.title-tag.more { border: 1px solid var(--blue-mid); font-size: 12px; padding: 0 6px; cursor: pointer; background: var(--white); color: var(--blue-dark); }
+button.title-tag.more:hover { background: var(--blue-soft); }
+/* 선물 메시지 */
+.gift-tag { margin-left: 6px; padding: 0 6px; font-size: 12px; border-radius: 10px; border: 1px solid #f0b8c8; background: #fff0f4; color: #a8385a; cursor: pointer; }
+.gift-form { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.gift-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; resize: vertical; }
+.gift-form button { align-self: flex-end; padding: 4px 12px; font-size: 13px; }
+.gift-notes { margin-top: 6px; padding: 6px 10px; background: #fff6f8; border-left: 3px solid #f0b8c8; border-radius: 4px; font-size: 13px; }
+.gift-notes p { margin: 2px 0; }
+.gift-notes b { color: #a8385a; }
+.inv-btns button.on { background: var(--blue-soft); border-color: var(--blue); }
+/* 희귀 재료 고르기 */
+.rare-pick { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 13px; color: var(--sub); }
+.rare-pick select { font: inherit; padding: 2px 6px; }

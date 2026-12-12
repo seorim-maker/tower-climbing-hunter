@@ -1483,7 +1483,7 @@
     "h": 19
    },
    "effects": {
-    "gold": 1000,
+    "gold": 3000000000,
     "flag": "cleared74",
     "title": "74층을 재운 자",
     "memo": {
@@ -1496,7 +1496,7 @@
      "if": {
       "flag": "contractFixed"
      },
-     "gold": 1000
+     "gold": 3000000000
     }
    ],
    "text": [

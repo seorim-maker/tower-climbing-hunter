@@ -7,7 +7,7 @@
 //   갈등 장면(mode: agree)에서만 의견을 맞추거나 강행해야 한다.
 // - 대화(talk): NPC에게 직접 쓴 말로 말을 건다. 핵심어와 건넨 물건으로 반응하고, 설득할 수 있다.
 // - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 층(챕터)이 끝날 때 한 장으로 묶인다.
-import { koFix } from './ko.js';
+import { koFix, fmtG } from './ko.js';
 export { koFix };
 import { GRADES, derive, statVal, statName, checkBonus, dcName } from './rules.js';
 import { Battle } from './battle.js';
@@ -166,13 +166,18 @@ export function dayOptionsFor(ch, node, ctx) {
   return list.filter((o) => meets(o.if, ctx) && (o.cost ? (ctx.gold || 0) >= o.cost : true));
 }
 
-export function assignReady(node, claims, alive) {
+export function assignReady(node, claims, alive, ctxOf) {
   if (!alive.length || !alive.every((r) => claims[r])) return false;
   const picked = alive.map((r) => claims[r]);
   for (const id of new Set(picked)) {
     const sl = (node.slots || []).find((x) => x.id === id);
     if (!sl) return false;
     const n = picked.filter((x) => x === id).length;
+    // soloIf: 혼자 맡을 때는 조건을 갖춘 사람만 (예: B급 균열 입구는 함께, 또는 류시안 혼자)
+    if (sl.soloIf && n === 1 && alive.length > 1 && ctxOf) {
+      const who = alive.find((r) => claims[r] === id);
+      if (!meets(sl.soloIf, ctxOf(who))) return false;
+    }
     if (sl.open) continue;
     if (sl.both ? n !== alive.length : n > 1) return false;
   }
@@ -195,6 +200,12 @@ export function swapRoles(value) {
 }
 
 // ---------- 방장 쪽 진행기 ----------
+
+// 요리 맛 등급. 평범한 재료로는 '맛있음'(4)까지, 희귀 재료가 있어야 '아주 맛있음'(5)
+export function cookTier(die, margin, rare) {
+  const t = die === 20 ? 5 : die === 1 ? 1 : margin >= 8 ? 5 : margin >= 0 ? 4 : margin >= -6 ? 3 : margin >= -12 ? 2 : 1;
+  return rare ? t : Math.min(t, 4);
+}
 
 export class GameHost {
   // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
@@ -219,7 +230,7 @@ export class GameHost {
       over: null, // 'dead' | 'clear'
       chat: [], // 폰 메시지 (이어하기 때도 남는다)
       chatRead: {}, // 역할 → 동료와의 대화방을 마지막으로 읽은 시각 (카톡 '1')
-      clock: { day: 1, hour: 7 },
+      clock: { day: 1, hour: 7 }, weather: 'clear',
       clockDone: {},
       dayFlash: null,
     };
@@ -387,9 +398,9 @@ export class GameHost {
       case 'chat': return this.onChat(role, a.text, a.ts);
       case 'read': return this.onRead(role, a.ts);
       case 'stow': return this.onStow(role, a.item, a.to);
-      case 'gift': return this.onGift(role, a.item);
+      case 'gift': return this.onGift(role, a.item, a.msg);
       case 'buy': return this.onBuy(role, a.item);
-      case 'cook': return this.onCook(role, a.recipe);
+      case 'cook': return this.onCook(role, a.recipe, a.rare);
       case 'memo': return this.onMemo(role, a.text, a.imp);
       case 'memo-del': return this.onMemoDel(role, a.idx);
       case 'dpick': return this.onDayPick(role, a.pick);
@@ -437,6 +448,8 @@ export class GameHost {
     if (node.checkpoint) this.compileRecord(role, node.checkpoint);
     // 장면의 시각 (먼저 도착한 사람이 시계를 움직인다. 한 장면에 한 번)
     if (node.clock && !this.s.clockDone[id]) { this.s.clockDone[id] = true; this.advanceClock(node.clock); }
+    // 날씨: 장면이 정한 날씨, 탑 안이면 하늘이 없다, 아니면 맑음
+    this.s.weather = node.weather || (node.harsh || /^\d+층/.test(node.place || '') ? 'tower' : 'clear');
     if (node.effects) this.applyEffects(role, node.effects);
     // 조건부 효과 (그 캐릭터만, 그 조건일 때만)
     for (const e of node.effectsIf || []) if (meets(e.if, this.ctx(role))) this.applyEffects(role, e);
@@ -574,8 +587,8 @@ export class GameHost {
     for (const it of [].concat(r.take || [])) this.takeItem(p, it);
     if (r.gold) {
       p.gold = Math.max(0, (p.gold || 0) + r.gold);
-      this.journal(role, { k: 'sys', t: r.gold > 0 ? `${r.gold} G를 받았다. (소지금 ${p.gold} G)` : `${-r.gold} G를 썼다. (소지금 ${p.gold} G)` });
-      if (r.gold > 0) this.toast(`+${r.gold} G`, role);
+      this.journal(role, { k: 'sys', t: r.gold > 0 ? `${fmtG(r.gold)} G를 받았다. (소지금 ${fmtG(p.gold)} G)` : `${fmtG(-r.gold)} G를 썼다. (소지금 ${fmtG(p.gold)} G)` });
+      if (r.gold > 0) this.toast(`+${fmtG(r.gold)} G`, role);
     }
     if (r.food) p.food = Math.max(0, Math.min(FOOD_MAX, (p.food ?? 0) + r.food));
     if (r.food > 0 && p.restOwed && p.food > HUNGRY && !(r.healFull || r.rest)) {
@@ -975,7 +988,7 @@ export class GameHost {
   }
 
   // 동료에게 물건 선물
-  onGift(role, id) {
+  onGift(role, id, msg) {
     const p = this.s.players[role];
     const o = other(role);
     const q = this.s.players[o];
@@ -984,9 +997,12 @@ export class GameHost {
     this.takeItem(p, id, this.harsh(role) ? 'pouch' : undefined);
     q.items[id] = (q.items[id] || 0) + 1;
     const name = this.itemName(id);
-    this.journal(role, { k: 'sys', t: `${q.char.name}에게 「${name}」을(를) 선물했다.` });
-    this.journal(o, { k: 'sys', t: `${p.char.name}에게서 「${name}」을(를) 선물받았다. (인벤토리)` });
-    this.toast(`${p.char.name}의 선물: ${name}`, o);
+    const text = String(msg || '').trim().slice(0, 200);
+    q.giftNotes = q.giftNotes || {};
+    (q.giftNotes[id] = q.giftNotes[id] || []).push({ from: p.char.name, msg: text, date: clockLabel(this.s.clock).date });
+    this.journal(role, { k: 'sys', t: `${q.char.name}에게 「${name}」을(를) 선물했다.${text ? ` 메시지: “${text}”` : ''}` });
+    this.journal(o, { k: 'sys', t: `${p.char.name}에게서 「${name}」을(를) 선물받았다. (인벤토리)${text ? ` 메시지: “${text}”` : ''}` });
+    this.toast(`${p.char.name}의 선물: ${name}${text ? ` · “${text.slice(0, 30)}”` : ''}`, o);
     this.emit();
   }
 
@@ -997,7 +1013,7 @@ export class GameHost {
     if ((p.gold || 0) < entry.price) return;
     p.gold -= entry.price;
     p.items[id] = (p.items[id] || 0) + 1;
-    this.journal(role, { k: 'sys', t: `상점에서 「${this.itemName(id)}」을(를) ${entry.price} G에 샀다. (남은 돈 ${p.gold} G)` });
+    this.journal(role, { k: 'sys', t: `상점에서 「${this.itemName(id)}」을(를) ${fmtG(entry.price)} G에 샀다. (남은 돈 ${fmtG(p.gold)} G)` });
     this.emit();
   }
 
@@ -1042,25 +1058,28 @@ export class GameHost {
   }
 
   // 요리: 요리 판정 결과에 따라 음식의 맛(등급)이 정해진다
-  async onCook(role, recipeId) {
+  async onCook(role, recipeId, rareId) {
     const p = this.s.players[role];
     const rc = this.ch.recipes?.[recipeId];
     const node = this.node(p.at);
     if (p.dead || !rc || this.s.phase || !(node?.kitchen || this.s.joint?.kitchen?.[role])) return;
     if ((p.cooked?.[p.at] || 0) >= (node?.kitchen?.max ?? 2)) return;
     for (const [id, n] of Object.entries(rc.needs || {})) if (haveItem(p, id) < n) return;
+    // 균열·탑에서 난 희귀 재료를 넣어야만 '아주 맛있음'이 나올 수 있다
+    const rare = rareId && this.ch.items?.[rareId]?.rare && haveItem(p, rareId) > 0 ? rareId : null;
     for (const [id, n] of Object.entries(rc.needs || {})) for (let i = 0; i < n; i++) this.takeItem(p, id);
+    if (rare) this.takeItem(p, rare);
     p.cooked = p.cooked || {};
     p.cooked[p.at] = (p.cooked[p.at] || 0) + 1;
     const die = await this.roll(20);
     const total = die + checkBonus(statVal(p.char, 'cook'));
     const m = total - (rc.dc ?? 20);
-    const tier = die === 20 ? 5 : die === 1 ? 1 : m >= 8 ? 5 : m >= 0 ? 4 : m >= -6 ? 3 : m >= -12 ? 2 : 1;
+    const tier = cookTier(die, m, Boolean(rare));
     const id = `${recipeId}_${tier}`;
     const made = rc.makes || 1;
     for (let i = 0; i < made; i++) p.items[id] = (p.items[id] || 0) + 1;
     const name = this.itemName(id);
-    this.journal(role, { k: 'roll', t: `요리 판정 ${total} / ${rc.dc ?? 20} → ${FOOD_TIERS[tier]}` });
+    this.journal(role, { k: 'roll', t: `요리 판정 ${total} / ${rc.dc ?? 20} → ${FOOD_TIERS[tier]}${rare ? ` (희귀 재료: ${this.itemName(rare)})` : ''}` });
     this.journal(role, { k: 'sys', t: `「${name}」 ${made}인분을 만들었다. (인벤토리)` });
     this.toast(`요리 완성: ${name} (${FOOD_TIERS[tier]})`, role);
     this.emit();
@@ -1320,7 +1339,7 @@ export class GameHost {
         this.journalLines(r, meet);
         this.s.players[r].vars.met = (this.s.players[r].vars.met || 0) + 1;
       }
-      if (inv && !inv.ans && r === inv.from) res.lines = [`${this.s.players[other(r)].char.name}에게서 답장이 왔다. 오늘은 안 되겠다고.`, ...res.lines];
+      if (inv && !inv.ans && r === inv.from) res.lines = [`${this.s.players[other(r)].char.name}은(는) 오늘 초대를 받지 않았다.`, ...res.lines];
       res.public = '';
       j.res[r] = res;
     }
@@ -1336,7 +1355,7 @@ export class GameHost {
     const die = await this.roll(20);
     const total = die + checkBonus(statVal(p.char, 'cook'));
     const m = total - (rc.dc ?? 20);
-    const tier = die === 20 ? 5 : die === 1 ? 1 : m >= 8 ? 5 : m >= 0 ? 4 : m >= -6 ? 3 : m >= -12 ? 2 : 1;
+    const tier = cookTier(die, m, false); // 하루 고르기의 요리는 평범한 재료만 쓴다
     const id = `${recipeId}_${tier}`;
     for (const r of eaters) this.journal(r, { k: 'roll', t: `${p.char.name}의 요리 판정 ${total} / ${rc.dc ?? 20} → ${FOOD_TIERS[tier]}` });
     const made = Math.max(rc.makes || 1, eaters.length);
@@ -1378,7 +1397,7 @@ export class GameHost {
     const j = this.s.joint;
     const node = this.node(j.node);
     j.claims = j.claims || {};
-    if (!assignReady(node, j.claims, this.alive())) return;
+    if (!assignReady(node, j.claims, this.alive(), (r) => this.ctx(r))) return;
     j.done[role] = true;
     const alive = this.alive();
     if (!alive.every((r) => j.done[r])) return this.emit();
@@ -1448,6 +1467,8 @@ export class GameHost {
     b.result = result;
     b.closed = {};
     this.s.phase = 'battle-over';
+    // 둘 다 쓰러졌으면 '전투 종료'를 누를 사람이 없다: 바로 끝낸다
+    if (!b.pvp && !this.alive().length) return this.battleEnded(result);
     this.emit();
   }
 
@@ -1521,6 +1542,7 @@ export class GameHost {
     } else {
       this.s.over = 'dead';
     }
+    if (!this.alive().length) this.s.over = 'dead';
     this.emit();
   }
 

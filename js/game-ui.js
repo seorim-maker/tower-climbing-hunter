@@ -3,7 +3,7 @@ import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, 
 import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
-import { koFix } from './ko.js';
+import { koFix, fmtG } from './ko.js';
 
 const el = (tag, props = {}, ...children) => {
   const n = document.createElement(tag);
@@ -82,7 +82,15 @@ const ARTS = {
 // 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
 const PX_ART = new Set([]);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
-const ITEM_ICONS = new Set(['campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'pork', 'potion', 'ration', 'rice', 'saltBread', 'saltLetter', 'saltRice', 'sandwich', 'soupCoupon', 'springNoodle', 'tofu']);
+// 날씨별 하늘 아이콘 (낮 / 저녁 / 밤)
+const WEATHER = {
+  clear: { name: '맑음', icon: { day: '☀', eve: '◐', night: '☾' } },
+  cloud: { name: '흐림', icon: { day: '☁', eve: '☁', night: '☁' } },
+  rain: { name: '비', icon: { day: '☂', eve: '☂', night: '☂' } },
+  snow: { name: '눈', icon: { day: '❄', eve: '❄', night: '❄' } },
+  tower: { name: '탑 안', icon: { day: '◈', eve: '◈', night: '◈' } },
+};
+const ITEM_ICONS = new Set(['agwiLiver', 'campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'pork', 'potion', 'ration', 'rice', 'riftPepper', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'soupCoupon', 'springNoodle', 'tofu']);
 // 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
 function iconKey(id, ch) {
   const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');
@@ -293,7 +301,7 @@ function rollView(r, s, me, who) {
   const fx = [];
   if (r.fx?.hp) fx.push(`HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
   if (r.fx?.mp) fx.push(`MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
-  if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${r.fx.gold} G`);
+  if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${fmtG(r.fx.gold)} G`);
   if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
   for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
@@ -358,7 +366,8 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   }
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
   const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.food || npc.food);
-  const gifts = items.length ? el('details', { class: 'gift-row' }, el('summary', {}, '물건 꺼내기 (보여 주거나 건넨다)'),
+  // 열어 둔 상태를 기억한다 (채팅이 와서 다시 그려도 닫히지 않게)
+  const gifts = items.length ? el('details', { class: 'gift-row', open: ui.giftRowOpen || null, on: { toggle: (e) => { ui.giftRowOpen = e.target.open; } } }, el('summary', {}, '물건 꺼내기 (보여 주거나 건넨다)'),
     el('div', {}, items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, itemIcon(id, ch), ch.items[id]?.name || id)))) : null;
   // 지능 판정에 성공하면 아직 꺼내지 않은 화제가 ‘떠오른 말’로 보인다
   const ctx = ctxFor(s, me);
@@ -385,19 +394,19 @@ function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
     const theirs = theirsId === sl.id;
     const blocked = (theirs && !sl.both && !sl.open && !mine) || !meets(sl.if, ctx);
     return el('button', { type: 'button', class: `as-slot${mine ? ' mine' : ''}${theirs ? ' theirs' : ''}`, disabled: blocked, on: { click: () => act({ type: 'claim', slot: sl.id }) } },
-      el('span', { class: 'as-label' }, fillText(sl.label, s, me), sl.both ? el('span', { class: 'ck' }, '함께 가는 길') : sl.open ? el('span', { class: 'ck' }, '혼자도 함께도') : null),
+      el('span', { class: 'as-label' }, fillText(sl.label, s, me), sl.both ? el('span', { class: 'ck' }, '함께 가는 길') : sl.soloIf ? el('span', { class: 'ck' }, '함께, 또는 정해진 사람 혼자') : sl.open ? el('span', { class: 'ck' }, '혼자도 함께도') : null),
       sl.desc ? el('span', { class: 'as-desc' }, fillText(sl.desc, s, me)) : null,
       el('span', { class: 'as-tags' },
         mine ? el('span', { class: 'as-tag mine' }, '내가 맡음') : null,
         theirs ? el('span', { class: 'as-tag' }, `${partner.char.name}이(가) 맡음`) : null));
   }));
-  const ready = assignReady(node, claims, alive);
+  const ready = assignReady(node, claims, alive, (r) => ctxFor(s, r));
   const out = [el('p', { class: 'mode-note' }, partner.dead
     ? '갈 곳을 고르세요.'
     : '흩어질 곳을 직접 정합니다. 각자 맡을 곳을 누르고, 둘 다 ‘이대로 출발’을 누르면 갈라집니다. 다시 누르면 취소돼요.'), cards];
   if (!mineId) out.push(waitNote('맡을 곳을 골라 주세요.'));
   else if (!partner.dead && !theirsId) out.push(waitNote(`${partner.char.name}이(가) 맡을 곳을 고르는 중…`));
-  else if (!ready) out.push(waitNote('배치가 맞지 않는다. 함께 가는 길은 둘 다 골라야 하고, 혼자 가는 곳은 겹칠 수 없다.'));
+  else if (!ready) out.push(waitNote('배치가 맞지 않는다. 함께 가는 길은 둘 다 골라야 하고, 혼자 가는 곳은 겹칠 수 없다. 혼자 맡을 수 있는 사람이 정해진 곳도 있다.'));
   if (ready) {
     out.push(goBtn('이대로 출발'));
     if (j?.done?.[other(me)] && !j?.done?.[me]) out.push(waitNote(`${partner.char.name}은(는) 이 배치로 출발할 준비가 됐다.`));
@@ -442,7 +451,7 @@ function dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote) {
     if (!list.length) continue;
     out.push(el('h3', { class: 'day-group' }, label), el('div', { class: 'day-opts' }, list.map((o) => el('button', {
       type: 'button', class: 'day-opt', on: { click: () => act({ type: 'dpick', pick: o.id }) },
-    }, el('span', { class: 'do-label' }, fillText(o.label, s, me), o.cost ? el('span', { class: 'ck' }, `${o.cost} G`) : null, o.stat ? el('span', { class: 'ck' }, checkLabel(o)) : null),
+    }, el('span', { class: 'do-label' }, fillText(o.label, s, me), o.cost ? el('span', { class: 'ck' }, `${fmtG(o.cost)} G`) : null, o.stat ? el('span', { class: 'ck' }, checkLabel(o)) : null),
     o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null))));
   }
   return out;
@@ -479,7 +488,8 @@ export function renderGame(root, s, me, ch, act) {
     put(card, el('h2', {}, '숨을 거두다'), el('div', { class: 'story' },
       line(`${p.char.name}의 이야기는 여기서 끝났다.`, s, me),
       line(`${partner.char.name}은(는) 아직 탑 안에 있다. 메시지는 더 이상 닿지 않는다.`, s, me),
-      line('※ 기록 메뉴에서 동료의 이야기가 이어지는 것을 볼 수 있습니다.', s, me)));
+      line(s.over === 'clear' ? `※ ${partner.char.name}이(가) 이야기를 끝까지 마쳤습니다. 아래에서 전체 기록을 내려받을 수 있습니다.` : '※ 기록 메뉴에서 동료의 이야기가 이어지는 것을 볼 수 있습니다.', s, me)),
+      s.over ? logButton(s, ch) : null);
     return;
   }
 
@@ -713,10 +723,10 @@ export function renderHud(s, me, ch) {
   $('hud-portrait').classList.toggle('has-img', Boolean(faceId(c)));
   put($('hud-portrait'), faceId(c) ? faceImg(c) : (c.mark || c.name[0]));
   // 칭호는 이름 옆에
-  const shownTitles = p.titles.slice(-2);
-  put($('hud-name'), c.name, p.titles.length ? el('span', { class: 'hud-titles', title: `칭호: ${p.titles.join(', ')}` },
+  const shownTitles = ui.titlesAll ? p.titles : p.titles.slice(-2);
+  put($('hud-name'), c.name, p.titles.length ? el('span', { class: `hud-titles${ui.titlesAll ? ' all' : ''}`, title: `칭호: ${p.titles.join(', ')}` },
     shownTitles.map((t) => el('span', { class: 'title-tag' }, `「${t}」`)),
-    p.titles.length > 2 ? el('span', { class: 'title-tag more' }, `+${p.titles.length - 2}`) : null) : null);
+    p.titles.length > 2 ? el('button', { type: 'button', class: 'title-tag more', title: ui.titlesAll ? '접기' : '칭호 전부 보기', on: { click: () => { ui.titlesAll = !ui.titlesAll; renderHud(s, me, ch); } } }, ui.titlesAll ? '접기' : `+${p.titles.length - 2}`) : null) : null);
   $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
   $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
@@ -725,11 +735,13 @@ export function renderHud(s, me, ch) {
     STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
     chip('지', c.int ?? 5, `지능 ${c.int ?? 5} / ${STAT_MAX} (힌트 판정)`, 'int'),
     c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
-    el('div', { class: 'stat-chip gold', title: '가진 돈' }, el('b', {}, 'G'), String(p.gold ?? 0)));
+    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)));
   // 게임 속 날짜와 시각
   const ck = clockLabel(s.clock || { day: 1, hour: 7 });
-  put($('hud-clock'), el('div', { class: `clock-dn ${ck.dn === '밤' ? 'night' : ck.dn === '저녁' ? 'eve' : 'day'}` }, ck.dn === '밤' ? '☾' : ck.dn === '저녁' ? '◐' : '☀'),
-    el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${ck.time}`)));
+  const wx = WEATHER[s.weather] || WEATHER.clear;
+  const tod = ck.dn === '밤' ? 'night' : ck.dn === '저녁' ? 'eve' : 'day';
+  put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${s.weather || 'clear'}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
+    el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${wx.name} · ${ck.time}`)));
   dayFlash(s);
   const pot = p.pouch?.potion || 0;
   const meter = chap.meter;
@@ -776,7 +788,13 @@ function dayFlash(s) {
 export function renderMenus(tab, s, me, ch, act) {
   ui.act = act;
   const p = s.players[me];
-  if (tab === 'inv') { put($('tab-inv'), itemsTab(s, me, ch, act)); return; }
+  if (tab === 'inv') {
+    const typing = document.activeElement?.id === 'gift-msg';
+    ui.rerenderMenus = () => renderMenus(tab, s, me, ch, act);
+    put($('tab-inv'), itemsTab(s, me, ch, act));
+    if (typing) { const t = $('gift-msg'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+    return;
+  }
   if (tab === 'memo') { put($('tab-memo'), memoTab(s, me, ch, act)); return; }
   if (tab === 'shop') { put($('tab-shop'), shopTab(s, me, ch, act)); return; }
   if (tab === 'rec') {
@@ -824,7 +842,7 @@ export function renderMenus(tab, s, me, ch, act) {
           el('div', {}, el('b', {}, String(c.int ?? 5)), '지능'),
           c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 쉬움 15 · 보통 22 · 어려움 28 · 아주 어려움 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
-        el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${p.gold ?? 0} G`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
+        el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
           p.meal ? el('dt', {}, '먹은 것') : null, p.meal ? el('dd', {}, `${p.meal.name}: 다음 전투에 ${p.meal.kind === 'good' ? '힘이 난다' : '속이 안 좋다'}`) : null),
         el('h3', {}, '칭호'),
         p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
@@ -847,13 +865,27 @@ function itemRow(id, n, where, s, me, ch, act) {
   else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '사용'));
   if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag' }) } }, '인벤토리로'));
   else btns.push(el('button', { type: 'button', disabled: busy || harsh || pouchCount(p) >= POUCH_MAX, on: { click: () => act({ type: 'stow', item: id, to: 'pouch' }) } }, '주머니로'));
-  if (!partner.dead && !it.noGift) btns.push(el('button', { type: 'button', disabled: !canUse, title: `${partner.char.name}에게 준다`, on: { click: () => act({ type: 'gift', item: id }) } }, '선물'));
+  const gkey = `${where}:${id}`;
+  if (!partner.dead && !it.noGift) btns.push(el('button', { type: 'button', class: ui.giftFor === gkey ? 'on' : '', disabled: !canUse, title: `${partner.char.name}에게 준다`, on: { click: () => { ui.giftFor = ui.giftFor === gkey ? null : gkey; ui.rerenderMenus?.(); } } }, '선물'));
   const tier = it.food?.tier;
+  // 선물받은 물건: 표시를 누르면 받은 메시지를 다시 본다
+  // 같은 물건이 주머니와 인벤토리에 다 있으면 인벤토리 쪽에만 표시한다
+  const notes = (where === 'bag' || !(p.items?.[id] > 0)) ? (p.giftNotes?.[id] || []) : [];
+  const giftTag = notes.length ? el('button', { type: 'button', class: 'gift-tag', title: '선물받은 물건. 눌러서 메시지 보기', on: { click: () => { ui.giftOpen = ui.giftOpen === id ? null : id; ui.rerenderMenus?.(); } } }, `🎁 ${notes.at(-1).from}`) : null;
+  const giftBox = ui.giftFor === gkey ? el('form', { class: 'gift-form', on: { submit: (e) => {
+    e.preventDefault();
+    const msg = (ui.giftMsg || '').trim().slice(0, 200);
+    act({ type: 'gift', item: id, msg }); ui.giftFor = null; ui.giftMsg = '';
+  } } },
+    el('textarea', { id: 'gift-msg', rows: 2, maxlength: 200, placeholder: `${partner.char.name}에게 보낼 메시지 (안 써도 돼요)`, value: ui.giftMsg || '', on: { input: (e) => { ui.giftMsg = e.target.value; } } }),
+    el('button', { type: 'submit', class: 'primary' }, `${partner.char.name}에게 보내기`)) : null;
+  const noteBox = ui.giftOpen === id && notes.length ? el('div', { class: 'gift-notes' }, notes.map((g) => el('p', {}, el('b', {}, `${g.from}${g.date ? ` · ${g.date}` : ''}`), g.msg ? ` ${g.msg}` : ' (메시지 없이 보냈다)'))) : null;
   return el('div', { class: `inv-item${harsh && where === 'bag' ? ' locked' : ''}` },
     itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
     el('div', {},
-      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null),
-      el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : '')),
+      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, giftTag),
+      el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : ''),
+      noteBox, giftBox),
     el('div', { class: 'inv-btns' }, btns));
 }
 
@@ -877,8 +909,14 @@ function itemsTab(s, me, ch, act) {
     const ids = node.kitchen.recipes || Object.keys(ch.recipes || {});
     const used = p.cooked?.[p.at] || 0;
     const max = node.kitchen.max ?? 2;
+    const rares = Object.keys(allItems(p)).filter((id) => ch.items[id]?.rare && haveItem(p, id) > 0);
+    if (ui.rare && !rares.includes(ui.rare)) ui.rare = '';
     out.push(el('h3', {}, `요리 · 이곳에서 ${max - used}번 더`),
-      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다.`),
+      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다. 평범한 재료로는 ‘맛있음’까지. ‘아주 맛있음’은 균열이나 탑에서 난 희귀 재료를 넣어야 나온다.`),
+      rares.length ? el('label', { class: 'rare-pick' }, '희귀 재료 ',
+        el('select', { on: { change: (e) => { ui.rare = e.target.value; } } },
+          el('option', { value: '' }, '넣지 않는다'),
+          rares.map((id) => { const o = el('option', { value: id }, `${ch.items[id].name} (${haveItem(p, id)})`); if (ui.rare === id) o.selected = true; return o; }))) : null,
       el('div', { class: 'inv-list' }, ids.map((rid) => {
         const rc = ch.recipes[rid];
         if (!rc) return null;
@@ -887,7 +925,7 @@ function itemsTab(s, me, ch, act) {
         return el('div', { class: 'inv-item' }, itemIcon(`${rid}_3`, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
           el('div', {}, el('div', { class: 'nm' }, rc.name || ch.items[`${rid}_3`]?.name || rid, el('span', { class: 'ct' }, ` 목표 ${rc.dc ?? 20}`)),
             el('div', { class: 'ds' }, needs.length ? `재료: ${needs.map(([id, n]) => `${ch.items[id]?.name || id} ${haveItem(p, id)}/${n}`).join(', ')}` : '재료 필요 없음')),
-          el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !ok, on: { click: () => act({ type: 'cook', recipe: rid }) } }, '요리하기')));
+          el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !ok, on: { click: () => act({ type: 'cook', recipe: rid, rare: ui.rare || undefined }) } }, '요리하기')));
       })));
   }
   return el('div', { class: 'panel' }, out);
@@ -929,7 +967,7 @@ function shopTab(s, me, ch, act) {
   const closed = harsh || Boolean(s.phase) || p.dead;
   const list = ch.shop || [];
   return el('div', { class: 'panel' }, el('h2', {}, '상점'),
-    el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${p.gold ?? 0} G`),
+    el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${fmtG(p.gold ?? 0)} G (1 G = 1원)`),
     harsh ? el('p', { class: 'warn' }, '이곳에서는 배달이 닿지 않는다. 상점을 쓸 수 없다.') : null,
     s.phase === 'battle' ? el('p', { class: 'warn' }, '전투 중에는 살 수 없다.') : null,
     el('div', { class: 'inv-list' }, list.map((x) => {
@@ -938,7 +976,7 @@ function shopTab(s, me, ch, act) {
       return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
         el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null),
           el('div', { class: 'ds' }, it.desc || '', haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
-        el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${x.price} G`)));
+        el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
     })));
 }
 

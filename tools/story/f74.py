@@ -305,9 +305,9 @@ nodes['e08'] = {
     "title": "자장가", "place": "74층 · 눈꺼풀 아래", "bgm": "afterglow",
     "harsh": True,
     "clock": {"day": 8, "h": 19},
-    "effects": {"gold": 1000, "flag": "cleared74", "title": "74층을 재운 자",
+    "effects": {"gold": 3000000000, "flag": "cleared74", "title": "74층을 재운 자",
                 "memo": {"t": "74층 공략: 이 년 만. 잠든 것을 다시 재웠다. 한유채 생환. 청명 길드 생환.", "imp": True}},
-    "effectsIf": [{"if": {"flag": "contractFixed"}, "gold": 1000}],
+    "effectsIf": [{"if": {"flag": "contractFixed"}, "gold": 3000000000}],
     "text": [
         "그림자가 무너진다. 겹겹의 눈꺼풀이 한 장씩 떨어져 나간다. 지붕 위에 흩어진다. 꽃잎처럼.",
         "눈꺼풀이 내려온다. 천천히. 한유채의 팔에서 힘이 빠진다. 그녀가 손을 놓는다. 눈꺼풀이 저 혼자 닫힌다. 꼭.",

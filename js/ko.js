@@ -11,3 +11,17 @@ export function koFix(text) {
     return ch + q + (jong ? withB : without);
   });
 }
+
+// 1 G = 1원. 큰 금액을 한국식으로 줄여 쓴다: 523000000 → "5억 2,300만"
+export function fmtG(n) {
+  n = Math.round(Number(n) || 0);
+  const neg = n < 0; n = Math.abs(n);
+  const c = (x) => x.toLocaleString('ko-KR');
+  const jo = Math.floor(n / 1e12), eok = Math.floor((n % 1e12) / 1e8), man = Math.floor((n % 1e8) / 1e4), rest = n % 1e4;
+  const parts = [];
+  if (jo) parts.push(`${c(jo)}조`);
+  if (eok) parts.push(`${c(eok)}억`);
+  if (man) parts.push(`${c(man)}만`);
+  if (rest || !parts.length) parts.push(c(rest));
+  return (neg ? '-' : '') + parts.join(' ');
+}
