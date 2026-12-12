@@ -73,10 +73,16 @@ const ARTS = {
   night: { sky: ['#0d1124', '#2a3567'], shapes: 'M0 70V54H200V70Z M0 50H200V48H0Z M10 54V48H12V54Z M40 54V48H42V54Z M70 54V48H72V54Z M100 54V48H102V54Z M130 54V48H132V54Z M150 54V36H176V54Z' },
 };
 
+// pixelcore로 그린 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 없는 키는 아래 실루엣 그림을 쓴다.
+const PX_ART = new Set(['cathedral', 'smile', 'lighthouse']);
+
 function plate(node, ch, s, me) {
   const art = ARTS[node?.art] || ARTS.dusk;
   const box = $('plate');
-  box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
+  const px = PX_ART.has(node?.art);
+  box.classList.toggle('has-px', px);
+  if (px) box.innerHTML = `<img class="px-art" src="img/scenes/${node.art}.png" alt="" aria-hidden="true">`;
+  else box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
     el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
     el('div', { class: 'pl-place' }, node?.place || '')));

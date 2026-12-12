@@ -107,6 +107,8 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 /* ---------- 장면 그림 ---------- */
 .plate { position: relative; aspect-ratio: 16 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line-strong); margin-bottom: 14px; background: var(--blue-dark); }
 .plate svg { position: absolute; inset: 0; width: 100%; height: 100%; shape-rendering: crispEdges; }
+.plate .px-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; image-rendering: pixelated; }
+.plate.has-px::after { display: none; }
 .plate::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px); pointer-events: none; }
 .plate .pl-text { position: absolute; left: 14px; bottom: 10px; right: 14px; z-index: 1; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.6); }
 .plate .pl-floor { font-size: 12px; color: #dfe5f6; }
