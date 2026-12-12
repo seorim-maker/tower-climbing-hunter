@@ -2,7 +2,7 @@
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost, other, swapRoles } from './game.js';
-import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait } from './game-ui.js';
+import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
@@ -60,7 +60,7 @@ function setTab(tab) {
   state.tab = tab;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const t of ['story', 'inv', 'rec', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
-  renderGameScreen();
+  renderGameScreen(true);
   window.scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
@@ -456,32 +456,94 @@ function phoneEl(m) {
   }
   return el;
 }
-// 게임 중: 방장이 들고 있는 메시지 기록(s.chat)과 내 화면의 알림을 시간순으로
+// 게임 중: 카톡 목록처럼 대화 상대마다 방이 따로 있다. 목록에서 프로필을 누르면 그 사람과의 대화가 열린다.
+// 동료 방에는 동료와 주고받은 메시지와 알림이, NPC 방에는 그 사람이 보낸 문자가 모인다.
 let phoneShown = '';
+state.phoneRoom = null;
+state.phoneSeen = {};
+function phoneRooms(s, me) {
+  const partner = s.players[other(me)];
+  const rooms = new Map();
+  rooms.set('partner', { key: 'partner', name: partner.char.name, face: faceId(partner.char), msgs: [] });
+  for (const m of s.chat || []) {
+    if (m.to && m.to !== me) continue;
+    const msg = { ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
+    if (m.from === 'npc') {
+      const key = `npc:${m.who}`;
+      if (!rooms.has(key)) rooms.set(key, { key, name: m.who, face: faceId({ name: m.who }), msgs: [], readOnly: true });
+      rooms.get(key).msgs.push(msg);
+    } else rooms.get('partner').msgs.push(msg);
+  }
+  for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) rooms.get('partner').msgs.push(m);
+  for (const r of rooms.values()) r.msgs.sort((a, b) => a.ts - b.ts);
+  return [...rooms.values()];
+}
+function avatar(r) {
+  const d = document.createElement('div');
+  d.className = 'ph-avatar';
+  if (r.face) { const i = document.createElement('img'); i.src = `img/portraits/${r.face}.png`; i.alt = ''; d.append(i); } else d.textContent = r.name[0];
+  return d;
+}
 function renderPhone() {
   const s = state.gameState;
   const me = state.link?.role;
   if (!s || !me) return;
-  const list = (s.chat || []).filter((m) => !m.to || m.to === me).map((m) => ({
-    ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys', who: m.from === 'npc' ? m.who : null,
-  }));
-  for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) list.push(m);
-  list.sort((a, b) => a.ts - b.ts);
-  const key = list.map((m) => `${m.ts}${m.text}`).join('|');
+  const rooms = phoneRooms(s, me);
+  const room = rooms.find((r) => r.key === state.phoneRoom);
+  if (room) state.phoneSeen[room.key] = room.msgs.at(-1)?.ts || 0;
+  const unread = (r) => r.msgs.filter((m) => !m.me && !m.sys && m.ts > (state.phoneSeen[r.key] || 0)).length;
+  const key = `${state.phoneRoom}|${rooms.map((r) => `${r.key}:${r.msgs.length}:${r.msgs.at(-1)?.ts}:${unread(r)}`).join('|')}`;
   if (key === phoneShown) return;
   phoneShown = key;
-  $('phone-log').replaceChildren(...list.map(phoneEl));
-  scrollPhone();
+  const listMode = !room;
+  $('phone-list').hidden = !listMode;
+  $('phone-log').hidden = listMode;
+  $('phone-back').hidden = listMode;
+  $('phone-form').hidden = listMode || room.readOnly;
+  renderSignal();
+  if (listMode) {
+    const total = rooms.reduce((n, r) => n + unread(r), 0);
+    $('phone-who').textContent = total ? `채팅 · 안 읽음 ${total}` : '채팅';
+    $('phone-list').replaceChildren(...rooms.map((r) => {
+      const last = r.msgs.filter((m) => !m.sys).at(-1);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'ph-row';
+      const info = document.createElement('div');
+      info.className = 'ph-info';
+      const nm = document.createElement('b'); nm.textContent = r.name;
+      const pv = document.createElement('span'); pv.textContent = last ? last.text : '아직 대화가 없어요';
+      info.append(nm, pv);
+      const side = document.createElement('div');
+      side.className = 'ph-side';
+      const tm = document.createElement('time'); tm.textContent = last ? hhmm(last.ts) : '';
+      side.append(tm);
+      const n = unread(r);
+      if (n) { const bd = document.createElement('i'); bd.className = 'ph-badge'; bd.textContent = String(n); side.append(bd); }
+      row.append(avatar(r), info, side);
+      row.addEventListener('click', () => { state.phoneRoom = r.key; phoneShown = ''; renderPhone(); const l = $('phone-log'); l.scrollTop = l.scrollHeight; });
+      return row;
+    }));
+    return;
+  }
+  $('phone-who').textContent = room.name;
+  const log = $('phone-log');
+  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
+  const top = log.scrollTop;
+  log.replaceChildren(...room.msgs.map(phoneEl));
+  if (!room.msgs.length) { const e = document.createElement('div'); e.className = 'msg sys'; e.textContent = room.readOnly ? '받은 문자가 없어요.' : '메시지를 보내 보세요.'; log.append(e); }
+  log.scrollTop = atBottom || room.msgs.at(-1)?.me ? log.scrollHeight : top;
 }
 function scrollPhone() {
   const log = $('phone-log');
   log.scrollTop = log.scrollHeight;
 }
+$('phone-back').addEventListener('click', () => { state.phoneRoom = null; phoneShown = ''; renderPhone(); });
 function renderSignal() {
   const s = state.gameState;
   const me = state.link?.role;
   const partner = s ? s.players[other(me)] : null;
-  $('phone-who').textContent = partner ? partner.char.name : (charById(state.partnerPick)?.name || '동료');
+  if (!s) $('phone-who').textContent = partner ? partner.char.name : (charById(state.partnerPick)?.name || '동료');
   const ok = !s || signalOf(s, state.chapter, me);
   $('phone-signal').textContent = ok ? '▂▄▆ 신호' : '신호 없음';
   $('phone-signal').classList.toggle('off', !ok);
@@ -553,7 +615,7 @@ function gameAct(a) {
   else state.link?.send({ t: 'act', a });
 }
 
-async function renderGameScreen() {
+async function renderGameScreen(force = false) {
   const s = state.gameState;
   if (!s) return;
   if (!state.chapter) {
@@ -574,9 +636,20 @@ async function renderGameScreen() {
   renderHud(s, me, state.chapter);
   renderSignal();
   renderPhone();
-  if (state.tab === 'story') renderGame(document.body, s, me, state.chapter, gameAct);
-  else if (state.tab === 'set') renderSettings();
-  else renderMenus(state.tab, s, me, state.chapter, gameAct);
+  // 메시지만 바뀌었으면 본문은 다시 그리지 않는다 (읽던 자리와 펼친 기록을 지킨다)
+  const sig = `${state.tab}|${JSON.stringify(s, (k, v) => (k === 'chat' || k === 'toast' || k === 'chatN' ? undefined : v))}`;
+  if (sig !== state.lastSig || force) {
+    state.lastSig = sig;
+    const at = s.players[me]?.at;
+    const y = window.scrollY;
+    const restore = keepScroll(document);
+    if (state.tab === 'story') renderGame(document.body, s, me, state.chapter, gameAct);
+    else if (state.tab === 'set') renderSettings();
+    else renderMenus(state.tab, s, me, state.chapter, gameAct);
+    restore();
+    if (state.lastAt === at) window.scrollTo(0, y);
+    state.lastAt = at;
+  }
   bgm.play(moodFor(s, me, state.chapter));
 }
 

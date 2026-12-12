@@ -34,6 +34,8 @@ export const SKILL_TYPES = {
   sensing: { name: '감지형', stat: 'sense', unique: '숨은 선택지 하나를 공개하거나 적의 다음 행동을 미리 봄' },
   healing: { name: '치유형', stat: 'mind', unique: '아군 하나 HP를 2d6 회복' },
   barrier: { name: '결계형', stat: 'mind', unique: '다음 라운드에 아군이 받는 피해 절반' },
+  telekinesis: { name: '염력형', stat: 'mind', unique: '보이지 않는 힘으로 적을 짓눌러 묶는다' },
+  support: { name: '서포팅형', stat: 'sense', unique: '남의 이능력을 끌어올리거나 깎아 낸다' },
 };
 
 export const LIMITS = { name: 12, abilityName: 20, skillName: 20, bio: 60, ageMin: 15, ageMax: 60 };

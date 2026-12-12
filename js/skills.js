@@ -39,6 +39,18 @@ export const SKILLS = {
     healer: { name: '보호막', target: 'ally', range: 4, fx: 'shield', base: 6, desc: '자신 또는 동료 1명에게 피해를 흡수하는 보호막.' },
     supporter: { name: '봉쇄 결계', target: 'enemy', range: 4, fx: 'seal', turns: 2, desc: '적 1체를 2턴 동안 묶고 명중을 떨어뜨린다.' },
   },
+  telekinesis: {
+    dealer: { name: '염동 압궤', target: 'enemy', range: 4, fx: 'strike', mult: 1.4, root: true, desc: '보이지 않는 손으로 적을 짓눌러 공격하고 1턴 동안 묶는다. 사거리 4.' },
+    tank: { name: '염동 방벽', target: 'self', range: 0, area: 1, fx: 'guardArea', turns: 1, taunt: true, desc: '공기를 굳혀 자신과 3x3 범위의 아군이 받는 피해 절반.' },
+    healer: { name: '염동 지혈', target: 'ally', range: 4, fx: 'heal', base: 5, extra: 'guard', desc: '상처를 힘으로 눌러 막는다. 회복하고 다음 턴까지 받는 피해 절반.' },
+    supporter: { name: '염동 견인', target: 'enemy', range: 5, fx: 'seal', turns: 1, desc: '적을 붙잡아 1턴 동안 묶고 명중을 떨어뜨린다.' },
+  },
+  support: {
+    dealer: { name: '자기 조율', target: 'self', range: 0, fx: 'empower', mult: 2, desc: '자신의 힘을 끌어올려 다음 공격 피해 2배.' },
+    tank: { name: '역조율', target: 'self', range: 0, fx: 'guard', turns: 2, taunt: true, desc: '날아드는 힘을 깎아 2턴 동안 받는 피해 절반. 적의 시선을 끈다.' },
+    healer: { name: '회복 증폭', target: 'ally', range: 4, fx: 'heal', base: 7, desc: '몸이 스스로 낫는 힘을 끌어올려 크게 회복.' },
+    supporter: { name: '공명 증폭', target: 'ally', range: 4, fx: 'empower', mult: 1.8, reach: 1, desc: '자신 또는 동료 1명의 이능력을 끌어올린다. 다음 공격 피해 1.8배, 사거리 +1.' },
+  },
 };
 
 export const skillOf = (c) => SKILLS[c.skillType][c.position];

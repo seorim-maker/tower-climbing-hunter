@@ -20,6 +20,7 @@ export async function loadCampaign(loadJson) {
     out.chapters[c.id] = {
       id: c.id, kind: c.kind || 'floor', floor: c.floor, title: c.title, mission: c.mission || '',
       meter: c.meter || null, init: c.init || null, chatWatch: c.chatWatch || null,
+      places: c.places || {}, people: c.people || {},
     };
     for (const key of ['items', 'npcs', 'bosses']) {
       for (const [k, v] of Object.entries(c[key] || {})) {

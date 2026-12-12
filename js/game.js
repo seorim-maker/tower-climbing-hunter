@@ -21,8 +21,8 @@ const PAGE_BREAK = '---';
 // ctx: { flags, know, items, charId, char }
 export function meets(cond, ctx) {
   if (!cond) return true;
-  if (cond.any) return cond.any.some((sub) => meets(sub, ctx));
-  if (cond.all) return cond.all.every((sub) => meets(sub, ctx));
+  if (cond.any && !cond.any.some((sub) => meets(sub, ctx))) return false;
+  if (cond.all && !cond.all.every((sub) => meets(sub, ctx))) return false;
   if (cond.flag && !ctx.flags?.[cond.flag]) return false;
   if (cond.noFlag && ctx.flags?.[cond.noFlag]) return false;
   if (cond.know && !ctx.know?.[cond.know]) return false;
@@ -93,6 +93,42 @@ export function pagesOf(lines, views, ctx) {
   return pages.filter((pg) => pg.length);
 }
 
+// 지금 장면에서 쓸 수 있는 힌트 (장면 힌트가 없으면 층 전체 힌트). 없으면 null
+// node.hint: 문자열 | [문자열 또는 {if, text}] | {if, text, dc}
+export const HINT_DC = 15;
+export function hintFor(ch, nodeId, ctx) {
+  const node = ch.nodes[nodeId];
+  if (!node) return null;
+  const pick = (h) => {
+    if (!h) return null;
+    if (typeof h === 'string') return { text: [h] };
+    if (Array.isArray(h)) {
+      const lines = h.filter((x) => typeof x === 'string' || meets(x.if, ctx)).map((x) => (typeof x === 'string' ? x : x.text));
+      return lines.length ? { text: lines } : null;
+    }
+    if (h.if && !meets(h.if, ctx)) return null;
+    return { text: [].concat(h.text), dc: h.dc };
+  };
+  const own = pick(node.hint);
+  if (own) return { ...own, dc: own.dc ?? node.hintDc };
+  const chap = node.chap ? ch.chapters?.[node.chap] : null;
+  for (const h of chap?.hints || []) if (meets(h.if, ctx)) return { text: [].concat(h.text), dc: h.dc };
+  return null;
+}
+
+// 흩어지기 배치가 끝났는가: 살아 있는 사람이 모두 골랐고, 혼자 가는 자리는 겹치지 않으며, 함께 가는 자리(both)는 모두가 골랐다
+export function assignReady(node, claims, alive) {
+  if (!alive.length || !alive.every((r) => claims[r])) return false;
+  const picked = alive.map((r) => claims[r]);
+  for (const id of new Set(picked)) {
+    const sl = (node.slots || []).find((x) => x.id === id);
+    if (!sl) return false;
+    const n = picked.filter((x) => x === id).length;
+    if (sl.both ? n !== alive.length : n > 1) return false;
+  }
+  return true;
+}
+
 // 저장된 상태에서 두 사람의 자리(방장/참가자)를 맞바꾼다
 export function swapRoles(value) {
   const sw = (x) => (x === 'host' ? 'guest' : x === 'guest' ? 'host' : x);
@@ -145,7 +181,7 @@ export class GameHost {
       items: { ...(char.items || {}) }, know: {},
       at: null, stage: 'read', result: null,
       journal: [], records: [], secrets: [],
-      talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null,
+      talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null, hints: {},
     };
   }
 
@@ -189,6 +225,7 @@ export class GameHost {
     const c = this.ch.chapters?.[chapId];
     if (!c) return '기록';
     if (c.kind === 'epilogue') return `에필로그 · ${c.title}`;
+    if (c.kind === 'prologue') return `프롤로그 · ${c.title}`;
     return c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} 「${c.title}」`;
   }
 
@@ -203,7 +240,7 @@ export class GameHost {
 
   pushChat(m) {
     this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), ...m });
-    if (this.s.chat.length > 300) this.s.chat.shift();
+    if (this.s.chat.length > 1000) this.s.chat.shift();
   }
 
   onChat(role, text, ts) {
@@ -279,6 +316,8 @@ export class GameHost {
       case 'exit': return this.onExit(role, a.exit);
       case 'jpick': return this.onJointPick(role, a.choice, Boolean(a.force));
       case 'jgo': return this.onJointGo(role);
+      case 'claim': return this.onClaim(role, a.slot);
+      case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts);
       case 'b-move':
@@ -317,6 +356,7 @@ export class GameHost {
     }
     p.at = id;
     p.result = null;
+    p.carry = null;
     p.stage = 'read';
     const ctx = this.ctx(role);
     if (node.checkpoint) this.compileRecord(role, node.checkpoint);
@@ -382,8 +422,13 @@ export class GameHost {
     if (!choice) return;
     p.stage = 'rolling';
     this.emit();
-    p.result = await this.resolveChoice(role, choice, {});
-    p.stage = p.dead ? 'dead' : 'result';
+    const r = await this.resolveChoice(role, choice, {});
+    if (p.dead) { p.stage = 'dead'; return this.emit(); }
+    // 고르면 바로 다음 장면으로 넘어간다. 판정과 결과 문장은 다음 장면 맨 위에 붙여 보여 준다.
+    const to = this.resolveNext(r.to || node.next, role);
+    if (!to) { p.result = r; p.stage = 'result'; return this.emit(); }
+    this.enter(role, to);
+    if (r.roll.stat || r.lines.length || r.fx.hp || r.fx.mp) p.carry = { ...r, at: to, label: r.roll.label };
     this.emit();
   }
 
@@ -416,7 +461,7 @@ export class GameHost {
     if (outcome === 'crit') this.grantTitle(role, '주사위의 총아');
     // 결과에 붙은 은닉 정보
     for (const sec of [].concat(r.secret || [])) {
-      if (p.secrets.some((x) => x.id === sec.id)) continue;
+      if (!meets(sec.if, this.ctx(role)) || p.secrets.some((x) => x.id === sec.id)) continue;
       p.secrets.push({ id: sec.id, title: sec.title, text: sec.text.map((t) => fillText(t, this.s, role)), at: p.at });
       this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
       this.toast(`비밀 정보: ${sec.title}`, role);
@@ -564,7 +609,7 @@ export class GameHost {
         b.lines.push({ k: 'say', t: `${p.char.name}: “${t}”` });
         this.battle?.pop(u, t, 'say');
       }
-      if (b.lines.length > 80) b.lines.shift();
+      if (b.lines.length > 400) b.lines.shift();
       return this.emit();
     }
     if (mode === 'think' || p.dead) {
@@ -620,13 +665,26 @@ export class GameHost {
   talkPush(role, entry) {
     const st = this.talkState(role);
     st.log.push(entry);
-    if (st.log.length > 60) st.log.shift();
     for (const r of this.talkAudience(role)) {
       if (entry.who === '__me') continue;
-      this.journal(r, entry.kind === 'player'
+      if (entry.kind === 'act') this.journal(r, { k: 'text', t: fillText(entry.t, this.s, r) });
+      else this.journal(r, entry.kind === 'player'
         ? { k: r === role ? 'say' : 'heard', who: entry.who, t: entry.t }
         : { k: 'npc', who: entry.who, t: fillText(entry.t, this.s, r) });
     }
+  }
+
+  // NPC 대답 한 줄: {who, text}는 그 사람의 말, '*'로 시작하는 줄은 행동 묘사(나레이션), 나머지는 상대의 말
+  talkReply(role, line, npcName) {
+    if (line && typeof line === 'object') {
+      if (line.act) return this.talkPush(role, { kind: 'act', who: '', t: line.act });
+      return this.talkPush(role, { kind: 'npc', who: line.who || npcName, t: line.text });
+    }
+    const t = String(line ?? '');
+    if (t.startsWith('*')) return this.talkPush(role, { kind: 'act', who: '', t: t.slice(1).trim() });
+    // 따옴표로 시작하는 말만 대사다. 나머지(‘누가 무엇을 한다’)는 나레이션으로 보여 준다.
+    if (!/^[“"‘'…]/.test(t.trim())) return this.talkPush(role, { kind: 'act', who: '', t });
+    return this.talkPush(role, { kind: 'npc', who: npcName, t });
   }
 
   talkSay(role, text) {
@@ -655,7 +713,7 @@ export class GameHost {
       reply = [fb[st.fb % fb.length]];
       st.fb += 1;
     }
-    for (const line of [].concat(reply)) this.talkPush(role, { kind: 'npc', who: npc.name, t: line });
+    for (const line of [].concat(reply)) this.talkReply(role, line, npc.name);
     this.checkPersuade(role);
     this.emit();
   }
@@ -670,8 +728,10 @@ export class GameHost {
     const ok = this.talkAudience(role).some((r) => meets(per.if, this.ctx(r)));
     if (!ok) return;
     st.persuaded = true;
-    for (const line of per.success) this.talkPush(role, { kind: 'npc', who: line.who || npc.name, t: line.text || line });
+    for (const line of per.success) this.talkReply(role, line, npc.name);
     if (per.flag) this.applyEffects(role, { flag: per.flag });
+    if (per.item) this.applyEffects(role, { item: per.item });
+    if (per.know) for (const r of this.talkAudience(role)) this.applyEffects(r, { know: per.know });
     if (per.title) for (const r of this.talkAudience(role)) this.grantTitle(r, per.title);
   }
 
@@ -686,11 +746,15 @@ export class GameHost {
     const name = this.ch.items?.[itemId]?.name || itemId;
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) 「${name}」을(를) 내민다.` });
     if (!g || st.shown[itemId]) {
-      this.talkPush(role, { kind: 'npc', who: npc.name, t: (npc.noGift || '…그걸 왜 나한테 보여 주지?') });
+      // 관심 없는 물건: 대사로 되묻지 않고 반응만 묘사한다
+      const plain = [`*${npc.name}은(는) 「${name}」을(를) 힐끗 볼 뿐, 별다른 반응이 없다.`, `*${npc.name}이(가) 잠깐 눈길을 주었다가 다시 이쪽 얼굴을 본다. 그것보다 할 말이 있느냐는 표정이다.`, `*${npc.name}은(는) 고개를 한 번 끄덕이고 만다. 그 물건에 대해서는 아는 게 없는 모양이다.`];
+      const pick = st.shown[itemId] ? `*${npc.name}은(는) 이미 본 물건이라는 듯 고개를 끄덕인다.` : (npc.noGift || plain[(st.fb + Object.keys(st.shown).length) % plain.length]);
+      this.talkReply(role, pick, npc.name);
+      st.shown[itemId] = st.shown[itemId] || 'plain';
     } else {
       st.shown[itemId] = true;
       if (g.trust) st.trust += g.trust;
-      for (const line of g.reply) this.talkPush(role, { kind: 'npc', who: line.who || npc.name, t: line.text || line });
+      for (const line of g.reply) this.talkReply(role, line, npc.name);
       if (g.keep) this.applyEffects(role, { take: itemId });
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: g.know });
       if (g.flag) this.applyEffects(role, { flag: g.flag });
@@ -835,6 +899,7 @@ export class GameHost {
       return this.emit();
     }
     if (node.type === 'talk') return;
+    if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'say' && !j.saidBy[role]) {
       j.saidBy[role] = true;
       this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
@@ -853,6 +918,84 @@ export class GameHost {
       else to = this.resolveNext(j.res[r]?.to || node.next, r);
       this.enter(r, to);
     }
+    this.emit();
+  }
+
+
+  // ---------- 흩어지기: 누가 어디로 갈지 직접 정한다 ----------
+
+  slotsFor(role, node) {
+    return (node.slots || []).filter((sl) => meets(sl.if, this.ctx(role)));
+  }
+
+  onClaim(role, slotId) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead) return;
+    const node = this.node(j.node);
+    if (node.type !== 'assign') return;
+    j.claims = j.claims || {};
+    if (j.claims[role] === slotId) delete j.claims[role];
+    else {
+      const sl = this.slotsFor(role, node).find((x) => x.id === slotId);
+      if (!sl) return;
+      const o = other(role);
+      // 동료가 이미 맡은 곳은 고를 수 없다 (함께 가는 자리는 예외)
+      if (!sl.both && j.claims[o] === slotId && !this.s.players[o].dead) return;
+      j.claims[role] = slotId;
+    }
+    j.done = {};
+    this.emit();
+  }
+
+  assignGo(role) {
+    const j = this.s.joint;
+    const node = this.node(j.node);
+    j.claims = j.claims || {};
+    if (!assignReady(node, j.claims, this.alive())) return;
+    j.done[role] = true;
+    const alive = this.alive();
+    if (!alive.every((r) => j.done[r])) return this.emit();
+    this.s.joint = null;
+    const names = Object.fromEntries(alive.map((r) => [r, this.s.players[r].char.name]));
+    for (const r of alive) {
+      const sl = node.slots.find((x) => x.id === j.claims[r]);
+      for (const rr of alive) {
+        const sl2 = node.slots.find((x) => x.id === j.claims[rr]);
+        this.journal(r, { k: 'choice', t: `${names[rr]}은(는) ${sl2.label}${sl2.both ? '. 함께 간다.' : '을(를) 맡았다.'}` });
+      }
+      if (sl.effects) this.applyEffects(r, sl.effects);
+      this.enter(r, this.resolveNext(sl.to, r));
+    }
+    this.emit();
+  }
+
+  // ---------- 지능 판정으로 힌트 얻기 ----------
+
+  hintOf(role) {
+    const p = this.s.players[role];
+    return hintFor(this.ch, p.at, this.ctx(role));
+  }
+
+  async onHint(role) {
+    const p = this.s.players[role];
+    if (p.dead || !p.at) return;
+    p.hints = p.hints || {};
+    if (p.hints[p.at]) return;
+    const h = this.hintOf(role);
+    if (!h) return;
+    // 지능 판정은 전투 등급과 상관없이 d20 + 지능만 쓴다
+    const intel = p.char.int ?? 5;
+    const grade = 0;
+    const dc = h.dc ?? HINT_DC;
+    p.hints[p.at] = { pending: true };
+    this.emit();
+    const die = await this.roll(20);
+    const total = die + intel + grade;
+    const ok = die === 20 || (die !== 1 && total >= dc);
+    const text = ok ? h.text.map((t) => fillText(t, this.s, role)) : [fillText(p.char.hintFail || '생각을 정리해 보지만, 지금은 실마리가 잡히지 않는다.', this.s, role)];
+    p.hints[p.at] = { ok, die, intel, grade, total, dc, text };
+    this.journal(role, { k: 'hint', t: `지능 판정 ${total} / ${dc} → ${ok ? '성공' : '실패'}`, body: text, ok });
     this.emit();
   }
 
@@ -921,6 +1064,7 @@ export class GameHost {
     for (const r of ROLES) {
       const p = s.players[r];
       if (p.stage === 'rolling') { p.stage = 'read'; p.result = null; }
+      for (const [k, v] of Object.entries(p.hints || {})) if (v.pending) delete p.hints[k];
     }
     const j = s.joint;
     if (j) {

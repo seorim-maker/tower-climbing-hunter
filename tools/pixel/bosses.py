@@ -2,112 +2,112 @@ import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Scene, W, H, VX, VY
 from pxlib import hexc
-import scenes as SC   # reuse helpers (smiley)
+import scenes as SC   # reuse helpers (carriage, moon, curtain, chandelier)
 OUT = sys.argv[1]
 
-def thirteenth():
-    s = Scene('school', 101); s.t = dict(s.t, amb=.6)
-    s.room(bx0=100, by0=10, bx1=310, by1=60, windows=4, win_kind='arch', win_y=(14, 42), floor_kind='planks')
-    s.fill(s.rect(140, 40, 270, 60), hexc('4a3a30')); s.fill(s.rect(140, 38, 270, 41), hexc('7a5a40'))
-    s.fill(s.poly([(140, 10), (152, 10), (152, 38), (140, 40)]) | s.poly([(258, 10), (270, 10), (270, 40), (258, 38)]), hexc('5a2020'))
-    s.fill(s.poly([(200, 30), (210, 26), (210, 36), (200, 33)]), hexc('c8c8c0')); s.fill(s.rect(204, 33, 206, 40), hexc('3a3a3a'))  # megaphone
-    s.lamps.append((205, 20, 60, hexc('e8e8c0'), .7))
-    rows = [(66, .95, 15), (80, 1.25, 12), (98, 1.6, 9)]
-    for r_i, (y, sc, n) in enumerate(rows):
-        for i in range(n):
-            x = VX + (i - (n - 1) / 2) * (26 if r_i == 2 else 22 if r_i == 1 else 18) + (r_i % 2) * 4
-            if x < 8 or x > W - 8: continue
-            body = s.poly([(x - 5 * sc, y), (x - 4.5 * sc, y - 10 * sc), (x - 3 * sc, y - 12 * sc), (x + 3 * sc, y - 12 * sc), (x + 4.5 * sc, y - 10 * sc), (x + 5 * sc, y)])
-            s.fill(body, hexc('1e2430')); s.fill(s.poly([(x - 1.5 * sc, y - 12 * sc), (x + 1.5 * sc, y - 12 * sc), (x, y - 8 * sc)]), hexc('d8dcd8'))
-            s.fill(s.rect(x - .5 * sc, y - 11 * sc, x + .5 * sc + 1, y - 7 * sc), hexc('6a2a2a'))
-            head = s.disc(x, y - 15.5 * sc, 3.4 * sc); s.fill(head, hexc('9aa4a0'))
-            s.fill(head & (s.Y < y - 16.5 * sc) , hexc('1a1e24'))   # hair
-            special = (r_i == 1 and i == n // 2 + 1)
-            if special:
-                s.fill(s.line([(x - 1.5 * sc, y - 14.5 * sc), (x, y - 13.8 * sc), (x + 1.5 * sc, y - 14.5 * sc)]), hexc('2a1a1a'))
-                s.glowfill(head & (s.X > x + 1.4 * sc), hexc('d8ecf0'), .5)
-    s.rim(np.zeros((H, W), bool), 0, 1, hexc('000000'))
+def frost():
+    """77층 화물칸의 서리 먹는 것: 다리가 많은 얼음 짐승"""
+    s = Scene('snow77', 201); SC.carriage(s, 201, wall='2a2c3a', windows=2, lamps=False); s.t = dict(s.t, floor='2a2a36', amb=.7)
+    for i, x in enumerate([60, 90, 330, 360]):
+        b = s.poly([(x - 5, 92), (x - 4, 74), (x, 68), (x + 4, 74), (x + 5, 92)]) | s.disc(x, 66, 3.4)
+        s.fill(b, hexc('9ab8e0')); s.fill(b & (s.X > x), hexc('7a98c8'))
+    cx, cy = 205, 66
+    for k in range(8):  # legs
+        a = np.pi * (k / 7) ; sx = cx + np.cos(a) * 26; sy = cy - np.sin(a) * 8
+        knee = (cx + np.cos(a) * 52, cy - 20 - np.sin(a) * 6); foot = (cx + np.cos(a) * 64, 94)
+        s.fill(s.line([(sx, sy), knee, foot], 2), hexc('c8dcf4')); s.fill(s.line([(sx, sy), knee], 1), hexc('ffffff'), .6, lit=False)
+    body = s.disc(cx, cy, 24) | s.disc(cx, cy + 8, 20)
+    s.fill(body, hexc('b8d0f0')); s.fill(body & (s.noise(3, 3, 2, seed=3) > .55), hexc('e8f4ff')); s.fill(body & (s.X > cx + 8), hexc('8aa8d8'))
+    mouth = s.poly([(cx - 14, cy + 4), (cx + 14, cy + 4), (cx + 8, cy + 14), (cx - 8, cy + 14)]); s.fill(mouth, hexc('1a2440'))
+    for x in range(cx - 12, cx + 13, 4): s.fill(s.poly([(x, cy + 4), (x + 2, cy + 4), (x + 1, cy + 9)]), hexc('ffffff'))
+    s.lamps.append((cx, cy, 120, hexc('a8c8ff'), 1.0))
+    s.fill((s.noise(10, 3, 3, seed=5) > .6) & (s.Y > 80), hexc('e8f0ff'), .3, lit=False)
     return s
 
-def doyun():
-    s = Scene('haran', 103); s.sky(clouds=False)
-    for k, (y0, col) in enumerate([(24, 'b2'), (36, 'b1'), (48, 'b2')]):
-        m = (s.Y > y0 + ((s.X - VX) / 205) ** 2 * 24) & (s.Y < y0 + 12 + ((s.X - VX) / 205) ** 2 * 24)
-        s.fill(m, s.C(col)); s.fill(m & (s.noise(2, 2, 1, seed=k) > .66), hexc('5a5a80'))
-    F = s.Y > 60 + ((s.X - VX) / 205) ** 2 * 24; s.fill(F, hexc('5a4a40')); s.fill(F & (s.noise(4, 2, 2, seed=3) > .6), hexc('6a5a4a'))
-    dome = ((((s.X - VX) / 190) ** 2 + ((s.Y - 98) / 96) ** 2) <= 1); edge = dome & ~((((s.X - VX) / 187) ** 2 + ((s.Y - 98) / 93) ** 2) <= 1)
-    s.rgb += (dome * .07)[..., None] * hexc('7a9aff'); s.glowfill(edge, hexc('9ab0ff'), .5)
-    s.fill(dome & (np.abs(((s.X - VX) * .2 + (s.Y) * .3) % 14 - 7) < .5), hexc('9ab0ff'), .25, lit=False)
+def white():
+    """77층 열세 번째 표지의 흰 것: 얼굴 없는 눈보라 거인, 숨은 눈 셋"""
+    s = Scene('snow77', 203); s.t = dict(s.t, sky=[(0, '4a5a80'), (40, '7a8ab0'), (80, 'b8c4e0'), (90, 'd8e0f4')], haze='c8d4ec')
+    s.sky(clouds=False); s.ground(80, 'ground')
+    s.fill(s.rect(0, 86, W, 88) | s.rect(0, 94, W, 96), hexc('6a7088'))
+    n = s.noise(18, 10, 4, seed=7)
+    giant = (((s.X - 205) / 70) ** 2 + ((s.Y - 60) / 58) ** 2 < 1) | (((np.abs(s.X - 205) - 62) / 40) ** 2 + ((s.Y - 82) / 30) ** 2 < 1) | (((s.X - 205) / 140) ** 2 + ((s.Y - 96) / 14) ** 2 < 1)
+    giant &= (n + (s.Y < 20) * -.2 > .25)
+    s.fill(giant & (n > .35), hexc('f4f8ff'), .85, lit=False); s.fill(giant & (n > .55), hexc('ffffff'), .95, lit=False)
+    s.fill(giant & (n < .4), hexc('c8d4ec'), .6, lit=False)
+    for x, y in [(150, 52), (260, 52), (205, 78)]:
+        s.glowfill(s.disc(x, y, 4), hexc('6a8aff'), .9); s.fill(s.disc(x, y, 1.6), hexc('101830'), lit=False); s.lamps.append((x, y, 30, hexc('7a9aff'), .8))
+    lev = s.line([(320, 90), (334, 60)], 2); s.fill(lev, hexc('3a3a48'))
+    s.snow(n=1100, k=.95); s.nosnow = True
+    return s
+
+def firedog():
+    """78층 불개: 검은 불꽃의 거대한 개, 기우는 달"""
+    s = Scene('dusk78', 205); s.sky(cloud_y=(18, 34))
+    SC.moon(s, 320, 26, 22)
+    water = s.rect(0, 76, W, 88); s.fill(water, s.vgrad([(76, hexc('c4513f')), (88, hexc('3a2350'))]), lit=False)
+    s.fill(s.rect(0, 88, W, H), hexc('2a1c24'))
+    cx = 170
+    body = s.ell(cx, 62, 54, 16) if hasattr(s, 'ell') else (((s.X - cx) / 54) ** 2 + ((s.Y - 62) / 16) ** 2 < 1)
+    head = (((s.X - (cx - 54)) / 16) ** 2 + ((s.Y - 46) / 13) ** 2 < 1) | s.poly([(cx - 82, 50), (cx - 60, 42), (cx - 58, 56), (cx - 80, 56)])
+    ears = s.poly([(cx - 62, 36), (cx - 58, 22), (cx - 52, 36)]) | s.poly([(cx - 52, 36), (cx - 44, 24), (cx - 42, 38)])
+    legs = s.poly([(cx - 40, 66), (cx - 32, 66), (cx - 36, 92), (cx - 46, 92)]) | s.poly([(cx - 20, 70), (cx - 10, 70), (cx - 8, 92), (cx - 18, 92)]) | s.poly([(cx + 24, 70), (cx + 34, 70), (cx + 36, 92), (cx + 26, 92)]) | s.poly([(cx + 40, 66), (cx + 48, 66), (cx + 56, 92), (cx + 46, 92)])
+    tail = s.line([(cx + 52, 58), (cx + 70, 44), (cx + 84, 30)], 4)
+    dog = body | head | ears | legs | tail
+    s.fill(dog, hexc('140a10'))
+    n = s.noise(6, 4, 3, seed=11)
+    flame = dog & ~np.roll(np.roll(dog, 2, 0), 0, 1) | (np.roll(dog, 3, 0) & ~dog & (n > .45))
+    s.glowfill(flame, hexc('ff6a2a'), 1.0); s.glowfill(flame & (n > .6), hexc('ffd070'), 1.0)
+    s.glowfill(s.disc(cx - 62, 44, 2.2), hexc('fff0a0'), 1.6)
+    s.glowfill(s.poly([(cx - 82, 52), (cx - 120, 46), (cx - 126, 60), (cx - 84, 56)]) & (n > .4), hexc('ff8a3a'), .8)  # breath
+    s.lamps.append((cx, 60, 160, hexc('ff6a30'), 1.3))
+    return s
+
+def blackknight():
+    """79층 2막: 흑기사 기태윤 (손목에 실)"""
+    s = Scene('theatre', 207); SC.s79_stage.__wrapped__ if False else None
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('12060a')), (H, hexc('1e0a10'))]), lit=False); s.indoor = True
+    stage = s.rect(40, 18, 370, 80); s.fill(stage, hexc('2a3a2a'))
+    s.fill(stage & (s.Y > 60) & (s.noise(3, 1, 2, seed=2) > .45), hexc('4a6a3a'))  # paper grass
+    s.fill(stage & (s.Y < 56), s.vgrad([(18, hexc('2a3a6a')), (56, hexc('8a6a8a'))]), lit=False)
+    s.fill(s.poly([(60, 56), (90, 30), (120, 56)]) | s.poly([(290, 56), (320, 34), (350, 56)]), hexc('3a2a3a'))
+    SC.curtain(s, 40, 370, 18, 32, drape=8); SC.curtain(s, 20, 60, 10, 84); SC.curtain(s, 350, 390, 10, 84)
+    s.fill(s.rect(0, 0, W, 12), hexc('6a1a26')); s.fill(s.rect(0, 10, W, 13), hexc('d8a848'))
     K = 205
-    body = s.poly([(K - 30, H), (K - 28, 62), (K - 22, 44), (K - 12, 38), (K + 12, 38), (K + 22, 44), (K + 28, 62), (K + 30, H)])
-    s.fill(body, hexc('161a22'))
-    sc = body & (np.abs(((s.X - K) % 6) - 3) + np.abs(((s.Y + (np.floor((s.X - K) / 6) % 2) * 2) % 4) - 2) < 1.2)
-    s.fill(sc, hexc('2a3a3a'))
-    s.fill(s.poly([(K - 8, 38), (K, 46), (K + 8, 38)]), hexc('0c0e12'))
-    for sx in (-1, 1):
-        arm = s.poly([(K + sx * 22, 46), (K + sx * 30, 64), (K + sx * 24, 80), (K + sx * 18, 78), (K + sx * 22, 64), (K + sx * 16, 52)])
-        s.fill(arm, hexc('1c2028'))
-        s.fill(s.disc(K + sx * 21, 80, 5), hexc('c89a7a')); s.fill(s.disc(K + sx * 21, 80, 5) & (s.Y > 81), hexc('9a6a5a'))
-        s.glowfill(s.disc(K + sx * 21, 80, 7) & ~s.disc(K + sx * 21, 80, 5.5), hexc('ff9a5a'), .5)
-    s.fill(s.rect(K - 5, 30, K + 5, 39), hexc('b88a6a'))
-    head = s.disc(K, 24, 9) | s.poly([(K - 9, 24), (K + 9, 24), (K + 7, 32), (K, 35), (K - 7, 32)])
-    s.fill(head, hexc('d0a080')); s.fill(head & (s.X > K + 3), hexc('a87a60'))
-    s.fill(s.disc(K, 20, 9.5) & (s.Y < 19 + np.abs(s.X - K) * .2), hexc('121418'))
-    s.fill(s.line([(K - 6, 22), (K - 2, 24)]) | s.line([(K + 6, 22), (K + 2, 24)]), hexc('121418'))
-    s.px = None
-    s.fill(s.rect(K - 5, 25, K - 3, 26) | s.rect(K + 3, 25, K + 5, 26), hexc('fff0d0'), lit=False)
-    s.fill(s.line([(K - 3, 31), (K + 3, 31)]), hexc('6a3a30'))
-    s.fill(s.line([(K + 4, 28), (K + 7, 30)]), hexc('e8c0a0'))  # scar
-    s.rim(body | head, -1, 0, hexc('ffb870'), .6); s.rim(body | head, 1, 0, hexc('8aa0ff'), .5)
-    for x in (30, 120, 290, 380): s.lamp(x, 22, 60, 1.0, post=False, scale=1.4)
+    knight = s.poly([(K - 14, 80), (K - 12, 50), (K - 8, 40), (K + 8, 40), (K + 12, 50), (K + 14, 80)]) | s.disc(K, 34, 7)
+    s.fill(knight, hexc('16141c')); s.fill(knight & (s.X < K - 6), hexc('3a3848'))
+    s.fill(s.rect(K - 5, 32, K + 5, 34), hexc('c8c8d8'), lit=False)  # visor slit
+    s.fill(s.line([(K - 12, 52), (K - 36, 30)], 2) | s.line([(K + 12, 52), (K + 38, 34)], 2), hexc('d8dce8'))
+    s.fill(s.line([(K - 13, 56), (K - 20, 0)]) | s.line([(K + 13, 56), (K + 22, 0)]), hexc('f0e8d0'), .7, lit=False)  # strings
+    s.fill(s.rect(30, 80, 380, 84), hexc('3a2010')); s.fill(s.rect(30, 80, 380, 81), hexc('d8a848'))
+    for x in range(60, 360, 24): s.glowfill(s.rect(x, 78, x + 4, 80), hexc('fff0c0'), 1.0); s.lamps.append((x + 2, 78, 26, hexc('ffe0a0'), .5))
+    for k in range(3):
+        for x in range(0, W, 12): s.fill(s.disc(x + (k % 2) * 6, 90 + k * 5, 4), hexc('0a0406'))
+    s.lamps.append((K, 40, 90, hexc('fff4d8'), 1.2))
     return s
 
-def smile():
-    s = Scene('raon', 105); s.t = dict(s.t, amb=.85)
-    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('fff0f4')), (60, hexc('f4d0dc')), (H, hexc('c8a0b0'))]), lit=False)
-    cx, cy = VX, 18
-    face = (((s.X - cx) / 190) ** 2 + ((s.Y - cy) / 70) ** 2) <= 1
-    s.fill(face, hexc('ffe8a0')); s.fill(face & (s.Y > 50), hexc('f0c880'))
-    for ex in (-70, 70):
-        e = (((s.X - cx - ex) / 26) ** 2 + ((s.Y - 24) / 10) ** 2 <= 1) & ~((((s.X - cx - ex) / 26) ** 2 + ((s.Y - 30) / 10) ** 2) <= 1)
-        s.fill(e, hexc('3a2030'))
-        s.fill((((s.X - cx - ex) / 20) ** 2 + ((s.Y - 40) / 4) ** 2) <= 1, hexc('ff9ab0'), .6)
-    mouth = (((s.X - cx) / 110) ** 2 + ((s.Y - 44) / 34) ** 2 <= 1) & (s.Y > 50)
-    s.fill(mouth, hexc('3a1020'))
-    teeth = mouth & (s.Y < 58) & (np.abs((s.X - cx) % 14 - 7) < 6)
-    s.fill(teeth, hexc('fff8f0'))
-    s.fill(mouth & (s.Y > 70), hexc('c04060'))
-    for i, x in enumerate((60, 140, 270, 350)):
-        t = s.rect(x - 10, 50, x + 10, 98); s.fill(t, hexc('d8f0f8'), .5, lit=False)
-        liq = s.rect(x - 9, 62 - i * 2, x + 9, 97); s.fill(liq, hexc('3a6ab0'), .85, lit=False)
-        s.fill(liq & (np.sin(s.X * .8 + s.Y * .4) > .6), hexc('8ab8f0'), .8, lit=False)
-        s.emis = np.where(liq[..., None], hexc('4a8ae0') * .35, s.emis)
-        s.fill(s.rect(x - 12, 46, x + 12, 50) | s.rect(x - 12, 97, x + 12, 101), hexc('8a8a9a'))
-        s.fill(s.rect(x - 8, 52, x - 6, 94), hexc('ffffff'), .6, lit=False)
+def curtain():
+    """79층 막: 객석의 눈이 뜬 살아 있는 진홍 막"""
+    s = Scene('theatre', 209)
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('0e0408')), (H, hexc('1a080c'))]), lit=False); s.indoor = True
+    m = SC.curtain(s, 20, 390, 0, 84, col='a81a2a', drape=60)
+    r = np.random.default_rng(3)
+    for _ in range(46):
+        x, y = r.integers(30, 380), r.integers(8, 64)
+        if not m[y, x]: continue
+        e = (((s.X - x) / 3.2) ** 2 + ((s.Y - y) / 1.6) ** 2 < 1)
+        s.fill(e, hexc('f4ecdc'), lit=False); s.fill(s.disc(x, y, 1), hexc('1a0a0a'), lit=False)
+    for x in range(30, 390, 18): s.glowfill(s.line([(x, 60), (x + 2, 74)]), hexc('e8b848'), .8)  # tassels
+    s.fill(s.rect(0, 0, W, 6), hexc('d8a848'))
+    for x in (30, 380):
+        s.fill(s.rect(x - 4, 60, x + 4, 76), hexc('3a3a44')); s.fill(s.line([(x, 0), (x, 60)]), hexc('8a7a5a'))  # counterweights
+    s.fill(s.rect(0, 84, W, 88), hexc('3a2010')); s.fill(s.rect(0, 84, W, 85), hexc('d8a848'))
+    for k in range(3):
+        for x in range(0, W, 12): s.fill(s.disc(x + (k % 2) * 6, 92 + k * 5, 4), hexc('0a0406'))
+    s.lamps.append((205, 30, 160, hexc('ffd8a0'), 1.0))
     return s
 
-def beast():
-    s = Scene('steppe', 107); s.sky(cloud_y=(14, 30))
-    s.fill(s.poly([(0, 66), (100, 56), (200, 62), (300, 52), (W, 60), (W, H), (0, H)]), s.haze(.6)('b1'))
-    hill = s.poly([(0, H), (60, 86), (160, 74), (260, 78), (W, 90), (W, H)]); s.fill(hill, s.C('ground'))
-    s.fill(hill & (s.noise(2, 1, 2, seed=8) > .52), hexc('b8b878'), .8)
-    for i, x in enumerate(range(20, 400, 9)):
-        y = 76 + abs(x - 170) * .06 + (i % 3) * 2
-        lean = ((i * 7) % 5 - 2) * .8
-        s.fill(s.line([(x, y + 6), (x + lean, y - 14)]), hexc('4a3a2a')); s.fill(s.poly([(x + lean - 1, y - 14), (x + lean, y - 18), (x + lean + 1, y - 14)]), hexc('c8c8d0'))
-    B = s.poly([(120, 86), (124, 60), (140, 44), (170, 36), (230, 34), (262, 40), (282, 30), (300, 22), (312, 26), (316, 40), (306, 56), (296, 70), (300, 88),
-               (288, 88), (284, 70), (262, 64), (240, 66), (236, 88), (224, 88), (222, 66), (180, 66), (168, 88), (156, 88), (156, 66), (134, 70), (132, 88)])
-    s.fill(B, hexc('141634'))
-    stars = B & (s.rng.random((H, W)) > .965); s.glowfill(stars, hexc('e8f0ff'), .7)
-    neb = B & (s.noise(12, 6, 3, seed=2) > .6); s.fill(neb, hexc('3a3a7a'), .7, lit=False)
-    s.fill(s.poly([(296, 24), (290, 6), (300, 18)]) | s.poly([(306, 24), (312, 4), (312, 20)]), hexc('141634'))
-    s.glowfill(s.disc(304, 34, 2.2), hexc('ffffff'), 1.6); s.lamps.append((304, 34, 40, hexc('d8e0ff'), .8))
-    s.fill(s.poly([(124, 60), (104, 50), (96, 40), (110, 48), (128, 52)]), hexc('141634'))
-    s.rim(B, 0, 1, hexc('fff0d0'), .6); s.rim(B, 1, 0, hexc('c8c0ff'), .4)
-    s.people([(70, 96, 1.5), (90, 98, 1.4), (360, 99, 1.5)], col='3a2a2a')
-    return s
-
-os.makedirs(OUT, exist_ok=True)
-for name, f in [('thirteenth', thirteenth), ('doyun_duel', doyun), ('smile', smile), ('beast', beast)]:
-    f().finish(f'{OUT}/{name}.png')
-print('ok')
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for f in (frost, white, firedog, blackknight, curtain):
+        f().finish(f'{OUT}/{f.__name__}.png')
+    print('ok')

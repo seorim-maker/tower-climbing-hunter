@@ -37,6 +37,21 @@ TH = {
  'night80': dict(sky=[(0, '040a20'), (40, '0e1c48'), (70, '1e3266'), (90, '2a4078')], glow=(120, 16, 'c8d8ff', .2), moon=(120, 16, 9), stars=110,
                  cloud=('0e1838', '3a4a80'), haze='22346a', amb=.6, ambc=(.75, .85, 1.15), lamp='ffd890', win='ffe0a0', sea=('061430', '16306a', '8aa8e0'),
                  b1='2a3458', b2='1e2644', b3='121832', ground='2a3050', wall='36405e', wall2='283048', floor='2e2c3c', ceil='181e34', trim='5a6a9a'),
+ # 77층 북행 제7열차: 눈 내리는 남색 밤 + 노란 객차 불빛. 실내는 낡은 나무와 놋쇠
+ 'snow77': dict(sky=[(0, '050a1c'), (36, '0c1636'), (70, '1c2a58'), (90, '2c3c6c')], glow=(205, 70, '8aa0e0', .12), moon=None, stars=12,
+                cloud=('0c1430', '3a4a7a'), haze='2a3866', amb=.62, ambc=(.8, .88, 1.15), lamp='ffd080', win='ffd890', snow=True,
+                b1='2a3052', b2='1e2442', b3='10142a', ground='b8c4e0', wall='6a3e34', wall2='4a2c28', floor='3a2a24', ceil='2a1c1a', trim='c8a060'),
+ # 78층 노을골: 끝나지 않는 노을 (예전 k77 팔레트). 첫 밤은 night78
+ 'dusk78': dict(sky=[(0, '1d1838'), (22, '3a2350'), (44, '7a2f4e'), (62, 'c4513f'), (78, 'f0a05a'), (90, 'ffd08a')], glow=(205, 66, 'ff9a50', .5), moon=None, stars=20,
+             cloud=('2b1d40', 'ff8a5a'), haze='d9705a', amb=.8, ambc=(.95, .8, 1.0), lamp='ffa858', win='ffb050',
+             b1='3a3050', b2='2a2440', b3='181428', ground='4a3442', wall='c8a888', wall2='a08068', floor='6a4a3a', ceil='3a2a2a', trim='7a3a3a'),
+ 'night78': dict(sky=[(0, '06061a'), (34, '141438'), (66, '2a2a5a'), (90, '3a3a6a')], glow=(300, 70, 'c8d0ff', .15), moon=None, stars=170,
+                 cloud=('101030', '3a3a6a'), haze='2a2a5a', amb=.58, ambc=(.8, .82, 1.15), lamp='ffc070', win='ffc878',
+                 b1='22223e', b2='1a1a32', b3='101024', ground='1e2436', wall='3a3448', wall2='2a2638', floor='2a2230', ceil='181424', trim='4a3a5a'),
+ # 79층 앙코르 극장: 진홍 벨벳 + 금박, 어두운 실내
+ 'theatre': dict(sky=[(0, '12060c'), (40, '2a0c18'), (75, '4a1422'), (90, '5a1a28')], glow=(205, 40, 'ffc870', .2), moon=None, stars=0,
+                 cloud=('2a0c18', '5a1a28'), haze='3a0e1a', amb=.6, ambc=(1.05, .86, .8), lamp='ffd890', win='ffe0a0',
+                 b1='3a0e18', b2='2a0a12', b3='16060a', ground='2a0e14', wall='6a1a26', wall2='4a1018', floor='3a1418', ceil='1e080c', trim='d8a848'),
  # 81층 대사냥제: 백야의 초원. 낮게 뜬 해, 연보라와 금빛
  'steppe': dict(sky=[(0, '9a96c8'), (36, 'c8c0e0'), (66, 'f0dcd0'), (82, 'ffe8c0')], glow=(80, 60, 'fff0c0', .4), moon=None, stars=8,
                 cloud=('b0a8d0', 'fff0d8'), haze='e8d8d8', amb=.95, ambc=(1, .96, .94), lamp='ffc870', win='ffe0a0',
@@ -107,6 +122,12 @@ class Scene(Canvas):
             x, y = s.rng.integers(0, W), s.rng.integers(0, H)
             s.fill(s.line([(x, y), (x - 1, y + 4)]), hexc('b8c8c4'), k, lit=False)
 
+    def snow(s, n=420, k=.8):
+        for _ in range(n):
+            x, y = s.rng.integers(0, W), s.rng.integers(0, H)
+            big = s.rng.random() < .18
+            s.fill(s.rect(x, y, x + 1 + big, y + 1 + big), hexc('eef2ff'), k * s.rng.uniform(.5, 1), lit=False)
+
     def lamp(s, x, y, r=30, k=1.0, post=True, scale=1.0, col=None):
         col = s.C(col or 'lamp')
         if post:
@@ -124,6 +145,7 @@ class Scene(Canvas):
         s.light(s.lamps, ambient=s.t['amb'] * amb_mul, ambient_col=s.t['ambc'])
         s.bloom(*bloom)
         if s.t.get('rain') and not getattr(s, 'indoor', False): s.rain()
+        if s.t.get('snow') and not getattr(s, 'indoor', False) and not getattr(s, 'nosnow', False): s.snow()
         return s.save(path, ncolors=ncolors)
 
     # ---------- room in one-point perspective

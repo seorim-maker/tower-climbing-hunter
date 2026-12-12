@@ -130,6 +130,7 @@
         </div>
         <aside class="side">
           <div id="hotbar" class="hotbar"></div>
+          <div id="here" class="here" hidden></div>
           <div id="voice" class="voice"></div>
           <div id="side-log" class="side-log" hidden></div>
           <div id="game-phone-slot"></div>
@@ -150,8 +151,9 @@
 
   <!-- 폰 (대기실과 게임에서 함께 쓴다) -->
   <div id="phone" class="phone">
-    <div class="phone-bar"><span id="phone-who">메시지</span><span id="phone-signal" class="signal"></span></div>
-    <div id="phone-log" class="phone-log" aria-live="polite"></div>
+    <div class="phone-bar"><button type="button" id="phone-back" class="phone-back" hidden>‹ 목록</button><span id="phone-who">메시지</span><span id="phone-signal" class="signal"></span></div>
+    <div id="phone-list" class="phone-list" hidden></div>
+    <div id="phone-log" class="phone-log" aria-live="polite" data-keep="phone" data-stick="1"></div>
     <form id="phone-form" class="phone-form">
       <input id="phone-input" maxlength="200" placeholder="메시지 보내기" autocomplete="off">
       <button type="submit">전송</button>

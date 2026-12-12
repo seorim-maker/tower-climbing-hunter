@@ -1,7 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel } from './game.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
 
 const el = (tag, props = {}, ...children) => {
@@ -37,7 +37,7 @@ export function signalOf(s, ch, role) {
 }
 
 export function moodFor(s, me, ch) {
-  if (s.over === 'dead') return 'tension';
+  if (s.over === 'dead') return 'elegy';
   if (s.phase) return s.battle?.bgm || 'boss';
   const p = s.players[me];
   const node = ch?.nodes[p.at];
@@ -45,8 +45,13 @@ export function moodFor(s, me, ch) {
   return node?.bgm || 'explore';
 }
 
+// 캐릭터 두상 그림 id (데이터의 face, 없으면 이름으로)
+export const faceId = (c) => c?.face || FACES[c?.name] || null;
+const faceImg = (c) => el('img', { src: `img/portraits/${faceId(c)}.png`, alt: '', 'aria-hidden': 'true' });
+
 export function portrait(c, size = '') {
-  return el('div', { class: `portrait ${size}`, title: c.name }, c.mark || c.name[0]);
+  const f = faceId(c);
+  return el('div', { class: `portrait ${size}${f ? ' has-img' : ''}`, title: c.name }, f ? faceImg(c) : (c.mark || c.name[0]));
 }
 
 // ---------- 장면 그림 (실루엣) ----------
@@ -73,32 +78,30 @@ const ARTS = {
   night: { sky: ['#0d1124', '#2a3567'], shapes: 'M0 70V54H200V70Z M0 50H200V48H0Z M10 54V48H12V54Z M40 54V48H42V54Z M70 54V48H72V54Z M100 54V48H102V54Z M130 54V48H132V54Z M150 54V36H176V54Z' },
 };
 
-// pixelcore로 그린 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 없는 키는 아래 실루엣 그림을 쓴다.
-const PX_ART = new Set(['cathedral', 'smile', 'lighthouse']);
+// 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
+const PX_ART = new Set(['m78_starnight']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
-const ITEM_ICONS = new Set(['bellRope', 'blankCards', 'duskStone', 'holyOil', 'iulShoe', 'kingLetter', 'noodleBox', 'photo', 'potion', 'recordCard', 'starShard', 'towerKey']);
-const PX_BOSS = new Set(['king', 'thirteenth', 'doyun_duel', 'smile', 'beast']);
+const ITEM_ICONS = new Set(['aronLamp', 'bellHammer', 'cueBook', 'envelope2', 'holoCard', 'lastPage', 'logbook', 'potion', 'quenchWater', 'recorder', 'snowFeather', 'ssukTteok', 'starChart', 'ticket']);
+const PX_BOSS = new Set(['frost', 'white', 'firedog', 'blackknight', 'curtain']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
-  [/옥상/, 'seoul_rooftop', 'interlude3'], [/천막/, 'seoul_tent', 'interlude3'], [/여의도|한강/, 'seoul_fireworks', 'interlude3'],
-  [/대성당 · 정문/, 'cathedral'], [/필사실|근위대장 집무실/, 'k77_room'], [/대성당|왕궁 예배당/, 'k77_nave'], [/연병장|왕도 대로|77층 「/, 'k77_street'],
-  [/근위대/, 'k77_barracks'], [/서쪽 탑/, 'k77_tower'],
-  [/77층 입구|워프 게이트|북쪽 게이트/, 'haran_gate'], [/추모의 종탑/, 'haran_bell'], [/투기장/, 'haran_arena'], [/등불 시장|하란 · 중앙 거리/, 'haran_street'],
-  [/기록보관소|기록관 휴게실/, 'haran_archive'], [/오빠의 방|가게 2층/, 'seoul_room'], [/길드 숙소|길드장실|브리핑실|대회의실/, 'haran_office'],
-  [/관리국 본부/, 'seoul_office'], [/망원 한강공원|여의도 탑 광장/, 'seoul_river'], [/윤가네 국수/, 'seoul_shop'], [/망원|을지로|사진관/, 'seoul_street'],
-  [/해송 기숙학교 정문|운동장|구름다리/, 's78_gate'], [/복도/, 's78_corridor'], [/기숙사동/, 's78_dorm'], [/3학년 2반|교무실/, 's78_classroom'], [/강당|식당/, 's78_hall'],
-  [/교정소|상황실|지하 3층|울음 관리실/, 'r79_center'], [/미소 호텔/, 'r79_hotel'], [/놀이공원/, 'r79_park'], [/수로 거리|주택가/, 'r79_street'], [/라온/, 'r79_plaza'],
-  [/모래길/, 'l80_sandpath'], [/밤섬 · 등대 (꼭대기|안)/, 'l80_top_night'], [/밤섬 · 등대지기/, 'l80_house_night'], [/밤섬/, 'l80_nightcoast'],
-  [/낮섬 · 등대 꼭대기/, 'l80_top'], [/등대지기/, 'l80_house_day'], [/등대 계단/, 'l80_daytower'], [/80층|낮섬|두 섬/, 'l80_daycoast'],
-  [/천막/, 's81_tent'], [/야영지/, 's81_camp'], [/81층/, 's81_hill'],
+  [/관리국 본부 옥상/, 'seoul_roofday'], [/특수대응실|관리국 본부/, 'seoul_office'], [/의무실/, 'seoul_clinic'], [/추모공원/, 'seoul_memorial'],
+  [/세탁소 2층/, 'seoul_room'], [/세탁소/, 'seoul_laundry'],
+  [/지부 옥상|북쪽 게이트|워프 게이트/, 'haran_gate'], [/상황실/, 'haran_office'], [/헌터 숙소/, 'haran_room'], [/등불 시장/, 'haran_street'],
+  [/제0역/, 't77_platform'], [/객차 사이|출입문|3호차와 4호차 사이|3호차 맨 끝/, 't77_corridor'], [/일등석/, 't77_first'], [/식당칸/, 't77_dining'],
+  [/기관실/, 't77_engine'], [/삼등칸/, 't77_third'], [/화물칸/, 't77_cargo'], [/차장칸/, 't77_conductor'], [/열세 번째 표지/, 't77_marker'], [/새벽역/, 't77_dawn'],
+  [/별언덕/, 'm78_starhill'], [/노을골 언덕/, 'm78_hill'], [/촌장의 집/, 'm78_house'], [/종루 아래|광장|잔치 마당/, 'm78_plaza'], [/종루/, 'm78_belltop'],
+  [/대장간/, 'm78_forge'], [/달못/, 'm78_pond'],
+  [/극장 로비/, 's79_lobby'], [/무대 뒤/, 's79_backstage'], [/로열 박스/, 's79_box'], [/분장실/, 's79_dressing'], [/극장 무대|앙코르 극장/, 's79_stage'],
 ];
 function sceneArt(node) {
+  if (PX_ART.has(node?.art)) return node.art;
   const place = node?.place || '';
   const hit = SCENE_RULES.find(([re, , chap]) => (!chap || chap === node?.chap) && re.test(place));
-  return hit ? hit[1] : PX_ART.has(node?.art) ? node.art : null;
+  return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-const FACES = {"차이헌": "ihun", "윤솔": "sol", "리세": "rise", "카엘": "kael", "오렌": "oren", "한서진": "seojin", "백문": "baekmun", "정미래": "mirae", "서이나": "ina", "백하준": "hajun", "마도윤": "doyun", "오승재": "seungjae", "한별": "hanbyeol", "류강": "ryugang", "문지아": "jia", "권태오": "taeo", "진세린": "selin", "진하율": "hayul", "어머니": "mom", "오윤서": "yunseo", "사진관 주인": "photographer", "한결": "gyeol", "문지기": "gatekeeper", "이울": "iul", "달래": "dallae", "해수": "haesu", "바르칸": "barkan", "울란": "ulan", "상복의 왕": "king", "엄마": "mom"};
+export const FACES = {"차이헌": "ihun", "윤솔": "sol", "석지환": "jihwan", "도은서": "eunseo", "허진": "heojin", "할머니": "grandma", "기태윤": "taeyun", "채이령": "ryeong", "남궁혁": "namgung", "오르헨": "orhen", "벨라도나": "bella", "보로": "boro", "미샤": "misha", "한올": "hanol", "무진": "mujin", "연화": "yeonhwa", "다루": "daru", "여울 할멈": "yeoul", "에녹": "enoch", "루미": "lumi", "프롬프터": "prompter"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
 
 
@@ -112,9 +115,26 @@ function plate(node, ch, s, me) {
   if (px) box.innerHTML = `<img class="px-art" src="${boss ? `img/bosses/${node.boss}.png` : `img/scenes/${scene}.png`}" alt="" aria-hidden="true">`;
   else box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
-    el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
+    el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'prologue' ? `프롤로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
     el('div', { class: 'pl-place' }, node?.place || '')));
   if (!signalOf(s, ch, me)) box.append(el('div', { class: 'pl-signal' }, '신호 없음'));
+}
+
+// ---------- 스크롤 유지 ----------
+// 다시 그려도 내가 보던 자리를 지킨다. data-keep 이 붙은 상자는 같은 이름끼리 위치를 옮겨 주고,
+// data-stick 상자는 맨 아래를 보고 있었을 때만 새 글을 따라 내려간다.
+export function keepScroll(root = document) {
+  const saved = {};
+  for (const n of root.querySelectorAll('[data-keep]')) {
+    saved[n.dataset.keep] = { top: n.scrollTop, bottom: n.scrollTop + n.clientHeight >= n.scrollHeight - 24 };
+  }
+  return () => {
+    for (const n of root.querySelectorAll('[data-keep]')) {
+      const v = saved[n.dataset.keep];
+      if (!v) { if (n.dataset.stick) n.scrollTop = n.scrollHeight; continue; }
+      n.scrollTop = n.dataset.stick && v.bottom ? n.scrollHeight : v.top;
+    }
+  };
 }
 
 // ---------- 공통 조각 ----------
@@ -141,7 +161,11 @@ function storyPages(key, pages, s, me, bottom) {
   const last = page >= pages.length - 1;
   const turn = (d) => { ui.page = Math.max(0, page + d); ui.rerender?.(); window.scrollTo(0, 0); };
   const prev = page > 0 ? el('button', { type: 'button', class: 'prev-page', on: { click: () => turn(-1) } }, `◀ 이전 쪽`) : null;
+  const p = s.players[me];
+  const carry = page === 0 && p.carry && p.carry.at === p.at ? el('div', { class: 'carry' },
+    el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me)) : null;
   return [
+    carry,
     el('div', { class: 'story' }, (pages[page] || []).map((x) => line(x, s, me))),
     myLines(s, me),
     last ? bottom : null,
@@ -175,7 +199,7 @@ function sceneHead(node, s, me, kind) {
     const entries = p.journal.slice(a, b);
     const det = el('details', { class: 'prev-scene', open: ui.prevOpen === p.at },
       el('summary', {}, `◀ 직전 장면 다시 보기`),
-      el('div', { class: 'prev-body' }, recBody(entries, true)));
+      el('div', { class: 'prev-body', 'data-keep': `prev:${p.at}` }, recBody(entries, true)));
     det.addEventListener('toggle', () => { ui.prevOpen = det.open ? p.at : null; });
     prev = det;
   }
@@ -192,6 +216,23 @@ function secretCard(sec, head = '비밀 정보 · 당신에게만') {
 
 function secretCards(p, nodeId) {
   return p.secrets.filter((x) => x.at === nodeId).map((sec) => secretCard(sec));
+}
+
+// 지능 판정으로 힌트 얻기: 장면마다 한 번. 결과는 나에게만 보인다.
+function hintStrip(s, me, ch, act) {
+  const p = s.players[me];
+  const got = p.hints?.[p.at];
+  if (got && !got.pending) {
+    return el('div', { class: `hint-card${got.ok ? '' : ' fail'}` },
+      el('div', { class: 'hc-head' }, `지능 판정 · d20 ${got.die} + 지능 ${got.intel}${got.grade ? ` + 등급 ${got.grade}` : ''} = ${got.total} / 목표 ${got.dc} → ${got.ok ? '성공' : '실패'}`),
+      got.text.map((t) => el('p', {}, t)));
+  }
+  const h = hintFor(ch, p.at, ctxFor(s, me));
+  if (!h) return null;
+  return el('div', { class: 'hint-strip' },
+    el('button', { type: 'button', class: 'hint-btn', disabled: Boolean(got?.pending), on: { click: () => act({ type: 'hint' }) } },
+      got?.pending ? '생각하는 중…' : `힌트 찾기 · 지능 판정 (목표 ${h.dc ?? HINT_DC})`),
+    el('span', { class: 'hint' }, '장면마다 한 번. 성공하면 실마리가 떠오릅니다.'));
 }
 
 function choiceButton(c, s, me, { mine, tags = [], onClick, disabled }) {
@@ -220,6 +261,16 @@ function rollView(r, s, me, who) {
   for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   return out;
+}
+
+// 엔딩 뒤: 두 사람의 이야기 전체를 HTML 한 장으로 내려받는다 (비밀, 속마음, 혼잣말 포함)
+function logButton(s, ch) {
+  const btn = el('button', { type: 'button', class: 'primary log-dl', on: { click: async () => {
+    btn.disabled = true;
+    btn.textContent = '기록을 묶는 중…';
+    try { const m = await import('./log-export.js'); await m.downloadLog(s, ch); } finally { btn.disabled = false; btn.textContent = '전체 기록 내려받기 (HTML)'; }
+  } } }, '전체 기록 내려받기 (HTML)');
+  return el('div', { class: 'log-box' }, el('p', {}, '두 사람이 본 장면, 고른 행동, 직접 쓴 말, 속마음과 혼잣말, 각자만 알던 비밀 정보까지 전부 한 장에 담았습니다. 이제는 숨길 것이 없어요.'), btn);
 }
 
 function continueBtn(label, onClick, disabled = false) {
@@ -260,14 +311,13 @@ function npcOf(node, ch) {
 
 function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   const p = s.players[me];
-  const log = el('div', { class: 'talk-log', id: 'talk-log' });
+  const log = el('div', { class: 'talk-log', id: 'talk-log', 'data-keep': 'talk', 'data-stick': '1' });
   for (const e of st?.log || []) {
     if (e.kind === 'player') log.append(el('p', { class: e.role === me ? 'me' : '' }, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), e.t)));
     else if (e.kind === 'act') log.append(el('p', { class: 'act' }, e.t));
     else log.append(el('p', {}, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
   }
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
-  setTimeout(() => { const l = $('talk-log'); if (l) l.scrollTop = l.scrollHeight; }, 0);
   const items = Object.entries(p.items).filter(([, n]) => n > 0);
   const gifts = items.length ? el('div', { class: 'gift-row' }, el('span', {}, '보여 주기'),
     items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, ch.items[id]?.name || id))) : null;
@@ -276,6 +326,39 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
     return choiceButton(e, s, me, { mine: picks?.[me]?.choice === e.id, tags, onClick: () => act({ type: 'exit', exit: e.id }) });
   }));
   return [log, gifts, ex];
+}
+
+// 흩어지기: 각자 맡을 곳을 고른다. 동료가 맡은 곳은 비어 있지 않다고 표시된다.
+function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const partner = s.players[other(me)];
+  const claims = j?.claims || {};
+  const mineId = claims[me];
+  const theirsId = partner.dead ? null : claims[other(me)];
+  const alive = ROLES.filter((r) => !s.players[r].dead);
+  const slots = (node.slots || []).filter((sl) => meets(sl.if, ctx) || sl.id === theirsId);
+  const cards = el('div', { class: 'assign' }, slots.map((sl) => {
+    const mine = mineId === sl.id;
+    const theirs = theirsId === sl.id;
+    const blocked = (theirs && !sl.both && !mine) || !meets(sl.if, ctx);
+    return el('button', { type: 'button', class: `as-slot${mine ? ' mine' : ''}${theirs ? ' theirs' : ''}`, disabled: blocked, on: { click: () => act({ type: 'claim', slot: sl.id }) } },
+      el('span', { class: 'as-label' }, fillText(sl.label, s, me), sl.both ? el('span', { class: 'ck' }, '함께 가는 길') : null),
+      sl.desc ? el('span', { class: 'as-desc' }, fillText(sl.desc, s, me)) : null,
+      el('span', { class: 'as-tags' },
+        mine ? el('span', { class: 'as-tag mine' }, '내가 맡음') : null,
+        theirs ? el('span', { class: 'as-tag' }, `${partner.char.name}이(가) 맡음`) : null));
+  }));
+  const ready = assignReady(node, claims, alive);
+  const out = [el('p', { class: 'mode-note' }, partner.dead
+    ? '갈 곳을 고르세요.'
+    : '흩어질 곳을 직접 정합니다. 각자 맡을 곳을 누르고, 둘 다 ‘이대로 출발’을 누르면 갈라집니다. 다시 누르면 취소돼요.'), cards];
+  if (!mineId) out.push(waitNote('맡을 곳을 골라 주세요.'));
+  else if (!partner.dead && !theirsId) out.push(waitNote(`${partner.char.name}이(가) 맡을 곳을 고르는 중…`));
+  else if (!ready) out.push(waitNote('배치가 맞지 않는다. 함께 가는 길은 둘 다 골라야 하고, 혼자 가는 곳은 겹칠 수 없다.'));
+  if (ready) {
+    out.push(goBtn('이대로 출발'));
+    if (j?.done?.[other(me)] && !j?.done?.[me]) out.push(waitNote(`${partner.char.name}은(는) 이 배치로 출발할 준비가 됐다.`));
+  }
+  return out;
 }
 
 // ---------- 이야기 화면 ----------
@@ -292,6 +375,7 @@ export function renderGame(root, s, me, ch, act) {
   const focused = focusId === 'say-input' || focusId === 'code-input';
   const key = `${p.at}:${p.stage}`;
   plate(node, ch, s, me);
+  renderHere(s, me, ch);
   renderVoice(s, me, ch);
   if (!(p.stage === 'battle' && s.battle)) $('side-log').hidden = true;
   $('plate').hidden = Boolean(p.stage === 'battle' && s.battle);
@@ -300,6 +384,7 @@ export function renderGame(root, s, me, ch, act) {
     put(card, el('h2', {}, 'GAME OVER'), el('div', { class: 'story' },
       line('탑은 아무 일도 없었다는 듯 조용하다. 관리국 기록보관소에 헌터 카드 두 장이 새로 꽂힐 것이다.', s, me),
       line('※ 기록 메뉴에서 두 사람의 마지막 이야기를 읽을 수 있습니다.', s, me)),
+    logButton(s, ch),
     continueBtn('처음부터', () => act({ type: 'reload' })));
     return;
   }
@@ -313,7 +398,9 @@ export function renderGame(root, s, me, ch, act) {
 
   // ----- 만날 곳에 먼저 도착해 기다리는 중 -----
   if (p.stage === 'wait') {
-    put(card, sceneHead(node, s, me), el('div', { class: 'wait-card' },
+    const carry = p.carry && p.carry.at === p.at ? el('div', { class: 'carry' },
+      el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me)) : null;
+    put(card, sceneHead(node, s, me), carry, el('div', { class: 'wait-card' },
       el('div', { class: 'big' }, '⋯'),
       el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
       el('p', { class: 'hint' }, '기다리는 동안 메시지를 보내거나 기록을 읽어 보세요. 신호가 없는 곳에서는 메시지가 가지 않습니다.')));
@@ -325,13 +412,19 @@ export function renderGame(root, s, me, ch, act) {
     const pages = pagesOf(node.text, node.views, ctx);
     put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, el('div', {},
       partner.stage !== 'end' && !partner.dead ? el('p', { class: 'status-line' }, `${partner.char.name}의 이야기는 아직 이어지는 중이다.`) : null,
+      s.over === 'clear' ? logButton(s, ch) : null,
       el('p', { class: 'note' }, '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
       continueBtn('처음부터 다시', () => act({ type: 'reload' })))));
     return;
   }
 
   // ----- 혼자 있는 장면 -----
-  if (['read', 'rolling', 'result'].includes(p.stage)) {
+  if (p.stage === 'rolling' || p.stage === 'result') {
+    put(card, sceneHead(node, s, me), el('div', { class: 'roll-box' }, rollView(p.stage === 'rolling' ? { pending: true } : p.result, s, me)),
+      p.stage === 'result' ? continueBtn('계속', () => act({ type: 'go' })) : null);
+    return;
+  }
+  if (p.stage === 'read') {
     const pages = pagesOf(node.text, node.views, ctx);
     const bottom = el('div', {});
     bottom.append(...secretCards(p, p.at));
@@ -354,7 +447,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(continueBtn('계속', () => act({ type: 'go' })));
     }
-    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), hintStrip(s, me, ch, act), ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -386,6 +479,8 @@ export function renderGame(root, s, me, ch, act) {
         bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘말하기’로 이어서 말할 수 있어요.'));
         bottom.append(goBtn());
       }
+    } else if (node.type === 'assign') {
+      bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.choices?.length) {
       const agree = node.mode === 'agree';
       bottom.append(el('p', { class: 'mode-note' }, agree
@@ -426,7 +521,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(goBtn());
     }
-    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), p.stage === 'joint' ? hintStrip(s, me, ch, act) : null, ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -444,6 +539,29 @@ export function renderGame(root, s, me, ch, act) {
 function refocus() {
   const ta = $('say-input') || $('code-input');
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+
+// ---------- 같은 장소에 있는 사람들 ----------
+// 장면의 here(이름 목록)가 있으면 그것을, 없으면 챕터의 places[장소 이름]을 쓴다. 설명은 챕터의 people.
+function renderHere(s, me, ch) {
+  const box = $('here');
+  const p = s.players[me];
+  const node = ch.nodes[p.at];
+  const chap = chapOf(ch, node);
+  const names = (p.stage === 'battle' && s.battle) ? [] : (node?.here || chap.places?.[node?.place] || []);
+  const partner = s.players[other(me)];
+  const withPartner = !partner.dead && partner.at === p.at && (node?.joint || node?.type === 'battle');
+  const list = [...(withPartner ? [partner.char.name] : []), ...names];
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const key = `${p.at}|${list.join(',')}`;
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  put(box, el('h3', {}, '이 장소에 있는 사람'), el('div', { class: 'here-list' }, list.map((n) => {
+    const desc = n === partner.char.name ? '동료' : (chap.people?.[n] || ch.people?.[n] || '');
+    return el('div', { class: 'here-row' }, face(n, 'here-face') || el('span', { class: 'here-face blank' }, n[0]),
+      el('div', {}, el('b', {}, n), desc ? el('span', {}, desc) : null));
+  })));
 }
 
 // ---------- 나만 보는 대사칸 ----------
@@ -494,12 +612,14 @@ export function renderHud(s, me, ch) {
   const p = s.players[me];
   const c = p.char;
   const node = ch.nodes[p.at];
-  put($('hud-portrait'), c.mark || c.name[0]);
+  $('hud-portrait').classList.toggle('has-img', Boolean(faceId(c)));
+  put($('hud-portrait'), faceId(c) ? faceImg(c) : (c.mark || c.name[0]));
   $('hud-name').textContent = c.name;
   $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
   $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
-  put($('hud-stats'), STAT_KEYS.map((k) => el('div', { class: 'stat-chip', title: STATS[k].name }, el('b', {}, STATS[k].name[0]), String(c.stats[k]))));
+  put($('hud-stats'), STAT_KEYS.map((k) => el('div', { class: 'stat-chip', title: STATS[k].name }, el('b', {}, STATS[k].name[0]), String(c.stats[k]))),
+    el('div', { class: 'stat-chip int', title: '지능 (전투와 상관없는 판단력. 힌트 판정에 쓴다)' }, el('b', {}, '지'), String(c.int ?? 5)));
   const potions = p.items.potion || 0;
   const meter = chap.meter;
   if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
@@ -550,7 +670,11 @@ export function renderMenus(tab, s, me, ch, act) {
     const chapters = q.records.map((r, i) => {
       const entries = r.entries || q.journal.slice(from, from + r.count);
       from += r.count;
-      return recChapter(r.title, entries, mineView, !mineView && i === q.records.length - 1);
+      const k = `${who}:${i}`;
+      const open = ui.recOpen?.[k] ?? (!mineView && i === q.records.length - 1);
+      const d = recChapter(r.title, entries, mineView, open);
+      d.addEventListener('toggle', () => { (ui.recOpen ||= {})[k] = d.open; });
+      return d;
     });
 
     put($('tab-rec'), el('div', { class: 'panel' }, el('h2', {}, '기록'),
@@ -558,7 +682,8 @@ export function renderMenus(tab, s, me, ch, act) {
         ? '한 층이나 탑 밖의 이야기 한 편이 끝날 때마다, 그동안 본 장면과 고른 행동, 직접 한 말과 생각이 한 장의 소설로 묶입니다. 지금 진행 중인 이야기는 끝나야 여기에 실려요. 방금 지나온 장면은 이야기 화면의 ‘직전 장면 다시 보기’로 볼 수 있습니다.'
         : '동료의 이야기도 한 층이 끝나야 읽을 수 있어요. 속마음과 비밀 정보는 보이지 않습니다.'),
       tabs,
-      chapters.length ? chapters : el('p', { class: 'hint' }, '아직 끝난 이야기가 없다. 첫 층이 끝나면 여기에 실린다.')));
+      chapters.length ? chapters : el('p', { class: 'hint' }, '아직 끝난 이야기가 없다. 첫 층이 끝나면 여기에 실린다.'),
+      s.over ? logButton(s, ch) : null));
     return;
   }
   if (tab === 'stat') {
@@ -572,8 +697,10 @@ export function renderMenus(tab, s, me, ch, act) {
           el('dt', {}, '포지션'), el('dd', {}, POSITIONS[c.position].name),
           el('dt', {}, '이능력'), el('dd', {}, `「${c.abilityName}」 · ${SKILL_TYPES[c.skillType].name}`),
           el('dt', {}, '고유 스킬'), el('dd', {}, `「${c.skillName}」 ${sk.name}. ${sk.desc}`),
+          c.ult ? el('dt', {}, '필살기') : null, c.ult ? el('dd', {}, `「${c.ult.name}」 전투마다 ${c.ult.uses}회. ${c.ult.desc}`) : null,
           el('dt', {}, 'HP / MP'), el('dd', {}, `${p.hp}/${p.maxHp} · ${p.mp}/${p.maxMp}`)),
         el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name))),
+        el('p', { class: 'hint' }, `지능 ${c.int ?? 5} · 전투 능력치와 따로 쓰는 판단력. 이야기 화면의 ‘힌트 찾기’ 판정에 쓴다 (d20 + 지능, 목표 보통 15. 전투 등급은 상관없다).`),
         p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : null),
       el('div', { class: 'panel' }, el('h3', {}, '지나온 이야기'), (c.backstory || []).map((t) => el('p', {}, t))),
       p.secrets.length ? el('div', { class: 'panel' }, el('h3', {}, '나만 아는 것'), p.secrets.map((sec) => secretCard(sec, '비밀 정보'))) : null);
@@ -595,6 +722,7 @@ function recBody(entries, mineView) {
       case 'say': case 'heard': body.append(el('p', { class: 'r-say' }, `“${e.t}”`, el('span', { class: 'hint' }, ` ― ${e.who}${e.alone ? ', 혼잣말' : ''}`))); break;
       case 'think': body.append(el('p', { class: 'r-think' }, `(${e.t})`)); break;
       case 'roll': break; // 소설에는 주사위 숫자를 싣지 않는다
+      case 'hint': if (mineView && e.ok) body.append(el('div', { class: 'hint-card' }, el('div', { class: 'hc-head' }, '떠올린 실마리'), (e.body || []).map((t) => el('p', {}, t)))); break;
       case 'sys': body.append(el('p', { class: 'r-sys' }, e.t)); break;
       case 'secret': body.append(el('div', { class: 'secret-card' }, el('div', { class: 'sc-head' }, '비밀 정보'), el('h3', {}, e.t), (e.body || []).map((t) => el('p', {}, t)))); break;
       default:
@@ -607,7 +735,7 @@ function recBody(entries, mineView) {
 
 const STATUS_WORD = {
   guard: '방어', evade: '예측', mark: '표적', root: '묶임', seal: '봉쇄', taunt: '도발', aura: '갑주',
-  empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지',
+  empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지', boon: '버프', bane: '디버프',
 };
 
 function battleView(s, me, ch, act) {
@@ -630,7 +758,9 @@ function battleView(s, me, ch, act) {
     if (!myTurn || !ui.mode) return;
     const m = ui.mode;
     ui.mode = null;
-    act(m === 'move' ? { type: 'b-move', cell: name } : { type: 'b-act', kind: m, cell: name });
+    if (m === 'move') act({ type: 'b-move', cell: name });
+    else if (m.startsWith('ult')) act({ type: 'b-act', kind: 'ult', cell: name, mode: m === 'ult-debuff' ? 'debuff' : 'buff' });
+    else act({ type: 'b-act', kind: m, cell: name });
   };
 
   const intentCells = new Set(b.intent?.cells || []);
@@ -681,6 +811,15 @@ function battleView(s, me, ch, act) {
       modeBtn('item', `회복약 ${p.items.potion || 0}`, t.actions <= 0 || !(p.items.potion > 0)),
       el('button', { type: 'button', 'data-mode': 'defend', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
       el('button', { type: 'button', 'data-mode': 'end', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료')));
+    const ult = p.char.ult;
+    if (ult) {
+      const left = meU.ultLeft || 0;
+      const off = t.actions <= 0 || left <= 0;
+      panel.push(el('div', { class: 'battle-actions ults' },
+        ult.kind === 'boon'
+          ? [modeBtn('ult-buff', `★ 「${ult.name}」 버프 (${left}/${ult.uses})`, off), modeBtn('ult-debuff', `★ 「${ult.name}」 디버프 (${left}/${ult.uses})`, off)]
+          : modeBtn('ult', `★ 필살기 「${ult.name}」 ${ult.range ?? 5}칸 (${left}/${ult.uses})`, off)));
+    }
     if (specials.length) {
       panel.push(el('div', { class: 'battle-actions specials' }, specials.map((x) => el('button', {
         class: 'special', type: 'button', disabled: t.actions <= 0, title: x.desc, 'data-special': x.id,
@@ -688,7 +827,9 @@ function battleView(s, me, ch, act) {
       }, `✦ ${x.label}`, x.desc ? el('small', {}, ` ${x.desc}`) : null))));
     }
     panel.push(el('p', { class: 'mode-note' }, ui.mode
-      ? `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`
+      ? (ui.mode.startsWith('ult')
+        ? `필살기 「${ult.name}」: ${ult.desc} 대상이 있는 칸을 맵에서 고르세요.`
+        : `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`)
       : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
   } else {
     const an = actor && masked(actor) ? '???' : actor?.name;
@@ -699,8 +840,8 @@ function battleView(s, me, ch, act) {
   const feed = b.feed;
   const isNew = feed && feed.id !== ui.lastFeed;
   if (feed) ui.lastFeed = feed.id;
-  const banner = el('div', { class: `battle-banner ${feed?.side || ''}${isNew ? ' new' : ''}` },
-    feed ? [el('span', { class: 'bn-who' }, feed.who), el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, '전투 시작'));
+  const banner = el('div', { class: `battle-banner ${feed?.side || 'narr'}${isNew ? ' new' : ''}` },
+    feed ? [feed.who ? el('span', { class: 'bn-who' }, feed.who) : null, el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, `${b.name}이(가) 앞을 막아선다.`));
 
   return [
     el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}`)),
@@ -723,12 +864,12 @@ function renderSideLog(s, me) {
   box.hidden = false;
   const b = s.battle;
   const lines = b.lines.filter((x) => typeof x === 'string' || !x.to || x.to === me);
-  put(box, el('h3', {}, '전투 기록'), el('div', { class: 'battle-lines', id: 'battle-lines' }, lines.map((x) => {
+  const keep = keepScroll(box);
+  put(box, el('h3', {}, '전투 기록'), el('div', { class: 'battle-lines', id: 'battle-lines', 'data-keep': 'blines', 'data-stick': '1' }, lines.map((x) => {
     if (typeof x !== 'string') return el('p', { class: x.k }, x.t);
     return el('p', { class: x.startsWith('──') ? 'rnd' : '' }, x);
   })));
-  const l = $('battle-lines');
-  l.scrollTop = l.scrollHeight;
+  keep();
 }
 
 // 새로 생긴 피해 숫자, 스킬 이름, 말풍선을 맵 위에 띄운다

@@ -70,95 +70,7 @@ def haran_arena():
     for x in (40, 120, 290, 370): s.lamp(x, 30, 50, 1.0, post=False, scale=1.4)
     return s
 
-# ===== 77층 흑종성 (노을) =====
-@scene
-def k77_street():
-    s = Scene('k77', 21); s.street(wins=.35, banners='0e0a16')
-    for x, y in [(60, 60), (350, 60), (130, 66), (280, 66)]: s.lamp(x, y, 34, 1.0, scale=1.3 if x in (60, 350) else .9)
-    s.people([(170, 92, 1.0), (180, 90, .9), (230, 91, 1.0), (240, 93, 1.1), (200, 84, .7), (212, 84, .7)], col='0c0912')
-    return s
-@scene
-def k77_nave():
-    s = Scene('k77', 23)
-    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('120e22')), (50, hexc('231a38')), (64, hexc('2c2040')), (H, hexc('140f20'))]), lit=False)
-    for dx in (-14, 0, 14):
-        m = s.poly([(VX + dx - 3, 54), (VX + dx - 3, 26), (VX + dx, 21), (VX + dx + 3, 26), (VX + dx + 3, 54)])
-        s.glowfill(m, hexc('c83c44') if dx else hexc('ff8a50'), .55)
-    fy = lambda x: VY + 10 + abs(x - VX) / 205 * 46
-    cols = [10, 62, 104, 136, 160, 177]
-    for sgn in (-1, 1):
-        for i, d in enumerate(cols):
-            x = VX + sgn * (205 - d); w = max(2, int(18 - i * 3.2)); f = fy(x)
-            col = hexc('2e2742') * (1 - (.35 + i * .12) * .5) + hexc('4a2c48') * (.35 + i * .12) * .5
-            s.fill(s.rect(x - w / 2, 0, x + w / 2, f), col)
-            if i < len(cols) - 1:
-                x2 = VX + sgn * (205 - cols[i + 1]); xm = (x + x2) / 2; ww = max(1.5, (8 - i * 1.3) / 2); top = 8 + i * 4; bot = 30 + i * 3
-                win = s.poly([(xm - ww, bot), (xm - ww, top + ww), (xm, top), (xm + ww, top + ww), (xm + ww, bot)])
-                s.glowfill(win, hexc('ff6a48') if i % 2 == 0 else hexc('d8405a'), .8 - i * .1)
-                if sgn < 0 and i < 4:
-                    sh = s.poly([(xm - ww, bot), (xm + ww, top + 4), (xm + 40, H), (xm + 10, H)]); s.rgb += (sh * .09)[..., None] * hexc('ff7050')
-    fl = s.Y > np.vectorize(fy)(s.X); s.fill(fl, hexc('1e1830'))
-    u = (s.X - VX) / np.maximum(s.Y - VY, 1) * 10; v = 120 / np.maximum(s.Y - VY, 1)
-    s.fill(fl & ((np.floor(u) + np.floor(v * 2)) % 2 == 0), hexc('3a3052'), .9)
-    s.fill(fl & (np.abs(s.X - VX) < (s.Y - VY) * .5), hexc('5a1a2a'), .8)  # red carpet
-    for k in range(4):  # pews
-        y = 70 + k * 8; w = 40 + k * 22
-        for sgn in (-1, 1):
-            s.fill(s.rect(VX + sgn * (14 + k * 6) - (w if sgn < 0 else 0), y, VX + sgn * (14 + k * 6) + (0 if sgn < 0 else w), y + 3 + k), hexc('1a1222'))
-    s.fill(s.poly([(190, 62), (220, 62), (224, 68), (186, 68)]), hexc('0e0a14'))  # coffin
-    for x in (150, 260): s.lamp(x, 60, 40, .9, scale=1.2)
-    return s
-@scene
-def k77_room():
-    s = Scene('k77', 25); s.room(windows=1, win_kind='arch', win_y=(14, 58), floor_kind='planks')
-    s.desk_row(1, 70, 64, 9, color='3a2620'); s.shelves(-1, '3a2a28')
-    s.fill(s.poly([(300, 30), (306, 30), (306, 66), (303, 62), (300, 66)]), hexc('0e0a16'))
-    s.fill(s.rect(296, 16, 310, 70) & ~s.rect(297, 17, 309, 69), hexc('2a1c20'))
-    s.glowfill(s.rect(190, 64, 192, 70), hexc('ffd890'), 1.1); s.lamps.append((191, 66, 40, s.C('lamp'), 1.0))
-    s.fill(s.rect(212, 66, 226, 70), hexc('e8dcc0')); s.fill(s.rect(214, 67, 224, 68), hexc('8a7a6a'))
-    return s
-@scene
-def k77_tower():
-    s = Scene('k77', 27); s.sky(cloud_y=(30, 50)); s.skyline(80, 52, 29, .45, color='b2', spires=.3, wins=30)
-    s.fill(s.disc(205, 52, 40) | s.rect(165, 52, 246, H), np.zeros(3), 0)
-    m = ~(s.rect(165, 52, 246, 90) | s.disc(205.5, 52, 40.5))
-    s.fill(m, s.C('wall2')); s.fill(m & (s.noise(5, 3, 2, seed=5) > .6), s.C('wall'), .7)
-    s.fill(m & (s.Y.astype(int) % 6 == 0), s.C('b3'), .4)
-    s.fill(s.rect(165, 88, 246, 92), s.C('b3'))
-    s.fill(s.rect(204, 12, 206, 90) | s.rect(165, 50, 246, 52), s.C('b3'))
-    s.fill(s.rect(60, 80, 140, 100), hexc('2a1a22')); s.fill(s.rect(62, 76, 138, 82), hexc('d8ccc0'))  # bed
-    s.fill(s.rect(300, 60, 360, 100), hexc('2a1c1c')); s.lamp(330, 56, 40, .8, post=False)
-    s.lamps.append((205, 70, 120, hexc('ff8a60'), .5))
-    return s
-@scene
-def k77_barracks():
-    s = Scene('k77', 29); s.room(windows=3, win_kind='rect', win_y=(18, 40), floor_kind='planks')
-    for x in (40, 110, 300, 370):
-        s.fill(s.rect(x - 18, 70, x + 18, 84), hexc('2a2026')); s.fill(s.rect(x - 18, 68, x + 18, 72), hexc('8a8070'))
-    for x in (150, 180, 230, 260):
-        s.fill(s.rect(x - 3, 40, x + 3, 66), hexc('3a3a48')); s.fill(s.disc(x, 38, 3), hexc('4a4a58')); s.fill(s.rect(x - 1, 44, x + 1, 60), hexc('8a8aa0'))
-    s.fill(s.poly([(196, 14), (214, 14), (214, 60), (205, 54), (196, 60)]), hexc('0e0a16')); s.fill(s.rect(203, 24, 207, 28), hexc('c8c0b0'))
-    s.pendant(120, 10); s.pendant(290, 10)
-    return s
-
 # ===== 지상 서울 낮 =====
-@scene
-def seoul_river():
-    s = Scene('seoul', 31); s.sky(); s.skyline(62, 40, 33, .55, 'b1', .05, x0=0, x1=W, roofs=False)
-    tw = s.poly([(196, 64), (199, -2), (211, -2), (214, 64)]); s.fill(tw, hexc('f8f8fc'), lit=False); s.fill(tw & (s.X > 207), hexc('d8dcec'), lit=False)
-    s.fill(s.rect(0, 64, W, 76), hexc('6aa0c8'), lit=False); s.fill(s.rect(0, 64, W, 76) & (s.noise(10, 1, 2, seed=2) > .6) & (s.Y % 2 == 0), hexc('d8f0ff'), .7, lit=False)
-    s.fill(s.rect(0, 62, W, 64), hexc('8a8890'))
-    for x in range(0, W, 22): s.fill(s.rect(x, 62, x + 2, 70), hexc('7a7880'))
-    g = s.ground(76, 'ground'); s.fill(s.rect(0, 76, W, H) & (s.noise(4, 2, 2, seed=1) > .5), hexc('8ab870'), .9)
-    s.fill(s.rect(0, 86, W, 94), hexc('c8c0b0'))
-    for x in (40, 130, 280, 370): s.fill(s.disc(x, 72, 10) | s.disc(x + 6, 76, 8), hexc('f4c8d8')); s.fill(s.rect(x, 76, x + 2, 88), hexc('6a5040'))
-    s.people([(170, 92, 1.2), (180, 93, 1.1), (300, 96, 1.3), (90, 98, 1.4)], col='4a4a5a')
-    return s
-@scene
-def seoul_street():
-    s = Scene('seoul', 33); s.street(wins=.0, signs=['e84a4a', '4a7ae8', 'f0c040', '3ab070'], awnings=['d84a4a', '3a7ac8', '3a9a6a'])
-    s.people([(100, 100, 1.4), (118, 96, 1.2), (300, 98, 1.3), (190, 86, .9), (226, 84, .8), (250, 88, 1.0)], col='5a5a6a')
-    return s
 @scene
 def seoul_office():
     s = Scene('seoul', 35); s.room(windows=3, win_kind='rect', win_y=(18, 50), floor_kind='tiles')
@@ -169,18 +81,6 @@ def seoul_office():
     s.fill(s.rect(10, 20, 60, 50), hexc('2a3a5a')); s.fill(s.rect(12, 22, 58, 48), hexc('4d63ac'), lit=False)
     return s
 @scene
-def seoul_shop():
-    s = Scene('seoul', 37); s.room(windows=2, win_kind='rect', win_y=(20, 48), floor_kind='tiles')
-    s.fill(s.rect(118, 52, 292, 72), hexc('a87050'))  # counter
-    s.fill(s.rect(118, 50, 292, 53), hexc('d8b890'))
-    for x in (150, 180, 230, 260): s.fill(s.disc(x, 48, 4), hexc('f0f0f0')); s.fill(s.rect(x - 4, 47, x + 5, 49), hexc('c8c8c8'))
-    for x in (60, 350):
-        s.fill(s.rect(x - 26, 78, x + 26, 82), hexc('9a6a48')); s.fill(s.rect(x - 24, 82, x - 22, 96) | s.rect(x + 22, 82, x + 24, 96), hexc('6a4a34'))
-        s.fill(s.disc(x - 8, 77, 4) | s.disc(x + 8, 77, 4), hexc('f4f4f0'))
-    s.fill(s.rect(180, 18, 230, 26), hexc('f0e8d8')); s.fill(s.rect(184, 20, 226, 24) & (s.X.astype(int) % 4 < 2), hexc('4a3a30'))
-    s.pendant(150, 10, k=.5); s.pendant(260, 10, k=.5)
-    return s
-@scene
 def seoul_room():
     s = Scene('seoul', 39); s.room(windows=1, win_kind='rect', win_y=(18, 52), floor_kind='planks')
     s.fill(s.rect(20, 70, 120, 92), hexc('6a7aa8')); s.fill(s.rect(20, 66, 120, 72), hexc('f0f0f4'))  # bed
@@ -188,317 +88,501 @@ def seoul_room():
     s.fill(s.rect(140, 26, 156, 44), hexc('f8f4ec')); s.fill(s.rect(142, 28, 154, 40), hexc('7a9ad8')); s.fill(s.disc(148, 33, 3), hexc('2a2230'))
     s.shelves(-1, '8a6a50')
     return s
-
-# ===== 지상 서울 밤 (막간3 불꽃놀이) =====
-def fireworks(s, spots):
-    for x, y, r, c in spots:
-        a = np.arctan2(s.Y - y, s.X - x); d = np.hypot(s.X - x, s.Y - y)
-        m = (d < r) & (d > r * .25) & (np.abs(((a / (2 * np.pi) * 18) % 1) - .5) < .14)
-        s.glowfill(m, hexc(c), .9); s.glowfill(s.disc(x, y, 1.2), hexc('ffffff'), 1.0)
 @scene
-def seoul_fireworks():
-    s = Scene('seoulnight', 41); s.sky(clouds=False)
-    fireworks(s, [(90, 22, 14, 'ff8ab0'), (150, 14, 10, 'ffd070'), (300, 18, 16, '8ad0ff'), (360, 30, 9, 'b090ff')])
-    s.skyline(62, 40, 43, .45, 'b1', .05, wins=80, roofs=False)
-    tw = s.poly([(196, 64), (199, -2), (211, -2), (214, 64)]); s.fill(tw, hexc('c8ccec'), lit=False); s.fill(tw & (s.X > 207), hexc('9aa0c8'), lit=False)
-    s.fill(s.rect(0, 64, W, 80), hexc('141c3a'), lit=False)
-    refl = s.rect(0, 64, W, 80) & (s.noise(10, 1, 2, seed=2) > .58) & (s.Y % 2 == 0)
-    s.fill(refl, hexc('ff9ac0'), .35, lit=False)
-    s.ground(80, 'ground')
-    for x in range(20, W, 36): s.lamp(x, 70, 22, .6, scale=.8)
-    s.people([(100, 100, 1.4), (112, 99, 1.3), (300, 98, 1.3), (316, 100, 1.4), (190, 92, 1.0), (240, 94, 1.1)], col='0a0c18')
-    return s
-@scene
-def seoul_tent():
-    s = Scene('seoulnight', 43); s.sky(clouds=False); fireworks(s, [(330, 18, 14, 'ffd070'), (60, 12, 10, '8ad0ff')])
-    s.skyline(66, 48, 45, .5, 'b1', .05, wins=50, roofs=False); s.ground(74)
-    t = s.poly([(120, 92), (150, 40), (260, 40), (290, 92)]); s.fill(t, hexc('3a4a8a')); s.fill(t & (s.X > 230), hexc('2a3670'))
-    s.fill(s.poly([(150, 40), (205, 26), (260, 40)]), hexc('4d63ac'))
-    s.glowfill(s.poly([(180, 92), (186, 56), (224, 56), (230, 92)]), hexc('ffd090'), .6); s.lamps.append((205, 74, 60, hexc('ffc070'), 1.0))
-    s.fill(s.rect(196, 44, 214, 50), hexc('e8ecff'))
-    for x in (60, 350): s.lamp(x, 66, 30, .8)
-    s.people([(196, 88, 1.0), (214, 88, 1.0), (80, 98, 1.3)], col='0a0c18')
-    return s
-@scene
-def seoul_rooftop():
-    s = Scene('seoulnight', 47); s.sky(clouds=False); fireworks(s, [(120, 26, 18, 'ff8ab0'), (280, 16, 12, 'b090ff')])
-    s.skyline(80, 34, 49, .4, 'b1', .1, wins=120, roofs=False)
-    s.fill(s.rect(0, 82, W, H), hexc('3a3c50')); s.fill(s.rect(0, 80, W, 83), hexc('5a5c70'))
-    for x in range(0, W, 8): s.fill(s.rect(x, 70, x + 1, 82), hexc('6a6c80'))
-    s.fill(s.rect(0, 70, W, 71), hexc('6a6c80'))
-    s.people([(180, 100, 1.5), (230, 100, 1.5)], col='0a0c18')
+def haran_room():
+    s = Scene('haran', 15); s.t = dict(s.t, amb=.8); s.room(windows=1, win_kind='rect', win_y=(16, 56), floor_kind='planks')
+    s.fill(s.rect(18, 70, 118, 92), hexc('2a3050')); s.fill(s.rect(18, 66, 118, 72), hexc('b8bcd0'))  # bed
+    s.desk_row(1, 66, 54, 8, color='3a3034'); s.glowfill(s.rect(222, 60, 226, 66), s.C('lamp'), 1.0); s.lamps.append((224, 62, 40, s.C('lamp'), .8))
+    s.fill(s.rect(196, 62, 200, 66), hexc('a8c8f0'), .7)  # floating cup
+    s.fill(s.rect(300, 72, 330, 96), hexc('2a2a3a')); s.fill(s.rect(302, 70, 328, 74), hexc('4a4a5e'))  # bag
     return s
 
-# ===== 78층 해송 기숙학교 (비 오는 흐린 저녁) =====
-@scene
-def s78_gate():
-    s = Scene('school', 51); s.sky(cloud_y=(14, 30)); s.skyline(60, 46, 53, .5, 'b1', 0, roofs=False)
-    b = s.rect(90, 26, 320, 78); s.fill(b, s.C('wall')); s.fill(b & (s.X > 300), s.C('wall2'))
-    s.fill(s.poly([(84, 28), (205, 12), (326, 28)]), s.C('b3'))
-    for x in range(100, 310, 14):
-        for y in (34, 50):
-            lit = (x * 7 + y) % 5 == 0
-            if lit: s.glowfill(s.rect(x, y, x + 8, y + 9), s.C('win'), .5)
-            else: s.fill(s.rect(x, y, x + 8, y + 9), hexc('2a3434'))
-    s.fill(s.rect(196, 4, 214, 16), s.C('wall')); s.fill(s.disc(205, 10, 4), hexc('e8e8d8')); s.fill(s.line([(205, 10), (205, 7)]) | s.line([(205, 10), (207, 11)]), hexc('2a2a2a'))
-    s.ground(78, 'ground'); s.fill(s.rect(0, 78, W, H) & (s.Y.astype(int) % 3 == 0) & (s.noise(6, 1, 1, seed=3) > .55), hexc('8a9a98'), .5)
-    for x in (40, 370): s.fill(s.rect(x - 8, 40, x + 8, 90), hexc('3a3a3a')); s.fill(s.rect(x - 10, 38, x + 10, 42), hexc('2a2a2a'))
-    s.fill(s.rect(48, 56, 362, 58) | s.rect(48, 70, 362, 72), hexc('2a2a2a'))
-    for x in range(52, 360, 6): s.fill(s.rect(x, 50, x + 1, 90), hexc('2a2a2a'))
-    s.fill(s.rect(30, 50, 50, 54), hexc('c8c0a0')); s.lamp(110, 64, 30, .7); s.lamp(300, 64, 30, .7)
-    return s
-@scene
-def s78_corridor():
-    s = Scene('school', 53); s.room(bx0=180, by0=30, bx1=230, by1=62, windows=1, win_kind='rect', win_y=(36, 54))
+# ===== 77층 북행 제7열차 (눈 내리는 밤) =====
+def carriage(s, seed, wall='wall', windows=4, floor_kind='planks', lamps=True):
+    s.room(bx0=60, by0=16, bx1=350, by1=70, wall=wall, windows=0, floor_kind=floor_kind)
+    s.t = dict(s.t, sky=[(0, '0c1636'), (50, '1c2a58'), (90, '2c3c6c')], amb=.86)
     bx0, by0, bx1, by1 = s.box[:4]
-    for k in range(4):
-        t0 = .12 + k * .2
-        for sgn in (-1, 1):
-            xa = (1 - t0) * (0 if sgn < 0 else W) + t0 * (bx0 if sgn < 0 else bx1); xb = (1 - t0 - .07) * (0 if sgn < 0 else W) + (t0 + .07) * (bx0 if sgn < 0 else bx1)
-            ya0 = (1 - t0) * 10 + t0 * (by0 + 4); ya1 = (1 - t0) * H + t0 * by1
-            yb0 = (1 - t0 - .07) * 10 + (t0 + .07) * (by0 + 4); yb1 = (1 - t0 - .07) * H + (t0 + .07) * by1
-            d = s.poly([(xa, ya0), (xb, yb0), (xb, yb1), (xa, ya1)]); s.fill(d, hexc('5a4a3a'))
-            s.fill(s.rect(min(xa, xb) - 1, ya0 - 5, max(xa, xb) + 1, ya0 - 2), hexc('e8e4d0'))
-    for i, y in enumerate([4, 14, 22]):
-        w = 60 - i * 18; s.glowfill(s.rect(VX - w / 2, y, VX + w / 2, y + 2), hexc('e0e8d0') if i != 1 else hexc('9aa090'), .45 if i != 1 else .1)
-        s.lamps.append((VX, y + 3, 50 - i * 12, hexc('e0e8c8'), .5 if i != 1 else .1))
+    # curved ceiling band and brass rails
+    s.fill(s.rect(bx0, by0, bx1, by0 + 5), s.C('ceil') * 1.3)
+    s.fill(s.rect(bx0, by0 + 5, bx1, by0 + 6), s.C('trim'))
+    for i in range(windows):
+        cx = bx0 + (bx1 - bx0) * (i + .5) / windows
+        m = s.window(cx - 18, by0 + 12, cx + 18, by0 + 34, 'rect', city=False)
+        edge = np.minimum(np.minimum(s.X - (cx - 18), (cx + 18) - s.X), np.minimum(s.Y - (by0 + 12), (by0 + 34) - s.Y))
+        fr = m & ((s.noise(2, 2, 2, seed=seed + i) > .5) & (edge < 5) | (edge < 2))
+        s.fill(fr, hexc('c8d4f0'), .45, lit=False)  # frost on the edges
+        r = np.random.default_rng(seed + i)
+        for _ in range(14):
+            x, y = r.integers(int(cx - 17), int(cx + 17)), r.integers(by0 + 13, by0 + 33)
+            s.fill(s.rect(x, y, x + 1, y + 1), hexc('ffffff'), .8, lit=False)
+        if lamps:
+            s.glowfill(s.rect(cx - 1, by0 + 7, cx + 2, by0 + 10), s.C('lamp'), 1.1); s.lamps.append((cx, by0 + 9, 46, s.C('lamp'), .7))
+    s.fill(s.rect(bx0, by1 - 9, bx1, by1 - 8), s.C('trim'), .8)
     return s
+
 @scene
-def s78_dorm():
-    s = Scene('school', 55); s.room(windows=1, win_kind='rect', win_y=(16, 50), floor_kind='planks')
-    for x in (60, 350):
-        s.fill(s.rect(x - 40, 30, x + 40, 34) | s.rect(x - 40, 66, x + 40, 72), hexc('4a4038'))
-        s.fill(s.rect(x - 40, 26, x + 40, 30) | s.rect(x - 40, 62, x + 40, 66), hexc('d8d4c4'))
-        s.fill(s.rect(x - 42, 20, x - 39, 92) | s.rect(x + 39, 20, x + 42, 92), hexc('3a3430'))
-    s.desk_row(1, 66, 50, 8, color='5a4a3a'); s.glowfill(s.rect(214, 60, 218, 66), hexc('f0f0c0'), .8); s.lamps.append((216, 63, 40, hexc('f0f0c0'), .7))
-    s.fill(s.rect(240, 30, 252, 46), hexc('c8d0d0')); s.fill(s.rect(241, 31, 251, 45), hexc('7a8a8a'), lit=False)  # mirror
+def t77_platform():
+    s = Scene('snow77', 51); s.sky(cloud_y=(20, 40)); s.ground(78, 'ground')
+    s.fill(s.rect(0, 74, W, 80), hexc('5a4a40')); s.fill(s.rect(0, 74, W, 75), hexc('e8eef8'))  # wooden platform edge w/ snow
+    for x in range(0, W, 10): s.fill(s.rect(x, 75, x + 1, 80), hexc('3a2e28'))
+    s.fill(s.rect(0, 84, W, 86) | s.rect(0, 92, W, 94), hexc('6a6e80'))  # rails
+    # train coming from the right, headlamp
+    t = s.poly([(250, 72), (250, 40), (262, 34), (410, 34), (410, 72)]); s.fill(t, hexc('16182a'))
+    s.fill(s.rect(262, 30, 276, 36), hexc('10121e'))
+    for x in range(300, 410, 26): s.glowfill(s.rect(x, 44, x + 14, 54), s.C('win'), .7); s.lamps.append((x + 7, 50, 30, s.C('win'), .5))
+    s.glowfill(s.disc(256, 56, 4), hexc('fff4c8'), 1.4); s.lamps.append((256, 56, 110, hexc('fff0c0'), 1.2))
+    beam = s.poly([(256, 54), (0, 40), (0, 76), (256, 58)]); s.rgb += (beam * .12)[..., None] * hexc('fff0c0')
+    # sign and lamp post
+    s.fill(s.rect(118, 44, 121, 74), hexc('2a2420')); s.fill(s.rect(100, 36, 140, 46), hexc('e8e0c8')); s.fill(s.rect(104, 39, 136, 43) & (s.X.astype(int) % 5 < 3), hexc('3a2a20'))
+    s.fill(s.rect(100, 35, 140, 37), hexc('ffffff'))
+    s.lamp(40, 50, 34, .9, scale=1.2)
+    s.people([(160, 76, 1.0), (172, 76, 1.0)], col='0a0c18')
     return s
+
 @scene
-def s78_classroom():
-    s = Scene('school', 57); s.room(windows=3, win_kind='rect', win_y=(16, 50), floor_kind='planks')
-    s.fill(s.rect(150, 22, 260, 50), hexc('2e4a3a')); s.fill(s.rect(148, 20, 262, 22) | s.rect(148, 50, 262, 52), hexc('8a7a5a'))
-    s.fill(s.rect(160, 30, 200, 31) | s.rect(160, 36, 190, 37) | s.rect(214, 30, 250, 31), hexc('d8e0d0'), .8)
+def t77_corridor():
+    s = Scene('snow77', 53); carriage(s, 53, windows=3)
+    s.fill(s.rect(190, 30, 220, 70), hexc('2a1a16')); s.fill(s.rect(193, 33, 217, 52), hexc('1c2a58')); s.fill(s.rect(193, 33, 217, 52) & (s.noise(3, 3, 2, seed=2) > .55), hexc('c8d4f0'), .5, lit=False)
+    s.fill(s.rect(214, 52, 216, 56), s.C('trim'))  # door handle
+    s.fill(s.rect(240, 30, 270, 46), hexc('e8dcc0')); s.fill(s.rect(243, 33, 267, 43) & (s.X.astype(int) % 6 < 4) & (s.Y.astype(int) % 3 == 0), hexc('4a3a2a'))  # route chart
+    return s
+
+@scene
+def t77_first():
+    s = Scene('snow77', 55); carriage(s, 55, wall='7a2a2a', windows=4)
+    s.t = dict(s.t, floor='4a1a1e')
     for k in range(3):
-        y = 72 + k * 9; w = 14 + k * 4
-        for i in range(-3, 4):
-            if i == 0: continue
-            x = VX + i * (w + 8 + k * 6)
-            s.fill(s.rect(x - w / 2, y, x + w / 2, y + 2), hexc('a8865a')); s.fill(s.rect(x - w / 2 + 1, y + 2, x - w / 2 + 2, y + 5 + k) | s.rect(x + w / 2 - 2, y + 2, x + w / 2 - 1, y + 5 + k), hexc('5a4a3a'))
-    s.pendant(150, 8, k=.4); s.pendant(260, 8, k=.4)
+        y = 64 + k * 10; w = 30 + k * 14
+        for sgn in (-1, 1):
+            x0 = VX + sgn * (22 + k * 22)
+            seat = s.rect(min(x0, x0 + sgn * w), y, max(x0, x0 + sgn * w), y + 6 + k * 2)
+            s.fill(seat, hexc('8a1c24')); s.fill(seat & (s.Y < y + 2), hexc('b83038'))
+            s.fill(s.rect(min(x0, x0 + sgn * w), y - 8 - k * 2, max(x0, x0 + sgn * w), y), hexc('6a1218'))
+    s.fill(s.rect(VX - 8, 76, VX + 8, H), hexc('5a1a1e'))
+    s.fill(s.rect(330, 50, 344, 70), hexc('10101a')); s.fill(s.disc(337, 46, 4), hexc('d8d0c8'))  # old lady silhouette
     return s
+
 @scene
-def s78_hall():
-    s = Scene('school', 59); s.room(bx0=100, by0=10, bx1=310, by1=64, windows=4, win_kind='arch', win_y=(14, 44), floor_kind='planks')
-    s.fill(s.rect(150, 44, 260, 64), hexc('5a4a3a')); s.fill(s.rect(150, 42, 260, 45), hexc('8a6a4a'))
-    s.fill(s.poly([(150, 12), (160, 12), (160, 42), (150, 44)]) | s.poly([(250, 12), (260, 12), (260, 44), (250, 42)]), hexc('6a2a2a'))
-    s.fill(s.rect(190, 20, 220, 36), hexc('c8ccc4')); s.fill(s.rect(191, 21, 219, 35), hexc('7a8a8a'), lit=False)
+def t77_dining():
+    s = Scene('snow77', 57); carriage(s, 57, windows=4)
+    for k in range(3):
+        y = 66 + k * 9; w = 60 + k * 30
+        for sgn in (-1, 1):
+            x0 = VX + sgn * 16; x1 = x0 + sgn * w
+            s.fill(s.rect(min(x0, x1), y, max(x0, x1), y + 3), hexc('f0ece0')); s.fill(s.rect(min(x0, x1), y + 3, max(x0, x1), y + 5 + k), hexc('5a3a2a'))
+            for j in range(3): s.fill(s.disc(x0 + sgn * (14 + j * w / 3.5), y, 1.6 + k * .3), hexc('d8c8a0'))
+    s.fill(s.rect(80, 26, 120, 44), hexc('1e2a22')); s.fill(s.rect(84, 30, 116, 40) & (s.X.astype(int) % 4 < 2) & (s.Y.astype(int) % 4 == 0), hexc('e8e8e0'))  # chalkboard
+    s.fill(s.rect(300, 40, 340, 70), hexc('3a2a24')); s.fill(s.disc(320, 40, 10) & (s.Y < 40), hexc('6a6a70'))  # stove pot
+    s.glowfill(s.rect(306, 64, 334, 68), hexc('ff9040'), .9); s.lamps.append((320, 66, 40, hexc('ff9040'), .8))
+    for i in range(6): s.fill(s.disc(318 + (i % 2) * 4, 30 - i * 3, 2.5 + i * .4), hexc('e8ecf8'), .25, lit=False)  # steam
+    return s
+
+@scene
+def t77_third():
+    s = Scene('snow77', 59); carriage(s, 59, wall='5a4030', windows=4)
+    for k in range(3):
+        y = 66 + k * 10; w = 46 + k * 20
+        for sgn in (-1, 1):
+            x0 = VX + sgn * (20 + k * 16); x1 = x0 + sgn * w
+            s.fill(s.rect(min(x0, x1), y, max(x0, x1), y + 3 + k), hexc('6a4a30')); s.fill(s.rect(min(x0, x1), y - 9 - k * 2, max(x0, x1), y - 7 - k * 2), hexc('6a4a30'))
+    r = np.random.default_rng(3)
+    for _ in range(24):  # luggage piled
+        x = r.integers(64, 346); y = r.integers(22, 34); w = r.integers(6, 14); h = r.integers(3, 6)
+        s.fill(s.rect(x, y, x + w, y + h), hexc(r.choice(['5a4a3a', '6a5a40', '3a3a4a', '7a5a3a'])))
+    s.fill(s.rect(196, 50, 214, 70), hexc('2a2220')); s.glowfill(s.rect(200, 60, 210, 66), hexc('ff8a30'), 1.0); s.lamps.append((205, 63, 60, hexc('ff8a30'), 1.0))
+    s.people([(170, 82, 1.0), (180, 84, .8), (232, 82, 1.1), (100, 92, 1.3), (316, 92, 1.3), (328, 94, .9)], col='0c0a10')
+    s.fill(s.rect(260, 52, 268, 60), hexc('c8b080')); s.fill(s.disc(264, 55, 2), hexc('ffffff'))  # birdcage
+    return s
+
+@scene
+def t77_cargo():
+    s = Scene('snow77', 61); carriage(s, 61, wall='2a2c3a', windows=2, lamps=False)
+    s.t = dict(s.t, floor='2a2a36')
+    r = np.random.default_rng(5)
+    for _ in range(14):
+        x = r.integers(62, 340); y = r.integers(48, 66); w = r.integers(12, 26); h = r.integers(8, 16)
+        s.fill(s.rect(x, y, x + w, y + h), hexc('3a3430')); s.fill(s.rect(x, y, x + w, y + 1), hexc('8a9ab8'))
+    for i, x in enumerate([120, 150, 178, 232, 262, 292, 320]):  # frozen hunters
+        y = 82 + (i % 2) * 4; sc = 1.3 + (i % 3) * .1
+        b = s.poly([(x - 4 * sc, y), (x - 3 * sc, y - 12 * sc), (x, y - 16 * sc), (x + 3 * sc, y - 12 * sc), (x + 4 * sc, y)]) | s.disc(x, y - 17 * sc, 2.6 * sc)
+        s.fill(b, hexc('9ab8e0')); s.fill(b & (s.X > x), hexc('7a98c8'))
+        s.fill(b & (s.noise(1, 1, 1, seed=i) > .6), hexc('e0ecff'), .6, lit=False)
+        s.lamps.append((x, y - 10, 16, hexc('a0c0ff'), .3))
+    s.lamps.append((205, 90, 70, hexc('e8f0ff'), .7)); s.glowfill(s.rect(204, 92, 207, 96), hexc('ffffff'), 1.2)  # phone light
+    return s
+
+@scene
+def t77_conductor():
+    s = Scene('snow77', 63); s.room(bx0=110, by0=14, bx1=300, by1=72, windows=1, win_kind='rect', win_y=(20, 56), floor_kind='planks')
+    s.fill(s.rect(24, 18, 100, 62), hexc('e8dcc0'))  # route map on left wall
+    s.fill((np.abs(np.hypot((s.X - 62) / 1.4, s.Y - 40) - 15) < 1) & s.rect(24, 18, 100, 62), hexc('3a2a20'))
+    s.fill(s.line([(73, 30), (94, 22)]), hexc('8a7a6a'), .7)
+    s.fill(s.disc(73, 30, 1.5), hexc('c83a3a'))
+    s.desk_row(1, 68, 50, 8, color='4a3024'); s.fill(s.rect(196, 64, 204, 68), hexc('e8e4dc'))
+    s.fill(s.rect(320, 46, 350, 76), hexc('2a2422')); s.glowfill(s.rect(326, 60, 344, 70), hexc('ff8a30'), 1.0); s.lamps.append((335, 66, 50, hexc('ff8a30'), .9))
+    s.fill(s.rect(330, 38, 340, 46), hexc('6a6a70'))
+    s.pendant(205, 6, r=40, k=.7)
+    return s
+
+@scene
+def t77_engine():
+    s = Scene('snow77', 65)
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('140e10')), (60, hexc('2a1814')), (H, hexc('1a1010'))]), lit=False)
+    s.indoor = True
+    f = s.rect(150, 26, 260, 86); s.fill(f, hexc('3a3a40')); s.fill(f & (s.Y.astype(int) % 8 == 0), hexc('2a2a30'))
+    for x in (156, 254): s.fill(s.disc(x, 32, 1.5) | s.disc(x, 80, 1.5), hexc('6a6a70'))
+    mouth = s.rect(176, 44, 234, 76) & ~((s.Y < 50) & ((s.X < 182) | (s.X > 228)))
+    s.fill(mouth, hexc('100806')); s.glowfill(s.disc(205, 62, 11), hexc('ff4a2a'), 1.2); s.glowfill(s.disc(205, 62, 6), hexc('ffd0a0'), 1.3)
+    s.lamps.append((205, 62, 150, hexc('ff5a30'), 1.6))
+    for i, x in enumerate((60, 84, 108, 302, 326, 350)):  # gauges
+        s.fill(s.disc(x, 36 + (i % 2) * 8, 8), hexc('2a2420')); s.fill(s.disc(x, 36 + (i % 2) * 8, 6.5), hexc('d8d0b8'))
+        s.fill(s.line([(x, 36 + (i % 2) * 8), (x + 4, 32 + (i % 2) * 8)]), hexc('c83a3a'))
+    s.fill(s.rect(0, 86, W, H), hexc('241816'))
+    s.fill(s.rect(80, 70, 110, 86), hexc('4a2a20')); s.fill(s.rect(86, 66, 104, 70), hexc('1a1a22'))  # driver seat with cap
+    s.fill(s.rect(300, 76, 330, 86), hexc('6a5a4a')); s.fill(s.disc(304, 74, 3) | s.disc(312, 74, 3) | s.disc(320, 74, 3), hexc('c8c0b0'))  # bowls
+    return s
+
+@scene
+def t77_marker():
+    s = Scene('snow77', 67); s.t = dict(s.t, sky=[(0, '5a6a90'), (40, '8a9ac0'), (80, 'c8d4ec'), (90, 'e0e8f8')], haze='c8d4ec')
+    s.sky(clouds=False); s.ground(72, 'ground')
+    s.fill(s.rect(0, 80, W, 82) | s.rect(0, 90, W, 92), hexc('6a7088'))
+    n = s.noise(20, 6, 4, seed=9); s.fill(n > .5, hexc('f0f4ff'), .5, lit=False)
+    sp = s.rect(150, 40, 154, 80); s.fill(sp, hexc('2a2a3a')); s.fill(s.rect(138, 30, 166, 42), hexc('e8e4d8')); s.fill(s.rect(146, 33, 150, 39) | s.rect(153, 33, 158, 39), hexc('2a2a3a'))
+    lev = s.line([(230, 84), (246, 48)], 2); s.fill(lev, hexc('3a3a48')); s.fill(s.disc(246, 48, 3), hexc('3a3a48'))
+    ice = s.poly([(222, 86), (226, 56), (238, 44), (254, 46), (258, 70), (252, 86)]); s.fill(ice, hexc('a8c4ec'), .55, lit=False)
+    s.fill(s.disc(238, 56, 2.2) | s.rect(236, 58, 240, 72), hexc('2a3448'), .6)  # frozen figure
+    s.rgb += (np.clip(1 - np.abs(s.X - 330) / 120, 0, 1) * np.clip(1 - s.Y / 100, 0, 1))[..., None] * hexc('ffffff') * .25
+    s.snow(n=900, k=.9); s.nosnow = True
+    s.lamps.append((246, 60, 60, hexc('ffe0a0'), .5))
+    return s
+
+@scene
+def t77_dawn():
+    s = Scene('snow77', 69); s.t = dict(s.t, sky=[(0, '060c22'), (40, '14204a'), (66, '3a4a7a'), (80, '8a8ab0'), (90, 'e8c8b0')], glow=(205, 96, 'ffd0a0', .6), stars=40)
+    s.sky(cloud_y=(30, 54))
+    for k, (amp, base, col) in enumerate([(10, 66, '2a3460'), (8, 74, '1c2448')]):
+        ridge = base - amp * (np.sin(s.X / 37 + k) * .6 + np.sin(s.X / 13 + k * 3) * .4) ** 2
+        m = s.Y > ridge; s.fill(m, hexc(col)); s.fill(m & (s.Y < ridge + 2), hexc('c8d0ec'), .7)
+    s.ground(84, 'ground')
+    st = s.rect(170, 62, 260, 84); s.fill(st, hexc('3a2a30')); s.fill(s.poly([(164, 63), (215, 48), (266, 63)]), hexc('e8eef8'))
+    for x in (182, 202, 222, 242): s.glowfill(s.rect(x, 68, x + 8, 76), s.C('win'), .8); s.lamps.append((x + 4, 72, 30, s.C('win'), .6))
+    s.fill(s.rect(110, 84, 330, 86), hexc('6a5a50')); s.fill(s.rect(130, 64, 133, 84), hexc('2a2420')); s.fill(s.rect(118, 58, 146, 66), hexc('e8e0c8'))
+    s.fill(s.rect(122, 60, 142, 64) & (s.X.astype(int) % 5 < 3), hexc('3a2a20'))
+    s.fill(s.rect(0, 88, W, 90) | s.rect(0, 96, W, 98), hexc('6a6e80'))
+    t = s.rect(0, 64, 120, 88); s.fill(t, hexc('16182a'))
+    for x in range(8, 110, 24): s.glowfill(s.rect(x, 70, x + 12, 78), s.C('win'), .6)
+    s.people([(170, 88, .9), (180, 88, .8), (290, 88, .9), (300, 89, 1.0)], col='0a0c18')
+    return s
+
+
+# ===== 지상 서울 봄 낮 (막간, 에필로그) =====
+def blossom(s, x, y, r, seed=0):
+    m = s.disc(x, y, r) | s.disc(x - r * .7, y + r * .3, r * .7) | s.disc(x + r * .7, y + r * .3, r * .75)
+    s.fill(s.rect(x - 1, y, x + 2, y + r * 2.4), hexc('6a5040'))
+    s.fill(m, hexc('f4c8d8')); s.fill(m & (s.noise(1.5, 1.5, 2, seed=seed) > .55), hexc('fce4ec')); s.fill(m & (s.Y > y + r * .4), hexc('e0a8bc'), .6)
+
+@scene
+def seoul_clinic():
+    s = Scene('seoul', 71); s.room(windows=2, win_kind='rect', win_y=(18, 50), floor_kind='tiles'); s.t = dict(s.t, floor='c8d0d8')
+    for x in (40, 360):
+        s.fill(s.rect(x - 34, 72, x + 34, 84), hexc('e8ecf4')); s.fill(s.rect(x - 34, 84, x + 34, 88), hexc('9aa4b8'))
+        s.fill(s.rect(x - 36, 20, x + 36, 70) & (s.X.astype(int) % 5 < 4), hexc('dce8f0'), .8)  # curtain
+    s.fill(s.rect(190, 56, 222, 72), hexc('f4f4f8')); s.fill(s.rect(194, 46, 218, 56), hexc('2a3448')); s.fill(s.rect(196, 48, 216, 54), hexc('6aa0d8'), lit=False)
+    s.fill(s.line([(198, 52), (202, 50), (205, 53), (209, 49), (214, 51)]), hexc('e8f4ff'), lit=False)
+    s.fill(s.rect(140, 30, 150, 40), hexc('e84a4a')); s.fill(s.rect(144, 31, 146, 39) | s.rect(141, 34, 149, 36), hexc('ffffff'))
+    return s
+
+@scene
+def seoul_memorial():
+    s = Scene('seoul', 73); s.sky(); s.skyline(64, 44, 75, .6, 'b1', .05, x0=0, x1=W, roofs=False)
+    s.ground(70); s.fill(s.rect(0, 70, W, H) & (s.noise(4, 2, 2, seed=1) > .45), hexc('8ab870'), .9)
+    s.fill(s.poly([(150, H), (180, 74), (230, 74), (260, H)]), hexc('d8ccb8'))
+    for x, y, r in [(40, 46, 16), (110, 40, 18), (300, 42, 18), (372, 46, 16)]: blossom(s, x, y, r, seed=x)
+    st = s.poly([(186, 82), (188, 50), (222, 50), (224, 82)]); s.fill(st, hexc('1e2028')); s.fill(st & (s.X < 192), hexc('3a3c48'))
+    for k in range(12): s.fill(s.rect(194 + (k % 4) * 7, 56 + (k // 4) * 7, 199 + (k % 4) * 7, 57 + (k // 4) * 7), hexc('9a9cb0'))
+    s.fill(s.rect(196, 82, 214, 86), hexc('8a8a90'))
+    s.fill(s.disc(200, 80, 3), hexc('f4f0d8')); s.fill(s.disc(209, 80, 2.5), hexc('f8e890'))  # flowers
+    s.fill(s.rect(290, 82, 340, 85), hexc('8a6a50')); s.fill(s.rect(292, 85, 294, 92) | s.rect(336, 85, 338, 92), hexc('5a4a40'))  # bench
+    r = np.random.default_rng(2)
+    for _ in range(70):
+        x, y = r.integers(0, W), r.integers(0, H)
+        s.fill(s.rect(x, y, x + 1, y + 1), hexc('fcd8e4'), .9, lit=False)
+    return s
+
+@scene
+def seoul_laundry():
+    s = Scene('seoul', 75); s.room(windows=1, win_kind='rect', win_y=(20, 50), floor_kind='tiles'); s.t = dict(s.t, floor='b8b0a0')
+    for i in range(16):  # hanging clothes in plastic
+        x = 66 + i * 9 + (i > 7) * 130
+        if 140 < x < 270: continue
+        s.fill(s.rect(x, 22, x + 7, 52), hexc(['3a4a6a', 'e8e8e8', '6a6a7a', 'b8a890'][i % 4]))
+        s.fill(s.rect(x - 1, 20, x + 8, 56), hexc('f4f8ff'), .35, lit=False)
+    s.fill(s.rect(60, 19, 350, 20), hexc('9a9aa0'))
+    s.fill(s.rect(150, 60, 262, 74), hexc('a87a58')); s.fill(s.rect(150, 58, 262, 61), hexc('e8d8c0'))  # counter
+    s.fill(s.rect(180, 54, 196, 58), hexc('d8dce8')); s.fill(s.poly([(180, 54), (196, 54), (198, 52), (184, 52)]), hexc('6a6a78'))  # iron
+    for i in range(5): s.fill(s.disc(188 + i, 48 - i * 3, 2 + i * .4), hexc('ffffff'), .35, lit=False)
+    s.fill(s.rect(230, 52, 244, 58), hexc('3a3a3a')); s.fill(s.rect(232, 53, 242, 56), hexc('c84a3a'))  # radio
+    s.fill(s.rect(176, 24, 236, 34), hexc('f4f0e4')); s.fill(s.rect(180, 26, 232, 32) & (s.X.astype(int) % 5 < 3), hexc('3a5a9a'))  # sign
+    return s
+
+@scene
+def seoul_roofday():
+    s = Scene('seoul', 77); s.sky(); s.skyline(78, 40, 79, .5, 'b1', .08, wins=0, roofs=False)
+    tw = s.poly([(300, 70), (303, -2), (311, -2), (314, 70)]); s.fill(tw, hexc('f8f8fc'), lit=False); s.fill(tw & (s.X > 308), hexc('d8dcec'), lit=False)
+    s.fill(s.rect(0, 82, W, H), hexc('9a9aa4')); s.fill(s.rect(0, 80, W, 83), hexc('c8c8d0'))
+    for x in range(0, W, 14): s.fill(s.rect(x, 70, x + 1, 82), hexc('6a6a78'))
+    s.fill(s.rect(0, 70, W, 71), hexc('6a6a78'))
+    blossom(s, 40, 60, 14, seed=4)
+    s.fill(s.rect(330, 86, 352, 98), hexc('6a5040')); s.fill(s.rect(332, 84, 350, 86), hexc('4a3a30'))  # bin
+    r = np.random.default_rng(7)
+    for _ in range(90):
+        x, y = r.integers(0, W), r.integers(0, H)
+        s.fill(s.rect(x, y, x + 1, y + 1), hexc('fcd8e4'), .9, lit=False)
+    return s
+
+# ===== 78층 노을골 (끝나지 않는 노을) =====
+def moon(s, x, y, r, chains=True, cracks=True):
+    m = s.disc(x, y, r); s.fill(m, hexc('f2ecdc'), lit=False)
+    s.fill(m & (s.noise(5, 5, 3, seed=11) > .58), hexc('d8ccb8'), lit=False)
+    s.fill(m & (s.X - x + (s.Y - y) * .6 > r * .55), hexc('e0b8a0'), .6, lit=False)
+    s.glowfill(m, hexc('fff4e0'), .25)
+    if cracks:
+        rr = np.random.default_rng(int(r * 7))
+        for a in (.5, 2.2, 3.6, 5.3):
+            px, py = x + np.cos(a) * r, y + np.sin(a) * r; pts = [(px, py)]
+            ang = a + np.pi
+            for k in range(4):
+                ang += rr.uniform(-.7, .7); step = r * rr.uniform(.08, .14)
+                px, py = px + np.cos(ang) * step, py + np.sin(ang) * step; pts.append((px, py))
+                if k == 1: s.fill(s.line([(px, py), (px + np.cos(ang + 1) * step, py + np.sin(ang + 1) * step)]) & m, hexc('8a6a6a'), .8, lit=False)
+            s.fill(s.line(pts) & m, hexc('6a4a4a'), .9, lit=False)
+    return m
+
+def bell_tower(s, x, base, top, w=12):
+    t = s.poly([(x - w, base), (x - w + 2, top + 10), (x, top), (x + w - 2, top + 10), (x + w, base)])
+    s.fill(t, s.C('b1')); s.fill(t & (s.X > x), s.C('b2'))
+    s.fill(s.rect(x - 5, top + 12, x + 5, top + 20), s.C('b3')); s.fill(s.poly([(x - 3, top + 13), (x + 3, top + 13), (x + 4, top + 19), (x - 4, top + 19)]), hexc('a88a5a'))
+    return t
+
+def chains(s, x0, y0, pts):
+    for (x1, y1) in pts:
+        s.fill(s.line([(x0, y0), ((x0 + x1) / 2, max(y0, y1) + 4), (x1, y1)], 1), hexc('3a2a2a'))
+        s.fill(s.line([(x0, y0), ((x0 + x1) / 2, max(y0, y1) + 4), (x1, y1)], 1) & (s.X.astype(int) % 3 == 0), hexc('c86a3a'), .8, lit=False)
+
+def hanok_row(s, base, n, seed, scale=1.0, col='b2'):
+    r = np.random.default_rng(seed)
+    for i in range(n):
+        x = r.integers(0, W); w = r.integers(18, 30) * scale; h = r.integers(8, 12) * scale
+        s.fill(s.rect(x - w / 2, base - h, x + w / 2, base), s.C('wall') * .7)
+        roof = s.poly([(x - w / 2 - 4 * scale, base - h + 1), (x - w / 2, base - h - 5 * scale), (x + w / 2, base - h - 5 * scale), (x + w / 2 + 4 * scale, base - h + 1)])
+        s.fill(roof, s.C(col)); s.fill(roof & (s.Y > base - h - 1), s.C('b3'))
+        if r.random() < .6: s.glowfill(s.rect(x - 2 * scale, base - h + 3 * scale, x + 2 * scale, base - h + 6 * scale), s.C('win'), .5)
+
+@scene
+def m78_hill():
+    s = Scene('dusk78', 81); s.sky(cloud_y=(20, 44))
+    s.glowfill(s.disc(320, 74, 14) & (s.Y < 74), hexc('ffd890'), .9)  # half-sunk sun
+    moon(s, 180, 30, 26)
+    chains(s, 180, 52, [(170, 66), (190, 66)])
+    hanok_row(s, 82, 16, 3, .8)
+    bell_tower(s, 180, 82, 58, 9)
+    s.fill(s.poly([(0, H), (0, 84), (120, 88), (230, 92), (W, 86), (W, H)]), hexc('3a2838'))
+    s.fill(s.poly([(0, H), (0, 88), (90, 92), (180, H)]), hexc('2a1c2a'))
+    s.people([(60, 98, 1.3), (72, 99, 1.2), (330, 96, 1.2), (344, 97, 1.1)], col='120c16')
+    return s
+
+@scene
+def m78_house():
+    s = Scene('dusk78', 83); s.room(windows=0, floor_kind='planks')
+    bx0, by0, bx1, by1 = s.box[:4]
+    door = s.rect(bx0 + 20, by0 + 6, bx1 - 20, by1)
+    s.fill(door, hexc('f4d8b0'), lit=False); s.glowfill(door, hexc('ffb880'), .4)
+    s.fill(door & ((s.X.astype(int) % 10 == 0) | (s.Y.astype(int) % 9 == 0)), hexc('6a4030'))
+    s.fill(door & ~s.rect(bx0 + 20, by0 + 6, (bx0 + bx1) / 2 - 10, by1) & ~s.rect((bx0 + bx1) / 2 + 10, by0 + 6, bx1 - 20, by1), hexc('ffb880'), .0)
+    gap = s.rect((bx0 + bx1) / 2 - 10, by0 + 6, (bx0 + bx1) / 2 + 10, by1)
+    s.fill(gap, s.vgrad([(by0, hexc('7a2f4e')), (by1, hexc('f0a05a'))]), lit=False)
+    s.fill(s.disc((bx0 + bx1) / 2, by0 + 20, 8) & gap, hexc('f2ecdc'), lit=False)
+    s.fill(s.rect(170, 76, 240, 80), hexc('5a3a28')); s.fill(s.rect(176, 80, 180, 88) | s.rect(230, 80, 234, 88), hexc('3a2418'))  # low table
+    s.fill(s.disc(196, 74, 3) | s.disc(214, 74, 3), hexc('e8e0d0'))
+    s.lamps.append((205, 40, 140, hexc('ffa060'), .8))
+    return s
+
+@scene
+def m78_plaza():
+    s = Scene('dusk78', 85); s.sky(cloud_y=(18, 36))
+    moon(s, 205, 18, 34)
+    chains(s, 205, 46, [(180, 54), (230, 54), (205, 52)])
+    hanok_row(s, 74, 12, 5, 1.1)
+    bell_tower(s, 205, 80, 46, 14)
+    s.ground(80, 'ground')
+    for x in range(30, W, 34):  # lantern strings
+        s.fill(s.line([(x, 54), (x + 34, 54)]), hexc('2a1a1a'), .6); s.glowfill(s.disc(x + 17, 57, 2), hexc('ff8a50'), 1.0); s.lamps.append((x + 17, 57, 18, hexc('ff8a50'), .5))
+    s.fill(s.rect(60, 86, 150, 90) | s.rect(260, 86, 350, 90), hexc('b8a070'))  # mats
+    s.people([(90, 94, 1.1), (110, 96, 1.2), (290, 95, 1.2), (320, 94, 1.1), (180, 88, .9)], col='140c16')
+    return s
+
+@scene
+def m78_belltop():
+    s = Scene('dusk78', 87); s.sky(clouds=False)
+    moon(s, 205, -40, 110)
+    chains(s, 205, 70, [(120, 30), (290, 30), (205, 40)])
+    s.fill(s.rect(0, 74, W, H), hexc('4a3442')); s.fill(s.rect(0, 72, W, 75), hexc('6a4a52'))
+    for x in (40, 370): s.fill(s.rect(x - 6, 20, x + 6, 74), s.C('b1'))
+    b = s.poly([(178, 74), (186, 44), (205, 38), (224, 44), (232, 74)]); s.fill(b, hexc('8a6a3a')); s.fill(b & (s.X < 196), hexc('c8a060')); s.fill(b & (s.X > 218), hexc('5a4022'))
+    s.fill(s.rect(176, 72, 234, 75), hexc('6a5030'))
+    s.fill(s.rect(260, 80, 300, 90), hexc('3a2a2a')); s.people([(280, 82, 1.4)], col='140c16')
+    s.lamps.append((205, 20, 160, hexc('fff0e0'), .6))
+    return s
+
+@scene
+def m78_forge():
+    s = Scene('dusk78', 89); s.room(windows=1, win_kind='rect', win_y=(18, 40), floor_kind='planks'); s.t = dict(s.t, floor='3a2a2a', amb=.6)
+    s.fill(s.rect(280, 40, 340, 74), hexc('4a3a34')); s.glowfill(s.rect(292, 52, 328, 66), hexc('ff7a30'), 1.2); s.lamps.append((310, 60, 110, hexc('ff7030'), 1.4))
+    s.fill(s.poly([(276, 40), (344, 40), (330, 20), (290, 20)]), hexc('3a2a2a'))
+    s.fill(s.poly([(150, 70), (180, 70), (176, 64), (194, 62), (190, 66), (178, 76), (152, 76)]), hexc('3a3a44'))  # anvil
+    for i in range(7):  # chains on left wall
+        y0 = 24 + i * 6
+        for j in range(5): s.fill(np.abs(np.hypot((s.X - (30 + j * 14)) / 1.6, s.Y - y0) - 2.5) < .8, hexc('6a5a5a'))
+    s.fill(s.rect(212, 70, 232, 84), hexc('4a6a8a')); s.fill(s.rect(214, 70, 230, 72), hexc('8ac0e8'), lit=False)  # water tub
+    return s
+
+@scene
+def m78_starhill():
+    s = Scene('dusk78', 91); s.sky(cloud_y=(22, 40))
+    s.glowfill(s.disc(60, 76, 14) & (s.Y < 76), hexc('ffd890'), .9)
+    moon(s, 330, 24, 16, cracks=True)
+    s.fill(s.poly([(0, H), (0, 78), (120, 70), (260, 72), (W, 80), (W, H)]), hexc('4a3442'))
+    s.fill(s.poly([(0, H), (0, 78), (120, 70), (260, 72), (W, 80), (W, H)]) & (s.noise(4, 2, 2, seed=3) > .55), hexc('5a4050'))
+    d = s.poly([(160, 64), (250, 64), (260, 70), (150, 70)]); s.fill(d, hexc('8a6a4a')); s.fill(d & (s.noise(.6, 2, 1, seed=1) > .7), hexc('2a1a1a'))
+    s.fill(s.rect(198, 70, 212, 84), hexc('5a4030'))
+    s.people([(206, 64, .8)], col='140c16')
+    return s
+
+@scene
+def m78_pond():
+    s = Scene('dusk78', 93); s.sky(cloud_y=(20, 40))
+    s.glowfill(s.disc(205, 66, 14) & (s.Y < 66), hexc('ffd890'), .9)
+    moon(s, 130, 20, 22)
+    water = s.rect(0, 66, W, 86); s.fill(water, s.vgrad([(66, hexc('c4513f')), (86, hexc('3a2350'))]), lit=False)
+    s.fill(water & (s.noise(12, 1, 2, seed=2) > .6) & (s.Y % 2 == 0), hexc('ffd08a'), .5, lit=False)
+    s.fill(s.disc(130, 76, 10) & water, hexc('f2ecdc'), .35, lit=False)
+    s.fill(s.rect(0, 86, W, H), hexc('3a2a32')); s.fill(s.rect(0, 85, W, 87), hexc('6a4a4a'))
+    for x in (40, 90, 330, 380): s.fill(s.line([(x, 86), (x + 2, 74)]) | s.line([(x + 3, 86), (x + 6, 76)]), hexc('2a1a22'))  # reeds
+    return s
+
+@scene
+def m78_starnight():
+    s = Scene('night78', 95); s.sky(cloud_y=(30, 44))
+    for _ in range(40):
+        x, y = s.rng.integers(0, W), s.rng.integers(0, 50)
+        s.glowfill(s.rect(x, y, x + 1, y + 1), hexc('ffffff'), .9)
+    s.fill((np.abs((s.X - 205) * .3 + (s.Y - 30)) < 8) & (s.noise(6, 3, 3, seed=5) > .5), hexc('8a8ac8'), .1, lit=False)  # milky way
+    moon(s, 330, 58, 12)
+    s.fill(s.poly([(0, H), (0, 78), (120, 70), (260, 72), (W, 80), (W, H)]), hexc('1a1e2e'))
+    d = s.poly([(160, 64), (250, 64), (260, 70), (150, 70)]); s.fill(d, hexc('4a3a3a'))
+    s.fill(s.rect(198, 70, 212, 84), hexc('2a2024'))
+    s.people([(206, 64, .8), (90, 80, 1.0), (120, 78, .9), (300, 84, 1.1)], col='06060e')
+    s.lamps.append((330, 58, 90, hexc('e8e8ff'), .6))
+    return s
+
+# ===== 79층 앙코르 극장 (진홍과 금) =====
+def chandelier(s, x, y, r=10):
+    s.fill(s.line([(x, 0), (x, y - 4)]), hexc('8a6a30'))
+    m = s.poly([(x - r, y), (x + r, y), (x + r * .5, y + 5), (x - r * .5, y + 5)]); s.fill(m, hexc('c89a40'))
+    for k in range(-2, 3): s.glowfill(s.rect(x + k * r * .4, y - 3, x + k * r * .4 + 1, y), hexc('fff0c0'), 1.3)
+    s.lamps.append((x, y, 70, hexc('ffd890'), .9))
+
+def curtain(s, x0, x1, y0, y1, col='9a1a2a', drape=0):
+    m = s.rect(x0, y0, x1, y1)
+    if drape: m &= s.Y < y0 + drape + np.abs(np.sin((s.X - x0) / max(1, x1 - x0) * np.pi * 3)) * 6
+    s.fill(m, hexc(col)); s.fill(m & (np.sin(s.X * .7) > .4), hexc(col) * .75); s.fill(m & (np.sin(s.X * .7) < -.7), hexc(col) * 1.25)
+    return m
+
+@scene
+def s79_lobby():
+    s = Scene('theatre', 101); s.room(windows=0, floor_kind='carpet')
+    bx0, by0, bx1, by1 = s.box[:4]
+    for i, x in enumerate((140, 180, 230, 270)):
+        f = s.rect(x - 12, 26, x + 12, 50); s.fill(f, hexc('d8a848')); s.fill(s.rect(x - 10, 28, x + 10, 48), hexc('3a2a2a'))
+        s.fill(s.rect(x - 8, 40, x + 8, 44), hexc('6a6a80')); s.fill(s.disc(x - 3, 40, 2), hexc('c8c0d0'))
+    s.fill(s.rect(190, 52, 220, 72), hexc('2a0a10')); s.fill(s.rect(190, 52, 220, 54), hexc('d8a848'))  # door
+    for x in (100, 205, 310): chandelier(s, x, 12, 12)
+    s.people([(205, 92, .6)], col='2a1a10')  # prompter
+    return s
+
+@scene
+def s79_stage():
+    s = Scene('theatre', 103)
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('12060a')), (H, hexc('1e0a10'))]), lit=False)
+    stage = s.rect(40, 18, 370, 76); s.fill(stage, hexc('2a1418'))
+    s.fill(s.rect(150, 30, 160, 76) | s.rect(250, 30, 260, 76), hexc('6a6060'))  # stone pillars of set
+    s.fill(s.poly([(120, 76), (170, 50), (220, 60), (290, 76)]), hexc('5a5050'))  # rubble
+    curtain(s, 40, 370, 18, 40, drape=10)
+    curtain(s, 20, 60, 10, 80); curtain(s, 350, 390, 10, 80)
+    s.fill(s.rect(0, 0, W, 12), hexc('6a1a26')); s.fill(s.rect(0, 10, W, 13), hexc('d8a848'))
+    s.fill(s.rect(30, 76, 380, 80), hexc('3a2010')); s.fill(s.rect(30, 76, 380, 77), hexc('d8a848'))
+    for x in range(60, 360, 24): s.glowfill(s.rect(x, 74, x + 4, 76), hexc('fff0c0'), 1.0); s.lamps.append((x + 2, 74, 26, hexc('ffe0a0'), .5))
+    s.fill(s.poly([(195, 80), (215, 80), (212, 74), (198, 74)]), hexc('1a0a0a')); s.glowfill(s.rect(204, 76, 206, 78), hexc('ffd080'), 1.2)  # prompter box
     for k in range(4):
-        y = 70 + k * 8
-        for x in range(10, W, 14 + k * 2):
-            if abs(x - VX) < 14: continue
-            s.fill(s.rect(x, y, x + 8 + k, y + 3 + k * .5), hexc('4a3e34'))
-    s.pendant(130, 6); s.pendant(280, 6)
+        for x in range(0, W, 12): s.fill(s.disc(x + (k % 2) * 6, 86 + k * 5, 4), hexc('0a0406'))  # audience heads
+    s.lamps.append((205, 46, 80, hexc('fff4d8'), 1.2))
+    s.indoor = True
     return s
 
-# ===== 79층 라온 (파스텔 낮) =====
-def smiley(s, x, y, r, col='ffe070'):
-    s.fill(s.disc(x, y, r), hexc(col)); s.fill(s.disc(x - r * .35, y - r * .2, max(.8, r * .12)) | s.disc(x + r * .35, y - r * .2, max(.8, r * .12)), hexc('3a2a3a'))
-    a = np.arctan2(s.Y - y, s.X - x); d = np.hypot(s.X - x, s.Y - y)
-    s.fill((np.abs(d - r * .55) < max(.6, r * .08)) & (a > .3) & (a < 2.8), hexc('3a2a3a'))
 @scene
-def r79_plaza():
-    s = Scene('raon', 61); s.sky(); s.skyline(66, 30, 63, .3, 'b1', .3, x0=0, x1=W)
-    s.skyline(74, 46, 64, .1, 'b2', .1, x0=0, x1=W)
-    for x, y, r in [(205, 26, 16), (80, 44, 7), (330, 40, 8), (140, 50, 4), (270, 52, 4)]: smiley(s, x, y, r)
-    s.fill(s.rect(203, 42, 207, 80), hexc('e0a0b8'))
-    s.ground(78, 'ground'); s.fill(s.rect(0, 78, W, H) & ((np.floor(s.X / 8) + np.floor(s.Y / 4)) % 2 == 0), hexc('f8e8e8'), .7)
-    for x in range(10, W, 40): s.fill(s.line([(x, 0), (x + 40, 8)]), hexc('f080a8'))
-    for x in range(10, W, 8): s.fill(s.poly([(x, 1 + (x - 10) % 40 * .2), (x + 4, 1 + (x - 10) % 40 * .2), (x + 2, 6 + (x - 10) % 40 * .2)]), hexc(['ff8ab0', 'ffe070', '8ad0c0'][(x // 8) % 3]))
-    s.people([(100, 100, 1.4), (118, 99, 1.3), (300, 98, 1.3), (180, 90, 1.0), (240, 92, 1.1), (270, 88, .9)], col='e8b8c8')
+def s79_backstage():
+    s = Scene('theatre', 105); s.t = dict(s.t, amb=.55); s.room(windows=0, floor_kind='planks', wall='2a0e14')
+    for i, x in enumerate(range(70, 350, 22)):
+        s.fill(s.line([(x, 0), (x + (i % 3 - 1) * 3, 70)]), hexc('8a7a5a'), .8)
+        if i % 3 == 0: s.fill(s.rect(x - 4, 44 + (i % 2) * 10, x + 5, 54 + (i % 2) * 10), hexc('3a3a44'))  # counterweights
+    s.fill(s.disc(205, 10, 10), hexc('5a4a3a')); s.fill(s.disc(205, 10, 3), hexc('2a2020'))  # pulley
+    for x in (130, 280):
+        s.fill(s.rect(x - 7, 10, x + 7, 90), hexc('3a2026'))
+        s.glowfill(s.rect(x - 4, 60, x + 4, 66), hexc('6ab0ff'), .9); s.lamps.append((x, 63, 30, hexc('6ab0ff'), .7))  # mana bombs
+    s.people([(240, 92, 1.3), (260, 94, 1.2)], col='0e0608')
+    s.lamp(40, 40, 40, .7, post=False)
     return s
+
 @scene
-def r79_street():
-    s = Scene('raon', 63); s.street(wins=.0, signs=['ff8ab0', 'ffe070', '8ad0c0'], awnings=['ff8ab0', '8ad0c0', 'ffd070'])
-    for x in (60, 350): smiley(s, x, 30, 8)
-    s.fill(s.poly([(186, 70), (224, 70), (260, H), (150, H)]), hexc('8ad0e0'), lit=False)
-    s.fill(s.poly([(186, 70), (224, 70), (260, H), (150, H)]) & (s.noise(8, 1, 2, seed=3) > .6) & (s.Y % 2 == 0), hexc('ffffff'), .6, lit=False)
-    s.people([(100, 100, 1.4), (300, 98, 1.3), (130, 90, 1.0)], col='e8b8c8')
-    return s
-@scene
-def r79_hotel():
-    s = Scene('raon', 65); s.room(windows=3, win_kind='round', win_y=(14, 46), floor_kind='carpet')
-    for x in (100, 205, 310):
-        s.fill(s.disc(x, 6, 10) & (s.Y < 8), hexc('ffe8a0')); s.glowfill(s.disc(x, 9, 3), hexc('fff8d0'), .9); s.lamps.append((x, 10, 50, hexc('fff0c0'), .4))
-    for x in (90, 205, 320):
-        s.fill(((((s.X - x) / 26) ** 2 + ((s.Y - 78) / 6) ** 2) <= 1), hexc('ffffff')); s.fill(s.rect(x - 24, 78, x + 24, 86) & (s.X.astype(int) % 6 < 3), hexc('f8e0e8'))
-        smiley(s, x, 74, 3)
-    smiley(s, 205, 30, 9)
-    s.people([(60, 100, 1.4), (150, 98, 1.2), (260, 98, 1.2), (350, 100, 1.4)], col='d0a0b8')
-    return s
-@scene
-def r79_center():
-    s = Scene('raon', 67); s.t = dict(s.t, wall='f8f8fa', wall2='e8eaf0', floor='e0e4ea', ceil='ffffff', trim='f080a8')
-    s.room(windows=0, floor_kind='tiles')
-    for i in range(6):
-        x = 128 + i * 28
-        s.fill(s.rect(x, 22, x + 22, 38), hexc('2a2a3a')); s.glowfill(s.rect(x + 1, 23, x + 21, 37), hexc('ffb8d8'), .35)
-        smiley(s, x + 11, 30, 5)
-    s.desk_row(3, 62, 40, 6, color='f0f0f4', top='ffffff')
-    s.fill(s.rect(150, 44, 260, 50), hexc('ff8ab0')); s.fill(s.rect(156, 46, 254, 48) & (s.X.astype(int) % 5 < 3), hexc('ffffff'))
-    return s
-@scene
-def r79_park():
-    s = Scene('raon', 69); s.sky(); s.t = dict(s.t, haze='f4e8ec')
-    s.skyline(70, 54, 71, .4, 'b2', 0, roofs=False)
-    cx, cy, r = 120, 40, 30
-    d = np.hypot(s.X - cx, s.Y - cy); a = np.arctan2(s.Y - cy, s.X - cx)
-    s.fill((np.abs(d - r) < 1) | ((d < r) & (np.abs(((a / (2 * np.pi) * 16) % 1) - .5) > .46)), hexc('c8a0b0'))
-    for k in range(12):
-        an = k / 12 * 2 * np.pi; s.fill(s.rect(cx + np.cos(an) * r - 2, cy + np.sin(an) * r, cx + np.cos(an) * r + 3, cy + np.sin(an) * r + 4), hexc(['e8a0b8', 'a8d8c8', 'f0d890'][k % 3]))
-    s.fill(s.poly([(cx - 2, cy), (cx + 2, cy), (cx + 14, 80), (cx - 14, 80)]) & ~s.poly([(cx - 1, cy + 6), (cx + 1, cy + 6), (cx + 10, 80), (cx - 10, 80)]), hexc('b08898'))
+def s79_box():
+    s = Scene('theatre', 107)
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('0e0408')), (H, hexc('1a080c'))]), lit=False); s.indoor = True
+    curtain(s, 0, 70, 0, H, col='c8a040'); curtain(s, 340, W, 0, H, col='c8a040')
     for k in range(5):
-        x = 250 + k * 22; s.fill(s.poly([(x - 9, 64), (x, 50), (x + 9, 64)]), hexc(['e8a0b8', 'a8d8c8'][k % 2])); s.fill(s.rect(x - 8, 64, x + 8, 80), hexc('f0e0d0'))
-        s.fill(s.rect(x - 1, 46, x, 50), hexc('8a6a6a'))
-    s.ground(80, 'ground'); s.fill(s.rect(0, 80, W, H) & (s.noise(3, 2, 2, seed=5) > .58), hexc('b8c8a0'), .9)
-    smiley(s, 330, 30, 7, 'e8d8a0')
+        for x in range(70, 340, 10): s.fill(s.disc(x + (k % 2) * 5, 60 + k * 9, 3), hexc('2a0a10'), .9)
+    s.fill(s.rect(70, 70, 340, 76), hexc('6a1a26')); s.fill(s.rect(70, 68, 340, 71), hexc('d8a848'))  # balcony rail
+    s.fill(s.rect(150, 78, 260, H), hexc('3a2418')); s.fill(s.rect(150, 78, 260, 80), hexc('5a3a28'))  # desk
+    r = np.random.default_rng(9)
+    for _ in range(26):
+        x, y = r.integers(110, 300), r.integers(80, 100)
+        s.fill(s.rect(x, y, x + 5, y + 3), hexc('e8e0c8'))
+    s.glowfill(s.rect(240, 72, 242, 78), hexc('ffd080'), 1.3); s.lamps.append((241, 74, 70, hexc('ffc070'), 1.1))
+    s.fill(s.rect(180, 50, 200, 78), hexc('c8c8d8'), .35, lit=False); s.fill(s.disc(190, 46, 6), hexc('e8e8f0'), .4, lit=False)  # ghost
     return s
 
-# ===== 80층 낮섬 / 밤섬 =====
-def lighthouse(s, x, base, h, beam=None):
-    t = s.poly([(x - 7, base), (x - 4.5, base - h), (x + 4.5, base - h), (x + 7, base)])
-    s.fill(t, hexc('f4f0e8')); s.fill(t & ((s.Y.astype(int) // 7) % 2 == 0), hexc('c84a3a'))
-    s.fill(t & (s.X > x + 1.5), hexc('000000'), .2)
-    s.fill(s.rect(x - 6, base - h - 2, x + 6, base - h), hexc('3a3a3a')); s.fill(s.poly([(x - 5, base - h - 10), (x, base - h - 15), (x + 5, base - h - 10)]), hexc('3a3a3a'))
-    s.glowfill(s.rect(x - 4, base - h - 10, x + 4, base - h - 2), hexc('fff0b0'), 1.0 if beam else .5)
-    if beam:
-        b = s.poly([(x, base - h - 6), (x + beam, base - h - 20), (x + beam, base - h + 6)]); s.rgb += (b * .16)[..., None] * hexc('fff0c0')
 @scene
-def l80_daycoast():
-    s = Scene('day80', 71); s.sky(cloud_y=(20, 40)); s.sea(56)
-    s.fill(s.poly([(300, 58), (330, 50), (380, 52), (410, 58)]), s.haze(.4)('b3')); lighthouse(s, 350, 52, 26)
-    s.fill(s.poly([(0, 80), (120, 72), (260, 78), (W, 74), (W, H), (0, H)]), s.C('ground')); s.fill(s.poly([(0, 80), (120, 72), (260, 78), (W, 74), (W, 77), (0, 83)]), hexc('ffffff'), .7)
-    s.fill(s.rect(0, 74, W, H) & (s.noise(3, 2, 2, seed=5) > .65) & (s.Y > 80), hexc('d8c088'), .8)
-    for x in (40, 70): s.fill(s.rect(x, 50, x + 2, 82), hexc('8a6a4a')); s.fill(s.poly([(x - 12, 54), (x + 1, 46), (x + 14, 54), (x + 1, 50)]), hexc('3a8a5a'))
-    s.people([(160, 92, 1.3), (176, 94, 1.3)], col='5a4a4a')
-    return s
-@scene
-def l80_daytower():
-    s = Scene('day80', 73); s.sky(cloud_y=(18, 36)); s.sea(70)
-    s.fill(s.poly([(0, 74), (140, 64), (260, 64), (W, 74), (W, H), (0, H)]), hexc('8a9a6a')); s.fill(s.rect(0, 64, W, H) & (s.noise(3, 2, 2, seed=2) > .6) & (s.Y > 64), hexc('a8b880'), .9)
-    lighthouse(s, 205, 70, 58)
-    s.fill(s.rect(250, 52, 300, 72), hexc('f4ecdc')); s.fill(s.poly([(246, 52), (275, 38), (304, 52)]), hexc('3a6a8a')); s.fill(s.rect(270, 60, 278, 72), hexc('6a4a3a')); s.fill(s.rect(256, 58, 264, 64) | s.rect(284, 58, 292, 64), hexc('a8d0e0'))
-    for k in range(6): s.fill(s.rect(190 - k * 6, 72 + k * 5, 220 + k * 6, 74 + k * 5), hexc('c8b898'))
-    return s
-@scene
-def l80_nightcoast():
-    s = Scene('night80', 75); s.sky(cloud_y=(30, 46)); s.sea(56)
-    s.fill(s.rect(110, 56, 130, 76) & (s.noise(1.5, 1, 1, seed=9) > .4) & (s.Y % 2 == 0), hexc('e8f0ff'), .6, lit=False)
-    s.fill(s.poly([(20, 58), (60, 50), (100, 56)]), s.haze(.4)('b2')); lighthouse(s, 60, 50, 22, beam=90)
-    s.fill(s.poly([(0, 82), (160, 76), (280, 80), (W, 76), (W, H), (0, H)]), s.C('ground'))
-    s.fill(s.poly([(0, 82), (160, 76), (280, 80), (W, 76), (W, 79), (0, 85)]), hexc('8aa8e0'), .5)
-    for x in (330, 360): s.fill(s.rect(x, 52, x + 2, 82), hexc('141a2e')); s.fill(s.poly([(x - 12, 56), (x + 1, 48), (x + 14, 56), (x + 1, 52)]), hexc('141a2e'))
-    s.lamp(250, 70, 30, .8, scale=1.1)
-    return s
-@scene
-def l80_nighttower():
-    s = Scene('night80', 77); s.sky(cloud_y=(30, 46)); s.sea(70)
-    s.fill(s.poly([(0, 74), (140, 64), (260, 64), (W, 74), (W, H), (0, H)]), hexc('1e2a3e'))
-    lighthouse(s, 205, 70, 58, beam=-200)
-    s.fill(s.rect(110, 52, 160, 72), hexc('3a4058')); s.fill(s.poly([(106, 52), (135, 38), (164, 52)]), hexc('1a2034'))
-    s.glowfill(s.rect(118, 58, 126, 64) | s.rect(144, 58, 152, 64), s.C('win'), .6); s.lamps.append((135, 62, 36, s.C('lamp'), .8))
-    for k in range(6): s.fill(s.rect(190 - k * 6, 72 + k * 5, 220 + k * 6, 74 + k * 5), hexc('3a4058'))
-    return s
-@scene
-def l80_house_day():
-    s = Scene('day80', 79); s.room(windows=2, win_kind='rect', win_y=(18, 50), floor_kind='planks')
-    s.desk_row(1, 66, 70, 9, color='8a6a4a')
-    for k in range(6): s.fill(s.rect(150 + k * 3, 54 - k * 2, 166 + k * 3, 56 - k * 2), hexc(['c8b090', 'a89070'][k % 2]))
-    s.shelves(1, '8a6a4a'); s.fill(s.rect(30, 30, 70, 60), hexc('2a5a7a')); s.fill(s.rect(32, 32, 68, 58) & (s.noise(4, 4, 2, seed=1) > .5), hexc('e8d8b0'))
-    return s
-@scene
-def l80_house_night():
-    s = Scene('night80', 81); s.room(windows=2, win_kind='rect', win_y=(18, 50), floor_kind='planks')
-    s.desk_row(1, 66, 70, 9, color='4a3a34'); s.shelves(-1, '3a3034')
-    s.glowfill(s.rect(214, 60, 218, 66), s.C('lamp'), 1.1); s.lamps.append((216, 63, 60, s.C('lamp'), 1.1))
-    s.fill(s.rect(300, 60, 350, 84), hexc('3a2e2e')); s.fill(s.rect(300, 56, 350, 62), hexc('8a8090'))
-    return s
-@scene
-def l80_top():
-    s = Scene('day80', 83); s.sky(cloud_y=(22, 40)); s.sea(64)
-    s.fill(s.rect(0, 0, W, 8) | s.rect(0, 80, W, H), hexc('3a3a3a'))
-    for x in range(0, W, 52): s.fill(s.rect(x, 0, x + 4, H), hexc('3a3a3a'))
-    s.fill(s.rect(0, 76, W, 80), hexc('5a5a5a'))
-    lens = ((((s.X - VX) / 34) ** 2 + ((s.Y - 50) / 30) ** 2) <= 1)
-    s.fill(lens, hexc('d0e8f0'), .85, lit=False)
-    s.fill(lens & (np.abs(np.hypot((s.X - VX) / 1.13, s.Y - 50) % 6 - 3) < .7), hexc('ffffff'), .8, lit=False)
-    s.glowfill(s.disc(VX, 50, 5), hexc('fff8d0'), .8)
-    return s
-@scene
-def l80_top_night():
-    s = Scene('night80', 85); s.sky(cloud_y=(22, 40)); s.sea(64)
-    s.fill(s.rect(0, 0, W, 8) | s.rect(0, 80, W, H), hexc('1a1e2a'))
-    for x in range(0, W, 52): s.fill(s.rect(x, 0, x + 4, H), hexc('1a1e2a'))
-    s.fill(s.rect(0, 76, W, 80), hexc('2a2e3a'))
-    lens = ((((s.X - VX) / 34) ** 2 + ((s.Y - 50) / 30) ** 2) <= 1)
-    s.fill(lens, hexc('6a80b0'), .7, lit=False)
-    s.fill(lens & (np.abs(np.hypot((s.X - VX) / 1.13, s.Y - 50) % 6 - 3) < .7), hexc('c8d8ff'), .6, lit=False)
-    s.glowfill(s.disc(VX, 50, 6), hexc('fff0c0'), 1.2); s.lamps.append((VX, 50, 120, hexc('ffe0a0'), .8))
-    return s
-@scene
-def l80_sandpath():
-    s = Scene('day80', 87); s.sky(clouds=False)
-    n = Scene('night80', 87); n.sky(clouds=False)
-    t = np.clip((s.X - 150) / 110, 0, 1)[..., None]
-    s.rgb = s.rgb * (1 - t) + n.rgb * t; s.emis = s.emis * (1 - t) + n.emis * t
-    s.fill(s.rect(0, 58, W, 70), s.vgrad([(58, hexc('5ac0d8')), (70, hexc('2a8ab0'))]) * (1 - t) + n.vgrad([(58, hexc('16306a')), (70, hexc('061430'))]) * t, lit=False)
-    path = s.poly([(196, 58), (214, 58), (300, H), (110, H)]); s.fill(path, hexc('e0c890') * (1 - t * .6))
-    s.fill(s.rect(0, 70, W, H) & ~path, s.vgrad([(70, hexc('2a8ab0')), (H, hexc('1a6a90'))]) * (1 - t) + n.vgrad([(70, hexc('0a1838')), (H, hexc('040a20'))]) * t, lit=False)
-    s.fill(path & (s.noise(3, 2, 2, seed=3) > .6), hexc('c8a870') * (1 - t * .6), .8)
-    s.glowfill(s.disc(206, 84, 2.5), hexc('ff7a4a'), .9); s.lamps.append((206, 84, 20, hexc('ff9a60'), .6))
+def s79_dressing():
+    s = Scene('theatre', 109); s.room(windows=0, floor_kind='planks', wall='4a1a22')
+    for x in (130, 205, 280):
+        m = s.rect(x - 20, 30, x + 20, 58); s.fill(m, hexc('8a8aa0')); s.fill(m & (s.X < x - 10), hexc('a8a8c0'))
+        for k in range(10):
+            a = k / 10 * 2 * np.pi; px, py = x + np.cos(a) * 22, 44 + np.sin(a) * 16
+            on = k % 3 != 0
+            s.glowfill(s.disc(px, py, 1.2), hexc('fff0c0') if on else hexc('4a4040'), 1.0 if on else .3)
+            if on: s.lamps.append((px, py, 14, hexc('ffe0a0'), .25))
+        s.fill(s.rect(x - 24, 60, x + 24, 64), hexc('5a3a28'))
+    for i, x in enumerate((40, 70, 340, 370)):  # hanging puppets
+        s.fill(s.line([(x, 0), (x, 20)]) | s.line([(x - 6, 0), (x - 4, 30)]) | s.line([(x + 6, 0), (x + 4, 30)]), hexc('c8c0b0'), .6)
+        b = s.poly([(x - 5, 52), (x - 4, 26), (x, 22), (x + 4, 26), (x + 5, 52)]) | s.disc(x, 19, 3.5)
+        s.fill(b, hexc(['e8e0d0', '6a2a3a', '3a3a5a', 'c8a040'][i]))
+    s.fill(s.rect(200, 64, 212, 80), hexc('f4f0ec')); s.fill(s.disc(206, 60, 3.5), hexc('c8a888'))  # Lumi at mirror
     return s
 
-# ===== 81층 대사냥제 (백야의 초원) =====
-@scene
-def s81_camp():
-    s = Scene('steppe', 91); s.sky(cloud_y=(22, 40))
-    s.fill(s.poly([(0, 64), (90, 52), (180, 60), (280, 50), (W, 62), (W, H), (0, H)]), s.haze(.6)('b1'))
-    s.ground(70); s.fill(s.rect(0, 70, W, H) & (s.noise(2, 1, 2, seed=4) > .55), hexc('b8b070'), .8)
-    for x, y, r in [(70, 86, 26), (190, 74, 16), (300, 80, 22), (380, 72, 12), (130, 72, 10)]:
-        m = (((s.X - x) / r) ** 2 + ((s.Y - y) / (r * .7)) ** 2 <= 1) & (s.Y < y)
-        m |= s.rect(x - r, y, x + r, y + r * .5)
-        s.fill(m, s.C('wall')); s.fill(m & (s.X > x + r * .3), s.C('wall2'))
-        s.fill(m & (np.abs(s.Y - (y - r * .15)) < max(1, r * .08)), s.C('trim'))
-        s.fill(s.rect(x - r * .18, y + r * .1, x + r * .18, y + r * .5), hexc('5a3020'))
-    s.fill(s.disc(240, 92, 4), hexc('3a2a20')); s.glowfill(s.poly([(236, 92), (240, 80), (244, 92)]), hexc('ffb050'), 1.1); s.lamps.append((240, 88, 50, hexc('ffb060'), 1.0))
-    s.people([(226, 96, 1.3), (256, 97, 1.3), (160, 92, 1.1)], col='3a2a2a')
-    return s
-@scene
-def s81_hill():
-    s = Scene('steppe', 93); s.sky(cloud_y=(18, 36))
-    s.fill(s.poly([(0, 60), (100, 50), (200, 58), (300, 46), (W, 56), (W, H), (0, H)]), s.haze(.7)('b1'))
-    s.fill(s.poly([(0, 70), (120, 64), (240, 70), (W, 62), (W, H), (0, H)]), s.haze(.35)('b2'))
-    hill = s.poly([(0, H), (80, 80), (180, 66), (260, 72), (W, 86), (W, H)]); s.fill(hill, s.C('ground'))
-    s.fill(hill & (s.noise(2, 1, 2, seed=8) > .52), hexc('b8b878'), .8)
-    for i, x in enumerate(range(150, 230, 7)):
-        y = 66 + abs(x - 180) * .08; s.fill(s.line([(x, y), (x + 1, y - 18)]), hexc('4a3a2a')); s.fill(s.poly([(x, y - 18), (x + 2, y - 22), (x + 2, y - 18)]), hexc('d8d8e0'))
-        if i % 3 == 0: s.fill(s.poly([(x + 1, y - 17), (x + 6, y - 15), (x + 1, y - 13)]), s.C('trim'))
-    s.people([(120, 96, 1.4), (300, 98, 1.4)], col='3a2a2a')
-    return s
-@scene
-def s81_tent():
-    s = Scene('steppe', 95)
-    s.fill(np.ones((H, W), bool), s.C('wall'))
-    a = np.arctan2(s.Y + 40, s.X - VX); s.fill((np.abs(((a / np.pi * 28) % 1) - .5) < .08), s.C('wall2'))
-    s.fill(s.rect(0, 74, W, H), hexc('8a3a3a')); s.fill(s.rect(0, 74, W, H) & ((np.floor(s.X / 10) + np.floor(s.Y / 5)) % 2 == 0), hexc('b05040'), .8)
-    s.fill(s.rect(0, 74, W, 76), hexc('d8b060'))
-    s.glowfill(s.disc(VX, 4, 14) & (s.Y < 10), hexc('fff0d0'), .5)
-    s.fill(s.disc(VX, 88, 8) & (s.Y < 92), hexc('3a2a20')); s.glowfill(s.poly([(VX - 5, 90), (VX, 72), (VX + 5, 90)]), hexc('ffb050'), 1.1); s.lamps.append((VX, 84, 90, hexc('ffa850'), 1.2))
-    for x in (90, 320): s.fill(s.rect(x - 2, 10, x + 2, 74), hexc('6a4a30'))
-    for x in (130, 160, 250, 280): s.fill(s.poly([(x - 6, 30), (x + 6, 30), (x + 4, 50), (x - 4, 50)]), hexc('d8c8b0')); s.fill(s.rect(x - 1, 22, x + 1, 30), hexc('6a4a30'))
-    return s
-
+#NEW
 if __name__ == "__main__":
   for name, f in S.items():
     if ONLY and name not in ONLY: continue
     sc = f(); sc.finish(f'{OUT}/{name}.png')
 print('ok', len(S))
+

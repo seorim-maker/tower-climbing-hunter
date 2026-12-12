@@ -1,7 +1,9 @@
 // 배경음악. 음원 파일 없이 브라우저(Web Audio)에서 직접 연주한다.
-// 이야기: calm, story, explore, tension, daily, horror, uncanny, sea, storm, festival, victory
-// 전투: battle(일반), boss(기본 보스), boss_king(77층), boss_mimic(78층), boss_duel(결투),
-//       boss_smile(79층), boss_beast(81층)
+// 이야기: calm, story, explore, tension, daily, horror, uncanny, sea, storm, festival, victory,
+//         train(눈 덮인 열차), mystery(조사), dusk(지는 해), elegy(작별), theatre(극장),
+//         home(지상의 일상), afterglow(층을 넘긴 뒤의 여운), dread(폭풍 전)
+// 전투: battle(일반), boss(기본 보스), boss_king, boss_mimic, boss_duel(결투), boss_smile, boss_beast,
+//       boss_white(백색), boss_firedog(불개), boss_curtain(막)
 
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
 const STORAGE_KEY = 'tower-hunter.bgm';
@@ -39,6 +41,17 @@ const MOODS = {
   boss_smile: { bpm: 176 },
   boss_beast: { bpm: 146 },
   victory: { bpm: 120, once: true, then: 'calm' },
+  train: { bpm: 92 },
+  mystery: { bpm: 76 },
+  dusk: { bpm: 66 },
+  elegy: { bpm: 56 },
+  theatre: { bpm: 88 },
+  home: { bpm: 80, swing: 0.15 },
+  afterglow: { bpm: 60 },
+  dread: { bpm: 58 },
+  boss_white: { bpm: 168 },
+  boss_firedog: { bpm: 150 },
+  boss_curtain: { bpm: 160 },
 };
 
 class Bgm {
@@ -525,6 +538,156 @@ class Bgm {
     if (k === 8 && bar % 2 === 1) this.brass(r + 19, t, d * 4, 0.035);
     if (k === 12 && bar % 2 === 1) this.brass(r + 17, t, d * 4, 0.035);
     if (bar % 4 === 3 && k >= 8 && k % 2 === 0) this.brass(r + 12 + (k - 8), t, d * 2, 0.03);
+  }
+
+  // ---------- 2판 이야기 곡 ----------
+
+  // 77층 열차: 레일 이음매가 덜컹거리는 박자 위로 차가운 첼레스타가 눈처럼 내린다
+  v_train(s, t, d) {
+    const bar = Math.floor(s / 16);
+    const k = s % 16;
+    const roots = [45, 41, 43, 40];
+    const r = roots[bar % 4];
+    if (k === 0 || k === 3 || k === 8 || k === 11) this.noise(t, 0.05, { gain: 0.05, hp: 1800, lp: 5000 });
+    if (k === 0 || k === 8) this.tone(midi(r - 12), t, d * 6, { type: 'triangle', gain: 0.07, release: 0.3, cutoff: 600 });
+    if (k % 4 === 2) this.tone(midi(r + 7 - 12), t, d * 1.5, { type: 'triangle', gain: 0.03, release: 0.05, cutoff: 900 });
+    if (k === 0) this.pad([r, r + 3, r + 7, r + 10].map((n) => n + 12), t, d * 16, 0.018, 'sine');
+    const mel = [76, null, null, 72, null, 74, null, null, 71, null, null, 69, null, 72, null, null];
+    if (bar % 2 === 1 && mel[k] !== null) this.box(mel[k] + (bar % 4 === 3 ? -2 : 0), t, 0.032);
+    if (s % 64 === 60) this.tone(midi(81), t, d * 8, { type: 'sine', gain: 0.02, attack: 0.5, release: 1, vibrato: 3, send: 0.6 });
+  }
+
+  // 조사: 낮은 피치카토 베이스가 걷고, 약음 종이 단서처럼 떨어진다
+  v_mystery(s, t, d) {
+    const bar = Math.floor(s / 16);
+    const k = s % 16;
+    const walk = [[45, 48, 50, 51], [44, 47, 50, 52], [43, 46, 48, 50], [44, 47, 49, 52]][bar % 4];
+    if (k % 4 === 0) this.tone(midi(walk[k / 4] - 12), t, d * 1.2, { type: 'triangle', gain: 0.09, attack: 0.003, release: d, cutoff: 900 });
+    if (k === 6 || k === 14) this.tone(midi(walk[0] + 15), t, d * 0.8, { type: 'sine', gain: 0.025, attack: 0.002, release: d * 0.6, send: 0.5 });
+    if (bar % 4 === 3 && k === 0) this.bell(walk[0] + 24, t, 2.2, 0.03);
+    if (k % 2 === 1) this.hat(t, 0.012);
+  }
+
+  // 78층 지는 해: 느린 분산화음과 오래 끄는 선율 (장조와 단조 사이)
+  v_dusk(s, t, d) {
+    const chords = [[48, 55, 60, 64, 67], [44, 51, 56, 60, 63], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62]];
+    const bar = Math.floor(s / 16);
+    const ch = chords[bar % 4];
+    const k = s % 16;
+    if (k === 0) { this.pad(ch, t, d * 16, 0.022, 'sine'); this.tone(midi(ch[0] - 12), t, d * 16, { type: 'sine', gain: 0.06, attack: 0.5, release: 1.5 }); }
+    const arp = [0, 2, 3, 4, 3, 2, 1, 2];
+    if (k % 2 === 0) this.tone(midi(ch[arp[(k / 2) % 8]] + 12), t, d * 4, { type: 'triangle', gain: 0.03, attack: 0.005, release: d * 3.5, send: 0.4 });
+    const mel = { 0: 79, 6: 77, 8: 76, 12: 74 };
+    if (bar % 4 >= 2 && mel[k]) this.tone(midi(mel[k] - (bar % 4 === 3 ? 2 : 0)), t, d * 6, { type: 'sine', gain: 0.035, attack: 0.1, release: d * 4, vibrato: 2.5, send: 0.5 });
+  }
+
+  // 작별: 아주 느린 현과 혼자 남은 선율
+  v_elegy(s, t, d) {
+    const chords = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [44, 52, 56, 59, 64]];
+    const bar = Math.floor(s / 16);
+    const ch = chords[bar % 4];
+    const k = s % 16;
+    if (k === 0) this.pad(ch, t, d * 16, 0.026, 'sawtooth');
+    if (k === 0) this.tone(midi(ch[0] - 12), t, d * 16, { type: 'sine', gain: 0.07, attack: 1, release: 2 });
+    const mel = [[76, 74, 72, 71], [72, 71, 69, 67], [67, 69, 72, 76], [74, 72, 71, 68]][bar % 4];
+    if (k % 4 === 0) this.tone(midi(mel[k / 4]), t, d * 4.5, { type: 'sine', gain: 0.04, attack: 0.15, release: d * 2, vibrato: 3, send: 0.5 });
+  }
+
+  // 79층 극장: 단조 왈츠, 쳄발로 같은 뜯는 소리와 낮은 오르간
+  v_theatre(s, t, d) {
+    const bar = Math.floor(s / 12);
+    const k = s % 12;
+    const chords = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]];
+    const ch = chords[bar % 4];
+    if (k === 0) { this.tone(midi(ch[0] - 12), t, d * 4, { type: 'triangle', gain: 0.09, release: 0.2, cutoff: 700 }); if (bar % 2 === 0) this.organ(ch[0], t, d * 12, 0.008); }
+    if (k === 4 || k === 8) for (const n of ch) this.tone(midi(n + 12), t, d * 1.2, { type: 'sawtooth', gain: 0.012, attack: 0.002, release: d, cutoff: 3000 });
+    const mel = [74, null, 77, 76, null, 74, 73, null, 74, 76, null, 69];
+    if (bar % 4 !== 3 && mel[k] !== null && bar % 8 >= 4) this.tone(midi(mel[k] - (bar % 4) * 2 + 12), t, d * 2, { type: 'triangle', gain: 0.03, attack: 0.003, release: d * 1.5, send: 0.3 });
+    if (bar % 4 === 3 && k === 0) this.bell(ch[0] + 24, t, 2.5, 0.025);
+  }
+
+  // 지상의 일상: 가벼운 기타 같은 뜯는 소리와 부드러운 박자
+  v_home(s, t, d) {
+    const chords = [[53, 57, 60, 64], [50, 53, 57, 60], [55, 58, 62, 65], [48, 52, 55, 60]];
+    const bar = Math.floor(s / 16);
+    const ch = chords[bar % 4];
+    const k = s % 16;
+    if (k === 0 || k === 10) this.tone(midi(ch[0] - 12), t, d * 5, { type: 'triangle', gain: 0.08, release: 0.2, cutoff: 700 });
+    const pick = [0, 2, 1, 3, 2, 1, 3, 2];
+    if (k % 2 === 0) this.tone(midi(ch[pick[(k / 2) % 8]] + 12), t, d * 2.5, { type: 'triangle', gain: 0.03, attack: 0.002, release: d * 2, cutoff: 2600 });
+    if (k === 4 || k === 12) this.noise(t, 0.08, { gain: 0.03, hp: 2500, lp: 7000 });
+    const mel = [null, null, 72, null, 74, null, 76, null, null, null, 74, null, 72, null, null, null];
+    if (bar % 2 === 1 && mel[k]) this.tone(midi(mel[k] + (bar % 4 === 3 ? -3 : 0)), t, d * 2.5, { type: 'sine', gain: 0.03, release: d * 2, send: 0.3 });
+  }
+
+  // 여운: 층을 넘긴 뒤. 팡파르 대신 종소리와 열린 화음이 천천히 가라앉는다
+  v_afterglow(s, t, d) {
+    const chords = [[48, 55, 62, 64, 67], [45, 52, 59, 60, 64], [41, 48, 55, 57, 64], [43, 50, 57, 59, 62]];
+    const bar = Math.floor(s / 16);
+    const ch = chords[bar % 4];
+    const k = s % 16;
+    if (k === 0) { this.pad(ch, t, d * 16, 0.024, 'sine'); this.tone(midi(ch[0] - 12), t, d * 16, { type: 'sine', gain: 0.05, attack: 1, release: 2 }); }
+    if (k === 0 || k === 6) this.bell(ch[(bar + k) % 5] + 24, t, 3.2, 0.022);
+    if (k % 4 === 2) this.tone(midi(ch[(k / 2 + bar) % 5] + 12), t, d * 5, { type: 'sine', gain: 0.025, attack: 0.02, release: d * 4, send: 0.6 });
+  }
+
+  // 폭풍 전: 거의 들리지 않는 저음, 심장 박동, 가끔 금속이 긁힌다
+  v_dread(s, t, d) {
+    if (s % 32 === 0) {
+      this.tone(midi(33), t, d * 32, { type: 'sawtooth', gain: 0.035, attack: 3, release: 3, cutoff: 180 });
+      this.tone(midi(40), t, d * 32, { type: 'sine', gain: 0.025, attack: 3, release: 3 });
+    }
+    if (s % 16 === 0 || s % 16 === 3) this.kick(t, s % 16 ? 0.14 : 0.22, 75);
+    if (s % 64 === 44) this.tone(midi(88), t, d * 10, { type: 'sawtooth', gain: 0.008, attack: 1, release: 1, cutoff: 4000, glide: 0.94 });
+  }
+
+  // ---------- 2판 보스 ----------
+
+  // 77층 백색의 추적자: 폭주하는 기관차 박자, 얼어붙은 종, 휘몰아치는 눈보라
+  v_boss_white(s, t, d) {
+    const bar = Math.floor(s / 16);
+    const k = s % 16;
+    const roots = [45, 45, 41, 43, 45, 45, 46, 44];
+    const r = roots[bar % 8];
+    const ost = [0, 12, 0, 7, 0, 12, 0, 8, 0, 12, 0, 7, 0, 12, 3, 1];
+    this.tone(midi(r - 12 + ost[k]), t, d * 0.85, { type: 'sawtooth', gain: 0.06, release: 0.03, cutoff: 850 });
+    if (this.hit('x...x...x...x.x.', k)) this.kick(t, 0.55);
+    if (k === 4 || k === 12) this.snare(t, 0.16);
+    this.noise(t, 0.04, { gain: k % 2 ? 0.02 : 0.035, hp: 5000 });
+    if (k === 0) this.bell(r + 24, t, 2, 0.04);
+    if (bar % 4 === 2 && k === 0) this.noise(t, 2.5, { gain: 0.08, hp: 700, lp: 4000, attack: 1.2 });
+    const lead = [69, null, 72, null, 76, null, 75, null, 72, null, 69, null, 68, null, 71, null];
+    if (bar % 8 >= 4 && lead[k] !== null) this.tone(midi(lead[k] + (r - 45)), t, d * 1.9, { type: 'square', gain: 0.02, release: 0.05, cutoff: 3000, vibrato: 4 });
+  }
+
+  // 78층 불개: 휘몰아치는 열두 박 장단, 북과 징, 불꽃 튀는 소리
+  v_boss_firedog(s, t, d) {
+    const bar = Math.floor(s / 12);
+    const k = s % 12;
+    const roots = [45, 45, 43, 48];
+    const r = roots[bar % 4];
+    if (this.hit('x..x.x..x.x.', k)) this.tom(t, k === 0 ? 58 : 85, k === 0 ? 0.6 : 0.4);
+    if (k === 0 && bar % 2 === 0) this.bell(r + 12, t, 3, 0.05);
+    if (k % 3 === 0) this.tone(midi(r - 12), t, d * 2.5, { type: 'sawtooth', gain: 0.06, release: 0.05, cutoff: 650 });
+    if (k % 2 === 1) this.noise(t, 0.06, { gain: 0.03, hp: 3500, lp: 9000 });
+    const pent = [69, 72, 74, 76, 79, 81];
+    const mel = [4, null, 3, 2, null, 3, 4, null, 5, 4, null, 2];
+    if (bar % 4 >= 2 && mel[k] !== null) this.tone(midi(pent[mel[k]] + (r - 45)), t, d * 2.5, { type: 'sawtooth', gain: 0.02, attack: 0.02, release: 0.1, cutoff: 2600, vibrato: 7 });
+  }
+
+  // 79층 막: 빠른 단조 왈츠를 오르간이 짓누르고, 박수 소리가 끼어든다
+  v_boss_curtain(s, t, d) {
+    const bar = Math.floor(s / 12);
+    const k = s % 12;
+    const chords = [[50, 53, 57], [49, 52, 58], [46, 50, 53], [45, 49, 52]];
+    const ch = chords[bar % 4];
+    if (k === 0) { this.kick(t, 0.55); this.tone(midi(ch[0] - 24), t, d * 3, { type: 'sawtooth', gain: 0.07, release: 0.1, cutoff: 500 }); }
+    if (k === 4 || k === 8) { this.snare(t, 0.1); for (const n of ch) this.tone(midi(n), t, d * 2, { type: 'square', gain: 0.014, release: 0.04, cutoff: 2200 }); }
+    if (k % 2 === 1) this.hat(t, 0.025);
+    if (k === 0 && bar % 2 === 0) for (const n of ch) this.organ(n + 12, t, d * 10, 0.007);
+    const mel = [74, 76, 77, 76, 74, 73, 74, 70, 69, 70, 73, 76];
+    if (bar % 8 >= 4) this.tone(midi(mel[k] + (bar % 4 === 2 ? -3 : 0)), t, d * 0.9, { type: 'sawtooth', gain: 0.016, release: 0.03, cutoff: 3200 });
+    if (bar % 8 === 7 && k >= 6) this.noise(t, 0.05, { gain: 0.05, hp: 1500, lp: 6000 });
   }
 
   v_victory(s, t, d) {
