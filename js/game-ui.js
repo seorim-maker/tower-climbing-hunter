@@ -76,6 +76,7 @@ const ARTS = {
 // pixelcore로 그린 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 없는 키는 아래 실루엣 그림을 쓴다.
 const PX_ART = new Set(['cathedral', 'smile', 'lighthouse']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
+const ITEM_ICONS = new Set(['bellRope', 'blankCards', 'duskStone', 'holyOil', 'iulShoe', 'kingLetter', 'noodleBox', 'photo', 'potion', 'recordCard', 'starShard', 'towerKey']);
 const PX_BOSS = new Set(['king']);
 
 function plate(node, ch, s, me) {
@@ -503,6 +504,7 @@ export function renderMenus(tab, s, me, ch, act) {
       items.length ? el('div', { class: 'inv-list' }, items.map(([id, n]) => {
         const it = ch.items[id] || { name: id, desc: '' };
         return el('div', { class: 'inv-item' },
+          ITEM_ICONS.has(id) ? el('img', { class: 'inv-icon', src: `img/items/${id}.png`, alt: '', 'aria-hidden': 'true' }) : el('span', { class: 'inv-icon' }),
           el('div', {}, el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`)), el('div', { class: 'ds' }, it.desc || '')),
           it.use ? el('button', { type: 'button', disabled: s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => act({ type: 'use', item: id }) } }, '사용') : null);
       })) : el('p', { class: 'hint' }, '가진 것이 없다.'),

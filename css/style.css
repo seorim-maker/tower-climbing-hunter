@@ -229,8 +229,9 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 /* ---------- 메뉴 화면 ---------- */
 .tab-page h2 { margin-top: 4px; }
 .inv-list { display: flex; flex-direction: column; gap: 8px; }
-.inv-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.inv-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; }
 .inv-item .nm { font-weight: 700; }
+.inv-icon { width: 32px; height: 32px; image-rendering: pixelated; }
 .inv-item .ds { font-size: 13px; color: var(--quiet); }
 .inv-item .ct { color: var(--blue); }
 
