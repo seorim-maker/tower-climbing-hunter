@@ -218,40 +218,52 @@ class Scene(Canvas):
             s.fill(s.rect(x - w / 2 + 1, y + h, x - w / 2 + 2, y + h + 3) | s.rect(x + w / 2 - 2, y + h, x + w / 2 - 1, y + h + 3), hexc(color) * .6)
 
     # ---------- street in one-point perspective
-    def street(s, side_h=(70, 14), wins=.5, banners=None, signs=None, road='ground'):
+    def street(s, side_h=(70, 14), wins=.5, banners=None, signs=None, road='ground', awnings=None):
         s.sky(); s.skyline(66, 40, 3, haze=.55, color='b1', x0=150, x1=260, wins=12)
+        GX = 150; GY = 70
+        top = lambda d, j: (2 + j) + d * (30 - (2 + j)) / GX
+        bot = lambda d: H - d * (H - GY) / GX
         for sgn in (-1, 1):
-            for i in range(5):
-                d0, d1 = i / 5, (i + 1) / 5
-                xa = VX + sgn * (205 - 190 * d0 ** .7) if False else None
-            # facades: a strip of buildings from the edge toward the centre
-            r = np.random.default_rng(10 + sgn)
-            x = 0
-            segs = []
-            while x < 150:
-                w = r.integers(14, 34) * (1 - x / 220); segs.append((x, x + w)); x += w
+            r = np.random.default_rng(10 + sgn); x = 0; segs = []
+            while x < GX - 4:
+                w = max(5, r.integers(18, 40) * (1 - x / 190)); segs.append((x, min(GX, x + w))); x += w
             for j, (a, b) in enumerate(segs):
-                xa, xb = (a, b) if sgn < 0 else (W - b, W - a)
-                ta = 6 + a * .25 + r.integers(-4, 8); tb = 6 + b * .25 + r.integers(-4, 8)
-                ba, bb = H - a * .16, H - b * .16
-                pts = [(xa, ta), (xb, tb), (xb, H), (xa, H)] if sgn < 0 else [(xa, tb), (xb, ta), (xb, H), (xa, H)]
-                m = s.poly(pts); col = s.C('b1') * (1 - j * .05) if j % 2 == 0 else s.C('b2') * (1 - j * .04)
-                s.fill(m, col)
-                s.fill(m & (s.Y.astype(int) % 5 == 0), col * .8, .6)
-                for k in range(int((b - a) / 6)):
-                    wx = xa + 3 + k * (xb - xa - 4) / max(1, (b - a) / 6)
-                    for wy in range(int(max(ta, tb)) + 4, H - 20, 9):
-                        lit = r.random() < wins
-                        wm = s.rect(wx, wy, wx + 2.5 * (1 - a / 200) + 1, wy + 4)
-                        if lit: s.glowfill(wm & m, s.C('win'), .45)
-                        else: s.fill(wm & m, col * .55)
-                if signs and r.random() < .5:
-                    sy = H - 26 + r.integers(-4, 4)
-                    s.glowfill(s.rect(xa + 2, sy, xb - 2, sy + 4) & m, hexc(r.choice(signs)), .55)
+                jit = r.integers(-6, 14)
+                X0 = a if sgn < 0 else W - a; X1 = b if sgn < 0 else W - b
+                ta, tb, ba, bb = top(a, jit), top(b, jit), bot(a), bot(b)
+                m = s.poly([(X0, ta), (X1, tb), (X1, bb), (X0, ba)])
+                base = [s.C('b1'), s.C('b2'), s.C('b1') * .92 + s.C('trim') * .08][j % 3]
+                s.fill(m, base)
+                s.fill(m & (s.Y.astype(int) % 4 == 0), base * .9, .5)
+                # cornice and ground-floor band
+                s.fill(s.poly([(X0, ta), (X1, tb), (X1, tb + 2.2 * (1 - b / 200)), (X0, ta + 2.5 * (1 - a / 200))]), base * 1.25)
+                fl = lambda u, v: (X0 + (X1 - X0) * u, (ta + (tb - ta) * u) * (1 - v) + (ba + (bb - ba) * u) * v)
+                nu = max(1, int(abs(b - a) / 7)); nv = max(1, int((ba - ta) / 10))
+                for iu in range(nu):
+                    for iv in range(nv - 1):
+                        u0, u1 = (iu + .25) / nu, (iu + .7) / nu; v0, v1 = (iv + .3) / nv, (iv + .75) / nv
+                        q = s.poly([fl(u0, v0), fl(u1, v0), fl(u1, v1), fl(u0, v1)])
+                        if r.random() < wins: s.glowfill(q & m, s.C('win'), .45)
+                        else: s.fill(q & m, base * .5); s.fill(q & m & (s.Y.astype(int) % 3 == 0), base * .75)
+                v0 = (nv - 1 + .1) / nv
+                shop = s.poly([fl(0, v0), fl(1, v0), fl(1, 1), fl(0, 1)])
+                s.fill(shop & m, base * .7)
+                if signs and r.random() < .7:
+                    sg = s.poly([fl(.1, v0 - .06), fl(.9, v0 - .06), fl(.9, v0 + .02), fl(.1, v0 + .02)])
+                    s.glowfill(sg & m, hexc(r.choice(signs)), .55)
+                if awnings and r.random() < .6:
+                    aw = s.poly([fl(.05, v0 + .04), fl(.95, v0 + .04), fl(.95, v0 + .14), fl(.05, v0 + .14)])
+                    s.fill(aw, hexc(r.choice(awnings))); s.fill(aw & (s.X.astype(int) % 4 < 2), hexc('ffffff'), .35)
+                dr = s.poly([fl(.35, v0 + .3), fl(.6, v0 + .3), fl(.6, 1), fl(.35, 1)])
+                if r.random() < .5: s.glowfill(dr & m, s.C('win') * .8, .35)
+                else: s.fill(dr & m, base * .4)
                 if banners and r.random() < .6:
-                    bx = (xa + xb) / 2; by = max(ta, tb) + 4
+                    bx, by = fl(.5, .05)
                     s.fill(s.poly([(bx - 2, by), (bx + 2, by), (bx + 2, by + 14), (bx, by + 11), (bx - 2, by + 14)]), hexc(banners))
-        F = s.poly([(150, 70), (260, 70), (W, H), (0, H)]); s.fill(F, s.C(road))
+                s.fill(s.line([(X1, tb), (X1, bb)]), base * .6)
+        F = s.poly([(GX, GY), (W - GX, GY), (W, H), (0, H)]); s.fill(F, s.C(road))
         s.fill(F & (s.noise(5, 1.5, 2, seed=8) > .62), s.C(road) * 1.2, .8)
+        side = s.poly([(GX, GY), (GX + 12, GY), (60, H), (0, H)]) | s.poly([(W - GX, GY), (W - GX - 12, GY), (W - 60, H), (W, H)])
+        s.fill(side, s.C(road) * 1.25); s.fill(s.line([(GX + 12, GY), (60, H)]) | s.line([(W - GX - 12, GY), (W - 60, H)]), s.C(road) * .7)
         s.fill(s.line([(205, 70), (205, H)], 2) & (s.Y.astype(int) % 6 < 3), s.C(road) * 1.5, .5)
         return F

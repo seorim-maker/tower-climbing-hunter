@@ -156,7 +156,7 @@ def seoul_river():
     return s
 @scene
 def seoul_street():
-    s = Scene('seoul', 33); s.street(wins=.0, signs=['e84a4a', '4a7ae8', 'f0c040', '3ab070'])
+    s = Scene('seoul', 33); s.street(wins=.0, signs=['e84a4a', '4a7ae8', 'f0c040', '3ab070'], awnings=['d84a4a', '3a7ac8', '3a9a6a'])
     s.people([(100, 100, 1.4), (118, 96, 1.2), (300, 98, 1.3), (190, 86, .9), (226, 84, .8), (250, 88, 1.0)], col='5a5a6a')
     return s
 @scene
@@ -318,7 +318,7 @@ def r79_plaza():
     return s
 @scene
 def r79_street():
-    s = Scene('raon', 63); s.street(wins=.0, signs=['ff8ab0', 'ffe070', '8ad0c0'])
+    s = Scene('raon', 63); s.street(wins=.0, signs=['ff8ab0', 'ffe070', '8ad0c0'], awnings=['ff8ab0', '8ad0c0', 'ffd070'])
     for x in (60, 350): smiley(s, x, 30, 8)
     s.fill(s.poly([(186, 70), (224, 70), (260, H), (150, H)]), hexc('8ad0e0'), lit=False)
     s.fill(s.poly([(186, 70), (224, 70), (260, H), (150, H)]) & (s.noise(8, 1, 2, seed=3) > .6) & (s.Y % 2 == 0), hexc('ffffff'), .6, lit=False)
