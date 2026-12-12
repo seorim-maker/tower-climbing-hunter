@@ -265,7 +265,7 @@ export class Battle {
     if (boss.dead) {
       b.over = 'win';
       for (const m of this.living('enemy')) m.dead = true;
-      this.line(`${boss.name} 토벌 완료.`);
+      this.line(this.def.winText || `${boss.name} 토벌 완료.`);
       this.syncPlayers();
       this.host.battleEnded('win');
       return true;
@@ -282,7 +282,7 @@ export class Battle {
   syncPlayers() {
     for (const u of this.b.units.filter((x) => x.side === 'party')) {
       const p = this.host.s.players[u.id];
-      p.hp = Math.max(0, u.hp);
+      p.hp = u.down ? 1 : Math.max(0, u.hp);
     }
   }
 
@@ -396,6 +396,11 @@ export class Battle {
     if (fx.dmgPct) { const d = Math.round(boss.maxHp * fx.dmgPct / 100); this.damage(boss, d, true); this.line(`→ ${boss.name}에게 ${d} 피해.`); }
     if (fx.healParty) for (const x of this.living('party')) { const h = Math.round(fx.healParty * u.power); x.hp = Math.min(x.maxHp, x.hp + h); this.pop(x, `+${h}`, 'heal'); }
     if (fx.revealAll) for (const o of b.units) if (o.kind === 'object') o.seen = true;
+    if (fx.unmask && boss.disguised) {
+      boss.disguised = false;
+      for (const t of [].concat(this.def.disguise?.unmask || `${boss.name}의 정체가 드러났다!`)) this.line(t);
+      this.pop(boss, '정체 발각!', 'ko');
+    }
     if (fx.note) b.mods.push(fx.note);
   }
 
@@ -453,7 +458,12 @@ export class Battle {
     if (target.hp === 0 && !target.dead) {
       this.pop(target, target.side === 'party' ? '쓰러짐' : target.kind === 'object' ? '파괴!' : '격파!', 'ko');
       target.dead = true;
-      if (target.side === 'party') {
+      if (target.side === 'party' && this.def.nonLethal) {
+        // 대련: 쓰러져도 죽지 않는다. 결계가 마지막 일격을 막는다.
+        target.hp = 0;
+        target.down = true;
+        this.line(this.def.downText ? this.def.downText.replaceAll('{name}', target.name) : `${target.name}이(가) 쓰러졌다. 결계가 마지막 일격을 막는다.`);
+      } else if (target.side === 'party') {
         this.line(`${target.name}이(가) 숨을 거뒀다.`);
         this.host.playerDied(target.id);
       } else if (target.kind === 'object') {

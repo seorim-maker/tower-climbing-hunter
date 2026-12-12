@@ -60,6 +60,17 @@ const ARTS = {
   barracks: { sky: ['#2a3567', '#8fa0d8'], shapes: 'M10 70V36h60v34zm8-28v10h12V42zm24 0v10h12V42zm38 28V30l4-10 4 10v40zm20 0V30l4-10 4 10v40zm20 0V36h70v34zm10-28v10h12V42zm24 0v10h12V42z' },
   cathedral: { sky: ['#121730', '#4d63ac'], shapes: 'M40 70V40l10-14v-12l6-12 6 12v12l10 14v30zm32 0V30h56v40zm6-36v14h10V34zm34 0v14h10V34zm16 36V40l10-14v-12l6-12 6 12v12l10 14v30zM92 70V54h16v16z' },
   tower: { sky: ['#1a2142', '#8fa0d8'], shapes: 'M88 70V22l-6-6 18-14 18 14-6 6v48zm8-40v8h8v-8zM0 70v-8h70v8zm130 0v-8h70v8z' },
+  river: { sky: ['#6f82c4', '#dfe5f5'], shapes: 'M0 70V62H200V70Z M0 62V50H8V44H18V62Z M22 62V40H34V62Z M38 62V48H48V62Z M52 62V36H62V62Z M70 62V46H82V62Z M96 62V2H104V62Z M110 62V34H120V62Z M124 62V44H136V62Z M140 62V40H150V62Z M154 62V50H162V62Z M166 62V42H178V62Z M182 62V48H192V62Z' },
+  shop: { sky: ['#3a4d8c', '#c9a98f'], shapes: 'M0 70V66H200V70Z M0 66V40H30V66Z M170 66V36H200V66Z M40 66V30H160V66Z M60 66H80V44H60Z M100 56H140V40H100Z M34 34L46 22H154L166 34Z' },
+  office: { sky: ['#4d63ac', '#c9d1ea'], shapes: 'M20 70V10H180V70Z M30 26H50V16H30Z M60 26H80V16H60Z M90 26H110V16H90Z M120 26H140V16H120Z M150 26H170V16H150Z M30 44H50V34H30Z M60 44H80V34H60Z M90 44H110V34H90Z M120 44H140V34H120Z M150 44H170V34H150Z M88 70H112V54H88Z' },
+  school: { sky: ['#1a2142', '#6f7a96'], shapes: 'M0 70V66H200V70Z M10 66V34H86V66Z M18 50H30V40H18Z M38 50H50V40H38Z M58 50H70V40H58Z M114 66V34H190V66Z M122 50H134V40H122Z M142 50H154V40H142Z M162 50H174V40H162Z M86 66V22L100 10L114 22V66Z M96 30H104V22H96Z' },
+  hall: { sky: ['#121730', '#3a4566'], shapes: 'M0 70V60H200V70Z M10 58V54H190V58Z M20 51V47H180V51Z M30 44V40H170V44Z M40 36V28H160V36Z M96 28V16H104V28Z' },
+  smile: { sky: ['#e8a8c8', '#fbe3ee'], shapes: 'M0 70V56A10 10 0 0 1 20 56V70Z M24 70V44A14 14 0 0 1 52 44V70Z M60 70V50A40 40 0 0 1 140 50V70Z M84 40H92V32H84Z M108 40H116V32H108Z M84 52Q100 64 116 52Q100 58 84 52Z M148 70V40A12 12 0 0 1 172 40V70Z M176 70V52A10 10 0 0 1 196 52V70Z' },
+  sea: { sky: ['#2a3567', '#e8c39e'], shapes: 'M0 70V62Q10 58 20 62T40 62T60 62T80 62T100 62T120 62T140 62T160 62T180 62T200 62V70Z M22 62L26 30H34L38 62Z M25 30V24H35V30Z M24 24L30 18L36 24Z M162 62L166 30H174L178 62Z M165 30V24H175V30Z M164 24L170 18L176 24Z' },
+  lighthouse: { sky: ['#4d63ac', '#dfe5f5'], shapes: 'M0 70V62H70L80 70Z M200 70V64H140L130 70Z M88 70L94 20H106L112 70Z M92 20V12H108V20Z M90 12L100 4L110 12Z' },
+  steppe: { sky: ['#8c2a2a', '#e8a07a'], shapes: 'M0 70V62H200V70Z M14 62L24 48L34 62Z M38 62L46 52L54 62Z M90 62C90 40 110 26 140 26C160 26 172 34 178 44L190 40L186 50C190 54 190 58 188 62Z M120 28L118 14H120L122 28Z M134 26L136 12H138L137 26Z M150 28L154 16H156L153 28Z' },
+  arena: { sky: ['#2a3567', '#8fa0d8'], shapes: 'M0 70V64H200V70Z M0 58H200V52H0Z M0 46H200V40H0Z M0 34H200V30H0Z' },
+  night: { sky: ['#0d1124', '#2a3567'], shapes: 'M0 70V54H200V70Z M0 50H200V48H0Z M10 54V48H12V54Z M40 54V48H42V54Z M70 54V48H72V54Z M100 54V48H102V54Z M130 54V48H132V54Z M150 54V36H176V54Z' },
 };
 
 function plate(node, ch, s, me) {
@@ -67,7 +78,7 @@ function plate(node, ch, s, me) {
   const box = $('plate');
   box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
-    el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
+    el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
     el('div', { class: 'pl-place' }, node?.place || '')));
   if (!signalOf(s, ch, me)) box.append(el('div', { class: 'pl-signal' }, '신호 없음'));
 }
@@ -195,8 +206,11 @@ function sayBox(key, prompt, onSay, onSkip) {
 
 // 'code' 장면: 답을 직접 입력한다 (답은 대개 동료 쪽에 있다)
 function codeBox(node, p, s, me, act) {
+  const dk = `code:${p.at}`;
   const input = el('input', { id: 'code-input', maxlength: '40', autocomplete: 'off', placeholder: node.placeholder || '답을 입력' });
-  const send = (e) => { e?.preventDefault(); const t = input.value.trim(); if (t) act({ type: 'code', text: t }); };
+  input.value = ui.drafts[dk] || '';
+  input.addEventListener('input', () => { ui.drafts[dk] = input.value; });
+  const send = (e) => { e?.preventDefault(); const t = input.value.trim(); if (t) { ui.drafts[dk] = ''; act({ type: 'code', text: t }); } };
   const msg = p.codeMsg;
   return el('div', { class: 'code-box' },
     el('div', { class: 'hint' }, fillText(node.prompt || '답을 입력하세요.', s, me)),
@@ -238,7 +252,8 @@ export function renderGame(root, s, me, ch, act) {
   const node = ch.nodes[p.at];
   const ctx = ctxFor(s, me);
   const card = $('story');
-  const focused = document.activeElement?.id === 'say-input';
+  const focusId = document.activeElement?.id;
+  const focused = focusId === 'say-input' || focusId === 'code-input';
   const key = `${p.at}:${p.stage}`;
   plate(node, ch, s, me);
   renderVoice(s, me, ch);
@@ -391,7 +406,7 @@ export function renderGame(root, s, me, ch, act) {
 }
 
 function refocus() {
-  const ta = $('say-input');
+  const ta = $('say-input') || $('code-input');
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 
@@ -494,7 +509,12 @@ export function renderMenus(tab, s, me, ch, act) {
     const tabs = el('div', { class: 'rec-tabs' },
       el('button', { type: 'button', class: mineView ? 'on' : '', on: { click: () => { ui.rec = 'me'; rerender(); } } }, `${p.char.name}의 이야기`),
       el('button', { type: 'button', class: mineView ? '' : 'on', on: { click: () => { ui.rec = 'partner'; rerender(); } } }, `${s.players[other(me)].char.name}의 이야기`));
-    const chapters = q.records.map((r, i) => recChapter(r.title, r.entries, mineView, !mineView && i === q.records.length - 1));
+    let from = 0;
+    const chapters = q.records.map((r, i) => {
+      const entries = r.entries || q.journal.slice(from, from + r.count);
+      from += r.count;
+      return recChapter(r.title, entries, mineView, !mineView && i === q.records.length - 1);
+    });
 
     put($('tab-rec'), el('div', { class: 'panel' }, el('h2', {}, '기록'),
       el('p', { class: 'hint' }, mineView
@@ -595,7 +615,7 @@ function battleView(s, me, ch, act) {
   const boss = b.units.find((u) => u.kind === 'boss');
   const bossShown = boss && !masked(boss);
   const units = el('div', { class: 'units' }, b.units.filter((u) => u.kind !== 'boss' && visible(u)).map((u) => el('div', { class: `unit-row${u.dead ? ' dead' : ''}${u.id === t?.unitId ? ' active' : ''}` },
-    el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? (u.side === 'party' ? '사망' : '쓰러짐') : cellName(u.x, u.y)}`)),
+    el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? (u.side === 'party' && !u.down ? '사망' : '쓰러짐') : cellName(u.x, u.y)}`)),
     bar(u.hp, u.maxHp),
     el('div', { class: 'calc' }, `HP ${u.hp}/${u.maxHp}${u.side === 'party' ? ` · 이동 ${u.move} · 사거리 ${u.range}` : ''}${Object.keys(u.status).length ? ` · ${Object.keys(u.status).map((k) => STATUS_WORD[k] || k).join(', ')}` : ''}`))));
 

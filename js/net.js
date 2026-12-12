@@ -15,11 +15,30 @@ export function normalizeRoomCode(code) {
   return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+// 데이터 채널 한 번에 보낼 수 있는 크기는 브라우저마다 다르다 (보장되는 건 약 64KB).
+// 긴 메시지(층이 쌓인 게임 상태, 저장 파일)는 조각으로 나눠 보내고 받는 쪽에서 다시 붙인다.
+// 한국어는 UTF-8로 글자당 3바이트라서 12000자면 넉넉히 40KB 안쪽이다.
+const CHUNK_CHARS = 12000;
+
 // 연결 하나를 감싸서 JSON 메시지를 주고받게 한다.
 class Link {
   constructor() {
     this.handlers = { open: [], message: [], close: [] };
     this.isOpen = false;
+    this._seq = 0;
+    this._parts = new Map();
+  }
+  send(msg) {
+    if (!this.isOpen) return;
+    const str = JSON.stringify(msg);
+    try {
+      if (str.length <= CHUNK_CHARS) return this._sendRaw(str);
+      const id = `${++this._seq}`;
+      const n = Math.ceil(str.length / CHUNK_CHARS);
+      for (let i = 0; i < n; i++) this._sendRaw(JSON.stringify({ t: '~', id, i, n, d: str.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS) }));
+    } catch (e) {
+      console.warn('메시지를 보내지 못했어요', e);
+    }
   }
   on(event, fn) {
     this.handlers[event].push(fn);
@@ -36,6 +55,7 @@ class Link {
   _closed() {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this._parts.clear();
     this.emit('close');
   }
   _received(raw) {
@@ -45,7 +65,26 @@ class Link {
     } catch {
       return;
     }
-    if (msg && typeof msg === 'object' && typeof msg.t === 'string') this.emit('message', msg);
+    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+    if (msg.t === '~') return this._piece(msg);
+    this.emit('message', msg);
+  }
+  // 조각난 메시지를 모은다. 채널은 순서를 지키므로 다 모이면 바로 붙인다.
+  _piece(m) {
+    const n = Number(m.n);
+    const i = Number(m.i);
+    if (!(n > 0 && n < 100000 && i >= 0 && i < n) || typeof m.d !== 'string') return;
+    let box = this._parts.get(m.id);
+    if (!box) {
+      box = { n, got: 0, d: new Array(n) };
+      this._parts.set(m.id, box);
+      // 끊긴 채 남은 조각이 쌓이지 않게 오래된 것부터 버린다
+      if (this._parts.size > 8) this._parts.delete(this._parts.keys().next().value);
+    }
+    if (box.d[i] === undefined) { box.d[i] = m.d; box.got += 1; }
+    if (box.got < box.n) return;
+    this._parts.delete(m.id);
+    this._received(box.d.join(''));
   }
 }
 
@@ -109,8 +148,8 @@ export class PeerJsLink extends Link {
     conn.on('error', () => this._closed());
   }
 
-  send(msg) {
-    if (this.conn && this.isOpen) this.conn.send(JSON.stringify(msg));
+  _sendRaw(str) {
+    if (this.conn && this.isOpen) this.conn.send(str);
   }
 
   close() {
@@ -213,8 +252,8 @@ export class ManualLink extends Link {
     await this.pc.setRemoteDescription(decodeSignal(answerCode, 'answer'));
   }
 
-  send(msg) {
-    if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(msg));
+  _sendRaw(str) {
+    if (this.dc && this.dc.readyState === 'open') this.dc.send(str);
   }
 
   close() {

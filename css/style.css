@@ -266,6 +266,8 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .msg.fail { opacity: 0.65; border: 1px dashed var(--blue); background: var(--panel); color: var(--sub); }
 .msg time { display: block; font-size: 10px; opacity: 0.75; }
 .msg.sys { align-self: center; background: transparent; border: 0; color: var(--quiet); font-size: 12px; }
+.msg.npc { background: var(--panel); border-style: dashed; }
+.msg .msg-who { display: block; font-size: 11px; color: var(--blue); margin-bottom: 2px; }
 .phone-form { display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .phone-form button { flex: none; }
 

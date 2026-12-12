@@ -7,7 +7,7 @@ import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 
-const PROTOCOL_VERSION = 4;
+const PROTOCOL_VERSION = 5;
 const SAVE_KEY = 'tower-hunter.saves.v1';
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
@@ -23,6 +23,7 @@ const state = {
   partnerReady: false,
   game: null, // 방장만
   gameState: null,
+  jSent: null, // 방장: 동료에게 일지를 어디까지 보냈는지
   tab: 'story',
   lastToast: null,
   introShown: false,
@@ -332,6 +333,7 @@ async function loadGame(save, requester) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
   }
   state.introShown = true;
+  state.jSent = null;
   state.game.load(s);
   state.link?.send({ t: 'loaded', who: requester });
   phoneLine({ sys: true, text: `${requester === 'host' ? '내가' : '동료가'} 저장한 시점을 불러왔어요.` });
@@ -439,8 +441,14 @@ function phoneLine(m) {
 }
 function phoneEl(m) {
   const el = document.createElement('div');
-  el.className = `msg${m.me ? ' me' : ''}${m.fail ? ' fail' : ''}${m.sys ? ' sys' : ''}`;
-  el.textContent = m.text;
+  el.className = `msg${m.me ? ' me' : ''}${m.fail ? ' fail' : ''}${m.sys ? ' sys' : ''}${m.who ? ' npc' : ''}`;
+  if (m.who) {
+    const b = document.createElement('b');
+    b.className = 'msg-who';
+    b.textContent = m.who;
+    el.append(b);
+  }
+  el.append(document.createTextNode(m.text));
   if (!m.sys) {
     const t = document.createElement('time');
     t.textContent = m.fail ? '전송 실패 · 신호 없음' : hhmm(m.ts || Date.now());
@@ -455,7 +463,7 @@ function renderPhone() {
   const me = state.link?.role;
   if (!s || !me) return;
   const list = (s.chat || []).filter((m) => !m.to || m.to === me).map((m) => ({
-    ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys',
+    ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys', who: m.from === 'npc' ? m.who : null,
   }));
   for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) list.push(m);
   list.sort((a, b) => a.ts - b.ts);
@@ -498,14 +506,44 @@ async function startGame() {
   const chapter = await getCampaign();
   state.chapter = chapter;
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
+  state.jSent = null;
   state.game = new GameHost(chapter, chars, state.dice, publishState);
   state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
 }
 
+// 일지(journal)는 덧붙기만 한다. 동료에게는 지난번에 보낸 뒤로 늘어난 부분만 보낸다.
+// 층이 쌓일수록 상태가 커지기 때문에, 매번 전부 보내면 전투 중에 화면이 늦게 따라온다.
+function packState(s) {
+  const sent = state.jSent;
+  const players = {};
+  const jt = {};
+  for (const r of ['host', 'guest']) {
+    const { journal, ...rest } = s.players[r];
+    const from = sent && sent[r] <= journal.length ? sent[r] : 0;
+    jt[r] = { from, add: journal.slice(from) };
+    players[r] = rest;
+  }
+  state.jSent = { host: s.players.host.journal.length, guest: s.players.guest.journal.length };
+  return { t: 'state', s: { ...s, players }, jt };
+}
+
+// 참가자: 받은 조각을 내가 가진 일지 뒤에 붙인다. 앞부분이 비면 처음부터 다시 받는다.
+function unpackState(msg) {
+  const s = msg.s;
+  if (!msg.jt) return s;
+  for (const r of ['host', 'guest']) {
+    const d = msg.jt[r];
+    const mine = state.gameState?.players?.[r]?.journal || [];
+    if (!d || d.from > mine.length) return null;
+    s.players[r].journal = d.from === mine.length ? mine.concat(d.add) : mine.slice(0, d.from).concat(d.add);
+  }
+  return s;
+}
+
 function publishState(s) {
   state.gameState = s;
-  state.link?.send({ t: 'state', s });
+  if (state.link?.isOpen) state.link.send(packState(s));
   renderGameScreen();
 }
 
@@ -526,7 +564,8 @@ async function renderGameScreen() {
   autosave(s);
   if (!state.introShown) {
     state.introShown = true;
-    if (s.players[me].records.length === 0) showIntro();
+    const p0 = s.players[me];
+    if (p0.records.length === 0 && p0.at === state.chapter.start?.[p0.charId] && p0.journal.length < 20) showIntro();
   }
   if (s.toast && s.toast.id !== state.lastToast && (!s.toast.to || s.toast.to === me)) {
     state.lastToast = s.toast.id;
@@ -567,10 +606,16 @@ function onMessage(msg) {
     case 'chat':
       phoneLine({ text: String(msg.text || '').slice(0, 200), ts: msg.ts, from: other(state.link.role) });
       break;
-    case 'state':
+    case 'state': {
       if (state.link?.role !== 'guest') return;
-      state.gameState = msg.s;
+      const s = unpackState(msg);
+      if (!s) { state.link.send({ t: 'resync' }); break; }
+      state.gameState = s;
       renderGameScreen();
+      break;
+    }
+    case 'resync':
+      if (state.link?.role === 'host' && state.gameState) { state.jSent = null; publishState(state.gameState); }
       break;
     case 'act':
       if (state.link?.role === 'host') state.game?.act('guest', msg.a);

@@ -33,6 +33,7 @@ export function meets(cond, ctx) {
   if (cond.varMax) for (const [k, v] of Object.entries(cond.varMax)) if ((ctx.vars?.[k] ?? 0) > v) return false;
   if (cond.char && ctx.charId !== cond.char) return false;
   if (cond.partnerDead && !ctx.partnerDead) return false;
+  if (cond.partnerAlive && ctx.partnerDead) return false;
   if (cond.statMin && ctx.char) {
     for (const [k, v] of Object.entries(cond.statMin)) if ((ctx.char.stats[k] ?? 0) < v) return false;
   }
@@ -86,7 +87,8 @@ export function pagesOf(lines, views, ctx) {
   for (const v of views || []) {
     if (!meets(v.if, ctx)) continue;
     const i = Math.min(v.page ?? pages.length - 1, pages.length - 1);
-    pages[i].push(v.text);
+    if (Number.isInteger(v.line)) pages[i].splice(v.line, 0, v.text);
+    else pages[i].push(v.text);
   }
   return pages.filter((pg) => pg.length);
 }
@@ -186,6 +188,7 @@ export class GameHost {
   recordTitle(chapId) {
     const c = this.ch.chapters?.[chapId];
     if (!c) return '기록';
+    if (c.kind === 'epilogue') return `에필로그 · ${c.title}`;
     return c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} 「${c.title}」`;
   }
 
@@ -209,6 +212,16 @@ export class GameHost {
     // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
     const ok = this.signal(role) && this.signal(other(role));
     this.pushChat({ from: role, text: t, ts: ts || Date.now(), fail: !ok, to: ok ? null : role });
+    // 감시당하는 통신망: 금지된 말을 쓰면 게이지가 깎인다 (79층)
+    const watch = this.chapOf(this.s.players[role].at)?.chatWatch;
+    if (ok && watch && !this.s.players[role].dead) {
+      const n = norm(t);
+      const hit = (watch.words || []).find((w) => n.includes(norm(w)));
+      if (hit) {
+        this.applyEffects(role, { add: watch.add });
+        this.pushChat({ from: 'npc', who: watch.who || '통신 관리', to: role, text: fillText(String(watch.text || '').replaceAll('{word}', hit), this.s, role), ts: (ts || Date.now()) + 1 });
+      }
+    }
     this.emit();
   }
 
@@ -308,6 +321,8 @@ export class GameHost {
     const ctx = this.ctx(role);
     if (node.checkpoint) this.compileRecord(role, node.checkpoint);
     if (node.effects) this.applyEffects(role, node.effects);
+    // 조건부 효과 (그 캐릭터만, 그 조건일 때만)
+    for (const e of node.effectsIf || []) if (meets(e.if, this.ctx(role))) this.applyEffects(role, e);
     // 일지: 본문 + 조건 묘사
     if (node.title) this.journal(role, { k: 'scene', t: node.title, place: node.place || '' });
     this.journalLines(role, pagesOf(node.text, node.views, ctx).flat());
@@ -334,9 +349,10 @@ export class GameHost {
   compileRecord(role, title) {
     const p = this.s.players[role];
     const from = p.records.reduce((n, r) => n + r.count, 0);
-    const entries = p.journal.slice(from);
-    if (!entries.length) return;
-    p.records.push({ title, count: entries.length, entries });
+    const count = p.journal.length - from;
+    if (count <= 0) return;
+    // 내용은 일지(journal)에 이미 있으므로 범위만 적어 둔다 (상태 크기를 절반으로)
+    p.records.push({ title, count });
   }
 
   onGo(role) {
@@ -349,7 +365,7 @@ export class GameHost {
       if (node.type === 'say') this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
       else return;
     }
-    const to = p.stage === 'result' ? (p.result?.to || this.resolveNext(node.next, role)) : this.resolveNext(node.next, role);
+    const to = this.resolveNext((p.stage === 'result' && p.result?.to) || node.next, role);
     if (!to) return;
     this.enter(role, to);
     this.emit();
@@ -405,14 +421,15 @@ export class GameHost {
       this.journal(role, { k: 'secret', t: sec.title, body: sec.text.map((t) => fillText(t, this.s, role)) });
       this.toast(`비밀 정보: ${sec.title}`, role);
     }
-    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, vars: r.add || null }, to: r.to || null, choiceId: choice.id };
+    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, item: r.item || null, vars: r.add || r.addBoth || null }, to: r.to || null, choiceId: choice.id };
   }
 
   // 효과: hp, mp, flag, know, item(들), take, title
   applyEffects(role, r) {
     if (!r) return;
     const p = this.s.players[role];
-    if (r.hp) p.hp = Math.max(0, Math.min(p.maxHp, p.hp + r.hp));
+    // 이야기 속 부상으로는 죽지 않는다 (1은 남긴다). 목숨이 걸린 결과만 lethal로 표시한다.
+    if (r.hp) p.hp = Math.min(p.maxHp, Math.max(r.lethal ? 0 : Math.min(1, p.hp), p.hp + r.hp));
     if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + r.mp));
     for (const f of [].concat(r.flag || [])) this.s.flags[f] = true;
     for (const k of [].concat(r.know || [])) p.know[k] = true;
@@ -434,10 +451,22 @@ export class GameHost {
         p.vars[k] = n;
       }
     }
-    if (r.addBoth) for (const rr of this.alive()) for (const [k, v] of Object.entries(r.addBoth)) this.s.players[rr].vars[k] = (this.s.players[rr].vars[k] || 0) + v;
+    if (r.addBoth) {
+      const meter = this.chapOf(p.at)?.meter;
+      for (const rr of this.alive()) {
+        const vars = this.s.players[rr].vars;
+        for (const [k, v] of Object.entries(r.addBoth)) {
+          let n = (vars[k] || 0) + v;
+          if (meter && meter.var === k) n = Math.max(0, Math.min(meter.max ?? 100, n));
+          vars[k] = n;
+        }
+      }
+    }
     // 누군가 동료인 척 보낸 메시지 (받는 사람에게만 보인다)
     if (r.fakeMsg) this.pushChat({ from: other(role), to: role, text: fillText(r.fakeMsg, this.s, role), fake: true });
     if (r.sysMsg) this.pushChat({ from: 'sys', to: role, text: fillText(r.sysMsg, this.s, role) });
+    // 동료가 아닌 사람에게서 온 문자 (엄마, 관리국 등)
+    for (const m of [].concat(r.npcMsg || [])) this.pushChat({ from: 'npc', who: m.who, to: role, text: fillText(m.text, this.s, role) });
     if (p.hp === 0 && !p.dead) this.kill(role);
   }
 
@@ -679,6 +708,7 @@ export class GameHost {
     if (!ex) return;
     if (!node.joint) {
       if (ex.narr) this.journal(role, { k: 'choice', t: fillText(ex.narr, this.s, role) });
+      if (ex.flag || ex.effects) this.applyEffects(role, { ...(ex.effects || {}), flag: [].concat(ex.flag || [], ex.effects?.flag || []) });
       this.enter(role, this.resolveNext(ex.to, role));
       return this.emit();
     }
@@ -690,6 +720,7 @@ export class GameHost {
       this.s.joint = null;
       for (const r of alive) {
         if (ex.narr) this.journal(r, { k: 'choice', t: fillText(ex.narr, this.s, r) });
+        if (ex.flag || ex.effects) this.applyEffects(r, { ...(ex.effects || {}), flag: [].concat(ex.flag || [], ex.effects?.flag || []) });
         this.enter(r, this.resolveNext(to, r));
       }
     }
@@ -817,8 +848,9 @@ export class GameHost {
     this.s.joint = null;
     for (const r of alive) {
       let to;
-      if (node.mode === 'agree' && j.shared) to = j.shared.to || this.resolveNext(node.next, r);
-      else to = j.res[r]?.to || this.resolveNext(node.next, r);
+      // 결과의 to는 문자열·조건 배열·{캐릭터별} 객체 모두 허용
+      if (node.mode === 'agree' && j.shared) to = this.resolveNext(j.shared.to || node.next, r);
+      else to = this.resolveNext(j.res[r]?.to || node.next, r);
       this.enter(r, to);
     }
     this.emit();
@@ -845,9 +877,21 @@ export class GameHost {
     if (result === 'win') {
       const boss = this.ch.bosses[node.boss];
       for (const r of this.alive()) {
-        this.journal(r, { k: 'sys', t: `${boss.name} 토벌.` });
+        this.journal(r, { k: 'sys', t: boss.winText || `${boss.name} 토벌.` });
         if (boss.title) this.grantTitle(r, boss.title);
         this.enter(r, this.resolveNext(node.win, r));
+      }
+      this.s.battleLast = this.s.battle;
+      this.s.battle = null;
+    } else if (node.lose) {
+      // 대련처럼 목숨이 걸리지 않은 싸움: 진 쪽도 살아서 이야기가 이어진다
+      for (const r of ROLES) {
+        const p = this.s.players[r];
+        if (p.dead) continue;
+        p.hp = Math.max(1, p.hp);
+        p.stage = 'read';
+        this.journal(r, { k: 'sys', t: `${this.ch.bosses[node.boss].name}에게 졌다.` });
+        this.enter(r, this.resolveNext(node.lose, r));
       }
       this.s.battleLast = this.s.battle;
       this.s.battle = null;
@@ -868,6 +912,9 @@ export class GameHost {
       const p = s.players[r];
       p.vars = p.vars || {};
       p.codeTries = p.codeTries || {};
+      // 예전 저장은 기록마다 본문을 따로 들고 있었다. 일지와 맞으면 범위만 남긴다.
+      const total = (p.records || []).reduce((n, x) => n + (x.count || 0), 0);
+      if (total <= (p.journal || []).length) for (const x of p.records || []) delete x.entries;
     }
     const fighting = s.battle && !s.battle.over;
     if (!fighting) { s.phase = null; if (s.battle) s.battle = null; }
