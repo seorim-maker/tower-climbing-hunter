@@ -31,7 +31,8 @@ const strip = (t) => String(t || '').replace(/\{[a-z]+\}/g, '상대');
 
 function buildSystem({ npc, node, topics, partyNames, wt }) {
   // 말투 예시는 평소 대사와 이미 털어놓은 이야기에서만 (아직 말하지 않은 비밀이 새지 않게)
-  const voice = [...(npc.fallback || []), ...topics.filter((t) => t.hit).flatMap((t) => [].concat(t.reply || []))].slice(0, 20).map(strip);
+  const voice = topics.filter((t) => t.hit).flatMap((t) => [].concat(t.reply || [])).slice(0, 12).map(strip);
+  const habits = (npc.fallback || []).slice(0, 6).map(strip);
   const persona = personas?.[npc.name] || npc.persona || '';
   const scene = [].concat(node.text || []).filter((x) => typeof x === 'string').slice(0, 6).map(strip).join('\n');
   const tlist = topics.map((t) => `- id: ${t.id}\n  관련 낱말: ${t.keys.join(', ')}\n  ${t.hit ? '(이미 말해 준 내용. 다시 언급해도 된다)' : '(아직 말하지 않은 내용)'}\n  내용: ${[].concat(t.reply || []).map(strip).join(' / ')}`).join('\n');
@@ -48,13 +49,17 @@ ${persona}
 
 [대화 상대] 플레이어 캐릭터: ${partyNames.join(', ')}. 이들의 말과 행동은 플레이어가 직접 정한다.
 
-[${npc.name}의 말투 예시: 이 말투와 성격을 그대로 따른다]
-${voice.join('\n')}
+[${npc.name}의 말투 예시: 말투만 참고한다]
+${voice.join('\n') || '(아래 버릇을 참고)'}
+
+[${npc.name}의 버릇 (말투 참고용일 뿐, 질문을 피하는 데 쓰지 않는다)]
+${habits.join('\n')}
 
 [${npc.name}이(가) 털어놓을 수 있는 이야기 (주제)]
 ${tlist || '(없음)'}
 
 [규칙]
+0. 가장 중요: 플레이어의 마지막 말(질문, 부탁, 요구, 농담)에 직접 반응한다. 무시하거나 딴소리하거나 같은 버릇만 반복하지 않는다. 물으면 대답하고(모르면 모른다고), 부탁하면 들어주거나 이유를 대고 거절한다. 지금 말하는 사람은 한 명이니 '한 명씩 말하라' 같은 말은 하지 않는다.
 1. ${npc.name}으로서만 말한다. 대사는 “ ”로 감싸고, ${npc.name}의 짧은 행동 묘사는 줄 맨 앞에 *를 붙인다. 한 번에 1~3줄, 한 줄은 80자 안쪽.
 2. 플레이어 캐릭터의 대사, 행동, 감정, 생각은 절대 쓰지 않는다. ${npc.name} 자신의 것만 쓴다.
 3. 위 주제 목록과 세계관에 없는 새로운 사실(사건, 이름, 과거, 비밀)을 지어내지 않는다. 모르는 건 모른다고 하거나 얼버무린다. 사소한 일상 잡담은 괜찮다.
@@ -108,7 +113,9 @@ export async function npcReply({ npc, node, topics, log, partyNames, focus }) {
     try { raw = await call(cfg.model || DEFAULT_MODEL, cfg.key, body, ctl.signal); }
     catch (e) { if (e.status === 404) raw = await call(FALLBACK_MODEL, cfg.key, body, ctl.signal); else throw e; }
     const m = raw.match(/\{[\s\S]*\}/);
-    const out = JSON.parse(m ? m[0] : raw);
+    let out;
+    try { out = JSON.parse(m ? m[0] : raw); }
+    catch { out = { lines: raw.split('\n').map((x) => x.trim()).filter((x) => x && !/^[{}\[\]]/.test(x)), topic: null }; }
     const lines = [].concat(out.lines || []).map((x) => String(x).trim()).filter(Boolean).slice(0, 4).map((x) => x.slice(0, 200));
     const topic = topics.some((t) => t.id === out.topic) ? out.topic : null;
     if (!lines.length && !topic) return null;

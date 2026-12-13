@@ -866,25 +866,37 @@ export class GameHost {
     if (again) return this.talkFinish(role, st, null, again);
     // 키워드가 없으면 AI NPC가 대답한다. 기다리는 동안 다른 행동은 막지 않는다
     this.aiBusy = this.aiBusy || new Set();
-    if (this.npcAI && !this.aiBusy.has(st) && !npc.noAI) {
-      this.aiBusy.add(st);
-      st.thinking = npc.name;
-      const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
-      const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
-      Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames })).catch(() => null).then((ai) => {
-        this.queue = this.queue.then(() => {
-          this.aiBusy.delete(st);
-          st.thinking = null;
-          if (this.node(this.s.players[role].at) !== node) return this.emit();
-          const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic) : null;
-          // AI가 주제를 알아챘으면 그 주제의 정해진 대답을 쓴다 (내용이 틀어지지 않게)
-          if (tp && !(tp.once !== false && st.hit[tp.id])) return this.talkFinish(role, st, tp, null);
-          return this.talkFinish(role, st, null, ai?.lines || null);
-        }).catch((err) => console.error(err));
-      });
+    if (this.npcAI && !npc.noAI) {
+      // 이미 대답을 기다리는 중이면 이 말도 이어서 듣게 한다 (따로 엉뚱한 대답을 하지 않는다)
+      if (this.aiBusy.has(st)) { st.aiMore = true; return this.emit(); }
+      this.askAI(role, st, node, npc);
       return this.emit();
     }
     return this.talkFinish(role, st, null, null);
+  }
+
+  askAI(role, st, node, npc, tries = 0) {
+    this.aiBusy.add(st);
+    st.thinking = npc.name;
+    st.aiMore = false;
+    const ctx = this.ctx(role);
+    const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
+    const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
+    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames })).catch(() => null).then((ai) => {
+      this.queue = this.queue.then(() => {
+        if (this.node(this.s.players[role].at) !== node) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
+        // 실패하면 한 번 더 묻는다
+        if (!ai && tries < 1) return this.askAI(role, st, node, npc, tries + 1);
+        this.aiBusy.delete(st);
+        st.thinking = null;
+        const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic) : null;
+        // AI가 주제를 알아챘으면 그 주제의 정해진 대답을 쓴다 (내용이 틀어지지 않게)
+        if (tp && !(tp.once !== false && st.hit[tp.id])) this.talkFinish(role, st, tp, null);
+        else this.talkFinish(role, st, null, ai?.lines || [`*${npc.name}이(가) 잠깐 말을 고른다. 대답이 나오지 않는다. (연결이 늦어요. 다시 말을 걸어 보세요)`]);
+        // 기다리는 사이에 또 말했으면 이어서 대답한다
+        if (st.aiMore && this.talkActive(role)) { this.askAI(role, st, node, npc); this.emit(); }
+      }).catch((err) => console.error(err));
+    });
   }
 
   talkFinish(role, st, tp, lines) {
