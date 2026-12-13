@@ -2,14 +2,13 @@
 import { el, $, put, itemIcon } from './dom.js';
 import { fmtG } from './ko.js';
 import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGRY, FOOD_MAX } from './game.js';
-import { rollView } from './game-ui.js';
+import { rollView, chapOf } from './game-ui.js';
 import {
   absH, partOf, isOpen, hubNode, hubOptions, eqFx, fxText, emptyEquip, equippedIds, SLOT_NAMES, MEALS,
-  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, BID_LEVELS,
+  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf,
 } from './daily.js';
-import { POSITIONS, STAT_MAX } from './rules.js';
+import { POSITIONS, STAT_MAX, COND } from './rules.js';
 
-const GROUPS = [['home', '집'], ['out', '밖으로'], ['work', '헌터 일']];
 const hm = (ck) => { const l = clockLabel({ day: ck.day, hour: ck.hour ?? ck.h }); return `${l.date} ${l.time}`; };
 const goTab = (t) => document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
 
@@ -24,6 +23,19 @@ function openText(o) {
 }
 
 // 다음 이야기 안내와 '이야기 진행' 버튼 (스토리 메뉴와 일상 메뉴 둘 다)
+// 다음 이야기가 탑 안(열악한 곳)으로 이어지면 미리 알려 준다: 인벤토리가 잠기기 전에 주머니를 챙기게
+export function prepAhead(ch, fromId) {
+  let id = fromId;
+  for (let i = 0; i < 4 && id; i += 1) {
+    const n = ch.nodes[id];
+    if (!n) return null;
+    if (n.prep) return typeof n.prep === 'string' ? n.prep : null;
+    if (n.harsh ?? chapOf(ch, n)?.harsh) return '다음 이야기는 열악한 곳으로 이어진다. 그곳에서는 인벤토리를 꺼낼 수 없고 주머니에 든 것만 쓸 수 있다. 회복약과 먹을 것을 지금 주머니에 챙겨 두자.';
+    id = n.next;
+  }
+  return null;
+}
+
 export function hubGoCard(s, me, ch, act, { compact = false } = {}) {
   const p = s.players[me];
   const q = s.players[other(me)];
@@ -36,6 +48,8 @@ export function hubGoCard(s, me, ch, act, { compact = false } = {}) {
   }
   const left = absH(node.until) - absH(p.clock);
   out.push(el('p', { class: 'hub-next' }, '다음 이야기 · ', el('b', {}, node.nextLabel || '이야기'), ` · ${hm(node.until)}`));
+  const prep = node.prep || prepAhead(ch, node.next);
+  if (prep) out.push(el('div', { class: 'prep-warn' }, el('b', {}, '정비 알림 '), prep, el('button', { type: 'button', class: 'ghost', on: { click: () => goTab('inv') } }, '아이템 창 열기')));
   if (p.hub?.forced) out.push(el('p', { class: 'urgent-line' }, '긴급 호출을 받았다. 이야기로 돌아갈 시간이다.'));
   else out.push(el('p', { class: 'hint' }, `그때까지 ${left}시간 남았다. 그 시각이 되면 긴급 호출로 이야기가 이어진다. 둘 다 ‘이야기 진행’을 누르면 바로 넘어간다.`));
   const partnerTxt = q.dead ? '' : q.stage !== 'hub' ? `${q.char.name}은(는) 아직 이야기 속에 있다.` : q.hub?.ready ? `${q.char.name}은(는) 이야기로 돌아갈 준비가 됐다.` : `${q.char.name}은(는) 아직 일상을 보내는 중이다. (${hm(q.clock)})`;
@@ -51,12 +65,76 @@ export function hubGoCard(s, me, ch, act, { compact = false } = {}) {
   return el('div', { class: `hub-go${p.hub?.forced ? ' forced' : ''}` }, out);
 }
 
-// ---------- 일상 메뉴 ----------
+// ---------- 일상 메뉴: 서울 지도 ----------
+// 화면에만 쓰는 상태 (고른 분류·장소, 백화점에서 열어 둔 층)
+const dui = { cat: 'home', spot: null, floors: new Set(), floorsInit: null, rerender: null };
+const CATS = [['home', '집'], ['out', '외출'], ['work', '헌터 일']];
+
+// 지도 바탕: 한강과 그 한가운데 선 흰 탑. 좌표는 100 x 62
+const MAP_SVG = `<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="mp-land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf6"/><stop offset="1" stop-color="#dfe5f1"/></linearGradient>
+ <linearGradient id="mp-tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff"/></linearGradient>
+ <radialGradient id="mp-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <pattern id="mp-grid" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" fill="none" stroke="#cfd7e8" stroke-width="0.12"/></pattern>
+</defs>
+<rect width="100" height="62" fill="url(#mp-land)"/>
+<rect width="100" height="62" fill="url(#mp-grid)"/>
+<g fill="none" stroke="#fff" stroke-linecap="round" opacity="0.9">
+ <path d="M4 14 L30 20 L56 20 L80 17 L98 22" stroke-width="0.9"/>
+ <path d="M2 26 L22 27 L44 28 L66 26 L98 30" stroke-width="0.7"/>
+ <path d="M10 52 L34 48 L58 50 L82 46 L98 50" stroke-width="0.8"/>
+ <path d="M26 6 L25 30 M54 4 L55 30 M72 6 L70 31 M40 44 L41 60 M66 42 L64 60 M86 40 L88 60" stroke-width="0.6"/>
+</g>
+<path d="M-2 33 C 12 36, 22 31, 34 34 S 52 40, 64 38 S 86 33, 102 37" fill="none" stroke="#a9c7e8" stroke-width="7" stroke-linecap="round"/>
+<path d="M-2 33 C 12 36, 22 31, 34 34 S 52 40, 64 38 S 86 33, 102 37" fill="none" stroke="#c3d8ef" stroke-width="4.6" stroke-linecap="round"/>
+<ellipse cx="34" cy="39.6" rx="7" ry="2.6" fill="#e3e8f3" stroke="#b9c9e2" stroke-width="0.3"/>
+<ellipse cx="46.5" cy="38.4" rx="1.8" ry="0.8" fill="#e3e8f3" stroke="#b9c9e2" stroke-width="0.3"/>
+<g stroke="#f7f9fd" stroke-width="0.9" opacity="0.95">
+ <path d="M22 29.5 L23 37"/><path d="M41 31.5 L42 41"/><path d="M58 33.5 L58.5 42.5"/><path d="M74 32 L74.5 41"/><path d="M88 31 L88.5 40"/>
+</g>
+<g font-size="2.2" fill="#9aa6c2" font-family="sans-serif" letter-spacing="0.4">
+ <text x="8" y="9">상암</text><text x="18" y="22">마포</text><text x="60" y="15">용산</text><text x="83" y="13">성동</text>
+ <text x="22" y="56">영등포</text><text x="56" y="58">서초</text><text x="83" y="56">강남</text>
+</g>
+<ellipse cx="50" cy="37" rx="6" ry="3" fill="url(#mp-glow)"/>
+<rect x="48.9" y="0" width="2.2" height="37.6" fill="url(#mp-tower)"/>
+<rect x="49.6" y="0" width="0.5" height="37.6" fill="#e8eefc" opacity="0.8"/>
+<ellipse cx="50" cy="37.6" rx="2.4" ry="0.7" fill="#fff" stroke="#c8d4ee" stroke-width="0.2"/>
+</svg>`;
+
+// 지도 위 핀: 분류마다 모양이 다르다
+const PIN_MARK = { home: '⌂', out: '●', work: '◆', story: '▲', gate: '!' };
+
+function whyNot(o, s, me, ch) {
+  const p = s.players[me];
+  const q = s.players[other(me)];
+  const hour = p.clock.hour;
+  if (!isOpen(o, hour)) return o.sleep != null ? '저녁 6시부터' : `지금은 닫았다 (${openText(o)})`;
+  if (o.cost && (p.gold || 0) < o.cost) return '돈이 모자라다';
+  if (o.invite && q.dead) return `${q.char.name}은(는) 이제 없다`;
+  if (o.invite && (q.stage !== 'hub' || q.at !== p.at)) return `${q.char.name}은(는) 아직 이야기 속에 있다`;
+  if (o.invite && (q.hub?.forced || q.hub?.place || q.hub?.busy)) return `${q.char.name}은(는) 지금 바쁘다`;
+  if (o.place === 'auction' && !auctionOpenDay(ch, p.clock.day)) return `오늘은 경매가 없다 (다음: ${clockLabel({ day: nextAuctionDay(ch, p.clock.day), hour: 13 }).date})`;
+  return '';
+}
+
+function optBtn(o, s, me, ch, act, { today = false } = {}) {
+  const why = whyNot(o, s, me, ch);
+  const tags = [today ? '오늘만' : null, o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && o.sleep == null ? openText(o) : null].filter(Boolean);
+  return el('button', { type: 'button', class: `day-opt${today ? ' today' : ''}`, disabled: Boolean(why), on: { click: () => act({ type: 'daily', id: o.id }) } },
+    el('span', { class: 'do-label' }, fillText(o.label, s, me)),
+    el('span', { class: 'do-tags' }, tags.map((t, i) => el('span', { class: `ck${today && i === 0 ? ' today' : ''}` }, t))),
+    o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null,
+    why ? el('span', { class: 'do-why' }, why) : null);
+}
+
 export function dailyTab(s, me, ch, act) {
   const p = s.players[me];
   const q = s.players[other(me)];
   const node = hubNode(ch, p);
   const ck = clockLabel(p.clock);
+  dui.rerender = () => { const box = $('tab-daily'); if (box) put(box, dailyTab(s, me, ch, act)); };
   const head = el('div', { class: 'daily-head' },
     el('h2', {}, '일상'),
     el('div', { class: 'daily-clock' }, `${ck.date} · ${ck.time}`),
@@ -72,25 +150,19 @@ export function dailyTab(s, me, ch, act) {
     out.push(el('button', { type: 'button', class: 'primary', on: { click: () => goTab('story') } }, '스토리 메뉴로'));
     return el('div', { class: 'panel daily' }, out);
   }
-  // 초대
+  out.push(roomCard(s, me, act));
+  // 초대 · 방문 · 게이트 동행
   const inv = s.invite;
   if (inv) {
     const host = s.players[inv.from];
     if (inv.ans == null && inv.from !== me) {
-      out.push(el('div', { class: 'invite-card' },
-        el('div', { class: 'ic-head' }, inv.kind === 'spar' ? '대련 신청' : '초대'),
-        el('p', {}, inv.kind === 'spar'
-          ? `${host.char.name}이(가) 관리국 훈련장에서 대련하자고 한다. 아무도 죽지 않고, 쓰러지면 끝이다.`
-          : `${host.char.name}이(가) 자기 집에 오지 않겠냐고 한다. 받으면 둘이 집에서 무엇을 할지 함께 고른다.`),
-        el('p', { class: 'hint' }, `받으면 두 사람의 시간이 늦은 쪽에 맞춰진다. (${host.char.name}: ${hm(host.clock)})`),
-        el('div', { class: 'row' },
-          el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'inv-ans', yes: true }) } }, '받는다'),
-          el('button', { type: 'button', on: { click: () => act({ type: 'inv-ans', yes: false }) } }, '거절한다'))));
+      out.push(inviteCard(inv, host, s, me, ch, act));
       return el('div', { class: 'panel daily' }, out);
     }
     if (inv.ans == null && inv.from === me) {
-      out.push(el('div', { class: 'invite-card mine' }, el('p', {}, `${q.char.name}의 답을 기다리는 중…`),
-        el('button', { type: 'button', on: { click: () => act({ type: 'inv-cancel' }) } }, '초대 취소')));
+      const wait = { visit: `초인종을 눌렀다. 문 너머의 기척을 기다린다…`, gate: `${q.char.name}의 답을 기다리는 중… (게이트 전조는 오래 기다려 주지 않는다)` }[inv.kind] || `${q.char.name}의 답을 기다리는 중…`;
+      out.push(el('div', { class: `invite-card mine${inv.kind === 'visit' ? ' door' : ''}` }, el('p', {}, wait),
+        el('button', { type: 'button', on: { click: () => act({ type: 'inv-cancel' }) } }, inv.kind === 'visit' ? '돌아선다' : '취소')));
       return el('div', { class: 'panel daily' }, out);
     }
     if (inv.ans && (inv.from === me || other(inv.from) === me)) {
@@ -106,13 +178,169 @@ export function dailyTab(s, me, ch, act) {
   if (p.hub?.place) {
     out.push(resultBox(p.hub.res, s, me, act, { keep: true }));
     out.push(placePanel(s, me, ch, act));
-    out.push(el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', disabled: Boolean(p.hub.busy), on: { click: () => act({ type: 'leave' }) } }, '나간다')));
+    const live = s.auctionLive;
+    const stuck = live?.state === 'run' && live.roles.includes(me);
+    out.push(el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', disabled: Boolean(p.hub.busy) || stuck, title: stuck ? '경매가 끝나야 자리를 뜰 수 있다' : '', on: { click: () => act({ type: 'leave' }) } }, stuck ? '경매가 끝날 때까지 자리를 지킨다' : '나간다')));
     return el('div', { class: 'panel daily' }, out);
   }
   if (p.hub?.res) out.push(resultBox(p.hub.res, s, me, act, {}));
   if (p.hub?.busy) return el('div', { class: 'panel daily' }, out);
-  out.push(optionsList(s, me, ch, node, act));
+  out.push(mapView(s, me, ch, node, act));
   return el('div', { class: 'panel daily' }, out);
+}
+
+// 초대받은 쪽: 집 초대 · 대련 · 문 앞 방문 · 게이트 동행
+function inviteCard(inv, host, s, me, ch, act) {
+  const ev = inv.kind === 'gate' ? (ch.gateEvents?.list || []).find((x) => x.id === inv.gate) : null;
+  const text = {
+    spar: [`대련 신청`, `${host.char.name}이(가) 관리국 훈련장에서 대련하자고 한다. 아무도 죽지 않고, 쓰러지면 끝이다.`, '받는다', '거절한다'],
+    home: ['초대', `${host.char.name}이(가) 자기 집에 오지 않겠냐고 한다. 받으면 둘이 무엇을 할지 함께 고른다.`, '간다', '거절한다'],
+    visit: ['딩동', `초인종이 울린다. 인터폰 화면에 ${host.char.name}의 얼굴이 비친다. 문을 열어 줄까?`, '문을 열어 준다', '모른 척한다'],
+    gate: ['게이트 동행 요청', `${host.char.name}: ${ev ? `「${ev.label}」` : '고등급 게이트'}. 같이 가자고 한다. 받으면 바로 현장으로 가서 전투가 벌어진다 (죽지는 않지만 다칠 수 있다).`, '같이 간다', '이번엔 빠진다'],
+  }[inv.kind] || ['초대', '', '받는다', '거절한다'];
+  return el('div', { class: `invite-card${inv.kind === 'visit' ? ' door' : ''}${inv.kind === 'gate' ? ' gate' : ''}` },
+    el('div', { class: 'ic-head' }, text[0]),
+    el('p', {}, text[1]),
+    ev ? el('p', { class: 'hint' }, ev.desc || '') : null,
+    el('p', { class: 'hint' }, `받으면 두 사람의 시간이 늦은 쪽에 맞춰진다. (${host.char.name}: ${hm(host.clock)})`),
+    el('div', { class: 'row' },
+      el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'inv-ans', yes: true }) } }, text[2]),
+      el('button', { type: 'button', on: { click: () => act({ type: 'inv-ans', yes: false }) } }, text[3])));
+}
+
+// 함께 있는 자리 (우연한 만남, 집): 대사칸 '말하기'가 서로에게 들린다
+function roomCard(s, me, act) {
+  const rm = s.room;
+  if (!rm || !rm.roles.includes(me)) return null;
+  const partner = s.players[other(me)];
+  const lines = rm.lines.slice(-12);
+  const log = el('div', { class: 'talk-log room-log' }, lines.length
+    ? lines.map((l) => el('p', { class: l.role === me ? 'me' : '' }, el('span', { class: 'bubble' }, el('span', { class: 'who' }, l.who), l.t)))
+    : el('p', { class: 'hint' }, `아래 대사칸에서 ‘말하기’로 말하면 ${partner.char.name}에게 들린다.`));
+  // 입력칸: 다시 그려도 쓰던 말과 커서가 남는다
+  const hadFocus = document.activeElement?.id === 'room-input';
+  const input = el('input', { id: 'room-input', maxlength: '200', autocomplete: 'off', placeholder: `${partner.char.name}에게 말한다 (Enter)`, value: dui.roomDraft || '', on: { input: (e) => { dui.roomDraft = e.target.value; } } });
+  const send = (e) => {
+    e.preventDefault();
+    const t = input.value.trim();
+    if (!t) return;
+    dui.roomDraft = '';
+    input.value = '';
+    act({ type: 'speak', mode: 'say', text: t });
+  };
+  requestAnimationFrame(() => {
+    log.scrollTop = log.scrollHeight;
+    if (hadFocus && input.isConnected) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  });
+  return el('div', { class: 'room-card' },
+    el('div', { class: 'ic-head' }, rm.kind === 'home' ? `${rm.label} · 함께 있다` : `${rm.label} · ${partner.char.name}과(와) 마주쳤다`),
+    log,
+    el('form', { class: 'room-form', on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, '말하기')),
+    el('div', { class: 'row' },
+      el('span', { class: 'hint' }, '오른쪽 대사칸의 ‘말하기’로 말해도 들린다. 다른 일을 하러 가면 자리가 끝난다.'),
+      el('button', { type: 'button', class: 'ghost', on: { click: () => act({ type: 'meet-end' }) } }, rm.kind === 'home' ? '이만 일어선다' : '헤어진다')));
+}
+
+// 지도: 분류(집·외출·헌터 일)를 고르면 그 핀이 밝아지고, 핀을 누르면 그곳에서 할 일이 옆에 뜬다
+function mapView(s, me, ch, node, act) {
+  const p = s.players[me];
+  const q = s.players[other(me)];
+  const ctx = ctxFor(s, me);
+  const opts = hubOptions(ch, node, { meets: (c) => meets(c, ctx) }, p);
+  const extraIds = new Set((node.extra || []).map((o) => o.id));
+  const map = ch.map || { spots: {} };
+  const spots = map.spots || {};
+  const day = p.clock.day;
+  const ev = gateEventOf(ch, day);
+  const evOk = ev && canFloor(p.char.grade, ev.minGrade || 'B');
+  // 활동을 자리별로 모은다
+  const bySpot = {};
+  for (const o of opts) (bySpot[spotOf(ch, o, p, q)] ||= []).push(o);
+  const myHome = map.homes?.[p.charId];
+  const theirHome = map.homes?.[q.charId];
+  const catOf = (id) => (id === myHome || id === theirHome ? 'home' : spots[id]?.cat || 'out');
+  const pins = Object.entries(spots).filter(([id, sp]) => sp.cat === 'story' || bySpot[id]?.length || id === myHome);
+  if (!dui.spot || (!bySpot[dui.spot] && dui.spot !== 'gate' && dui.spot !== 'tower' && dui.spot !== myHome)) dui.spot = null;
+  if (dui.spot === 'gate' && !evOk) dui.spot = null;
+  const pick = (id, cat) => { dui.spot = id; if (cat && cat !== 'story') dui.cat = cat; dui.rerender?.(); };
+
+  const canvas = el('div', { class: 'map-canvas' });
+  canvas.innerHTML = MAP_SVG;
+  const pos = (x, y) => `left:${x}%;top:${(y / 62) * 100}%`;
+  for (const [id, sp] of pins) {
+    const cat = catOf(id);
+    const list = bySpot[id] || [];
+    const openNow = list.some((o) => !whyNot(o, s, me, ch));
+    const today = list.some((o) => extraIds.has(o.id));
+    const name = id === myHome ? `${sp.name} (내 집)` : id === theirHome ? `${sp.name} (${q.char.name}의 집)` : sp.name;
+    canvas.append(el('button', {
+      type: 'button', class: `pin ${sp.cat === 'story' ? 'story' : cat}${cat === dui.cat || sp.cat === 'story' ? ' lit' : ' dim'}${dui.spot === id ? ' on' : ''}${openNow ? '' : ' shut'}${today ? ' today' : ''}`,
+      style: pos(sp.x, sp.y), title: sp.desc || name, 'aria-label': name,
+      on: { click: () => pick(id, cat) },
+    }, el('span', { class: 'pin-dot' }, PIN_MARK[sp.cat === 'story' ? 'story' : cat] || '●'), el('span', { class: 'pin-label' }, name), today ? el('span', { class: 'pin-new' }, '오늘') : null));
+  }
+  if (evOk) {
+    const sp = spots[ev.spot] || { x: ev.x ?? 60, y: ev.y ?? 44 };
+    canvas.append(el('button', {
+      type: 'button', class: `pin gate lit${dui.spot === 'gate' ? ' on' : ''}${p.gateDone?.[day] ? ' shut' : ''}`, style: pos(ev.x ?? sp.x + 3, ev.y ?? sp.y + 3),
+      'aria-label': ev.label, on: { click: () => pick('gate', 'work') },
+    }, el('span', { class: 'pin-dot' }, PIN_MARK.gate), el('span', { class: 'pin-label' }, `${ev.grade}급 게이트`)));
+  }
+  // 분류 탭
+  const tabs = el('div', { class: 'map-cats', role: 'tablist' }, CATS.map(([k, label]) => el('button', {
+    type: 'button', role: 'tab', class: dui.cat === k ? 'on' : '', 'aria-selected': dui.cat === k ? 'true' : 'false',
+    on: { click: () => { dui.cat = k; dui.spot = null; dui.rerender?.(); } },
+  }, label)));
+
+  // 오늘의 소식: 그날만 있는 일, 고등급 게이트, 바뀐 목록
+  const news = [];
+  if (evOk) news.push(el('button', { type: 'button', class: 'news gate', on: { click: () => pick('gate', 'work') } }, `⚠ ${ev.news || `${ev.place || '시내'}에 ${ev.grade}급 게이트 전조. 관리국이 고등급 헌터를 찾는다.`}`));
+  for (const o of opts.filter((x) => extraIds.has(x.id))) news.push(el('button', { type: 'button', class: 'news', on: { click: () => pick(spotOf(ch, o, p, q), catOf(spotOf(ch, o, p, q))) } }, `오늘만 · ${fillText(o.label, s, me)}`));
+  const rotNote = Object.keys(ch.daily?.rotate || {}).length ? el('p', { class: 'hint map-note' }, '가게와 일거리는 날마다 조금씩 바뀐다. 오늘 없는 곳은 내일 열지도 모른다.') : null;
+
+  // 옆 칸: 고른 곳에서 할 일
+  let side;
+  if (dui.spot === 'gate' && evOk) side = gateCard(ev, s, me, ch, act);
+  else if (dui.spot && spots[dui.spot]?.cat === 'story') side = el('div', { class: 'map-side' }, el('h3', {}, spots[dui.spot].name), el('p', { class: 'hint' }, spots[dui.spot].desc || ''), hubGoCard(s, me, ch, act, { compact: true, bare: true }));
+  else if (dui.spot) {
+    const sp = spots[dui.spot] || { name: dui.spot };
+    const list = (bySpot[dui.spot] || []).slice().sort((a, b) => (extraIds.has(b.id) ? 1 : 0) - (extraIds.has(a.id) ? 1 : 0));
+    const label = dui.spot === myHome ? `${sp.name} · 내 집` : dui.spot === theirHome ? `${sp.name} · ${q.char.name}의 집` : sp.name;
+    side = el('div', { class: 'map-side' }, el('h3', {}, label), sp.desc ? el('p', { class: 'hint' }, sp.desc) : null,
+      list.length ? el('div', { class: 'day-opts one' }, list.map((o) => optBtn(o, s, me, ch, act, { today: extraIds.has(o.id) }))) : el('p', { class: 'hint' }, '지금은 이곳에서 할 일이 없다.'),
+      el('button', { type: 'button', class: 'ghost back', on: { click: () => { dui.spot = null; dui.rerender?.(); } } }, '← 지도로'));
+  } else {
+    const here = pins.filter(([id, sp]) => sp.cat !== 'story' && catOf(id) === dui.cat);
+    side = el('div', { class: 'map-side' }, el('h3', {}, `${CATS.find(([k]) => k === dui.cat)?.[1]} · 어디로 갈까`),
+      el('p', { class: 'hint' }, `${partOf(p.clock.hour) === 'night' ? '밤이다. 문을 닫은 곳이 많다. ' : ''}고르면 그만큼 시간이 흐른다. 같은 날 같은 곳에 시간이 겹치면 ${q.char.name}과(와) 마주칠 수도 있다.`),
+      el('div', { class: 'spot-list' }, here.map(([id, sp]) => {
+        const list = bySpot[id] || [];
+        const n = list.filter((o) => !whyNot(o, s, me, ch)).length;
+        const name = id === myHome ? `${sp.name} · 내 집` : id === theirHome ? `${sp.name} · ${q.char.name}의 집` : sp.name;
+        return el('button', { type: 'button', class: `spot-btn${n ? '' : ' shut'}`, on: { click: () => pick(id) } },
+          el('b', {}, name), el('span', { class: 'ck' }, n ? `할 일 ${n}` : '지금은 닫힘'));
+      }), dui.cat === 'work' && evOk ? el('button', { type: 'button', class: 'spot-btn gate', on: { click: () => pick('gate', 'work') } }, el('b', {}, `${ev.grade}급 게이트 · ${ev.place || ''}`), el('span', { class: 'ck' }, p.gateDone?.[day] ? '오늘은 다녀왔다' : '긴급')) : null));
+  }
+  return el('div', { class: 'map-wrap' }, tabs, news.length ? el('div', { class: 'map-news' }, news) : null,
+    el('div', { class: 'map-body' }, canvas, side), rotNote);
+}
+
+// 고등급 게이트 카드: 혼자 가면 판정으로, 같이 가면 실제 전투로
+function gateCard(ev, s, me, ch, act) {
+  const p = s.players[me];
+  const q = s.players[other(me)];
+  const done = p.gateDone?.[p.clock.day];
+  const open = isOpen(ev, p.clock.hour);
+  const partnerOk = !q.dead && q.stage === 'hub' && q.at === p.at && !q.hub?.forced && !q.hub?.place && !q.hub?.busy && !s.invite && canFloor(q.char.grade, ev.partnerMin || 'E');
+  return el('div', { class: 'map-side gate-card' },
+    el('div', { class: 'gate-head' }, el('span', { class: `gate-grade g${ev.grade}` }, `${ev.grade}급`), el('h3', {}, ev.label)),
+    el('p', {}, ev.desc || ''),
+    el('p', { class: 'hint' }, [ev.place, `${ev.hours ?? 3}시간`, ev.stat ? `혼자 가면 ${checkLabel(ev)}` : null, open ? null : `지금은 출입 통제 (${openText(ev)})`].filter(Boolean).join(' · ')),
+    done ? el('p', { class: 'status-line' }, '오늘은 이미 게이트에 다녀왔다.') : el('div', { class: 'row' },
+      el('button', { type: 'button', class: 'primary', disabled: !open, on: { click: () => act({ type: 'gate', mode: 'solo' }) } }, '혼자 간다'),
+      el('button', { type: 'button', disabled: !open || !partnerOk, title: partnerOk ? '상대가 받으면 함께 들어가 실제로 싸운다' : `${q.char.name}은(는) 지금 올 수 없다`, on: { click: () => act({ type: 'gate', mode: 'call' }) } }, `${q.char.name}에게 같이 가자고 한다`)),
+    el('p', { class: 'hint' }, '같이 가면 둘이 실제 전투를 치른다. 죽지는 않지만, 크게 다치면 컨디션이 나빠진다. 혼자 가면 판정 한 번으로 결판이 난다.'),
+    el('button', { type: 'button', class: 'ghost back', on: { click: () => { dui.spot = null; dui.rerender?.(); } } }, '← 지도로'));
 }
 
 function resultBox(res, s, me, act, { urgent = false, keep = false } = {}) {
@@ -124,53 +352,24 @@ function resultBox(res, s, me, act, { urgent = false, keep = false } = {}) {
     urgent || keep ? null : el('button', { type: 'button', on: { click: () => act({ type: 'res-close' }) } }, '확인'));
 }
 
-function optionsList(s, me, ch, node, act) {
-  const p = s.players[me];
-  const q = s.players[other(me)];
-  const ctx = ctxFor(s, me);
-  const opts = hubOptions(ch, node, { meets: (c) => meets(c, ctx) }, p);
-  const hour = p.clock.hour;
-  const box = el('div', { class: 'daily-opts' });
-  box.append(el('p', { class: 'mode-note' }, `${partOf(hour) === 'night' ? '밤이다. 문을 닫은 곳이 많다. ' : ''}무엇을 할까. 고르면 그만큼 시간이 흐른다. 같은 날 같은 곳에 시간이 겹치면 ${q.char.name}과(와) 마주칠 수도 있다.`));
-  const extraIds = new Set((node.extra || []).map((o) => o.id));
-  const groups = [['today', '오늘만'], ...GROUPS];
-  for (const [g, label] of groups) {
-    const list = opts.filter((o) => (g === 'today' ? extraIds.has(o.id) : !extraIds.has(o.id) && (o.group || 'home') === g));
-    if (!list.length) continue;
-    box.append(el('h3', { class: 'day-group' }, label), el('div', { class: 'day-opts' }, list.map((o) => {
-      let why = '';
-      if (!isOpen(o, hour)) why = o.sleep != null ? '저녁 6시부터' : `지금은 닫았다 (${openText(o)})`;
-      else if (o.cost && (p.gold || 0) < o.cost) why = '돈이 모자라다';
-      else if (o.invite && (q.dead || q.stage !== 'hub' || q.at !== p.at)) why = q.dead ? '' : `${q.char.name}은(는) 아직 이야기 속에 있다`;
-      else if (o.invite && (q.hub?.forced || q.hub?.place || q.hub?.busy)) why = `${q.char.name}은(는) 지금 바쁘다`;
-      else if (o.place === 'auction' && !auctionOpenDay(ch, p.clock.day)) why = `오늘은 경매가 없다 (다음: ${clockLabel({ day: nextAuctionDay(ch, p.clock.day), hour: 13 }).date})`;
-      const tags = [o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && !o.sleep ? openText(o) : null].filter(Boolean);
-      return el('button', { type: 'button', class: 'day-opt', disabled: Boolean(why), on: { click: () => act({ type: 'daily', id: o.id }) } },
-        el('span', { class: 'do-label' }, fillText(o.label, s, me)),
-        el('span', { class: 'do-tags' }, tags.map((t) => el('span', { class: 'ck' }, t))),
-        o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null,
-        why ? el('span', { class: 'do-why' }, why) : null);
-    })));
-  }
-  return box;
-}
-
 function togetherPanel(s, me, ch, act) {
   const inv = s.invite;
-  const host = s.players[inv.from];
+  const hostRole = inv.homeOf || inv.from;
+  const host = s.players[hostRole];
   const mine = inv.picks?.[me];
   const theirs = inv.picks?.[other(me)];
+  const partner = s.players[other(me)];
   const box = el('div', { class: 'invite-card together' },
     el('div', { class: 'ic-head' }, `${host.char.name}의 집`),
-    el('p', {}, inv.from === me ? `${s.players[other(me)].char.name}이(가) 왔다. 둘이 무엇을 할까.` : `${host.char.name}의 집에 왔다. 둘이 무엇을 할까.`),
-    el('p', { class: 'hint' }, '둘 다 고르면 시작한다. 의견이 갈리면 집주인 뜻대로 한다.'));
+    el('p', {}, hostRole === me ? `${partner.char.name}이(가) 집에 들어왔다. 둘이 무엇을 할까.` : `${host.char.name}의 집에 들어왔다. 둘이 무엇을 할까.`),
+    el('p', { class: 'hint' }, `둘 다 고르면 시작한다. 의견이 갈리면 집주인(${host.char.name}) 뜻대로 한다. 고르는 동안에도 대사칸의 ‘말하기’는 서로에게 들린다.`));
   if (inv.stage === 'busy') { box.append(el('p', { class: 'status-line' }, '…')); return box; }
-  box.append(el('div', { class: 'day-opts' }, (ch.daily?.together || []).map((t) => el('button', {
+  box.append(el('div', { class: 'day-opts' }, (ch.daily?.together || []).filter((t) => !t.only || t.only === (inv.kind === 'visit' ? 'visit' : 'home')).map((t) => el('button', {
     type: 'button', class: `day-opt${mine === t.id ? ' picked' : ''}`, on: { click: () => act({ type: 'tog', id: t.id }) },
-  }, el('span', { class: 'do-label' }, t.label, theirs === t.id ? el('span', { class: 'ck partner' }, `${s.players[other(me)].char.name}이(가) 고름`) : null),
+  }, el('span', { class: 'do-label' }, t.label, theirs === t.id ? el('span', { class: 'ck partner' }, `${partner.char.name}이(가) 고름`) : null),
   el('span', { class: 'do-tags' }, el('span', { class: 'ck' }, `${t.hours ?? 2}시간`), t.stat ? el('span', { class: 'ck' }, '행운 판정') : null),
   el('span', { class: 'do-desc' }, t.desc || '')))));
-  if (mine && !theirs) box.append(el('p', { class: 'status-line' }, `${s.players[other(me)].char.name}이(가) 고르는 중…`));
+  if (mine && !theirs) box.append(el('p', { class: 'status-line' }, `${partner.char.name}이(가) 고르는 중…`));
   return box;
 }
 
@@ -197,15 +396,24 @@ function placePanel(s, me, ch, act) {
   const at = p.hub.place.id;
   if (at === 'dept') {
     const d = ch.dept;
+    // 들어올 때 한 번만: 내가 갈 수 있는 가장 높은 층을 펼쳐 둔다. 그 뒤로는 내가 닫기 전엔 안 닫힌다
+    if (dui.floorsInit !== p.hub.place.t0) {
+      dui.floorsInit = p.hub.place.t0;
+      dui.floors = new Set();
+      const top = d.floors.filter((f) => canFloor(p.char.grade, f.min)).at(-1);
+      if (top) dui.floors.add(`${top.floor}`);
+    }
     const withPartner = !q.dead && q.hub?.place?.id === 'dept';
     return el('div', { class: 'place dept' }, el('h3', {}, d.name), el('p', { class: 'hint' }, d.desc),
       el('p', { class: 'hint' }, `내 헌터 카드: ${p.char.grade}급.${withPartner ? ` ${q.char.name}과(와) 함께 와서 동행인으로 ${q.char.grade}급 층까지 들어갈 수 있다.` : ' 동행인은 함께 온 헌터의 등급만큼 올라갈 수 있다.'}`),
       d.floors.map((f) => {
         const ok = canFloor(p.char.grade, f.min) || (withPartner && canFloor(q.char.grade, f.min));
-        return el('details', { class: `floor${ok ? '' : ' locked'}`, open: ok && f.floor >= 7 ? true : null },
+        const key = `${f.floor}`;
+        const det = el('details', { class: `floor${ok ? '' : ' locked'}`, open: dui.floors.has(key) ? true : null, on: { toggle: (e) => { if (e.target.open) dui.floors.add(key); else dui.floors.delete(key); } } },
           el('summary', {}, `${f.name}`, el('span', { class: 'ck' }, `${f.min}급 이상`), ok ? null : el('span', { class: 'ck lock' }, '엘리베이터 버튼에 불이 안 들어온다')),
           el('p', { class: 'hint' }, f.desc),
           el('div', { class: 'inv-list' }, f.goods.map((x) => goodsRow(x, s, me, ch, act, { disabled: !ok }))));
+        return det;
       }));
   }
   if (at === 'smith') {
@@ -225,7 +433,7 @@ function placePanel(s, me, ch, act) {
         const lines = [el('p', { class: 'hint' }, w.desc)];
         if (w.picky) {
           if (t === 'ok' && p.charId === 'haru') lines.push(el('p', { class: 'npc-line' }, w.trust.haru));
-          else if (t === 'ok') lines.push(el('p', { class: 'npc-line' }, '윤석두가 고개를 끄덕인다. 국밥 값은 했다는 얼굴이다.'));
+          else if (t === 'ok') lines.push(el('p', { class: 'npc-line' }, `${w.name}이(가) 고개를 끄덕인다. 국밥 값은 했다는 얼굴이다.`));
           else if (t === 'withHaru') lines.push(el('p', { class: 'npc-line' }, w.trust.withHaru));
           else {
             lines.push(el('p', { class: 'npc-line' }, w.trust.refuse));
@@ -247,29 +455,66 @@ function placePanel(s, me, ch, act) {
           })));
       }));
   }
-  if (at === 'auction') {
-    const a = ch.auction;
-    const day = p.clock.day;
-    const lot = auctionLot(ch, day);
-    const done = p.auctions?.[day];
-    const it = lot ? ch.items[lot.item] || { name: lot.item } : null;
-    return el('div', { class: 'place auction' }, el('h3', {}, a.name), el('p', { class: 'hint' }, a.desc),
-      lot ? el('div', { class: 'lot' }, el('div', { class: 'inv-item' }, itemIcon(lot.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
-        el('div', {}, el('div', { class: 'nm' }, `오늘의 물건 · ${it.name}`, itemTags(it, ch), it.food ? el('span', { class: 'taste t5' }, '천상의 맛') : null),
-          el('div', { class: 'ds' }, it.desc || '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null),
-          el('p', { class: 'hint' }, `${lot.lore} 시작가 ${fmtG(lot.base)} G.`)))) : null,
-      done ? el('p', { class: 'status-line' }, done.won ? `오늘은 ${fmtG(done.price)} G에 낙찰받았다.` : '오늘 경매는 놓쳤다. 다음 경매를 기다리자.')
-        : lot ? el('div', {}, el('p', { class: 'hint' }, '어디까지 부를지 정한다. 경쟁자가 그보다 낮게 멈추면, 경쟁자 마지막 호가보다 조금 높은 값에 낙찰된다. 행운 판정이 좋으면 경쟁자가 일찍 물러선다.'),
-          el('div', { class: 'row bids' }, BID_LEVELS.map((m, i) => el('button', { type: 'button', class: i === BID_LEVELS.length - 1 ? 'primary' : '', disabled: Boolean(p.hub.busy) || (p.gold ?? 0) < Math.round(lot.base * m), on: { click: () => act({ type: 'bid', level: i }) } }, `최대 ${fmtG(Math.round(lot.base * m))} G`)))) : null,
-      el('p', { class: 'hint' }, `경매는 사흘에 한 번 열린다. 다음 경매: ${clockLabel({ day: nextAuctionDay(ch, day), hour: 13 }).date}`));
-  }
+  if (at === 'auction') return auctionPanel(s, me, ch, act);
   return null;
+}
+
+// ---------- 경매장: 실시간 ----------
+function auctionPanel(s, me, ch, act) {
+  const p = s.players[me];
+  const a0 = ch.auction;
+  const day = p.clock.day;
+  const lot = auctionLot(ch, day);
+  const done = p.auctions?.[day];
+  const it = lot ? ch.items[lot.item] || { name: lot.item } : null;
+  const live = s.auctionLive && s.auctionLive.day === day && s.auctionLive.lot === lot?.item ? s.auctionLive : null;
+  const seated = live?.roles.includes(me);
+  const out = [el('h3', {}, a0.name), el('p', { class: 'hint' }, a0.desc)];
+  if (lot) {
+    out.push(el('div', { class: 'lot' }, el('div', { class: 'inv-item' }, itemIcon(lot.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+      el('div', {}, el('div', { class: 'nm' }, `오늘의 물건 · ${it.name}`, itemTags(it, ch), it.food?.tier === 5 ? el('span', { class: 'taste t5' }, '천상의 맛') : null),
+        el('div', { class: 'ds' }, it.desc || '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null),
+        el('p', { class: 'hint' }, `${lot.lore} 시작가 ${fmtG(lot.base)} G.`)))));
+  }
+  if (live && seated) {
+    const lead = live.leader === me ? 'me' : live.leader && s.players[live.leader] ? 'partner' : live.leader ? 'rival' : 'none';
+    const leadName = live.leader ? (lead === 'me' ? `나 (${p.char.name})` : live.leaderName) : '아직 아무도';
+    const callWord = live.state !== 'run' ? '' : live.call === 2 ? '둘…' : live.call === 1 ? '하나…' : '';
+    const nextPrice = (n) => (live.leader ? live.price : live.price - live.step) + live.step * n;
+    const log = el('div', { class: 'auc-log' }, live.log.slice(-14).map((x) => el('p', { class: `al-${x.who === 'sys' ? 'sys' : x.who === 'rival' ? 'rival' : x.who === me ? 'me' : 'partner'}` }, x.t)));
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+    out.push(el('div', { class: `auc-live ${live.state}` },
+      el('div', { class: 'auc-board' },
+        el('div', { class: 'auc-price' }, el('span', { class: 'lbl' }, live.state === 'run' ? '현재가' : '낙찰가'), el('b', { key: `${live.price}` }, `${fmtG(live.price)} G`)),
+        el('div', { class: `auc-lead ${lead}` }, el('span', { class: 'lbl' }, '최고 호가'), el('b', {}, leadName)),
+        el('div', { class: 'auc-call' }, live.state === 'run'
+          ? [el('span', { class: 'lbl' }, '경매사'), el('b', { class: callWord ? 'hot' : '' }, callWord || '호가 받는 중'), el('span', { class: 'auc-timer' }, Array.from({ length: 7 }, (_, i) => el('i', { class: i < live.left ? 'on' : '' })))]
+          : [el('span', { class: 'lbl' }, '결과'), el('b', {}, live.sold?.to ? (live.sold.to === me ? '낙찰!' : `${s.players[live.sold.to]?.char.name || live.sold.to} 낙찰`) : '유찰')])),
+      log,
+      live.state === 'run' ? el('div', { class: 'auc-bids' },
+        el('span', { class: 'hint' }, `호가 단위 ${fmtG(live.step)} G · 가진 돈 ${fmtG(p.gold ?? 0)} G`),
+        [1, 2, 5].map((n) => el('button', { type: 'button', class: n === 1 ? 'primary' : '', disabled: live.leader === me || (p.gold ?? 0) < nextPrice(n), on: { click: () => act({ type: 'abid', n }) } },
+          el('span', { class: 'bn' }, n === 1 ? '번호판을 든다' : `+${n}호가`), el('span', { class: 'bp' }, `${fmtG(nextPrice(n))} G`))),
+        live.leader === me ? el('span', { class: 'status-line' }, '지금 최고가는 나다. 누가 올리는지 지켜본다.') : null) : null));
+  } else if (done) {
+    out.push(el('p', { class: 'status-line' }, done.won ? `오늘은 ${fmtG(done.price)} G에 낙찰받았다.` : '오늘 경매는 놓쳤다. 다음 경매를 기다리자.'));
+  } else if (lot) {
+    out.push(el('p', { class: 'hint' }, '번호판을 받고 앉으면 경매가 시작된다. 길드 대리인과 해외 바이어가 실시간으로 값을 올린다. 한 번 앉으면 망치가 내려칠 때까지 자리를 뜰 수 없다. 객석에 앉을 때 행운 판정을 해서, 운이 좋으면 경쟁자 주머니가 가벼워진다.'),
+      el('button', { type: 'button', class: 'primary', disabled: Boolean(p.hub.busy), on: { click: () => act({ type: 'auc-start' }) } }, live ? '객석에 합류한다' : '번호판을 받고 앉는다'));
+  }
+  out.push(el('p', { class: 'hint' }, `경매는 사흘에 한 번 열린다. 다음 경매: ${clockLabel({ day: nextAuctionDay(ch, day), hour: 13 }).date}`));
+  return el('div', { class: 'place auction' }, out);
 }
 
 // ---------- 프로필 창 ----------
 const MEAL_STATUS = { divine: 'divine', feast: 'good', sick: 'bad' };
 export function buffList(p, ch, s, me) {
   const out = [];
+  // 컨디션: 늘 맨 앞에 (좋음·보통·나쁨)
+  const ck = COND[p.cond] ? p.cond : 'normal';
+  const cd = COND[ck];
+  const left = ck === 'good' && p.condUntil ? ` · ${hm({ day: Math.floor(p.condUntil / 24), hour: p.condUntil % 24 })}까지` : '';
+  out.push({ cond: ck, good: ck === 'good', name: `컨디션 ${cd.name}`, desc: `${cd.desc}${p.condWhy && ck !== 'normal' ? ` · 까닭: ${p.condWhy}` : ''}${left}` });
   // 전투 중: 먹은 기운은 전투 상태로 옮겨 가 있다. 남은 턴과 함께 보여 준다
   const u = s?.battle && !s.battle.over ? s.battle.units?.find((x) => x.id === me) : null;
   for (const [st, kind] of Object.entries(MEAL_STATUS)) {
@@ -313,7 +558,7 @@ export function profileModal(s, me, ch, act, close) {
           el('div', { class: 'hint' }, c.title?.startsWith(`${c.grade}급`) ? c.title : `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`),
           el('div', { class: 'hint' }, `HP ${p.hp}/${p.maxHp} · MP ${p.mp}/${p.maxMp} · ${fmtG(p.gold ?? 0)} G`))),
       el('h3', {}, '적용 중인 효과'),
-      buffs.length ? el('div', { class: 'buffs' }, buffs.map((b) => el('div', { class: `buff ${b.good ? 'good' : 'bad'}` }, el('b', {}, b.name), el('span', {}, b.desc)))) : el('p', { class: 'hint' }, '없음.'),
+      el('div', { class: 'buffs' }, buffs.map((b) => el('div', { class: `buff ${b.cond ? `cond ${b.cond}` : b.good ? 'good' : 'bad'}` }, el('b', {}, b.name), el('span', {}, b.desc)))),
       el('h3', {}, '장비'),
       el('p', { class: 'hint' }, `무기 하나, 장신구 셋, 방어구 둘. 장비 효과는 전투(명중·방어·사거리·이동·피해·체력)와 이야기 판정(판정 보정)에 붙는다.${busy ? ' 전투 중에는 바꿀 수 없다.' : ''}`),
       el('div', { class: 'eq-grid' }, slot('weapon', e.weapon, 0), ...e.acc.map((id, i) => slot('acc', id, i)), ...e.armor.map((id, i) => slot('armor', id, i))),
@@ -327,7 +572,7 @@ export function profileModal(s, me, ch, act, close) {
         return el('div', { class: 'inv-item' }, itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
           el('div', {}, el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${haveItem(p, id)}`), itemTags(it, ch)), el('div', { class: 'eq-fx' }, fxText(it.equip.fx))),
           el('div', { class: 'inv-btns' }, btns));
-      }))] : el('p', { class: 'hint' }, '가진 장비가 없다. 상점, 대장간, 백화점, 경매, 고등급 균열과 탑에서 구할 수 있다.'),
+      }))] : el('p', { class: 'hint' }, '가진 장비가 없다. 상점, 대장간, 백화점, 경매, 고등급 게이트와 탑에서 구할 수 있다.'),
       el('h3', {}, '칭호'),
       titles.length ? [el('p', { class: 'hint' }, '누르면 메인 칭호가 된다. 메인 칭호만 화면 위 이름 옆에 보인다.'),
         el('div', { class: 'title-list' }, titles.map((t) => el('button', { type: 'button', class: `title-pick${p.mainTitle === t ? ' on' : ''}`, on: { click: () => act({ type: 'title', t: p.mainTitle === t ? null : t }) } }, `「${t}」`)))]

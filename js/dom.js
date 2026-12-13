@@ -27,3 +27,25 @@ export function itemIcon(id, ch, cls = 'mini-icon') {
   const k = iconKey(id, ch);
   return k ? el('img', { class: cls, src: `img/items/${k}.png`, alt: '', 'aria-hidden': 'true' }) : null;
 }
+
+// 작은 선 그림 아이콘 (글자 대신 쓰는 버튼용)
+const ICON_PATHS = {
+  trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+  door: '<path d="M6 21V3h12v18M3 21h18M14.5 12.5h.01"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  hammer: '<path d="M14 4l6 6-3 3-6-6zM11 7l-8 8 3 3 8-8"/>',
+};
+export function icon(name, label) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', `ico ico-${name}`);
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICON_PATHS[name] || '';
+  if (!label) return s;
+  const w = document.createElement('span');
+  w.className = 'sr-only';
+  w.textContent = label;
+  const f = document.createDocumentFragment();
+  f.append(s, w);
+  return f;
+}

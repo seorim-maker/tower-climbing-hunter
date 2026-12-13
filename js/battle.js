@@ -1,7 +1,7 @@
 // 마스레이드 전투: 9x9 좌표 맵(A~I, 1~9), 한 칸 최대 2명, 민첩 순 턴제.
 // 이동, 공격, 스킬은 각자 사거리가 있고, 사거리를 벗어난 행동은 번복할 수 없이 무효가 된다.
 // 거리는 가로·세로·대각선 모두 1칸으로 센다.
-import { GRADES, SKILL_TYPES, combatStat } from './rules.js';
+import { GRADES, SKILL_TYPES, combatStat, COND } from './rules.js';
 import { skillOf } from './skills.js';
 import { koFix } from './ko.js';
 import { eqFx } from './daily.js';
@@ -111,13 +111,18 @@ export class Battle {
   // 임하루의 필살기 같은 한 턴짜리 강화(boon)·약화(bane)
   // 음식: 아주 맛있음은 3턴 강화(feast), 천상의 맛은 5턴 큰 강화(divine), 상한 것은 약화(sick)
   // 장비: 피해 배율(eqDmg)
-  hitMod(u) { return (u.status.boon ? 6 : 0) - (u.status.bane ? 6 : 0) + (u.status.feast ? 3 : 0) + (u.status.divine ? 5 : 0) - (u.status.sick ? 3 : 0); }
-  defMod(u) { return (u.status.boon ? 6 : 0) - (u.status.bane ? 6 : 0) + (u.status.divine ? 3 : 0) - (u.status.sick ? 2 : 0); }
-  dmgMod(u) { return (u.status.boon ? 2 : 1) * (u.status.bane ? 0.5 : 1) * (u.status.feast ? 1.2 : 1) * (u.status.divine ? 1.5 : 1) * (u.eqDmg || 1); }
+  // 컨디션(좋음·나쁨)은 전투 내내
+  hitMod(u) { return (u.status.boon ? 6 : 0) - (u.status.bane ? 6 : 0) + (u.status.feast ? 3 : 0) + (u.status.divine ? 5 : 0) - (u.status.sick ? 3 : 0) + (u.cond?.hit || 0); }
+  defMod(u) { return (u.status.boon ? 6 : 0) - (u.status.bane ? 6 : 0) + (u.status.divine ? 3 : 0) - (u.status.sick ? 2 : 0) + (u.cond?.def || 0); }
+  dmgMod(u) { return (u.status.boon ? 2 : 1) * (u.status.bane ? 0.5 : 1) * (u.status.feast ? 1.2 : 1) * (u.status.divine ? 1.5 : 1) * (u.eqDmg || 1) * (u.cond?.dmg || 1); }
 
   // 중요한 줄(보스 등장, 필살기, 음식 기운)은 전투 기록에서 형광펜으로 칠한다
   mark(t) { this.line(`§${t}`); }
   foodLines(units) {
+    for (const u of units) {
+      if (u.cond?.key === 'good') this.mark(`${u.name}: 컨디션 좋음${u.cond.why ? ` (${u.cond.why})` : ''}. 명중 +2, 방어 +1, 주는 피해 1.1배.`);
+      else if (u.cond?.key === 'bad') this.mark(`${u.name}: 컨디션 나쁨${u.cond.why ? ` (${u.cond.why})` : ''}. 명중 -2, 방어 -2, 주는 피해 0.9배.`);
+    }
     for (const u of units) {
       if (u.status.divine) this.mark(`${u.name}: 천상의 맛 기운이 온몸에 돈다. 5턴 동안 명중 +5, 방어 +3, 주는 피해 1.5배.`);
       else if (u.status.feast) this.mark(`${u.name}: 든든하게 먹은 덕에 몸이 가볍다. 3턴 동안 명중 +3, 주는 피해 1.2배.`);
@@ -190,6 +195,7 @@ export class Battle {
         id: r, side: pvp && r === 'guest' ? 'rival' : 'party', kind: 'player', name: p.char.name, ...starts[r],
         hp: p.hp, maxHp: p.maxHp, ...cb, status, weak: [], ultLeft: p.char.ult?.uses || 0,
         eqDmg: 1 + (fx.dmg || 0), eqRange: fx.range || 0,
+        cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
       });
     }
     if (pvp) {
@@ -452,16 +458,32 @@ export class Battle {
       return;
     }
     if (a.kind === 'item') {
-      // 전투 중에는 주머니에 든 회복약만 꺼낼 수 있다
-      if (!(p.pouch?.potion > 0)) return this.line(`${u.name}: 주머니에 회복약이 없다.`);
+      // 전투 중에는 주머니에 든 회복약만 꺼낼 수 있다 (등급별로 여러 가지)
+      const items = this.host.ch.items || {};
+      const pid = a.item && items[a.item]?.use ? a.item : Object.keys(p.pouch || {}).find((k) => items[k]?.use?.hp && p.pouch[k] > 0) || 'potion';
+      const it = items[pid] || { name: '회복약', use: { hp: POTION_HEAL } };
+      if (!(p.pouch?.[pid] > 0)) return this.line(`${u.name}: 주머니에 「${it.name}」이(가) 없다.`);
       const ally = target && this.living().find((x) => !this.foe(u, x) && x.kind === 'player' && x.x === target.x && x.y === target.y && dist(u, x) <= 1);
-      if (!ally) return this.line(`${u.name}: 회복약은 자신이나 바로 옆 동료에게만 쓸 수 있다. 무효.`);
-      p.pouch.potion -= 1;
-      if (!p.pouch.potion) delete p.pouch.potion;
-      const heal = Math.round(POTION_HEAL * u.power);
-      ally.hp = Math.min(ally.maxHp, ally.hp + heal);
-      this.pop(ally, `+${heal}`, 'heal');
-      this.line(`${u.name}: ${ally.id === u.id ? '회복약을 들이켰다' : `${ally.name}에게 회복약을 먹였다`}. HP +${heal}.`);
+      if (!ally) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 바로 옆 동료에게만 쓸 수 있다. 무효.`);
+      p.pouch[pid] -= 1;
+      if (!p.pouch[pid]) delete p.pouch[pid];
+      const ap = this.host.s.players[ally.id];
+      const use = it.use || {};
+      const parts = [];
+      if (use.full || use.hp) {
+        const heal = use.full ? ally.maxHp - ally.hp : Math.round((use.hp ?? POTION_HEAL) * u.power);
+        ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+        this.pop(ally, `+${heal}`, 'heal');
+        parts.push(`HP +${heal}`);
+      }
+      if (ap && (use.full || use.mpFull || use.mp)) {
+        const before = ap.mp;
+        ap.mp = use.full || use.mpFull ? ap.maxMp : Math.min(ap.maxMp, ap.mp + Math.round(use.mp * u.power / 2));
+        parts.push(`MP +${ap.mp - before}`);
+        if (!use.hp && !use.full) this.pop(ally, `MP +${ap.mp - before}`, 'buff');
+      }
+      if (use.full && ally.status.sick) delete ally.status.sick;
+      this.line(`${u.name}: ${ally.id === u.id ? `「${it.name}」을(를) 들이켰다` : `${ally.name}에게 「${it.name}」을(를) 먹였다`}. ${parts.join(', ')}.`);
       return;
     }
     if (a.kind === 'attack') {

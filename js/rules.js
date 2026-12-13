@@ -131,3 +131,10 @@ export function validate(c) {
   }
   return errors;
 }
+
+// 컨디션: 전투 보정 (명중·방어·주는 피해)
+export const COND = {
+  good: { name: '좋음', hit: 2, def: 1, dmg: 1.1, desc: '몸이 가볍다. 전투에서 명중 +2, 방어 +1, 주는 피해 1.1배' },
+  normal: { name: '보통', hit: 0, def: 0, dmg: 1, desc: '평소대로' },
+  bad: { name: '나쁨', hit: -2, def: -2, dmg: 0.9, desc: '몸과 마음이 무겁다. 전투에서 명중 -2, 방어 -2, 주는 피해 0.9배' },
+};

@@ -4,7 +4,7 @@ import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
 import { koFix, fmtG } from './ko.js';
-import { el, $, put, itemIcon } from './dom.js';
+import { el, $, put, itemIcon, icon } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
 import { MEALS, fxText, equippedIds, eqFx as eqFxOf } from './daily.js';
 
@@ -101,18 +101,21 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['agwi', 'shepherd', 'gatekeepers', 'dreamer']);
+const PX_BOSS = new Set(['static_witness', 'dead_letter', 'veil_warden', 'audience']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
-  // 망원동·관리국 (3월 서울)
-  [/하루식당 옥상/, 'rooftop_dusk'], [/2층 집/, 'home_night'], [/하루식당|백반|식당」/, 'sikdang'], [/숙소/, 'dorm_night'],
-  [/성산대교|관용차/, 'bridge'], [/본부 정문/, 'bureau_front'], [/로비/, 'bureau_lobby'], [/작전실/, 'ops_room'], [/대강당/, 'press_hall'],
-  [/귀빈 식당/, 'vip_dining'], [/S급 전담실|관리국 본부/, 'bureau_room'], [/부속 병원|병원/, 'hospital'], [/추모의 집/, 'memorial'], [/카페/, 'cafe'],
-  [/한강 공원|한강/, 'hangang_night'], [/^서울 · 3월 \d+일/, 'market_day'], [/망원시장 중앙 골목/, 'market_rift'], [/망원시장|떡집|시장/, 'market_day'], [/워프 홀/, 'warp_hall'],
-  // 61층 소금 정원
-  [/오두막/, 'salt_hut'], [/돌우물|우물/, 'salt_well'], [/정원/, 'salt_garden'], [/소금 평원|소금상|61층/, 'salt_plain'],
-  // 74층 끝없는 집
-  [/눈꺼풀|지붕 위/, 'eyelid_sky'], [/아이 방/, 'house_child'], [/서재/, 'house_study'], [/거실/, 'house_living'], [/74층/, 'house_hall'],
+  // 4월 서울 (목요일의 손님)
+  [/하루식당/, 'sikdang'], [/과부하센터/, 'clinic'], [/전문의료원|병원/, 'hospital'],
+  [/현장 지휘소|망원유수지 체육공원/, 'cordon'], [/아파트 옥상/, 'antenna_roof'], [/망원유수지 게이트/, 'night20'],
+  [/S급 관리실/, 'ops_room', 'k'], [/S급 관리실|관리국 본청 S급/, 'bureau_room'], [/브리핑룸|기자회견/, 'press_hall'],
+  [/게이트연구원 옥상/, 'rooftop_dusk'], [/게이트연구원/, 'lab'], [/차량 안/, 'bridge'], [/워프 홀/, 'warp_hall'],
+  [/노들섬 잔디마당/, 'hangang_night'], [/노들섬 게이트/, 'endless_seats'], [/노들섬/, 'nodeul'],
+  // 68층 비 내리는 우체국
+  [/항구 마을/, 'rain_town'], [/분류실/, 'sorting_room'], [/종탑/, 'bell_tower'], [/우체국/, 'post_office'],
+  // 74층 막이 오르지 않는 극장
+  [/대극장 로비/, 'theatre_lobby'], [/분장실|무대 뒤/, 'dressing_room'], [/74층/, 'stage'],
+  // 그 밖의 서울
+  [/한강/, 'hangang_night'], [/카페/, 'cafe'], [/망원시장|시장/, 'market_day'], [/관리국/, 'bureau_front'],
 ];
 function sceneArt(node) {
   if (PX_ART.has(node?.art)) return node.art;
@@ -121,7 +124,7 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "차명우": "myeongwoo", "서다온": "daon", "박도현": "dohyeon", "임다솜": "dasom", "다솜": "dasom", "복순 할머니": "boksun", "백하진": "hajin", "케일럽 웨스트": "caleb", "케일럽": "caleb", "한유채": "yuchae", "소금지기": "gardener", "재단 사무국장": "director"};
+export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "오세린": "seryn", "서은재": "eunjae", "윤태석": "taeseok", "윤 선생님": "taeseok", "나디아 파루크": "nadia", "나디아": "nadia", "진태수": "taesu", "구민지": "minji", "민지": "minji", "마루": "maru", "강유하": "yuha", "프롬프터": "prompter"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
 
 
@@ -227,10 +230,13 @@ function sceneHead(node, s, me, kind) {
     prev = det;
   }
   const joint = kind ?? (node.joint || node.type === 'battle');
+  // 정비 알림: 다음이 탑 안이면 인벤토리가 잠기기 전에 알려 준다
+  const prep = node.type !== 'hub' && !node.harsh && typeof node.prep === 'string' ? node.prep : null;
   return el('div', { class: 'scene-head' },
     el('h2', {}, node.title || ''),
     el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : joint ? '공통' : '개인'),
-    prev);
+    prev,
+    prep ? el('div', { class: 'prep-warn' }, el('b', {}, '정비 알림 '), prep, el('button', { type: 'button', class: 'ghost', on: { click: () => document.querySelector('#tabs [data-tab="inv"]')?.click() } }, '아이템 창 열기')) : null);
 }
 
 function secretCard(sec, head = '비밀 정보 · 당신에게만') {
@@ -702,6 +708,7 @@ function renderVoice(s, me, ch) {
   else if (fighting) hint = `말하기: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
   else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
   else if (inJoint) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
+  else if (s.room?.roles?.includes(me) && s.players[me].stage === 'hub') hint = `말하기: ${s.room.label}. 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
   else hint = '말하기: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
   $('voice-hint').textContent = hint;
   const input = $('voice-input');
@@ -710,6 +717,16 @@ function renderVoice(s, me, ch) {
 }
 
 // ---------- 상단과 하단 ----------
+
+// 주머니에 든 회복약 (HP·MP), 약한 것부터
+export function pouchPotions(p, ch) {
+  const rank = (it) => (it.use.full ? 1000 : it.use.mpFull ? 900 : 0) + (it.use.hp || 0) + (it.use.mp || 0) / 2 + (it.use.mp && !it.use.hp ? 500 : 0);
+  return Object.entries(p.pouch || {})
+    .map(([id, n]) => [id, n, ch.items[id]])
+    .filter(([, n, it]) => n > 0 && it?.use && (it.use.hp || it.use.mp || it.use.full || it.use.mpFull))
+    .sort((a, b) => rank(a[2]) - rank(b[2]));
+}
+export const potShort = (it) => it.short || it.name.replace(/ ?회복(약|제)$/, '');
 
 export function renderHud(s, me, ch) {
   const p = s.players[me];
@@ -734,7 +751,9 @@ export function renderHud(s, me, ch) {
   giftPing(s, me, ch);
   $('hud-sub').textContent = c.title?.startsWith(`${c.grade}급`) ? c.title : `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
-  $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
+  // 일상에서는 시간이 사람마다 흐르므로 장면에 적힌 날짜 대신 내 시계의 날짜를 쓴다
+  const placeText = node?.place || chap.floor;
+  $('hud-place').textContent = `◆ ${p.stage === 'hub' && node?.type === 'hub' && p.clock ? `${placeText.split(' · ')[0]} · ${clockLabel(p.clock).date}` : placeText}`;
   const chip = (label, v, title, cls = '') => el('div', { class: `stat-chip ${cls}`, title }, el('b', {}, label), String(v));
   put($('hud-stats'),
     STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
@@ -742,7 +761,7 @@ export function renderHud(s, me, ch) {
     c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
     el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)),
     // 음식 기운 등 버프·디버프 (누르면 프로필)
-    buffList(p, ch, s, me).filter((b) => b.name !== '장비 효과').map((b) => el('button', { type: 'button', class: `stat-chip buff ${b.good ? 'good' : 'bad'}`, title: b.desc, on: { click: openProfile } }, b.food ? (b.good ? '🍱 ' : '🤢 ') : '', b.name)));
+    buffList(p, ch, s, me).filter((b) => b.name !== '장비 효과').map((b) => el('button', { type: 'button', class: `stat-chip buff ${b.cond ? `cond ${b.cond}` : b.good ? 'good' : 'bad'}`, title: b.desc, on: { click: openProfile } }, b.cond ? { good: '▲ ', normal: '― ', bad: '▼ ' }[b.cond] : '', b.food ? (b.good ? '🍱 ' : '🤢 ') : '', b.name)));
   // 게임 속 날짜와 시각 (사람마다 따로 흐른다)
   const myClock = p.clock || s.clock || { day: 1, hour: 7 };
   const myWx = p.weather || s.weather || 'clear';
@@ -752,7 +771,10 @@ export function renderHud(s, me, ch) {
   put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${myWx}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
     el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${wx.name} · ${ck.time}`)));
   dayFlash(p);
-  const pot = p.pouch?.potion || 0;
+  // 빠른 칸: 주머니의 HP 회복약 중 가장 약한 것부터 (비싼 건 아껴 둔다)
+  const hpPots = pouchPotions(p, ch).filter(([, , it]) => it.use.hp || it.use.full);
+  const quick = hpPots[0];
+  const potTotal = hpPots.reduce((n, [, k]) => n + k, 0);
   const meter = chap.meter;
   if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
   const mv = meter ? (p.vars?.[meter.var] ?? 0) : 0;
@@ -767,9 +789,9 @@ export function renderHud(s, me, ch) {
         bar(mv, meter.max ?? 100, `meter${meter.low != null && mv <= meter.low ? ' low' : ''}`, `${meter.label} ${mv}${meter.unit || ''}`)) : null),
     el('div', { class: 'slots' },
       el('button', {
-        class: 'slot', type: 'button', title: '주머니의 회복약 (전투 밖에서 바로 사용)',
-        disabled: !pot || s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => ui.act?.({ type: 'use', item: 'potion' }) },
-      }, '회복약', el('b', {}, String(pot))),
+        class: 'slot', type: 'button', title: quick ? `주머니의 「${quick[2].name}」을(를) 바로 쓴다 (전투 밖). 다른 등급은 아이템 창에서` : '주머니에 HP 회복약이 없다',
+        disabled: !quick || s.phase || p.dead || p.hp >= p.maxHp, on: { click: () => ui.act?.({ type: 'use', item: quick[0] }) },
+      }, quick ? potShort(quick[2]) : '회복약', el('b', {}, String(potTotal))),
       el('div', { class: 'slot', title: '고유 스킬 남은 횟수' }, '스킬', el('b', {}, String(p.uniqueLeft))),
       el('div', { class: 'slot', title: '이번 층 강행 남은 횟수' }, '강행', el('b', {}, String(p.forceLeft)))));
 }
@@ -898,7 +920,7 @@ function itemRow(id, n, where, s, me, ch, act) {
     btns.push(el('span', { class: 'drop-ask' }, `「${it.name}」 하나를 정말 버릴까?`),
       el('button', { type: 'button', class: 'danger', on: { click: () => { ui.dropAsk = null; act({ type: 'drop', item: id, from: where }); } } }, '버린다'),
       el('button', { type: 'button', on: { click: () => { ui.dropAsk = null; ui.rerenderMenus?.(); } } }, '취소'));
-  } else btns.push(el('button', { type: 'button', class: 'ghost', disabled: busy || (harsh && where === 'bag'), title: '버리기', on: { click: () => { ui.dropAsk = dkey; ui.rerenderMenus?.(); } } }, '버리기'));
+  } else btns.push(el('button', { type: 'button', class: 'ghost icon-btn trash', disabled: busy || (harsh && where === 'bag'), title: '버리기', 'aria-label': '버리기', on: { click: () => { ui.dropAsk = dkey; ui.rerenderMenus?.(); } } }, icon('trash')));
   const noteBox = ui.giftOpen === id && notes.length ? el('div', { class: 'gift-notes' }, notes.map((g) => el('p', {}, el('b', {}, `${g.from}${g.date ? ` · ${g.date}` : ''}`), g.msg ? ` ${g.msg}` : ' (메시지 없이 보냈다)'))) : null;
   return el('div', { class: `inv-item${harsh && where === 'bag' ? ' locked' : ''}` },
     itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
@@ -943,7 +965,7 @@ function itemsTab(s, me, ch, act) {
     const rares = Object.keys(allItems(p)).filter((id) => ch.items[id]?.rare && haveItem(p, id) > 0);
     if (ui.rare && !rares.includes(ui.rare)) ui.rare = '';
     out.push(el('h3', {}, `요리 · 이곳에서 ${max - used}번 더`),
-      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다. 평범한 재료로는 ‘맛있음’까지. ‘아주 맛있음’은 균열이나 탑에서 난 희귀 재료를 넣어야 나오고, 희귀 재료에 대성공이 겹치면 ‘천상의 맛’이 된다.`),
+      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다. 평범한 재료로는 ‘맛있음’까지. ‘아주 맛있음’은 게이트나 탑에서 난 희귀 재료를 넣어야 나오고, 희귀 재료에 대성공이 겹치면 ‘천상의 맛’이 된다.`),
       rares.length ? el('label', { class: 'rare-pick' }, '희귀 재료 ',
         el('select', { on: { change: (e) => { ui.rare = e.target.value; } } },
           el('option', { value: '' }, '넣지 않는다'),
@@ -992,6 +1014,17 @@ function memoTab(s, me, ch, act) {
 
 // ---------- 상점 ----------
 
+// 상점 분류: 회복(HP·MP) / 음식 / 장비 / 기타
+export const SHOP_CATS = [['all', '전체'], ['heal', '회복'], ['food', '음식'], ['equip', '장비'], ['etc', '기타']];
+export function shopCat(it) {
+  if (it?.cat) return it.cat;
+  const u = it?.use || {};
+  if (u.hp || u.mp || u.full || u.mpFull || u.cure) return 'heal';
+  if (it?.food) return 'food';
+  if (it?.equip) return 'equip';
+  return 'etc';
+}
+
 function shopTab(s, me, ch, act) {
   const p = s.players[me];
   const harsh = isHarsh(s, me, ch);
@@ -1000,19 +1033,30 @@ function shopTab(s, me, ch, act) {
   const wk = shopWeekOf(s, me);
   const next = clockLabel({ day: (wk + 1) * 7 + 1, hour: 9 }).date;
   const fresh = list.filter((x) => x.week);
+  const cat = ui.shopCat || 'all';
+  const count = (k) => (k === 'all' ? list.length : list.filter((x) => shopCat(ch.items[x.item]) === k).length);
+  const tabs = el('div', { class: 'shop-cats', role: 'tablist' }, SHOP_CATS.map(([k, name]) => el('button', {
+    type: 'button', role: 'tab', class: cat === k ? 'on' : '', 'aria-selected': cat === k ? 'true' : 'false', disabled: !count(k),
+    on: { click: () => { ui.shopCat = k; ui.rerenderMenus?.(); } },
+  }, name, el('span', { class: 'ct' }, ` ${count(k)}`))));
+  const shown = list.filter((x) => cat === 'all' || shopCat(ch.items[x.item]) === cat)
+    // 회복약은 싼 것부터, 나머지는 이번 주 입고가 먼저
+    .sort((a, b) => (cat === 'heal' ? a.price - b.price : (b.week ? 1 : 0) - (a.week ? 1 : 0)));
+  const row = (x) => {
+    const it = ch.items[x.item] || { name: x.item };
+    const tier = it.food?.tier;
+    return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+      el('div', {}, el('div', { class: 'nm' }, it.name, x.week ? el('span', { class: 'taste wk' }, '이번 주') : null, it.grade ? el('span', { class: `taste pg pg${it.grade}` }, it.gradeName || '') : null, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null, itemTags(it, ch)),
+        el('div', { class: 'ds' }, it.desc || '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null, haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
+      el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
+  };
   return el('div', { class: 'panel' }, el('h2', {}, '상점'),
     el('p', { class: 'shop-week' }, `이번 주 입고 ${fresh.length}가지 · 다음 입고 ${next}`),
     el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`),
     harsh ? el('p', { class: 'warn' }, '이곳에서는 배달이 닿지 않는다. 상점을 쓸 수 없다.') : null,
     s.phase === 'battle' ? el('p', { class: 'warn' }, '전투 중에는 살 수 없다.') : null,
-    ...[['이번 주 입고', list.filter((x) => x.week)], ['늘 파는 것', list.filter((x) => !x.week)]].flatMap(([title, part]) => [el('h3', {}, title), el('div', { class: 'inv-list' }, part.map((x) => {
-      const it = ch.items[x.item] || { name: x.item };
-      const tier = it.food?.tier;
-      return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
-        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null, itemTags(it, ch)),
-          el('div', { class: 'ds' }, it.desc || '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null, haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
-        el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
-    }))]));
+    tabs,
+    shown.length ? el('div', { class: 'inv-list' }, shown.map(row)) : el('p', { class: 'hint' }, '이 분류에는 지금 파는 것이 없다.'));
 }
 
 function recChapter(title, entries, mineView, open) {
@@ -1076,6 +1120,7 @@ function battleView(s, me, ch, act) {
     ui.mode = null;
     if (m === 'move') act({ type: 'b-move', cell: name });
     else if (m.startsWith('ult')) act({ type: 'b-act', kind: 'ult', cell: name, mode: m === 'ult-debuff' ? 'debuff' : 'buff' });
+    else if (m.startsWith('item:')) act({ type: 'b-act', kind: 'item', item: m.slice(5), cell: name });
     else act({ type: 'b-act', kind: m, cell: name });
   };
 
@@ -1125,9 +1170,13 @@ function battleView(s, me, ch, act) {
       modeBtn('move', `이동 ${meU.move + (t.bonusMove || 0)}칸`, t.moved),
       modeBtn('attack', `공격 ${meU.range + (meU.status.empower?.reach || 0)}칸`, t.actions <= 0),
       skillBtn,
-      modeBtn('item', `회복약 ${p.pouch?.potion || 0}`, t.actions <= 0 || !(p.pouch?.potion > 0)),
       el('button', { type: 'button', 'data-mode': 'defend', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
       el('button', { type: 'button', 'data-mode': 'end', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료')));
+    // 주머니의 회복약: 등급마다 따로 고른다
+    const pots = pouchPotions(p, ch);
+    panel.push(el('div', { class: 'battle-actions pots' }, pots.length
+      ? pots.map(([id, n, it]) => modeBtn(`item:${id}`, `${potShort(it)} ×${n}`, t.actions <= 0))
+      : el('span', { class: 'hint' }, '주머니에 회복약이 없다.')));
     const ult = p.char.ult;
     if (ult) {
       const left = meU.ultLeft || 0;
@@ -1146,7 +1195,9 @@ function battleView(s, me, ch, act) {
     panel.push(el('p', { class: 'mode-note' }, ui.mode
       ? (ui.mode.startsWith('ult')
         ? `필살기 「${ult.name}」: ${ult.desc} 대상이 있는 칸을 맵에서 고르세요.`
-        : `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸', item: '회복약을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`)
+        : ui.mode.startsWith('item:')
+          ? `「${ch.items[ui.mode.slice(5)]?.name || '회복약'}」: ${ch.items[ui.mode.slice(5)]?.desc || ''} 나 자신이나 바로 옆 동료의 칸을 고르세요.`
+          : `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`)
       : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
   } else if (s.phase === 'battle-over') {
     const closed = b.closed?.[me];

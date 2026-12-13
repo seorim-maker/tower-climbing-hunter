@@ -1,3 +1,5 @@
+import { setCalendar } from './game.js';
+
 // 여러 층(챕터) 파일을 하나로 합친다.
 // data/campaign.json 에 적힌 순서대로 data/<id>.json 을 읽어,
 // 장면·아이템·NPC·보스를 한 덩어리로 묶고 장면마다 어느 챕터 소속인지(chap) 적어 둔다.
@@ -9,6 +11,7 @@ export async function loadCampaign(loadJson) {
     id: camp.id,
     title: camp.title,
     start: camp.start,
+    calendar: camp.calendar || null,
     chapters: {},
     order: camp.chapters,
     nodes: {},
@@ -29,7 +32,8 @@ export async function loadCampaign(loadJson) {
     out.recipes = common.recipes || {};
     out.daily = common.daily || {};
     // 장비 등급, 백화점·대장간·경매장, 전리품, 행운 줍기
-    for (const k of ['equipGrades', 'dept', 'smith', 'auction', 'drops', 'luck']) out[k] = common[k] || null;
+    // 일상 지도, 헌터 일·고등급 게이트 이벤트도 여기
+    for (const k of ['equipGrades', 'dept', 'smith', 'auction', 'drops', 'luck', 'map', 'gateEvents']) out[k] = common[k] || null;
   }
   for (const c of files) {
     out.chapters[c.id] = {
@@ -48,5 +52,6 @@ export async function loadCampaign(loadJson) {
       out.nodes[k] = { ...n, chap: c.id };
     }
   }
+  setCalendar(out.calendar);
   return out;
 }

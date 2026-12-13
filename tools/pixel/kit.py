@@ -73,6 +73,19 @@ TH = {
  'salt61': dict(sky=[(0, 'b8b8d4'), (36, 'd8d6e8'), (70, 'f2f0f6'), (90, 'ffffff')], glow=(205, 40, 'ffffff', .3), moon=None, stars=0,
                 cloud=('d0cee2', 'ffffff'), haze='e8e6f2', amb=1.02, ambc=(.98, .98, 1.04), lamp='fff4e0', win='ffffff',
                 b1='c8c4dc', b2='a8a4c4', b3='7a76a0', ground='ecebf2', wall='b8a890', wall2='988870', floor='8a7a64', ceil='5a4a3a', trim='7a76a0'),
+ # ===== 목요일의 손님 (4월 서울 · 68층 · 74층) =====
+ # 4월 초 서울 낮: 벚꽃 핀 옅은 봄 하늘
+ 'april': dict(sky=[(0, '6aa0d8'), (40, 'a4c8ea'), (75, 'e6ecf2'), (90, 'f6f0f2')], glow=(90, 14, 'fffbe8', .24), moon=None, stars=0,
+               cloud=('ccd8e4', 'f8f8fc'), haze='d4dce6', amb=1.0, ambc=(1, 1, 1), lamp='ffe8b0', win='d8ecff',
+               b1='b4b0ae', b2='989aa6', b3='70727e', ground='a4a09c', wall='ece6da', wall2='d2cabc', floor='b89070', ceil='f4f0e8', trim='4d63ac'),
+ # 이십 년 전 개탑일 밤: 서울 전체 정전, 지나치게 많은 별, 은빛
+ 'night20': dict(sky=[(0, '02040e'), (36, '0a1028'), (66, '18224a'), (90, '263256')], glow=(250, 70, 'e8ecff', .16), moon=None, stars=230,
+                 cloud=('0a1028', '2a3660'), haze='1e2a50', amb=.5, ambc=(.8, .86, 1.15), lamp='e8ecff', win='1a2040',
+                 b1='141a30', b2='101426', b3='0a0c1a', ground='161a2a', wall='2a3044', wall2='20263a', floor='2a2a36', ceil='14182a', trim='4a5478'),
+ # 68층 비 내리는 우체국: 해 없는 회청색, 끝없는 비, 따뜻한 창구 불빛
+ 'rain68': dict(sky=[(0, '323c48'), (40, '4c5864'), (75, '6e7a82'), (90, '7e888e')], glow=(205, 50, 'c8d4dc', .08), moon=None, stars=0,
+                cloud=('3a4450', '64707a'), haze='5e6a74', amb=.72, ambc=(.86, .94, 1.0), lamp='ffd890', win='ffd890', rain=True,
+                b1='5a5e66', b2='464a54', b3='30343c', ground='3e444a', wall='8a7a68', wall2='6a5c4e', floor='5a4a3c', ceil='3a3028', trim='b83a32'),
  # 74층 끝없는 집: 꺼져 가는 노란 전등, 바랜 벽지, 바깥은 감긴 눈꺼풀의 보라
  'dream74': dict(sky=[(0, '0e0618'), (30, '24103a'), (60, '4a1e50'), (90, '6a3060')], glow=(205, 30, 'c890ff', .2), moon=None, stars=0,
                  cloud=('1c0c2a', '5a2a60'), haze='3a1a44', amb=.5, ambc=(.95, .9, 1.0), lamp='e8d890', win='a870c8',

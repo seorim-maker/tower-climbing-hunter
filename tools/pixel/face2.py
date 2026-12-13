@@ -3,7 +3,8 @@ import numpy as np
 from face import P, hx, X, Y, N, zig
 rect = lambda x0, y0, x1, y1: (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1)
 SKIN = {'fair': ('f8e0d0', 'efc8b0', 'd8a48e'), 'warm': ('f4d2b8', 'e4b496', 'c48e74'), 'tan': ('e2b690', 'c8946e', 'a06c52'),
-        'pale': ('fcece4', 'f0d2c4', 'd8aca2'), 'old': ('eecaae', 'd8a88c', 'b4826a'), 'grey': ('c8ccd0', 'a8aeb4', '8a9098')}
+        'pale': ('fcece4', 'f0d2c4', 'd8aca2'), 'old': ('eecaae', 'd8a88c', 'b4826a'), 'grey': ('c8ccd0', 'a8aeb4', '8a9098'),
+        'deep': ('b8845e', '9a6a48', '7a5034')}
 def sh(c, k): return np.clip(hx(c) * k, 0, 255)
 def lerp(a, b, t): return hx(a) * (1 - t) + hx(b) * t
 

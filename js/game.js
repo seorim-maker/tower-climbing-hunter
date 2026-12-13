@@ -9,7 +9,7 @@
 // - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 층(챕터)이 끝날 때 한 장으로 묶인다.
 import { koFix, fmtG } from './ko.js';
 export { koFix };
-import { GRADES, derive, statVal, statName, checkBonus, dcName } from './rules.js';
+import { GRADES, derive, statVal, statName, checkBonus, dcName, COND } from './rules.js';
 import { Battle } from './battle.js';
 import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
 
@@ -25,6 +25,7 @@ export const HUNGRY = 50; // 포만도가 이 값 이하면 쉬어도 체력이 
 const FOOD_PER_HOUR = 2;
 // 음식 등급: 5 천상의 맛 > 4 아주 맛있음 > 3 맛있음 > 2 먹을만함 > 1 맛없음
 export const FOOD_TIERS = { 5: '천상의 맛', 4: '아주 맛있음', 3: '맛있음', 2: '먹을만함', 1: '맛없음' };
+export { COND };
 const PAGE_BREAK = '---';
 
 // ---------- 조건 ----------
@@ -72,8 +73,15 @@ export function allItems(p) {
 export const haveItem = (p, id) => (p.pouch?.[id] || 0) + (p.items?.[id] || 0);
 export const pouchCount = (p) => Object.values(p.pouch || {}).reduce((a, b) => a + b, 0);
 
-// 게임 안의 달력: 1일째 = 3월 3일 월요일
+// 게임 안의 달력: 1일째가 언제인지는 캠페인이 정한다 (calendar: {m, d, wd}, wd 0=월)
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const CAL = { m: 2, d: 3, wd: 0 };
+export function setCalendar(c) {
+  if (!c) return;
+  CAL.m = (c.m ?? 3) - 1;
+  CAL.d = c.d ?? 1;
+  CAL.wd = c.wd ?? 0;
+}
 // 상점은 게임 속 한 주(7일)마다 물건이 바뀐다. 늘 파는 것 + 이번 주에 들어온 것
 export function shopWeekOf(s, role) { const ck = (role && s.players?.[role]?.clock) || s.clock; return Math.floor(((ck?.day ?? 1) - 1) / 7); }
 export function shopFor(s, ch, role) {
@@ -91,9 +99,9 @@ export function shopFor(s, ch, role) {
 export function clockLabel(c) {
   const day = c?.day ?? 1;
   const hour = c?.hour ?? 9;
-  let m = 2, d = 3 + day - 1;
+  let m = CAL.m, d = CAL.d + day - 1;
   while (d > MONTH_DAYS[m]) { d -= MONTH_DAYS[m]; m = (m + 1) % 12; }
-  const wd = '월화수목금토일'[(day - 1) % 7];
+  const wd = '월화수목금토일'[(CAL.wd + day - 1) % 7];
   const part = hour < 5 ? '새벽' : hour < 12 ? '오전' : hour < 18 ? '오후' : '밤';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   const dn = hour >= 6 && hour < 18 ? '낮' : hour >= 18 && hour < 20 ? '저녁' : '밤';
@@ -229,6 +237,7 @@ export class GameHost {
   // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
   constructor(chapter, chars, dice, publish) {
     this.ch = chapter;
+    setCalendar(chapter.calendar);
     this.dice = dice;
     this.publish = publish;
     this.rollCount = 0;
@@ -272,6 +281,7 @@ export class GameHost {
       talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null, hints: {},
       clock: { day: 1, hour: 7 }, weather: 'clear', clockDone: {}, dayFlash: null,
       equip: emptyEquip(), mainTitle: null, orders: [], auctions: {}, hub: null,
+      cond: 'normal', condWhy: '', condUntil: null, // 컨디션: good / normal / bad
     };
   }
 
@@ -444,6 +454,10 @@ export class GameHost {
       case 'pickup': return this.onPickup(role, a.idx);
       case 'yoon': return this.onYoonGift(role);
       case 'bid': return this.onBid(role, a.level);
+      case 'auc-start': return this.onAuctionStart(role);
+      case 'abid': return this.onAuctionBid(role, a.n);
+      case 'meet-end': return this.onRoomEnd(role);
+      case 'gate': return this.onGateEvent(role, a.mode);
       case 'luck': return this.onLuck(role);
       // 장비·칭호·버리기
       case 'equip': return this.onEquip(role, a.item, a.idx);
@@ -679,6 +693,8 @@ export class GameHost {
       else { p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp / 2)); p.mp = Math.min(p.maxMp, p.mp + Math.round(p.maxMp / 2)); }
     }
     if (r.meal) this.setMeal(role, r.meal, r.meal === 'good' ? '맛있는 한 끼' : '이상한 것');
+    // 컨디션: 큰 사건(정신적으로 몰리는 일)은 나쁨, 좋은 일은 좋음. cond: 'bad' | 'good' | 'normal' (condWhy로 까닭)
+    if (r.cond) this.setCond(role, r.cond, r.condWhy || '');
     if (r.clock) this.advanceClock(role, r.clock);
     for (const d of [].concat(r.drop || [])) this.dropLoot(role, d);
     if (r.set) Object.assign(p.vars, r.set);
@@ -711,6 +727,33 @@ export class GameHost {
       else this.pushChat({ from: 'npc', who: m.who, to: role, text: fillText(m.text, this.s, role) });
     }
     if (p.hp === 0 && !p.dead) this.kill(role);
+  }
+
+  // 컨디션 바꾸기: 좋음은 하루(24시간) 가고, 나쁨은 푹 자거나 좋은 일이 있어야 풀린다
+  setCond(role, cond, why = '') {
+    const p = this.s.players[role];
+    if (!COND[cond] || p.dead) return;
+    const before = p.cond || 'normal';
+    p.cond = cond;
+    p.condWhy = why;
+    p.condUntil = cond === 'good' ? absH(p.clock) + 24 : null;
+    if (before !== cond) {
+      this.journal(role, { k: 'sys', t: `컨디션: ${COND[cond].name}${why ? ` (${why})` : ''}` });
+      this.toast(`컨디션 ${COND[cond].name}${why ? ` · ${why}` : ''}`, role);
+    }
+  }
+
+  // 푹 자고 일어났다: 나쁜 컨디션은 풀리고, 가끔 아주 좋은 날이 있다 (행운이 높을수록 자주)
+  async wakeUp(role) {
+    const p = this.s.players[role];
+    if (p.dead) return;
+    if (p.cond === 'bad') {
+      if (p.hp >= p.maxHp * 0.6) this.setCond(role, 'normal', '푹 자고 나니 한결 낫다');
+      return;
+    }
+    const die = await this.roll(100);
+    const chance = 12 + checkBonus(statVal(p.char, 'luck'));
+    if (die <= chance) this.setCond(role, 'good', '아침부터 몸이 가볍다');
   }
 
   kill(role) {
@@ -782,9 +825,17 @@ export class GameHost {
     // 함께 있는 장면의 말하기 칸
     if (this.s.joint?.node === p.at && node.type === 'say' && t) {
       this.sayJoint(role, t);
+      // 함께 말하는 장면에서도 말했을 때의 결과(고백 등)를 처음 한 번만 적용한다
+      if (!this.s.joint.saidBy[role] && node.onSaid) this.jointSayFx(role, node.onSaid);
       this.s.joint.saidBy[role] = true;
       return this.emit();
     }
+  }
+
+  jointSayFx(role, fx) {
+    const lines = [].concat(fx.lines || []).map((x) => fillText(x, this.s, role));
+    this.journalLines(role, lines);
+    this.applyEffects(role, fx);
   }
 
   sayJoint(role, t) {
@@ -838,6 +889,8 @@ export class GameHost {
       this.sayJoint(role, t);
       return this.emit();
     }
+    // 일상에서 함께 있는 자리 (우연한 만남, 집): 서로에게 들린다
+    if (this.roomSay?.(role, t)) return this.emit();
     // 혼자 있을 때 소리 내어 한 말
     this.journal(role, { k: 'say', who: p.char.name, t, alone: true });
     this.emit();
@@ -1142,6 +1195,9 @@ export class GameHost {
     this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
     if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * GRADES[p.char.grade].power));
     if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + Math.round(it.use.mp * GRADES[p.char.grade].power / 2));
+    // 최상급: 몸을 통째로 되돌린다 (컨디션까지)
+    if (it.use.full) { p.hp = p.maxHp; p.mp = p.maxMp; if (p.cond === 'bad') this.setCond(role, 'normal', `「${it.name}」`); }
+    if (it.use.mpFull) p.mp = p.maxMp;
     if (it.use.food) p.food = Math.min(FOOD_MAX, (p.food || 0) + it.use.food);
     this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 썼다.` });
     this.emit();
@@ -1254,6 +1310,11 @@ export class GameHost {
     ck.hour = hour;
     // 시간이 지나면 배가 고파진다 (자는 동안은 덜)
     if (!p.dead) p.food = Math.max(0, (p.food ?? 0) - Math.min(hours, 14) * FOOD_PER_HOUR - Math.max(0, hours - 14) * 0.5);
+    // 좋은 컨디션은 하루쯤 간다
+    if (p.cond === 'good' && p.condUntil && absH(ck) >= p.condUntil) {
+      p.cond = 'normal'; p.condWhy = ''; p.condUntil = null;
+      this.journal(role, { k: 'sys', t: '컨디션: 보통으로 돌아왔다.' });
+    }
     // 음식 기운은 시간이 지나면 빠진다
     if (p.meal?.until && absH(ck) >= p.meal.until) {
       this.journal(role, { k: 'sys', t: `「${MEALS[p.meal.kind]?.name || '음식'}」 기운이 다 빠졌다.` });
@@ -1382,6 +1443,7 @@ export class GameHost {
     if (node.type === 'say' && !j.saidBy[role]) {
       j.saidBy[role] = true;
       this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
+      if (node.onSilent) this.jointSayFx(role, node.onSilent);
     }
     if (node.choices?.length) {
       if (node.mode === 'agree' ? !j.shared || j.shared.pending : !j.res[role] || j.res[role].pending) return;
@@ -1601,6 +1663,7 @@ export class GameHost {
     const node = this.node(nodeId);
     const boss = bossOverride || this.ch.bosses[node.boss];
     this.s.duelDef = boss.pvp ? boss : null;
+    this.s.battleDef = bossOverride && !boss.pvp ? boss : null;
     this.s.joint = null;
     for (const r of this.alive()) this.s.players[r].stage = 'battle';
     this.s.battleNode = nodeId;
@@ -1641,6 +1704,23 @@ export class GameHost {
     }
   }
 
+  // 전투가 끝난 몸: 크게 다쳤으면 컨디션 나쁨, 필살기를 쓴 만큼 과부하(strain)가 쌓이는 캐릭터도 있다
+  afterBattleBody() {
+    const b = this.s.battle;
+    for (const r of this.alive()) {
+      const p = this.s.players[r];
+      const u = b?.units?.find((x) => x.id === r);
+      if (u && p.char.ult?.strain) {
+        const used = (p.char.ult.uses || 0) - (u.ultLeft || 0);
+        if (used > 0) {
+          p.vars.strain = (p.vars.strain || 0) + used;
+          this.journal(r, { k: 'sys', t: `전력을 쓴 만큼 몸 안쪽이 상했다. (과부하 누적 ${p.vars.strain})` });
+        }
+      }
+      if (p.hp < p.maxHp * 0.35) this.setCond(r, 'bad', '큰 부상');
+    }
+  }
+
   battleEnded(result) {
     const nodeId = this.s.battleNode;
     const node = this.node(nodeId);
@@ -1677,8 +1757,10 @@ export class GameHost {
       this.hubTryGo();
       return this.emit();
     }
+    this.afterBattleBody();
     if (result === 'win') {
-      const boss = this.ch.bosses[node.boss];
+      const boss = this.s.battleDef || this.ch.bosses[node.boss];
+      if (this.s.gateRun) return this.gateRunEnd('win');
       for (const r of this.alive()) {
         this.journal(r, { k: 'sys', t: boss.winText || `${boss.name} 토벌.` });
         if (boss.title) this.grantTitle(r, boss.title);
@@ -1686,6 +1768,8 @@ export class GameHost {
       }
       this.s.battleLast = this.s.battle;
       this.s.battle = null;
+    } else if (this.s.gateRun) {
+      return this.gateRunEnd('lose');
     } else if (node.lose) {
       // 대련처럼 목숨이 걸리지 않은 싸움: 진 쪽도 살아서 이야기가 이어진다
       for (const r of ROLES) {
@@ -1740,6 +1824,10 @@ export class GameHost {
     s.visits = s.visits || [];
     s.giftPing = null;
     if (s.invite?.stage === 'busy') s.invite = null;
+    // 진행 중이던 경매·게이트 출동은 이어서 할 수 없다 (경매는 다시 열 수 있다)
+    if (s.auctionLive?.state === 'run') s.auctionLive = null;
+    if (s.gateRun && !s.battle) s.gateRun = null;
+    for (const r of ROLES) { const p = s.players[r]; p.cond = p.cond || 'normal'; }
     // 예전 저장에서 '하루 고르기'였던 장면은 이제 일상
     for (const r of ROLES) {
       const p = s.players[r];
@@ -1768,13 +1856,13 @@ export class GameHost {
     this.s = s;
     if (closing) {
       this.battle = new Battle(this);
-      this.battle.resume(s.battle.pvp ? s.duelDef : this.ch.bosses[this.node(s.battleNode)?.boss], this.battleChecks());
+      this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[this.node(s.battleNode)?.boss], this.battleChecks());
     }
     if (fighting) {
       // 전투 도중 저장: 그 턴부터 그대로 이어 간다
       const node = this.node(s.battleNode);
       this.battle = new Battle(this);
-      this.battle.resume(s.battle.pvp ? s.duelDef : this.ch.bosses[node.boss], this.battleChecks());
+      this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[node.boss], this.battleChecks());
       const b = s.battle;
       const cur = b.units.find((u) => u.id === b.turn?.unitId);
       if (cur && cur.kind === 'player' && !cur.dead) {

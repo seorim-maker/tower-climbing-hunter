@@ -1,1 +1,1 @@
-{"id": "demo", "title": "탑을 등반하는 헌터", "common": "common", "chapters": ["day1", "day2", "f61", "rest1", "f74", "after"], "start": {"haru": "h01", "sian": "s01"}}
+{"id": "demo", "title": "탑을 등반하는 헌터", "common": "common", "chapters": ["p", "q", "f68", "k", "f74", "z"], "start": {"haru": "h01", "sian": "s01"}, "calendar": {"m": 4, "d": 2, "wd": 3}, "demo": "목요일의 손님"}
