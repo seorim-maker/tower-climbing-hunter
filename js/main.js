@@ -7,6 +7,7 @@ import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepSc
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
+import { koFix } from './ko.js';
 
 const PROTOCOL_VERSION = 6;
 const SAVE_KEY = 'tower-hunter.saves.v2'; // 7차 새 데모부터 v2 (옛 이야기 저장은 쓰지 않는다)
@@ -60,7 +61,7 @@ function show(screen) {
 function setTab(tab) {
   state.tab = tab;
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
-  for (const t of ['story', 'inv', 'memo', 'rec', 'shop', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
+  for (const t of ['story', 'daily', 'inv', 'memo', 'rec', 'shop', 'stat', 'set']) $(`tab-${t}`).hidden = t !== tab;
   renderGameScreen(true);
   window.scrollTo(0, 0);
 }
@@ -75,7 +76,7 @@ function setConn(st, text) {
 let toastTimer = null;
 function showToast(text) {
   const el = $('toast');
-  el.textContent = text;
+  el.textContent = koFix(text);
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
@@ -694,6 +695,12 @@ async function renderGameScreen(force = false) {
     state.lastToast = s.toast.id;
     showToast(s.toast.text);
   }
+  // 일상 메뉴에 있다가 이야기가 이어지거나 긴급 호출이 오면 스토리 메뉴로 옮긴다
+  const pme = s.players[me];
+  const st = `${pme?.stage}${pme?.hub?.forced ? ':forced' : ''}`;
+  const prevSt = state.prevSt;
+  state.prevSt = st;
+  if (state.tab === 'daily' && prevSt && prevSt !== st && (pme.stage !== 'hub' || pme.hub?.forced)) { setTab('story'); return; }
   renderHud(s, me, state.chapter);
   renderSignal();
   renderPhone();

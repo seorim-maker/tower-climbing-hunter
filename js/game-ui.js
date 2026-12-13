@@ -4,21 +4,9 @@ import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
 import { koFix, fmtG } from './ko.js';
-
-const el = (tag, props = {}, ...children) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === 'class') n.className = v;
-    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) n.addEventListener(ev, fn);
-    else if (k === 'style') n.style.cssText = v;
-    else if (k === 'value') n.value = v;
-    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(typeof c === 'string' ? koFix(c) : c);
-  return n;
-};
-const $ = (id) => document.getElementById(id);
-const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+import { el, $, put, itemIcon } from './dom.js';
+import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
+import { MEALS, fxText, equippedIds, eqFx as eqFxOf } from './daily.js';
 
 const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', critFail: '대실패' };
 
@@ -90,16 +78,6 @@ const WEATHER = {
   snow: { name: '눈', icon: { day: '❄', eve: '❄', night: '❄' } },
   tower: { name: '탑 안', icon: { day: '◈', eve: '◈', night: '◈' } },
 };
-const ITEM_ICONS = new Set(['agwiLiver', 'bouquet', 'cake', 'campStew', 'candle', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'fountainPen', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'hairpin', 'injeolmi', 'kimchi', 'kimchiStew', 'macaron', 'mpPotion', 'mug', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'riftRing', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'soupCoupon', 'springNoodle', 'tofu', 'towerMini', 'watch', 'wine']);
-// 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
-function iconKey(id, ch) {
-  const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');
-  return ITEM_ICONS.has(k) ? k : null;
-}
-function itemIcon(id, ch, cls = 'mini-icon') {
-  const k = iconKey(id, ch);
-  return k ? el('img', { class: cls, src: `img/items/${k}.png`, alt: '', 'aria-hidden': 'true' }) : null;
-}
 // 환경이 열악한 곳: 주머니 속 물건만 쓸 수 있다
 export function isHarsh(s, me, ch) {
   const node = ch.nodes[s.players[me].at];
@@ -151,7 +129,10 @@ function plate(node, ch, s, me) {
   const art = ARTS[node?.art] || ARTS.dusk;
   const box = $('plate');
   const boss = node?.type === 'battle' && PX_BOSS.has(node.boss);
-  const scene = boss ? null : sceneArt(node);
+  // 일상은 사람마다 시간이 다르다: 내 시계에 맞춰 낮 시장 / 해 질 녘 옥상 / 밤 집
+  const hh = s?.players?.[me]?.clock?.hour ?? 12;
+  const hubArt = node?.type === 'hub' && !PX_ART.has(node?.art) ? (hh >= 6 && hh < 17 ? 'market_day' : hh < 19 && hh >= 17 ? 'rooftop_dusk' : 'home_night') : null;
+  const scene = boss ? null : hubArt || sceneArt(node);
   const px = boss || !!scene;
   box.classList.toggle('has-px', px);
   if (px) box.innerHTML = `<img class="px-art" src="${boss ? `img/bosses/${node.boss}.png` : `img/scenes/${scene}.png`}" alt="" aria-hidden="true">`;
@@ -248,7 +229,7 @@ function sceneHead(node, s, me, kind) {
   const joint = kind ?? (node.joint || node.type === 'battle');
   return el('div', { class: 'scene-head' },
     el('h2', {}, node.title || ''),
-    el('span', { class: `kind ${joint ? 'joint' : 'solo'}` }, joint ? '공통' : '개인'),
+    el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : joint ? '공통' : '개인'),
     prev);
 }
 
@@ -284,7 +265,7 @@ function choiceButton(c, s, me, { mine, tags = [], onClick, disabled }) {
     el('span', {}, fillText(c.label, s, me), ck ? el('span', { class: 'ck' }, ck) : null, clue, tags.map((t) => el('span', { class: 'tg' }, t))));
 }
 
-function rollView(r, s, me, who) {
+export function rollView(r, s, me, who) {
   if (r.pending) {
     return [el('div', { class: 'roll' }, el('div', { class: 'die rolling' }, '?'),
       el('div', {}, el('div', { class: 'verdict' }, '판정 중…'), el('div', { class: 'calc' }, '두 사람의 비밀값을 합쳐 주사위를 굴리는 중')))];
@@ -292,15 +273,17 @@ function rollView(r, s, me, who) {
   const out = [];
   const rr = r.roll;
   if (rr?.stat) {
-    const calc = [`d20 ${rr.die}`, `${statName(rr.stat)} ${rr.statVal} → +${rr.bonus ?? rr.statVal}`, rr.help ? '도움 +3' : null, rr.force ? '강행 -4' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}${rr.penalty ? ` · 강행 실패 대가 HP ${rr.penalty}` : ''}`;
-    out.push(el('div', { class: 'roll' },
+    const calc = [`d20 ${rr.die}`, `${statName(rr.stat)} ${rr.statVal} → +${(rr.bonus ?? rr.statVal) - (rr.eq || 0)}`, rr.eq ? `장비 +${rr.eq}` : null, rr.help ? '도움 +3' : null, rr.force ? '강행 -4' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}${rr.penalty ? ` · 강행 실패 대가 HP ${rr.penalty}` : ''}`;
+    // 대성공·대실패는 한눈에 다르게
+    const big = rr.outcome === 'crit' ? ' big-crit' : rr.outcome === 'critFail' ? ' big-fail' : '';
+    out.push(el('div', { class: `roll${big}` },
       el('div', { class: `die${rr.die === 20 || rr.die === 1 ? ' crit' : ''}` }, String(rr.die)),
-      el('div', {}, el('div', { class: 'verdict' }, `${who ? `${who} · ` : ''}${OUTCOME_WORD[rr.outcome]}`), el('div', { class: 'calc' }, calc))));
+      el('div', {}, el('div', { class: `verdict ${rr.outcome}` }, `${who ? `${who} · ` : ''}${OUTCOME_WORD[rr.outcome]}`), el('div', { class: 'calc' }, calc))));
   }
   out.push(el('div', { class: 'story' }, (r.lines || []).map((x) => line(x, s, me))));
   const fx = [];
-  if (r.fx?.hp) fx.push(`HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
-  if (r.fx?.mp) fx.push(`MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
+  if (r.fx?.hp) fx.push(r.fx.hp >= 99 ? 'HP 전부 회복' : `HP ${r.fx.hp > 0 ? '+' : ''}${r.fx.hp}`);
+  if (r.fx?.mp) fx.push(r.fx.mp >= 99 ? 'MP 전부 회복' : `MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
   if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${fmtG(r.fx.gold)} G`);
   if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
   for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
@@ -502,6 +485,17 @@ export function renderGame(root, s, me, ch, act) {
       el('div', { class: 'big' }, '⋯'),
       el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
       el('p', { class: 'hint' }, '기다리는 동안 메시지를 보내거나 기록을 읽어 보세요. 신호가 없는 곳에서는 메시지가 가지 않습니다.')));
+    return;
+  }
+
+  // ----- 일상: 이야기가 쉬어 가는 곳 -----
+  if (p.stage === 'hub') {
+    const pages = pagesOf(node.text, node.views, ctx);
+    const bottom = el('div', {});
+    if (p.hub?.forced && p.hub.res) bottom.append(el('div', { class: 'day-res urgent' }, el('div', { class: 'ic-head' }, '긴급 호출'), el('div', { class: 'story' }, p.hub.res.lines.map((x) => line(x, s, me)))));
+    bottom.append(hubGoCard(s, me, ch, act));
+    if (node.endless) bottom.append(logButton(s, ch), continueBtn('처음부터 다시', () => act({ type: 'reload' })));
+    put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
     return;
   }
 
@@ -723,12 +717,22 @@ export function renderHud(s, me, ch) {
   const node = ch.nodes[p.at];
   $('hud-portrait').classList.toggle('has-img', Boolean(faceId(c)));
   put($('hud-portrait'), faceId(c) ? faceImg(c) : (c.mark || c.name[0]));
-  // 칭호는 이름 옆에
-  const shownTitles = ui.titlesAll ? p.titles : p.titles.slice(-2);
-  put($('hud-name'), c.name, p.titles.length ? el('span', { class: `hud-titles${ui.titlesAll ? ' all' : ''}`, title: `칭호: ${p.titles.join(', ')}` },
-    shownTitles.map((t) => el('span', { class: 'title-tag' }, `「${t}」`)),
-    p.titles.length > 2 ? el('button', { type: 'button', class: 'title-tag more', title: ui.titlesAll ? '접기' : '칭호 전부 보기', on: { click: () => { ui.titlesAll = !ui.titlesAll; renderHud(s, me, ch); } } }, ui.titlesAll ? '접기' : `+${p.titles.length - 2}`) : null) : null);
-  $('hud-sub').textContent = `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
+  // 프로필 창: 얼굴이나 이름을 누르면 장비·버프·칭호
+  const openProfile = () => { ui.profile = true; renderHud(s, me, ch); };
+  $('hud-portrait').onclick = openProfile;
+  $('hud-portrait').title = '프로필 (장비 · 버프 · 칭호)';
+  // 메인 칭호 하나만 이름 옆에 (나머지는 프로필에서)
+  put($('hud-name'), el('button', { type: 'button', class: 'name-btn', title: '프로필 (장비 · 버프 · 칭호)', on: { click: openProfile } }, c.name),
+    p.mainTitle ? el('span', { class: 'title-tag main', title: `칭호 ${p.titles.length}개 · 눌러서 프로필 보기`, on: { click: openProfile } }, `「${p.mainTitle}」`)
+      : p.titles.length ? el('button', { type: 'button', class: 'title-tag more', title: '메인 칭호 고르기', on: { click: openProfile } }, `칭호 ${p.titles.length}개`) : null);
+  const modal = $('profile-modal');
+  if (ui.profile) {
+    const close = () => { ui.profile = false; modal.hidden = true; put(modal); };
+    put(modal, profileModal(s, me, ch, ui.act || (() => {}), close));
+    modal.hidden = false;
+  } else if (modal && !modal.hidden) { modal.hidden = true; put(modal); }
+  giftPing(s, me, ch);
+  $('hud-sub').textContent = c.title?.startsWith(`${c.grade}급`) ? c.title : `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
   $('hud-place').textContent = `◆ ${node?.place || chap.floor}`;
   const chip = (label, v, title, cls = '') => el('div', { class: `stat-chip ${cls}`, title }, el('b', {}, label), String(v));
@@ -736,14 +740,18 @@ export function renderHud(s, me, ch) {
     STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
     chip('지', c.int ?? 5, `지능 ${c.int ?? 5} / ${STAT_MAX} (힌트 판정)`, 'int'),
     c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
-    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)));
-  // 게임 속 날짜와 시각
-  const ck = clockLabel(s.clock || { day: 1, hour: 7 });
-  const wx = WEATHER[s.weather] || WEATHER.clear;
+    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)),
+    // 음식 기운 등 버프·디버프 (누르면 프로필)
+    buffList(p, ch, s, me).filter((b) => b.name !== '장비 효과').map((b) => el('button', { type: 'button', class: `stat-chip buff ${b.good ? 'good' : 'bad'}`, title: b.desc, on: { click: openProfile } }, b.food ? (b.good ? '🍱 ' : '🤢 ') : '', b.name)));
+  // 게임 속 날짜와 시각 (사람마다 따로 흐른다)
+  const myClock = p.clock || s.clock || { day: 1, hour: 7 };
+  const myWx = p.weather || s.weather || 'clear';
+  const ck = clockLabel(myClock);
+  const wx = WEATHER[myWx] || WEATHER.clear;
   const tod = ck.dn === '밤' ? 'night' : ck.dn === '저녁' ? 'eve' : 'day';
-  put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${s.weather || 'clear'}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
+  put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${myWx}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
     el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${wx.name} · ${ck.time}`)));
-  dayFlash(s);
+  dayFlash(p);
   const pot = p.pouch?.potion || 0;
   const meter = chap.meter;
   if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
@@ -753,8 +761,8 @@ export function renderHud(s, me, ch) {
     el('div', { class: 'bars' },
       el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(p.hp, p.maxHp, '', `${p.hp} / ${p.maxHp}`)),
       el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`)),
-      el('div', { class: 'bar-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '배'),
-        bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `포만도 ${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
+      el('div', { class: 'bar-row food-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '포만도'),
+        bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
       meter ? el('div', { class: 'bar-row meter-row', title: meter.desc || '' }, el('span', {}, meter.short || '◇'),
         bar(mv, meter.max ?? 100, `meter${meter.low != null && mv <= meter.low ? ' low' : ''}`, `${meter.label} ${mv}${meter.unit || ''}`)) : null),
     el('div', { class: 'slots' },
@@ -767,8 +775,8 @@ export function renderHud(s, me, ch) {
 }
 
 // 하루가 넘어가면 화면이 잠깐 어두워지며 날짜가 뜬다 (깜빡이지 않고 한 번 천천히)
-function dayFlash(s) {
-  const f = s.dayFlash;
+function dayFlash(p) {
+  const f = p.dayFlash;
   if (!f) { ui.flashSeen ??= null; return; }
   if (ui.flashSeen === f.id) return;
   const first = ui.flashSeen === undefined;
@@ -797,6 +805,7 @@ export function renderMenus(tab, s, me, ch, act) {
     return;
   }
   if (tab === 'memo') { put($('tab-memo'), memoTab(s, me, ch, act)); return; }
+  if (tab === 'daily') { put($('tab-daily'), dailyTab(s, me, ch, act)); return; }
   if (tab === 'shop') { put($('tab-shop'), shopTab(s, me, ch, act)); return; }
   if (tab === 'rec') {
     const who = ui.rec === 'me' ? me : other(me);
@@ -844,9 +853,10 @@ export function renderMenus(tab, s, me, ch, act) {
           c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 쉬움 15 · 보통 22 · 어려움 28 · 아주 어려움 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
         el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
-          p.meal ? el('dt', {}, '먹은 것') : null, p.meal ? el('dd', {}, `${p.meal.name}: 다음 전투에 ${p.meal.kind === 'good' ? '힘이 난다' : '속이 안 좋다'}`) : null),
+          p.meal ? el('dt', {}, '음식 기운') : null, p.meal ? el('dd', {}, `${MEALS[p.meal.kind]?.name || ''} (${p.meal.name}): ${MEALS[p.meal.kind]?.desc || ''}`) : null,
+          el('dt', {}, '장비'), el('dd', {}, equippedIds(p).length ? `${equippedIds(p).map((id) => ch.items[id]?.name || id).join(', ')} · ${fxText(eqFxOf(p, ch))}` : '없음 (얼굴이나 이름을 누르면 프로필 창에서 장착)')),
         el('h3', {}, '칭호'),
-        p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
+        p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: `tag${p.mainTitle === t ? ' main' : ''}` }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
       el('div', { class: 'panel' }, el('h3', {}, '지나온 이야기'), (c.backstory || []).map((t) => el('p', {}, t))),
       p.secrets.length ? el('div', { class: 'panel' }, el('h3', {}, '나만 아는 것'), p.secrets.map((sec) => secretCard(sec, '비밀 정보'))) : null);
   }
@@ -864,6 +874,7 @@ function itemRow(id, n, where, s, me, ch, act) {
   const btns = [];
   if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '먹기'));
   else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '사용'));
+  else if (it.equip) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: '프로필 창에서 자리를 골라 바꿀 수도 있다', on: { click: () => act({ type: 'equip', item: id }) } }, '장착'));
   if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag' }) } }, '인벤토리로'));
   else btns.push(el('button', { type: 'button', disabled: busy || harsh || pouchCount(p) >= POUCH_MAX, on: { click: () => act({ type: 'stow', item: id, to: 'pouch' }) } }, '주머니로'));
   const gkey = `${where}:${id}`;
@@ -880,12 +891,20 @@ function itemRow(id, n, where, s, me, ch, act) {
   } } },
     el('textarea', { id: 'gift-msg', rows: 2, maxlength: 200, placeholder: `${partner.char.name}에게 보낼 메시지 (안 써도 돼요)`, value: ui.giftMsg || '', on: { input: (e) => { ui.giftMsg = e.target.value; } } }),
     el('button', { type: 'submit', class: 'primary' }, `${partner.char.name}에게 보내기`)) : null;
+  // 버리기: 실수로 버리지 않게 한 번 더 묻는다
+  const dkey = `${where}:${id}`;
+  if (ui.dropAsk === dkey) {
+    btns.length = 0;
+    btns.push(el('span', { class: 'drop-ask' }, `「${it.name}」 하나를 정말 버릴까?`),
+      el('button', { type: 'button', class: 'danger', on: { click: () => { ui.dropAsk = null; act({ type: 'drop', item: id, from: where }); } } }, '버린다'),
+      el('button', { type: 'button', on: { click: () => { ui.dropAsk = null; ui.rerenderMenus?.(); } } }, '취소'));
+  } else btns.push(el('button', { type: 'button', class: 'ghost', disabled: busy || (harsh && where === 'bag'), title: '버리기', on: { click: () => { ui.dropAsk = dkey; ui.rerenderMenus?.(); } } }, '버리기'));
   const noteBox = ui.giftOpen === id && notes.length ? el('div', { class: 'gift-notes' }, notes.map((g) => el('p', {}, el('b', {}, `${g.from}${g.date ? ` · ${g.date}` : ''}`), g.msg ? ` ${g.msg}` : ' (메시지 없이 보냈다)'))) : null;
   return el('div', { class: `inv-item${harsh && where === 'bag' ? ' locked' : ''}` },
     itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
     el('div', {},
-      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, giftTag),
-      el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : ''),
+      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, itemTags(it, ch), giftTag),
+      el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null),
       noteBox, giftBox),
     el('div', { class: 'inv-btns' }, btns));
 }
@@ -898,6 +917,17 @@ function itemsTab(s, me, ch, act) {
   const bag = Object.entries(p.items || {}).filter(([, n]) => n > 0);
   const out = [el('h2', {}, '아이템')];
   if (harsh) out.push(el('p', { class: 'warn' }, '이곳은 환경이 열악하다. 인벤토리는 꺼낼 수 없고, 주머니에 든 것만 쓸 수 있다.'));
+  // 행운: 주변 살피기 (하루 한 번)
+  const lk = ch.luck;
+  if (lk) {
+    const usedToday = p.luckDay === (p.clock?.day ?? 1);
+    const res = p.luckRes && p.luckRes.day === p.clock?.day ? p.luckRes : null;
+    out.push(el('div', { class: 'luck-box' },
+      el('div', { class: 'luck-head' }, el('b', {}, '주변 살피기'), el('span', { class: 'ck' }, `행운 판정 · 목표 ${lk.dc} · 하루 한 번`)),
+      el('p', { class: 'hint' }, `길을 가다, 혹은 탑 안에서 발밑을 살핀다. 행운이 좋으면 뭔가 주울지도. (내 행운 보너스 +${checkBonus(statVal(p.char, 'luck'))})`),
+      res ? el('div', { class: 'roll-box' }, rollView(res, s, me)) : null,
+      el('button', { type: 'button', class: 'primary', disabled: usedToday || Boolean(s.phase) || p.dead, on: { click: () => act({ type: 'luck' }) } }, usedToday ? '오늘은 이미 살펴봤다' : '두리번거린다')));
+  }
   if (s.phase === 'battle') out.push(el('p', { class: 'hint' }, '전투 중에는 전투 화면의 버튼으로 주머니의 회복약만 쓸 수 있다.'));
   out.push(el('h3', {}, `주머니 ${pouchCount(p)} / ${POUCH_MAX}`),
     el('p', { class: 'hint' }, '몸에 지니는 물건. 전투 중이나 열악한 곳에서도 쓸 수 있다.'),
@@ -913,7 +943,7 @@ function itemsTab(s, me, ch, act) {
     const rares = Object.keys(allItems(p)).filter((id) => ch.items[id]?.rare && haveItem(p, id) > 0);
     if (ui.rare && !rares.includes(ui.rare)) ui.rare = '';
     out.push(el('h3', {}, `요리 · 이곳에서 ${max - used}번 더`),
-      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다. 평범한 재료로는 ‘맛있음’까지. ‘아주 맛있음’은 균열이나 탑에서 난 희귀 재료를 넣어야 나온다.`),
+      el('p', { class: 'hint' }, `요리 판정(d20 + 요리 보너스 ${checkBonus(statVal(p.char, 'cook'))})의 결과로 맛이 정해진다. 평범한 재료로는 ‘맛있음’까지. ‘아주 맛있음’은 균열이나 탑에서 난 희귀 재료를 넣어야 나오고, 희귀 재료에 대성공이 겹치면 ‘천상의 맛’이 된다.`),
       rares.length ? el('label', { class: 'rare-pick' }, '희귀 재료 ',
         el('select', { on: { change: (e) => { ui.rare = e.target.value; } } },
           el('option', { value: '' }, '넣지 않는다'),
@@ -966,8 +996,8 @@ function shopTab(s, me, ch, act) {
   const p = s.players[me];
   const harsh = isHarsh(s, me, ch);
   const closed = harsh || Boolean(s.phase) || p.dead;
-  const list = shopFor(s, ch);
-  const wk = shopWeekOf(s);
+  const list = shopFor(s, ch, me);
+  const wk = shopWeekOf(s, me);
   const next = clockLabel({ day: (wk + 1) * 7 + 1, hour: 9 }).date;
   const fresh = list.filter((x) => x.week);
   return el('div', { class: 'panel' }, el('h2', {}, '상점'),
@@ -979,8 +1009,8 @@ function shopTab(s, me, ch, act) {
       const it = ch.items[x.item] || { name: x.item };
       const tier = it.food?.tier;
       return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
-        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null, null),
-          el('div', { class: 'ds' }, it.desc || '', haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
+        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null, itemTags(it, ch)),
+          el('div', { class: 'ds' }, it.desc || '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null, haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
         el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
     }))]));
 }
@@ -1021,6 +1051,7 @@ function recBody(entries, mineView) {
 const STATUS_WORD = {
   guard: '방어', evade: '예측', mark: '표적', root: '묶임', seal: '봉쇄', taunt: '도발', aura: '갑주',
   empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지', boon: '버프', bane: '디버프',
+  feast: '든든함', divine: '천상의 기운', sick: '배탈',
 };
 
 function battleView(s, me, ch, act) {
@@ -1161,7 +1192,8 @@ function battleView(s, me, ch, act) {
 function battleLines(lines, me) {
   const box = el('div', { class: 'battle-lines' });
   for (const x of lines) {
-    if (typeof x === 'string') { box.append(el('p', { class: x.startsWith('──') ? 'rnd' : '' }, x)); continue; }
+    // §로 시작하는 줄은 중요한 줄 (보스 등장, 필살기, 음식 기운): 옅은 형광펜
+    if (typeof x === 'string') { const hl = x.startsWith('§'); box.append(el('p', { class: hl ? 'hl' : x.startsWith('──') ? 'rnd' : '' }, hl ? x.slice(1) : x)); continue; }
     if (x.k === 'say' && x.who) {
       const mine = me && x.role === me;
       box.append(el('p', { class: `b-say${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),

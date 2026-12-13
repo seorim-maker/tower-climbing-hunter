@@ -305,7 +305,7 @@ nodes['e08'] = {
     "title": "자장가", "place": "74층 · 눈꺼풀 아래", "bgm": "afterglow",
     "harsh": True,
     "clock": {"day": 8, "h": 19},
-    "effects": {"gold": 300000, "flag": "cleared74", "title": "74층을 재운 자",
+    "effects": {"gold": 300000, "flag": "cleared74", "title": "74층을 재운 자", "drop": "floor74",
                 "memo": {"t": "74층 공략: 이 년 만. 잠든 것을 다시 재웠다. 한유채 생환. 청명 길드 생환.", "imp": True}},
     "effectsIf": [{"if": {"flag": "contractFixed"}, "gold": 300000}],
     "text": [

@@ -28,6 +28,8 @@ export async function loadCampaign(loadJson) {
     out.shopWeek = common.shopWeek || 9;
     out.recipes = common.recipes || {};
     out.daily = common.daily || {};
+    // 장비 등급, 백화점·대장간·경매장, 전리품, 행운 줍기
+    for (const k of ['equipGrades', 'dept', 'smith', 'auction', 'drops', 'luck']) out[k] = common[k] || null;
   }
   for (const c of files) {
     out.chapters[c.id] = {

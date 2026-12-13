@@ -194,7 +194,7 @@ for k, n in nodes.items():
         errors.append(f'{k}: 흩어질 자리 없음')
     if n.get('type') == 'code' and not n.get('answers'):
         errors.append(f'{k}: 암호 답 없음')
-    if not (n.get('next') or n.get('end') or n.get('choices') or n.get('type') in ('talk', 'battle', 'code', 'assign')):
+    if not (n.get('next') or n.get('end') or n.get('endless') or n.get('choices') or n.get('type') in ('talk', 'battle', 'code', 'assign')):
         errors.append(f'{k}: 다음 장면 없음')
     if n.get('choices') and not n.get('next'):
         for c in n['choices']:
