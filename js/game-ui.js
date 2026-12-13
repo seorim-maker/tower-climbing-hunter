@@ -1,7 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor } from './game.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf } from './game.js';
 import { COLS, SIZE, cellName } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 
@@ -90,7 +90,7 @@ const WEATHER = {
   snow: { name: '눈', icon: { day: '❄', eve: '❄', night: '❄' } },
   tower: { name: '탑 안', icon: { day: '◈', eve: '◈', night: '◈' } },
 };
-const ITEM_ICONS = new Set(['agwiLiver', 'bouquet', 'campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'fountainPen', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'soupCoupon', 'springNoodle', 'tofu', 'watch']);
+const ITEM_ICONS = new Set(['agwiLiver', 'bouquet', 'cake', 'campStew', 'candle', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'fountainPen', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'hairpin', 'injeolmi', 'kimchi', 'kimchiStew', 'macaron', 'mpPotion', 'mug', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'riftRing', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'soupCoupon', 'springNoodle', 'tofu', 'towerMini', 'watch', 'wine']);
 // 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
 function iconKey(id, ch) {
   const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');
@@ -966,19 +966,23 @@ function shopTab(s, me, ch, act) {
   const p = s.players[me];
   const harsh = isHarsh(s, me, ch);
   const closed = harsh || Boolean(s.phase) || p.dead;
-  const list = ch.shop || [];
+  const list = shopFor(s, ch);
+  const wk = shopWeekOf(s);
+  const next = clockLabel({ day: (wk + 1) * 7 + 1, hour: 9 }).date;
+  const fresh = list.filter((x) => x.week);
   return el('div', { class: 'panel' }, el('h2', {}, '상점'),
+    el('p', { class: 'shop-week' }, `이번 주 입고 ${fresh.length}가지 · 다음 입고 ${next}`),
     el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`),
     harsh ? el('p', { class: 'warn' }, '이곳에서는 배달이 닿지 않는다. 상점을 쓸 수 없다.') : null,
     s.phase === 'battle' ? el('p', { class: 'warn' }, '전투 중에는 살 수 없다.') : null,
-    el('div', { class: 'inv-list' }, list.map((x) => {
+    ...[['이번 주 입고', list.filter((x) => x.week)], ['늘 파는 것', list.filter((x) => !x.week)]].flatMap(([title, part]) => [el('h3', {}, title), el('div', { class: 'inv-list' }, part.map((x) => {
       const it = ch.items[x.item] || { name: x.item };
       const tier = it.food?.tier;
       return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
-        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null),
+        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null, null),
           el('div', { class: 'ds' }, it.desc || '', haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
         el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
-    })));
+    }))]));
 }
 
 function recChapter(title, entries, mineView, open) {

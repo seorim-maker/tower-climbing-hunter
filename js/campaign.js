@@ -25,6 +25,7 @@ export async function loadCampaign(loadJson) {
     Object.assign(out.items, common.items || {});
     Object.assign(out.bosses, common.bosses || {});
     out.shop = common.shop || [];
+    out.shopWeek = common.shopWeek || 9;
     out.recipes = common.recipes || {};
     out.daily = common.daily || {};
   }

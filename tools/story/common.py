@@ -26,6 +26,15 @@ items = {
     "watch": {"name": "헌터용 손목시계", "desc": "균열 경보와 연동되는 시계. 충격에 강하다. S급 염력으로 던져도 안 깨진다고 광고한다.", "gift": True},
     "riftNecklace": {"name": "균열석 목걸이", "desc": "C급 균열에서 나온 보랏빛 결정을 세공한 목걸이. 어둠 속에서 아주 희미하게 빛난다.", "gift": True},
     "photocard": {"name": "S급 헌터 포토카드", "desc": "관리국 공식 굿즈. 무작위로 한 장. 류시안 카드가 제일 잘 팔린다.", "gift": True},
+    # 주마다 바뀌는 상점 물건 (선물용·간식)
+    "wine": {"name": "균열산 포도주", "desc": "D급 균열 포도밭에서 난 포도로 담갔다. 헌터들 사이에서 축하 선물로 유명하다.", "gift": True},
+    "candle": {"name": "향초", "desc": "무화과 향. 불을 붙이면 방이 조금 덜 조용해진다.", "gift": True},
+    "mug": {"name": "관리국 굿즈 머그컵", "desc": "‘오늘도 무사히 퇴근’이라고 쓰여 있다. 관리국 직원들이 제일 많이 산다.", "gift": True},
+    "riftRing": {"name": "균열석 반지", "desc": "B급 균열석을 깎아 만든 반지. 손가락에 끼면 아주 미세하게 따뜻하다.", "gift": True},
+    "towerMini": {"name": "탑 미니어처", "desc": "서울 탑 10만분의 1 모형. 꼭대기는 일부러 안 만들었다. 아무도 모르니까.", "gift": True},
+    "hairpin": {"name": "방울 머리핀", "desc": "작은 은방울이 달린 머리핀. 흔들면 딸랑 소리가 난다.", "gift": True},
+    "cake": {"name": "딸기 생크림 케이크", "desc": "연남동 케이크 가게. 3월 한정 딸기. 축하할 일이 없어도 산다.", "food": {"tier": 4, "sat": 40}, "gift": True},
+    "macaron": {"name": "마카롱 세트", "desc": "여섯 개들이. 하나씩 색이 다르다.", "food": {"tier": 4, "sat": 20}, "gift": True},
     # 재료
     "rice": {"name": "쌀 한 봉", "desc": "밥 두어 공기 분량.", "ingredient": True},
     "egg": {"name": "달걀", "desc": "망원시장 달걀집. 노른자가 탱탱하다.", "ingredient": True},
@@ -59,17 +68,22 @@ for rid, rc in recipes.items():
         items[f"{rid}_{t}"] = {"name": rc["names"][t], "desc": f"직접 만든 {rc['name']}. 맛: {TASTE[t]}.", "food": {"tier": t, "sat": rc["sat"] + (t - 3) * 5}, "icon": rid}
     rc.pop("names")
 
+SHOP_WEEK = 9  # 한 주에 들어오는 "week" 물건 수
 shop = [
     # 헌터 전용 앱 상점 (1 G = 1만 원). 배달 프리미엄이 붙는다
     {"item": "potion", "price": 150}, {"item": "mpPotion", "price": 120},
     {"item": "onigiri", "price": 1}, {"item": "cupRamen", "price": 1}, {"item": "energyBar", "price": 2}, {"item": "ration", "price": 2},
-    {"item": "sandwich", "price": 3}, {"item": "saltBread", "price": 1},
-    {"item": "goldEelBox", "price": 1800}, {"item": "starBeef", "price": 4500},
+    {"item": "sandwich", "price": 3, "week": True}, {"item": "saltBread", "price": 1, "week": True},
+    {"item": "goldEelBox", "price": 1800, "week": True}, {"item": "starBeef", "price": 4500, "week": True},
     {"item": "rice", "price": 2}, {"item": "egg", "price": 1}, {"item": "pork", "price": 3}, {"item": "tofu", "price": 1},
-    {"item": "greens", "price": 1}, {"item": "noodles", "price": 1}, {"item": "riftPepper", "price": 800},
-    # 선물용
-    {"item": "photocard", "price": 1}, {"item": "plush", "price": 6}, {"item": "bouquet", "price": 8}, {"item": "scarf", "price": 25},
-    {"item": "perfume", "price": 35}, {"item": "fountainPen", "price": 60}, {"item": "watch", "price": 900}, {"item": "riftNecklace", "price": 3000},
+    {"item": "greens", "price": 1}, {"item": "noodles", "price": 1}, {"item": "riftPepper", "price": 800, "week": True},
+    # 주마다 바뀌는 물건: "week": True. 게임 속 한 주(7일)마다 이 중 일부만 들어온다
+    {"item": "photocard", "price": 1, "week": True}, {"item": "plush", "price": 6, "week": True}, {"item": "bouquet", "price": 8, "week": True},
+    {"item": "scarf", "price": 25, "week": True}, {"item": "perfume", "price": 35, "week": True}, {"item": "fountainPen", "price": 60, "week": True},
+    {"item": "watch", "price": 900, "week": True}, {"item": "riftNecklace", "price": 3000, "week": True},
+    {"item": "wine", "price": 120, "week": True}, {"item": "candle", "price": 4, "week": True}, {"item": "mug", "price": 2, "week": True},
+    {"item": "riftRing", "price": 1500, "week": True}, {"item": "towerMini", "price": 15, "week": True}, {"item": "hairpin", "price": 5, "week": True},
+    {"item": "cake", "price": 5, "week": True}, {"item": "macaron", "price": 3, "week": True},
 ]
 
 # ---------- 하루 고르기 ----------
@@ -161,5 +175,5 @@ bosses = {
              "intro": "관리국 지하 훈련장. 두 사람이 마주 선다. 목숨을 걸지 않는 싸움이다. 한쪽이 쓰러지면 끝난다."},
 }
 
-data = {"id": "common", "items": items, "shop": shop, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": {}}
+data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": {}}
 dump('common', data)

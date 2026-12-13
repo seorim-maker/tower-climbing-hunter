@@ -137,6 +137,54 @@
    "desc": "관리국 공식 굿즈. 무작위로 한 장. 류시안 카드가 제일 잘 팔린다.",
    "gift": true
   },
+  "wine": {
+   "name": "균열산 포도주",
+   "desc": "D급 균열 포도밭에서 난 포도로 담갔다. 헌터들 사이에서 축하 선물로 유명하다.",
+   "gift": true
+  },
+  "candle": {
+   "name": "향초",
+   "desc": "무화과 향. 불을 붙이면 방이 조금 덜 조용해진다.",
+   "gift": true
+  },
+  "mug": {
+   "name": "관리국 굿즈 머그컵",
+   "desc": "‘오늘도 무사히 퇴근’이라고 쓰여 있다. 관리국 직원들이 제일 많이 산다.",
+   "gift": true
+  },
+  "riftRing": {
+   "name": "균열석 반지",
+   "desc": "B급 균열석을 깎아 만든 반지. 손가락에 끼면 아주 미세하게 따뜻하다.",
+   "gift": true
+  },
+  "towerMini": {
+   "name": "탑 미니어처",
+   "desc": "서울 탑 10만분의 1 모형. 꼭대기는 일부러 안 만들었다. 아무도 모르니까.",
+   "gift": true
+  },
+  "hairpin": {
+   "name": "방울 머리핀",
+   "desc": "작은 은방울이 달린 머리핀. 흔들면 딸랑 소리가 난다.",
+   "gift": true
+  },
+  "cake": {
+   "name": "딸기 생크림 케이크",
+   "desc": "연남동 케이크 가게. 3월 한정 딸기. 축하할 일이 없어도 산다.",
+   "food": {
+    "tier": 4,
+    "sat": 40
+   },
+   "gift": true
+  },
+  "macaron": {
+   "name": "마카롱 세트",
+   "desc": "여섯 개들이. 하나씩 색이 다르다.",
+   "food": {
+    "tier": 4,
+    "sat": 20
+   },
+   "gift": true
+  },
   "rice": {
    "name": "쌀 한 봉",
    "desc": "밥 두어 공기 분량.",
@@ -443,19 +491,23 @@
   },
   {
    "item": "sandwich",
-   "price": 3
+   "price": 3,
+   "week": true
   },
   {
    "item": "saltBread",
-   "price": 1
+   "price": 1,
+   "week": true
   },
   {
    "item": "goldEelBox",
-   "price": 1800
+   "price": 1800,
+   "week": true
   },
   {
    "item": "starBeef",
-   "price": 4500
+   "price": 4500,
+   "week": true
   },
   {
    "item": "rice",
@@ -483,41 +535,91 @@
   },
   {
    "item": "riftPepper",
-   "price": 800
+   "price": 800,
+   "week": true
   },
   {
    "item": "photocard",
-   "price": 1
+   "price": 1,
+   "week": true
   },
   {
    "item": "plush",
-   "price": 6
+   "price": 6,
+   "week": true
   },
   {
    "item": "bouquet",
-   "price": 8
+   "price": 8,
+   "week": true
   },
   {
    "item": "scarf",
-   "price": 25
+   "price": 25,
+   "week": true
   },
   {
    "item": "perfume",
-   "price": 35
+   "price": 35,
+   "week": true
   },
   {
    "item": "fountainPen",
-   "price": 60
+   "price": 60,
+   "week": true
   },
   {
    "item": "watch",
-   "price": 900
+   "price": 900,
+   "week": true
   },
   {
    "item": "riftNecklace",
-   "price": 3000
+   "price": 3000,
+   "week": true
+  },
+  {
+   "item": "wine",
+   "price": 120,
+   "week": true
+  },
+  {
+   "item": "candle",
+   "price": 4,
+   "week": true
+  },
+  {
+   "item": "mug",
+   "price": 2,
+   "week": true
+  },
+  {
+   "item": "riftRing",
+   "price": 1500,
+   "week": true
+  },
+  {
+   "item": "towerMini",
+   "price": 15,
+   "week": true
+  },
+  {
+   "item": "hairpin",
+   "price": 5,
+   "week": true
+  },
+  {
+   "item": "cake",
+   "price": 5,
+   "week": true
+  },
+  {
+   "item": "macaron",
+   "price": 3,
+   "week": true
   }
  ],
+ "shopWeek": 9,
  "recipes": {
   "eggRice": {
    "name": "간장계란밥",

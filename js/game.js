@@ -73,6 +73,20 @@ export const pouchCount = (p) => Object.values(p.pouch || {}).reduce((a, b) => a
 
 // 게임 안의 달력: 1일째 = 3월 3일 월요일
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+// 상점은 게임 속 한 주(7일)마다 물건이 바뀐다. 늘 파는 것 + 이번 주에 들어온 것
+export function shopWeekOf(s) { return Math.floor(((s.clock?.day ?? 1) - 1) / 7); }
+export function shopFor(s, ch) {
+  const all = ch.shop || [];
+  const week = shopWeekOf(s);
+  const pool = all.filter((x) => x.week);
+  // 주 번호로 정해지는 섞기 (두 사람 화면이 같도록)
+  let seed = 9301 + week * 49297;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const order = pool.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  const picked = new Set(order.slice(0, ch.shopWeek || 9).map((x) => x.item));
+  return all.filter((x) => !x.week || picked.has(x.item));
+}
+
 export function clockLabel(c) {
   const day = c?.day ?? 1;
   const hour = c?.hour ?? 9;
@@ -832,7 +846,7 @@ export class GameHost {
     return this.talkPush(role, { kind: 'npc', who: npcName, t });
   }
 
-  async talkSay(role, text) {
+  talkSay(role, text) {
     const p = this.s.players[role];
     const node = this.node(p.at);
     const npc = this.npcOf(node);
@@ -840,7 +854,7 @@ export class GameHost {
     this.talkPush(role, { kind: 'player', role, who: p.char.name, t: text });
     const n = norm(text);
     const ctx = this.ctx(role);
-    // 키워드로 맞은 주제 (AI가 없을 때는 이것만 쓴다)
+    // 키워드가 맞으면 AI를 거치지 않고 정해진 대답을 바로 한다 (빠르고 틀리지 않는다)
     let kw = null, again = null;
     for (const tp of npc.topics || []) {
       if (!tp.keys.some((k) => n.includes(norm(k)))) continue;
@@ -848,32 +862,42 @@ export class GameHost {
       if (tp.once !== false && st.hit[tp.id]) { if (tp.again) { again = tp.again; break; } continue; }
       kw = tp; break;
     }
-    // AI NPC: 방장 브라우저에 Gemini 키가 있으면 자유롭게 대답한다
-    let ai = null;
+    if (kw) return this.talkFinish(role, st, kw, null);
+    if (again) return this.talkFinish(role, st, null, again);
+    // 키워드가 없으면 AI NPC가 대답한다. 기다리는 동안 다른 행동은 막지 않는다
     this.aiBusy = this.aiBusy || new Set();
     if (this.npcAI && !this.aiBusy.has(st) && !npc.noAI) {
       this.aiBusy.add(st);
       st.thinking = npc.name;
-      this.emit();
       const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
       const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
-      try { ai = await this.npcAI({ npc, node, topics, log: st.log, partyNames, focus: kw?.id || null }); } catch { ai = null; }
-      st.thinking = null;
-      this.aiBusy.delete(st);
-      if (this.node(this.s.players[role].at) !== node) return this.emit();
+      Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames })).catch(() => null).then((ai) => {
+        this.queue = this.queue.then(() => {
+          this.aiBusy.delete(st);
+          st.thinking = null;
+          if (this.node(this.s.players[role].at) !== node) return this.emit();
+          const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic) : null;
+          // AI가 주제를 알아챘으면 그 주제의 정해진 대답을 쓴다 (내용이 틀어지지 않게)
+          if (tp && !(tp.once !== false && st.hit[tp.id])) return this.talkFinish(role, st, tp, null);
+          return this.talkFinish(role, st, null, ai?.lines || null);
+        }).catch((err) => console.error(err));
+      });
+      return this.emit();
     }
-    let reply = null;
-    const tid = ai ? (ai.topic || kw?.id || null) : kw?.id || null;
-    const tp = tid ? (npc.topics || []).find((x) => x.id === tid) : null;
-    if (tp && !(tp.once !== false && st.hit[tp.id])) {
+    return this.talkFinish(role, st, null, null);
+  }
+
+  talkFinish(role, st, tp, lines) {
+    const npc = this.npcOf(this.node(this.s.players[role].at));
+    let reply = lines;
+    if (tp) {
       st.hit[tp.id] = true;
       reply = tp.reply;
       if (tp.trust) st.trust += tp.trust;
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know, memo: tp.memo });
       if (tp.flag) this.applyEffects(role, { flag: tp.flag });
       if (tp.item) this.applyEffects(role, { item: tp.item });
-    } else if (again) reply = again;
-    if (ai) reply = ai.lines;
+    }
     if (!reply) {
       const fb = npc.fallback || ['…….'];
       reply = [fb[st.fb % fb.length]];
@@ -1029,7 +1053,7 @@ export class GameHost {
 
   onBuy(role, id) {
     const p = this.s.players[role];
-    const entry = (this.ch.shop || []).find((x) => x.item === id);
+    const entry = shopFor(this.s, this.ch).find((x) => x.item === id);
     if (p.dead || !entry || this.s.phase || this.harsh(role)) return;
     if ((p.gold || 0) < entry.price) return;
     p.gold -= entry.price;
