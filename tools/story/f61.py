@@ -375,11 +375,11 @@ nodes['c09'] = {
     "title": "재평가 완료", "place": "서울 탑 · 1층 워프 홀", "bgm": "victory",
     "here": ["차명우"],
     "clock": {"day": 4, "h": 17},
-    "effects": {"gold": 800000000, "item": "saltFlower", "addBoth": {"bond": 1}, "memo": {"t": "61층 재평가 완료: 소금 목자 토벌. 우물 밑에는 74층의 꿈이 고여 있다. 한유채는 그 눈꺼풀을 붙들고 있다.", "imp": True}},
+    "effects": {"gold": 80000, "item": "saltFlower", "addBoth": {"bond": 1}, "memo": {"t": "61층 재평가 완료: 소금 목자 토벌. 우물 밑에는 74층의 꿈이 고여 있다. 한유채는 그 눈꺼풀을 붙들고 있다.", "imp": True}},
     "effectsIf": [
-        {"if": {"flag": "contractFixed"}, "gold": 800000000},
-        {"if": {"flag": "agentSaved"}, "gold": 50000000},
-        {"if": {"all": [{"flag": "wentDown"}, {"noFlag": "ropeDone"}]}, "gold": -150000000},
+        {"if": {"flag": "contractFixed"}, "gold": 80000},
+        {"if": {"flag": "agentSaved"}, "gold": 5000},
+        {"if": {"all": [{"flag": "wentDown"}, {"noFlag": "ropeDone"}]}, "gold": -15000},
     ],
     "text": [
         "오후 다섯 시. 61번 아치에서 두 사람이 걸어 나온다. 소금투성이로.",

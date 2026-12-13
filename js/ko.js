@@ -12,7 +12,7 @@ export function koFix(text) {
   });
 }
 
-// 1 G = 1원. 큰 금액을 한국식으로 줄여 쓴다: 523000000 → "5억 2,300만"
+// 1 G = 1만 원 (헌터 통화). 큰 금액을 한국식으로 줄여 쓴다: 523000000 → "5억 2,300만"
 export function fmtG(n) {
   n = Math.round(Number(n) || 0);
   const neg = n < 0; n = Math.abs(n);

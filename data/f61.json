@@ -1290,7 +1290,7 @@
     "h": 17
    },
    "effects": {
-    "gold": 800000000,
+    "gold": 80000,
     "item": "saltFlower",
     "addBoth": {
      "bond": 1
@@ -1305,13 +1305,13 @@
      "if": {
       "flag": "contractFixed"
      },
-     "gold": 800000000
+     "gold": 80000
     },
     {
      "if": {
       "flag": "agentSaved"
      },
-     "gold": 50000000
+     "gold": 5000
     },
     {
      "if": {
@@ -1324,7 +1324,7 @@
        }
       ]
      },
-     "gold": -150000000
+     "gold": -15000
     }
    ],
    "text": [

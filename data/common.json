@@ -97,6 +97,46 @@
     "sat": 30
    }
   },
+  "bouquet": {
+   "name": "꽃다발",
+   "desc": "망원동 꽃집의 작은 꽃다발. 3월이라 프리지어가 많다.",
+   "gift": true
+  },
+  "perfume": {
+   "name": "향수",
+   "desc": "성수동 조향 공방의 작은 병. 비 온 뒤 흙 냄새가 난다.",
+   "gift": true
+  },
+  "scarf": {
+   "name": "캐시미어 목도리",
+   "desc": "빨간 목도리. 3월 바람에 딱 좋다.",
+   "gift": true
+  },
+  "plush": {
+   "name": "곰 인형",
+   "desc": "손바닥만 한 곰. 눈이 조금 비뚤다. 그게 귀엽다.",
+   "gift": true
+  },
+  "fountainPen": {
+   "name": "만년필",
+   "desc": "각인 서비스가 되는 만년필. 계약서에 서명할 때 쓰면 손이 덜 떨린다고 한다.",
+   "gift": true
+  },
+  "watch": {
+   "name": "헌터용 손목시계",
+   "desc": "균열 경보와 연동되는 시계. 충격에 강하다. S급 염력으로 던져도 안 깨진다고 광고한다.",
+   "gift": true
+  },
+  "riftNecklace": {
+   "name": "균열석 목걸이",
+   "desc": "C급 균열에서 나온 보랏빛 결정을 세공한 목걸이. 어둠 속에서 아주 희미하게 빛난다.",
+   "gift": true
+  },
+  "photocard": {
+   "name": "S급 헌터 포토카드",
+   "desc": "관리국 공식 굿즈. 무작위로 한 장. 류시안 카드가 제일 잘 팔린다.",
+   "gift": true
+  },
   "rice": {
    "name": "쌀 한 봉",
    "desc": "밥 두어 공기 분량.",
@@ -379,71 +419,103 @@
  "shop": [
   {
    "item": "potion",
-   "price": 1500000
+   "price": 150
   },
   {
    "item": "mpPotion",
-   "price": 1200000
+   "price": 120
   },
   {
    "item": "onigiri",
-   "price": 6000
+   "price": 1
   },
   {
    "item": "cupRamen",
-   "price": 7000
+   "price": 1
   },
   {
    "item": "energyBar",
-   "price": 15000
+   "price": 2
   },
   {
    "item": "ration",
-   "price": 25000
+   "price": 2
   },
   {
    "item": "sandwich",
-   "price": 28000
+   "price": 3
   },
   {
    "item": "saltBread",
-   "price": 12000
+   "price": 1
   },
   {
    "item": "goldEelBox",
-   "price": 18000000
+   "price": 1800
   },
   {
    "item": "starBeef",
-   "price": 45000000
+   "price": 4500
   },
   {
    "item": "rice",
-   "price": 15000
+   "price": 2
   },
   {
    "item": "egg",
-   "price": 6000
+   "price": 1
   },
   {
    "item": "pork",
-   "price": 30000
+   "price": 3
   },
   {
    "item": "tofu",
-   "price": 7000
+   "price": 1
   },
   {
    "item": "greens",
-   "price": 12000
+   "price": 1
   },
   {
    "item": "noodles",
-   "price": 8000
+   "price": 1
   },
   {
    "item": "riftPepper",
-   "price": 8000000
+   "price": 800
+  },
+  {
+   "item": "photocard",
+   "price": 1
+  },
+  {
+   "item": "plush",
+   "price": 6
+  },
+  {
+   "item": "bouquet",
+   "price": 8
+  },
+  {
+   "item": "scarf",
+   "price": 25
+  },
+  {
+   "item": "perfume",
+   "price": 35
+  },
+  {
+   "item": "fountainPen",
+   "price": 60
+  },
+  {
+   "item": "watch",
+   "price": 900
+  },
+  {
+   "item": "riftNecklace",
+   "price": 3000
   }
  ],
  "recipes": {
@@ -544,8 +616,8 @@
     "id": "out_food",
     "group": "out",
     "label": "연남동 맛집에 간다",
-    "desc": "줄 서는 파스타집. 4만 5,000 G. 잘 먹으면 몸이 풀린다.",
-    "cost": 45000,
+    "desc": "줄 서는 파스타집. 4 G. 잘 먹으면 몸이 풀린다.",
+    "cost": 4,
     "narr": "{me}은(는) 연남동 파스타집에 갔다.",
     "results": {
      "success": {
@@ -568,8 +640,8 @@
     "id": "out_movie",
     "group": "out",
     "label": "영화를 보러 간다",
-    "desc": "망원동 작은 극장. 1만 5,000 G. 행운 판정: 경품 추첨이 있다.",
-    "cost": 15000,
+    "desc": "망원동 작은 극장. 2 G. 행운 판정: 경품 추첨이 있다.",
+    "cost": 2,
     "stat": "luck",
     "dc": 22,
     "narr": "{me}은(는) 망원동 작은 극장에서 영화를 봤다.",
@@ -579,7 +651,7 @@
        "오래된 극장. 좌석이 삐걱거린다. 상영작은 「S급 헌터의 첫사랑」. 제목은 유치한데, 마지막 장면에서 객석 여기저기서 코 훌쩍이는 소리가 난다.",
        "나오는 길에 경품 추첨. 번호가 불린다. 이쪽 번호다. 극장 매점 1년 팝콘 이용권, 그리고 상품권 봉투."
       ],
-      "gold": 500000,
+      "gold": 50,
       "food": 15
      },
      "fail": {
@@ -610,7 +682,7 @@
        "강바람이 차다. 강 한가운데 흰 탑이 하늘을 꿰뚫고 서 있다. 꼭대기는 오늘도 안 보인다.",
        "벤치 밑에서 무언가 반짝인다. 봉투다. ‘균열 피해 성금 추첨 당첨권 ― 수령 기한 오늘까지’. 근처 부스에 가져가니 진짜로 돈을 준다."
       ],
-      "gold": 300000,
+      "gold": 30,
       "hp": 8
      },
      "fail": {
@@ -693,7 +765,7 @@
     "id": "work_rift",
     "group": "work",
     "label": "소형 균열 처리 의뢰를 받는다",
-    "desc": "E급 균열 청소. 고등급 헌터 지명 수당 500만 G. 판정 없음.",
+    "desc": "E급 균열 청소. 고등급 헌터 지명 수당 500 G. 판정 없음.",
     "narr": "{me}은(는) 관리국 앱으로 소형 균열 처리 의뢰를 받았다.",
     "results": {
      "success": {
@@ -701,7 +773,7 @@
        "E급 균열. 쥐만 한 것들이 열몇 마리 기어 나온다. 손을 한 번 쓰니 끝난다. 십 분.",
        "같이 나온 D급 헌터들이 사진을 찍어도 되느냐고 묻는다. 관리국 앱에 의뢰비가 들어온다."
       ],
-      "gold": 5000000,
+      "gold": 500,
       "food": -10
      }
     }

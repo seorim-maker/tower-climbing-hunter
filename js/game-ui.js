@@ -90,7 +90,7 @@ const WEATHER = {
   snow: { name: '눈', icon: { day: '❄', eve: '❄', night: '❄' } },
   tower: { name: '탑 안', icon: { day: '◈', eve: '◈', night: '◈' } },
 };
-const ITEM_ICONS = new Set(['agwiLiver', 'campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'pork', 'potion', 'ration', 'rice', 'riftPepper', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'soupCoupon', 'springNoodle', 'tofu']);
+const ITEM_ICONS = new Set(['agwiLiver', 'bouquet', 'campStew', 'candy', 'cupRamen', 'dahwiLog', 'dasomCharm', 'dreamRice', 'egg', 'eggRice', 'energyBar', 'fountainPen', 'friedSnack', 'greens', 'gukbap', 'hairTie', 'injeolmi', 'kimchi', 'kimchiStew', 'mpPotion', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'soupCoupon', 'springNoodle', 'tofu', 'watch']);
 // 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
 function iconKey(id, ch) {
   const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');
@@ -735,7 +735,7 @@ export function renderHud(s, me, ch) {
     STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
     chip('지', c.int ?? 5, `지능 ${c.int ?? 5} / ${STAT_MAX} (힌트 판정)`, 'int'),
     c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
-    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)));
+    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)));
   // 게임 속 날짜와 시각
   const ck = clockLabel(s.clock || { day: 1, hour: 7 });
   const wx = WEATHER[s.weather] || WEATHER.clear;
@@ -842,7 +842,7 @@ export function renderMenus(tab, s, me, ch, act) {
           el('div', {}, el('b', {}, String(c.int ?? 5)), '지능'),
           c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 쉬움 15 · 보통 22 · 어려움 28 · 아주 어려움 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
-        el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
+        el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
           p.meal ? el('dt', {}, '먹은 것') : null, p.meal ? el('dd', {}, `${p.meal.name}: 다음 전투에 ${p.meal.kind === 'good' ? '힘이 난다' : '속이 안 좋다'}`) : null),
         el('h3', {}, '칭호'),
         p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: 'tag' }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
@@ -967,14 +967,14 @@ function shopTab(s, me, ch, act) {
   const closed = harsh || Boolean(s.phase) || p.dead;
   const list = ch.shop || [];
   return el('div', { class: 'panel' }, el('h2', {}, '상점'),
-    el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${fmtG(p.gold ?? 0)} G (1 G = 1원)`),
+    el('p', { class: 'hint' }, `헌터 전용 앱 상점. 산 물건은 인벤토리로 배달된다. 가진 돈 ${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`),
     harsh ? el('p', { class: 'warn' }, '이곳에서는 배달이 닿지 않는다. 상점을 쓸 수 없다.') : null,
     s.phase === 'battle' ? el('p', { class: 'warn' }, '전투 중에는 살 수 없다.') : null,
     el('div', { class: 'inv-list' }, list.map((x) => {
       const it = ch.items[x.item] || { name: x.item };
       const tier = it.food?.tier;
       return el('div', { class: 'inv-item' }, itemIcon(x.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
-        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null),
+        el('div', {}, el('div', { class: 'nm' }, it.name, tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, it.gift ? el('span', { class: 'taste gift' }, '선물용') : null),
           el('div', { class: 'ds' }, it.desc || '', haveItem(p, x.item) ? ` (가진 것 ${haveItem(p, x.item)})` : '')),
         el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: closed || (p.gold ?? 0) < x.price, on: { click: () => act({ type: 'buy', item: x.item }) } }, `${fmtG(x.price)} G`)));
     })));

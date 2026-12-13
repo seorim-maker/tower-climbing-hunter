@@ -17,6 +17,15 @@ items = {
     "goldEelBox": {"name": "균열산 황금장어 도시락", "desc": "B급 균열 안쪽 늪에서만 잡히는 황금장어. 한 마리가 차 한 대 값이다. 먹으면 피가 뜨거워진다.", "food": {"tier": 5, "sat": 60}, "icon": "campStew"},
     "starBeef": {"name": "심층 균열 별소 등심", "desc": "A급 균열의 초원에서 사는 별무늬 소. 전 세계 유통량 한 해 이백 킬로그램.", "food": {"tier": 5, "sat": 70}, "icon": "pork"},
     "mysteryCan": {"name": "라벨 없는 통조림", "desc": "균열 근처 노점에서 떨이로 판다. 흔들면 소리가 이상하다.", "food": {"tier": 1, "sat": 30}},
+    # 선물용 (상점). 먹거나 쓸 수는 없고, 주고받는 물건
+    "bouquet": {"name": "꽃다발", "desc": "망원동 꽃집의 작은 꽃다발. 3월이라 프리지어가 많다.", "gift": True},
+    "perfume": {"name": "향수", "desc": "성수동 조향 공방의 작은 병. 비 온 뒤 흙 냄새가 난다.", "gift": True},
+    "scarf": {"name": "캐시미어 목도리", "desc": "빨간 목도리. 3월 바람에 딱 좋다.", "gift": True},
+    "plush": {"name": "곰 인형", "desc": "손바닥만 한 곰. 눈이 조금 비뚤다. 그게 귀엽다.", "gift": True},
+    "fountainPen": {"name": "만년필", "desc": "각인 서비스가 되는 만년필. 계약서에 서명할 때 쓰면 손이 덜 떨린다고 한다.", "gift": True},
+    "watch": {"name": "헌터용 손목시계", "desc": "균열 경보와 연동되는 시계. 충격에 강하다. S급 염력으로 던져도 안 깨진다고 광고한다.", "gift": True},
+    "riftNecklace": {"name": "균열석 목걸이", "desc": "C급 균열에서 나온 보랏빛 결정을 세공한 목걸이. 어둠 속에서 아주 희미하게 빛난다.", "gift": True},
+    "photocard": {"name": "S급 헌터 포토카드", "desc": "관리국 공식 굿즈. 무작위로 한 장. 류시안 카드가 제일 잘 팔린다.", "gift": True},
     # 재료
     "rice": {"name": "쌀 한 봉", "desc": "밥 두어 공기 분량.", "ingredient": True},
     "egg": {"name": "달걀", "desc": "망원시장 달걀집. 노른자가 탱탱하다.", "ingredient": True},
@@ -51,13 +60,16 @@ for rid, rc in recipes.items():
     rc.pop("names")
 
 shop = [
-    # 헌터 전용 앱 상점 (1 G = 1원). 배달 프리미엄이 붙는다
-    {"item": "potion", "price": 1500000}, {"item": "mpPotion", "price": 1200000},
-    {"item": "onigiri", "price": 6000}, {"item": "cupRamen", "price": 7000}, {"item": "energyBar", "price": 15000}, {"item": "ration", "price": 25000},
-    {"item": "sandwich", "price": 28000}, {"item": "saltBread", "price": 12000},
-    {"item": "goldEelBox", "price": 18000000}, {"item": "starBeef", "price": 45000000},
-    {"item": "rice", "price": 15000}, {"item": "egg", "price": 6000}, {"item": "pork", "price": 30000}, {"item": "tofu", "price": 7000},
-    {"item": "greens", "price": 12000}, {"item": "noodles", "price": 8000}, {"item": "riftPepper", "price": 8000000},
+    # 헌터 전용 앱 상점 (1 G = 1만 원). 배달 프리미엄이 붙는다
+    {"item": "potion", "price": 150}, {"item": "mpPotion", "price": 120},
+    {"item": "onigiri", "price": 1}, {"item": "cupRamen", "price": 1}, {"item": "energyBar", "price": 2}, {"item": "ration", "price": 2},
+    {"item": "sandwich", "price": 3}, {"item": "saltBread", "price": 1},
+    {"item": "goldEelBox", "price": 1800}, {"item": "starBeef", "price": 4500},
+    {"item": "rice", "price": 2}, {"item": "egg", "price": 1}, {"item": "pork", "price": 3}, {"item": "tofu", "price": 1},
+    {"item": "greens", "price": 1}, {"item": "noodles", "price": 1}, {"item": "riftPepper", "price": 800},
+    # 선물용
+    {"item": "photocard", "price": 1}, {"item": "plush", "price": 6}, {"item": "bouquet", "price": 8}, {"item": "scarf", "price": 25},
+    {"item": "perfume", "price": 35}, {"item": "fountainPen", "price": 60}, {"item": "watch", "price": 900}, {"item": "riftNecklace", "price": 3000},
 ]
 
 # ---------- 하루 고르기 ----------
@@ -77,7 +89,7 @@ options = [
      ], healFull=True)}},
     {"id": "home_invite", "group": "home", "label": "{partner}을(를) 집으로 초대한다", "desc": "초대장을 보낸다. 상대가 거절할 수도 있다. 받으면 내가 밥을 한다.",
      "invite": "home", "narr": "{me}은(는) {partner}에게 집으로 오라고 문자를 보냈다."},
-    {"id": "out_food", "group": "out", "label": "연남동 맛집에 간다", "desc": "줄 서는 파스타집. 4만 5,000 G. 잘 먹으면 몸이 풀린다.", "cost": 45000,
+    {"id": "out_food", "group": "out", "label": "연남동 맛집에 간다", "desc": "줄 서는 파스타집. 4 G. 잘 먹으면 몸이 풀린다.", "cost": 4,
      "narr": "{me}은(는) 연남동 파스타집에 갔다.",
      "results": {"success": ch([
          "사십 분을 줄 선다. 앞사람이 헌터 커뮤니티를 보고 있다. 어제 일 이야기다. 모르는 척한다.",
@@ -86,11 +98,11 @@ options = [
      "meet": ["― 그런데.", "옆 테이블에 아는 얼굴이 앉는다. {partner}이다.",
               "직원이 두 사람을 번갈아 보며 묻는다. ‘혹시 일행이세요? 자리 붙여 드릴까요?’",
               "(우연히 마주쳤다. 합석할지, 무슨 말을 할지는 두 사람이 대화로 정한다.)"]},
-    {"id": "out_movie", "group": "out", "label": "영화를 보러 간다", "desc": "망원동 작은 극장. 1만 5,000 G. 행운 판정: 경품 추첨이 있다.", "cost": 15000,
+    {"id": "out_movie", "group": "out", "label": "영화를 보러 간다", "desc": "망원동 작은 극장. 2 G. 행운 판정: 경품 추첨이 있다.", "cost": 2,
      "stat": "luck", "dc": 22, "narr": "{me}은(는) 망원동 작은 극장에서 영화를 봤다.",
      "results": {
          "success": ch(["오래된 극장. 좌석이 삐걱거린다. 상영작은 「S급 헌터의 첫사랑」. 제목은 유치한데, 마지막 장면에서 객석 여기저기서 코 훌쩍이는 소리가 난다.",
-                        "나오는 길에 경품 추첨. 번호가 불린다. 이쪽 번호다. 극장 매점 1년 팝콘 이용권, 그리고 상품권 봉투."], gold=500000, food=15),
+                        "나오는 길에 경품 추첨. 번호가 불린다. 이쪽 번호다. 극장 매점 1년 팝콘 이용권, 그리고 상품권 봉투."], gold=50, food=15),
          "fail": ch(["오래된 극장. 상영작은 「S급 헌터의 첫사랑」. 고증이 엉망이다. 균열이 그렇게 열릴 리가 없다. 그래도 마지막 장면은 묘하게 남는다.",
                      "경품 추첨은 꽝. 팝콘만 남았다."], food=15)},
      "meet": ["― 불이 켜진다. 두 칸 옆자리에 아는 얼굴이 앉아 있다. {partner}이다.",
@@ -100,7 +112,7 @@ options = [
      "stat": "luck", "dc": 22, "narr": "{me}은(는) 망원 한강 공원을 걸었다.",
      "results": {
          "success": ch(["강바람이 차다. 강 한가운데 흰 탑이 하늘을 꿰뚫고 서 있다. 꼭대기는 오늘도 안 보인다.",
-                        "벤치 밑에서 무언가 반짝인다. 봉투다. ‘균열 피해 성금 추첨 당첨권 ― 수령 기한 오늘까지’. 근처 부스에 가져가니 진짜로 돈을 준다."], gold=300000, hp=8),
+                        "벤치 밑에서 무언가 반짝인다. 봉투다. ‘균열 피해 성금 추첨 당첨권 ― 수령 기한 오늘까지’. 근처 부스에 가져가니 진짜로 돈을 준다."], gold=30, hp=8),
          "fail": ch(["강바람이 차다. 강 한가운데 흰 탑이 하늘을 꿰뚫고 서 있다.",
                      "비둘기가 신발 위에 볼일을 보고 날아간다. 오늘은 그런 날이다."], hp=4)},
      "meet": ["― 돌아서는데, 강변 계단에 앉아 탑을 보는 사람이 있다. {partner}이다.",
@@ -121,11 +133,11 @@ options = [
          "success": ch(["훈련장 표적이 하나씩 부서진다. 오후가 되자 힘이 손끝까지 고르게 돈다.",
                         "관리 직원이 기록판을 보고 고개를 갸웃한다. ‘어제보다 수치가 올랐는데요.’"], flag="trained", food=-20, mp=99),
          "fail": ch(["표적이 잘 안 맞는다. 오늘은 감이 오지 않는다. 배만 고프다."], food=-25)}},
-    {"id": "work_rift", "group": "work", "label": "소형 균열 처리 의뢰를 받는다", "desc": "E급 균열 청소. 고등급 헌터 지명 수당 500만 G. 판정 없음.",
+    {"id": "work_rift", "group": "work", "label": "소형 균열 처리 의뢰를 받는다", "desc": "E급 균열 청소. 고등급 헌터 지명 수당 500 G. 판정 없음.",
      "narr": "{me}은(는) 관리국 앱으로 소형 균열 처리 의뢰를 받았다.",
      "results": {
          "success": ch(["E급 균열. 쥐만 한 것들이 열몇 마리 기어 나온다. 손을 한 번 쓰니 끝난다. 십 분.",
-                        "같이 나온 D급 헌터들이 사진을 찍어도 되느냐고 묻는다. 관리국 앱에 의뢰비가 들어온다."], gold=5000000, food=-10)}},
+                        "같이 나온 D급 헌터들이 사진을 찍어도 되느냐고 묻는다. 관리국 앱에 의뢰비가 들어온다."], gold=500, food=-10)}},
     {"id": "spar", "group": "work", "label": "{partner}에게 대련을 신청한다", "desc": "관리국 훈련장. 상대가 받아야 한다. 아무도 죽지 않는다. 쓰러지면 끝.",
      "invite": "spar", "narr": "{me}은(는) {partner}에게 대련을 신청했다."},
 ]

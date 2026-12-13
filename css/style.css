@@ -454,15 +454,15 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .hud-stats { grid-template-columns: repeat(4, auto); }
 .stat-chip.free b, .stat-chip.gold b { color: var(--white); border-radius: 3px; padding: 0 4px; }
 .stat-chip.free b { background: #6a7fc4; }
-.stat-chip.gold b { background: #f2b705; color: #3a2a00; }
+.stat-chip.gold b { background: #e98a6f; color: var(--white); }
 .hud-clock { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--line); padding-left: 14px; white-space: nowrap; }
 .clock-dn { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; border: 1px solid var(--line-strong); }
-.clock-dn.day { background: #fff3b8; color: #e0a100; }
+.clock-dn.day { background: #fde6dc; color: #e07a5f; }
 .clock-dn.eve { background: #f7e3d4; color: #8a4a1f; }
 .clock-dn.night { background: var(--ink); color: #dfe5f6; }
 .clock-date { font-size: 13px; font-weight: 700; color: var(--ink); }
 .clock-time { font-size: 12px; color: var(--quiet); }
-.bar.food > span { background: #f5c21b; }
+.bar.food > span { background: #ef9a80; }
 .bar.food.low > span { background: #b3261e; }
 .day-flash { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; text-align: center; background: rgba(18, 23, 48, 0.82); color: var(--white); pointer-events: none; opacity: 0; }
 .day-flash.go { animation: dayflash 2.6s ease-in-out forwards; }
@@ -537,7 +537,7 @@ details.gift-row > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6
 .r-day { text-align: center; color: var(--blue-dark); font-weight: 700; margin: 14px 0; }
 details.r-battle { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0; background: var(--panel-2); }
 details.r-battle summary { cursor: pointer; font-size: 13px; color: var(--blue-dark); }
-.msg-one { font-style: normal; color: #c9a227; font-weight: 700; margin-right: 4px; }
+.msg-one { font-style: normal; color: #e07a5f; font-weight: 700; margin-right: 4px; }
 @media (max-width: 1200px) {
   .game-layout.fighting:not([hidden]) { grid-template-columns: minmax(0, 1fr) 340px; }
   .battle-side { grid-column: 1 / -1; position: static; max-height: 320px; order: 2; }
@@ -566,3 +566,4 @@ button.title-tag.more:hover { background: var(--blue-soft); }
 /* 희귀 재료 고르기 */
 .rare-pick { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 13px; color: var(--sub); }
 .rare-pick select { font: inherit; padding: 2px 6px; }
+.taste.gift { background: #fde6dc; color: #b85a40; border-color: #f3c2b2; }
