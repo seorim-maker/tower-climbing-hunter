@@ -1,5 +1,5 @@
 // 화면 흐름: 연결 → 캐릭터 고르기(또는 이어하기) → 게임 (스토리/인벤토리/기록/상태/설정)
-import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL } from './npc-ai.js';
+import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL, MODELS } from './npc-ai.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost, other, swapRoles } from './game.js';
@@ -415,8 +415,11 @@ function aiPanel() {
   row.className = 'set-row ai-row';
   const key = document.createElement('input');
   key.type = 'password'; key.placeholder = 'Gemini API 키 (AIza…)'; key.autocomplete = 'off';
-  const model = document.createElement('input');
-  model.type = 'text'; model.value = cfg.model || DEFAULT_MODEL; model.title = '모델 이름'; model.size = 18;
+  const model = document.createElement('select');
+  model.title = '모델';
+  const opts = MODELS.some(([id]) => id === cfg.model) ? MODELS : [...MODELS, [cfg.model, cfg.model]];
+  for (const [id, label] of opts) { const o = document.createElement('option'); o.value = id; o.textContent = label; if (id === (cfg.model || DEFAULT_MODEL)) o.selected = true; model.append(o); }
+  model.addEventListener('change', () => { if (cfg.key) { saveAiSettings({ model: model.value }); showToast(`모델을 바꿨어요: ${model.value}`); } });
   row.append(key, model,
     btn('저장하고 시험', async () => {
       const k = key.value.trim() || cfg.key;

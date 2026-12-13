@@ -3,15 +3,16 @@
 
 const KEY = 'tower-hunter.gemini';
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-const FALLBACK_MODEL = 'gemini-flash-lite-latest';
+export const DEFAULT_MODEL = 'gemini-3.6-flash';
+export const MODELS = [['gemini-3.5-flash-lite', '빠름 (3.5 Flash-Lite)'], ['gemini-3.6-flash', '보통 (3.6 Flash, 기본)'], ['gemini-3.8-flash', '똑똑함 (3.8 Flash, 느림)']];
+const FALLBACK_MODEL = 'gemini-flash-latest';
 // 빠르게: 생각(thinking)을 최소로. lite는 minimal, 그 밖은 low
-const thinkFor = (model) => ({ thinkingLevel: /lite|3\.6/.test(model) ? 'minimal' : 'low' });
+const thinkFor = (model) => ({ thinkingLevel: /lite/.test(model) ? 'minimal' : 'low' });
 
 export function aiSettings() {
   try {
     const v = { key: '', model: DEFAULT_MODEL, on: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    if (!v.v2) { v.model = DEFAULT_MODEL; v.v2 = true; } // 예전 기본값(느린 모델)에서 옮긴다
+    if (!v.v3) { v.model = DEFAULT_MODEL; v.v3 = true; } // 예전 기본값(느린 모델)에서 옮긴다
     return v;
   } catch { return { key: '', model: DEFAULT_MODEL, on: true }; }
 }

@@ -574,3 +574,4 @@ button.title-tag.more:hover { background: var(--blue-soft); }
 .ai-row input[type=password] { flex: 1 1 220px; }
 .taste.new { background: var(--blue-soft); color: var(--blue-dark); border-color: var(--blue-mid); }
 .shop-week { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: #b85a40; }
+.ai-row select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
