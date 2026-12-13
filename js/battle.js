@@ -168,7 +168,7 @@ export class Battle {
       p.meal = null;
       units.push({
         id: r, side: pvp && r === 'guest' ? 'rival' : 'party', kind: 'player', name: p.char.name, ...starts[r],
-        hp: p.hp, maxHp: p.maxHp, ...cb, status, ultLeft: p.char.ult?.uses || 0,
+        hp: p.hp, maxHp: p.maxHp, ...cb, status, weak: [], ultLeft: p.char.ult?.uses || 0,
       });
     }
     if (pvp) {
@@ -393,6 +393,10 @@ export class Battle {
       this.host.busy = true;
       try {
         await this.resolveAction(u, p, a);
+      } catch (err) {
+        // 한 행동이 망가져도 턴이 멈추지 않게 한다
+        console.error(err);
+        this.line(`${u.name}: 행동이 제대로 처리되지 않았다. (오류)`);
       } finally {
         this.host.busy = false;
       }
@@ -533,6 +537,8 @@ export class Battle {
       dmg = Math.max(1, Math.round(dmg * (this.def.anchorMult ?? 0.25)));
       if (!b.anchorNoted) { b.anchorNoted = true; this.later(this.def.anchorText || '→ 무언가가 보스를 지키고 있다. 상처가 거의 나지 않는다.'); }
     }
+    // 대련: 목숨을 걸지 않는 싸움이라 서로 힘을 덜어 낸다 (한 방에 끝나지 않게)
+    if (b.pvp && target.kind === 'player' && !pure) dmg = Math.max(1, Math.round(dmg * 0.35));
     target.hp = Math.max(0, target.hp - dmg);
     this.pop(target, `-${dmg}`, target.kind === 'player' ? 'hurt' : 'dmg');
     if (target.kind === 'boss' && target.disguised) {
@@ -625,7 +631,7 @@ export class Battle {
       this.pop(x, `+${h}`, 'heal');
       return h;
     };
-    const weakMult = (enemy) => (enemy.weak.includes(p.char.skillType) ? 1.5 : 1);
+    const weakMult = (enemy) => ((enemy.weak || []).includes(p.char.skillType) ? 1.5 : 1);
 
     switch (sk.fx) {
       case 'strike': {
@@ -761,7 +767,7 @@ export class Battle {
       this.pop(u, `「${ult.name}」`, 'skill');
       let base = 0;
       for (let i = 0; i < (ult.dice ?? 2); i++) base += await this.roll(6);
-      const raw = Math.round((base + u.main) * u.power * (ult.mult ?? 1.8) * this.dmgMod(u) * (enemy.weak.includes(p.char.skillType) ? 1.5 : 1));
+      const raw = Math.round((base + u.main) * u.power * (ult.mult ?? 1.8) * this.dmgMod(u) * ((enemy.weak || []).includes(p.char.skillType) ? 1.5 : 1));
       const hpBefore = enemy.hp;
       const dealt = this.damage(enemy, raw);
       this.line(`${tag}! ${enemy.label || enemy.name}에게 ${dealt} 피해 (필중). HP ${enemy.hp}/${enemy.maxHp}`);
