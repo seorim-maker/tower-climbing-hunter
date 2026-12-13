@@ -364,6 +364,7 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
     else if (e.kind === 'act') log.append(el('p', { class: 'act' }, e.t));
     else log.append(el('p', {}, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
   }
+  if (st?.thinking) log.append(el('p', { class: 'typing' }, face(st.thinking, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, st.thinking), el('span', { class: 'dots' }, '···'))));
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
   const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.food || npc.food);
   // 열어 둔 상태를 기억한다 (채팅이 와서 다시 그려도 닫히지 않게)

@@ -832,7 +832,7 @@ export class GameHost {
     return this.talkPush(role, { kind: 'npc', who: npcName, t });
   }
 
-  talkSay(role, text) {
+  async talkSay(role, text) {
     const p = this.s.players[role];
     const node = this.node(p.at);
     const npc = this.npcOf(node);
@@ -840,19 +840,40 @@ export class GameHost {
     this.talkPush(role, { kind: 'player', role, who: p.char.name, t: text });
     const n = norm(text);
     const ctx = this.ctx(role);
-    let reply = null;
+    // 키워드로 맞은 주제 (AI가 없을 때는 이것만 쓴다)
+    let kw = null, again = null;
     for (const tp of npc.topics || []) {
       if (!tp.keys.some((k) => n.includes(norm(k)))) continue;
       if (!meets(tp.if, ctx)) continue;
-      if (tp.once !== false && st.hit[tp.id]) { reply = tp.again || null; if (reply) break; continue; }
+      if (tp.once !== false && st.hit[tp.id]) { if (tp.again) { again = tp.again; break; } continue; }
+      kw = tp; break;
+    }
+    // AI NPC: 방장 브라우저에 Gemini 키가 있으면 자유롭게 대답한다
+    let ai = null;
+    this.aiBusy = this.aiBusy || new Set();
+    if (this.npcAI && !this.aiBusy.has(st) && !npc.noAI) {
+      this.aiBusy.add(st);
+      st.thinking = npc.name;
+      this.emit();
+      const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
+      const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
+      try { ai = await this.npcAI({ npc, node, topics, log: st.log, partyNames, focus: kw?.id || null }); } catch { ai = null; }
+      st.thinking = null;
+      this.aiBusy.delete(st);
+      if (this.node(this.s.players[role].at) !== node) return this.emit();
+    }
+    let reply = null;
+    const tid = ai ? (ai.topic || kw?.id || null) : kw?.id || null;
+    const tp = tid ? (npc.topics || []).find((x) => x.id === tid) : null;
+    if (tp && !(tp.once !== false && st.hit[tp.id])) {
       st.hit[tp.id] = true;
       reply = tp.reply;
       if (tp.trust) st.trust += tp.trust;
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know, memo: tp.memo });
       if (tp.flag) this.applyEffects(role, { flag: tp.flag });
       if (tp.item) this.applyEffects(role, { item: tp.item });
-      break;
-    }
+    } else if (again) reply = again;
+    if (ai) reply = ai.lines;
     if (!reply) {
       const fb = npc.fallback || ['…….'];
       reply = [fb[st.fb % fb.length]];

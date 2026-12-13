@@ -567,3 +567,8 @@ button.title-tag.more:hover { background: var(--blue-soft); }
 .rare-pick { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 13px; color: var(--sub); }
 .rare-pick select { font: inherit; padding: 2px 6px; }
 .taste.gift { background: #fde6dc; color: #b85a40; border-color: #f3c2b2; }
+.talk-log .typing .dots { letter-spacing: 3px; color: var(--quiet); animation: typing 1s steps(3) infinite; }
+@keyframes typing { 0% { opacity: .3; } 50% { opacity: 1; } 100% { opacity: .3; } }
+.ai-row { flex-wrap: wrap; gap: 6px; }
+.ai-row input { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.ai-row input[type=password] { flex: 1 1 220px; }

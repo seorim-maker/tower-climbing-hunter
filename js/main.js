@@ -1,4 +1,5 @@
 // 화면 흐름: 연결 → 캐릭터 고르기(또는 이어하기) → 게임 (스토리/인벤토리/기록/상태/설정)
+import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL } from './npc-ai.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost, other, swapRoles } from './game.js';
@@ -331,6 +332,7 @@ async function loadGame(save, requester) {
   if (!state.chapter) state.chapter = await getCampaign();
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
+    state.game.npcAI = hostAI;
   }
   state.introShown = true;
   state.jSent = null;
@@ -389,9 +391,51 @@ function renderSettings() {
   const h3 = document.createElement('h2');
   h3.textContent = '세계관 다시 보기';
   help.append(h3, btn('세계관 안내 열기', () => showIntro()));
-  box.replaceChildren(wrap, snd, help);
+  box.replaceChildren(wrap, snd, aiPanel(), help);
 }
 let confirmLoad = null;
+
+// ---------- NPC AI (Gemini) ----------
+// 방장만 Gemini를 부른다. 키는 이 브라우저에만 저장되고, 동료에게도 보내지 않는다.
+function hostAI(args) { return aiReady() ? npcReply(args) : Promise.resolve(null); }
+
+function aiPanel() {
+  const cfg = aiSettings();
+  const box = document.createElement('div');
+  box.className = 'panel';
+  const h = document.createElement('h2');
+  h.textContent = 'NPC AI 대화 (Gemini)';
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = '방장이 Gemini API 키를 넣으면 NPC가 정해진 키워드 대신 자유롭게 대답해요. 키는 이 브라우저에만 저장되고 동료에게는 보내지 않아요. 방장 쪽 키 하나로 두 사람 대화가 모두 돌아가요. 응답이 실패하면 원래 키워드 대화로 자동으로 돌아가요.';
+  const status = document.createElement('p');
+  status.className = 'hint';
+  status.textContent = cfg.key ? `키 저장됨 (끝 4자리 ${cfg.key.slice(-4)}) · 모델 ${cfg.model} · ${cfg.on ? '켜짐' : '꺼짐'}` : '키 없음 · 키워드 대화로 진행';
+  const row = document.createElement('div');
+  row.className = 'set-row ai-row';
+  const key = document.createElement('input');
+  key.type = 'password'; key.placeholder = 'Gemini API 키 (AIza…)'; key.autocomplete = 'off';
+  const model = document.createElement('input');
+  model.type = 'text'; model.value = cfg.model || DEFAULT_MODEL; model.title = '모델 이름'; model.size = 18;
+  row.append(key, model,
+    btn('저장하고 시험', async () => {
+      const k = key.value.trim() || cfg.key;
+      if (!k) return showToast('키를 넣어 주세요.');
+      showToast('Gemini에 연결해 보는 중…');
+      const r = await testKey(k, model.value.trim());
+      if (!r.ok) return showToast(`연결 실패: ${r.msg}. 키를 확인해 주세요.`);
+      saveAiSettings({ key: k, model: r.model, on: true });
+      showToast(`연결됐어요. 이제 NPC가 AI로 대답해요. (${r.model})`);
+      renderSettings();
+    }),
+    btn(cfg.on ? 'AI 끄기' : 'AI 켜기', () => { saveAiSettings({ on: !cfg.on }); renderSettings(); }, !cfg.key),
+    btn('키 지우기', () => { saveAiSettings({ key: '' }); renderSettings(); }, !cfg.key));
+  const note = document.createElement('p');
+  note.className = 'hint';
+  note.innerHTML = '키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료로 만들 수 있어요. 방장이 아니면 넣어도 쓰이지 않아요.';
+  box.append(h, hint, status, row, note);
+  return box;
+}
 
 // ---------- 세계관 안내 ----------
 
@@ -583,6 +627,7 @@ async function startGame() {
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
   state.jSent = null;
   state.game = new GameHost(chapter, chars, state.dice, publishState);
+  state.game.npcAI = hostAI;
   state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
 }
