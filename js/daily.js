@@ -95,11 +95,30 @@ export function rotationOf(ch, day) {
 }
 
 // 그날의 고등급 게이트 (가끔 열린다)
-export function gateEventOf(ch, day) {
+// 한 번 누가 닫은 게이트는 그 뒤로 다시 뜨지 않는다 (closed: s.gatesClosed)
+export function gateEventOf(ch, day, closed = null) {
   const ge = ch.gateEvents;
-  const list = ge?.list || [];
+  const all = ge?.list || [];
+  const shut = closed || {};
+  // 오늘 닫힌 게이트는 그날 안에서는 '닫힘'으로 보이게 남겨 둔다
+  const today = all.find((x) => shut[x.id] === day);
+  if (today) return today;
+  const list = all.filter((x) => !shut[x.id]);
   if (!list.length || seeded(day, 991) > (ge.chance ?? 0.5)) return null;
   return list[Math.floor(seeded(day, 313) * list.length)];
+}
+
+// 대장간 명장이 받아 주는지: 'ok'(믿는 사람이거나 마음을 돌렸다) / 'withFav'(믿는 사람과 같이 왔다) / null
+export function smithTrust(ch, p, q) {
+  const tr = ch.smith?.smiths?.yoon?.trust || {};
+  if (p.charId === tr.char || p.vars?.yoonOk) return 'ok';
+  if (q && !q.dead && q.charId === tr.char && q.hub?.place?.id === 'smith') return 'withFav';
+  return null;
+}
+// 명장 마음을 돌릴 수 있는 물건 (손으로 만든 음식 등)
+export function smithGiftOf(ch, p) {
+  const keys = ch.smith?.smiths?.yoon?.trust?.gifts || [];
+  return Object.keys({ ...(p.items || {}), ...(p.pouch || {}) }).find((k) => keys.some((g) => k === g || (g.endsWith('_') && k.startsWith(g))) && (p.pouch?.[k] || 0) + (p.items?.[k] || 0) > 0) || null;
 }
 
 // 지금 고를 수 있는 일상 활동 (공통 + 그 장면에만 있는 것)
@@ -123,7 +142,7 @@ export function hubOptions(ch, node, ctx, p) {
 export function spotOf(ch, o, p, q) {
   if (o.spot === 'home') return ch.map?.homes?.[p.charId] || 'home';
   if (o.spot === 'partnerHome') return ch.map?.homes?.[q?.charId] || 'home';
-  return o.spot || (o.group === 'home' ? ch.map?.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'mangwon');
+  return o.spot || (o.group === 'home' ? ch.map?.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'guro');
 }
 
 // 그 사람의 일상 상태를 화면용으로 정리한다
@@ -222,9 +241,9 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       return absH(p.clock) - before;
     },
 
-    // ---------- 한 번의 일상 = 한 차례 ----------
-    // 일상 하나를 끝내면 상대도 끝낼 때까지 기다린다. 둘 다 끝나면 두 사람 시계를 늦은 쪽에 맞춰 다음 차례로.
-    // (예전에는 시계가 따로 흘러 4월 3일의 사람이 4월 2일의 사람 집에 찾아가는 일이 생겼다)
+    // ---------- 날이 바뀔 때만 기다린다 ----------
+    // 같은 날 안에서는 각자 자유롭게 움직인다. 먼저 다음 날로 넘어간 사람은 상대가 그날을 마칠 때까지 기다린다.
+    // (날짜가 어긋나 4월 3일의 사람이 4월 2일의 사람 집에 찾아가는 일은 없다)
     // 일상에 있는가 (일상에서 NPC를 만나러 간 사람도 일상에 있는 것으로 친다)
     hubAt(role) {
       const p = this.s.players[role];
@@ -250,19 +269,14 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const pair = inHub.length === 2 && this.hubAt(inHub[0]) === this.hubAt(inHub[1]);
       if (!pair) { for (const r of inHub) this.s.players[r].hub.turnDone = false; return; }
       if (this.s.invite?.ans === true || this.s.auctionLive?.state === 'run') return;
-      const done = (r) => { const h = this.s.players[r].hub; return h.turnDone || h.forced || h.ready; };
-      if (!inHub.every(done) || inHub.some((r) => this.s.players[r].hub.back)) return;
-      if (!inHub.some((r) => this.s.players[r].hub.turnDone)) return;
-      const mx = Math.max(...inHub.map((r) => absH(this.s.players[r].clock)));
+      const day = (r) => this.s.players[r].clock.day;
       for (const r of inHub) {
         const p = this.s.players[r];
-        const d = mx - absH(p.clock);
-        if (d > 0) {
-          this.hubAdvance(r, { h: d });
-          const ck = clockLabel(p.clock);
-          this.journal(r, { k: 'sys', t: `${this.s.players[other(r)].char.name}을(를) 기다리는 사이 시간이 흘렀다. ${ck.date} ${ck.time}.` });
+        const ahead = day(r) > day(other(r)) && !this.s.players[other(r)].hub.forced && !this.s.players[other(r)].hub.ready;
+        if (ahead && !p.hub.turnDone) {
+          this.journal(r, { k: 'sys', t: `${clockLabel(p.clock).date}. ${this.s.players[other(r)].char.name}이(가) 그 전날을 마칠 때까지 기다린다.` });
         }
-        p.hub.turnDone = false;
+        p.hub.turnDone = ahead;
       }
       // 마감 시각 확인은 맨 뒤에 (긴급 호출이 나면 일상이 끝나 hub가 사라진다)
       for (const r of inHub) if (this.s.players[r].hub && this.s.players[r].stage === 'hub') this.hubCheck(r);
@@ -457,7 +471,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const p = this.s.players[role];
       const o = other(role);
       const q = this.s.players[o];
-      if (this.s.invite || q.dead || q.stage !== 'hub' || q.at !== p.at || q.hub?.forced || q.hub?.place || q.hub?.busy) return;
+      if (this.s.invite || q.dead || q.stage !== 'hub' || q.at !== p.at || q.hub?.forced || q.hub?.place || q.hub?.busy || q.clock.day !== p.clock.day) return;
       if (p.hub.forced || p.hub.place || p.hub.busy || this.hubWaiting(role)) return;
       p.hub.ready = false;
       this.roomEnd(role);
@@ -750,12 +764,13 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
     async onGateEvent(role, mode) {
       const p = this.s.players[role];
       const node = this.hubNodeOf(role);
-      const ev = gateEventOf(this.ch, p.clock.day);
+      const ev = gateEventOf(this.ch, p.clock.day, this.s.gatesClosed);
       if (!node || !ev || p.dead || p.hub.forced || p.hub.place || p.hub.busy || this.busyInvite(role) || this.hubWaiting(role)) return;
-      if (!canFloor(p.char.grade, ev.minGrade || 'B') || p.gateDone?.[p.clock.day] || !isOpen(ev, p.clock.hour)) return;
+      if (!canFloor(p.char.grade, ev.minGrade || 'B') || p.gateDone?.[p.clock.day] || this.s.gatesClosed?.[ev.id] || !isOpen(ev, p.clock.hour)) return;
       if (mode === 'call') return this.onInvite(role, 'gate', { gate: ev.id });
       this.roomEnd(role);
       (p.gateDone ||= {})[p.clock.day] = true;
+      (this.s.gatesClosed ||= {})[ev.id] = p.clock.day;
       p.hub.busy = true;
       p.hub.res = { pending: true, label: ev.label };
       this.emit();
@@ -784,6 +799,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         this.journal(r, { k: 'scene', t: ev.label, place: `${ck.date} ${ck.time}` });
         this.journalLines(r, [...(ev.scene || []), ...(ev.together || [])].map((t) => fillText(t, this.s, r)));
       }
+      (this.s.gatesClosed ||= {})[ev.id] = this.s.players[leader].clock.day;
       this.s.gateRun = { id: ev.id, roles };
       return this.startBattle(this.s.players[leader].at, { ...boss, nonLethal: true });
     },
@@ -841,21 +857,17 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
 
     // ---------- 대장간 의뢰 ----------
     yoonTrust(role) {
-      const p = this.s.players[role];
-      const q = this.s.players[other(role)];
-      if (p.charId === 'haru' || p.vars.yoonOk) return 'ok';
-      if (!q.dead && q.charId === 'haru' && q.hub?.place?.id === 'smith') return 'withHaru';
-      return null;
+      return smithTrust(this.ch, this.s.players[role], this.s.players[other(role)]);
     },
 
     onYoonGift(role) {
       const p = this.s.players[role];
       if (p.hub?.place?.id !== 'smith' || this.yoonTrust(role)) return;
-      const id = Object.keys({ ...p.items, ...p.pouch }).find((k) => /^gukbap_\d$/.test(k) || k === 'soupCoupon');
-      if (!id || !haveItem(p, id)) return;
+      const id = smithGiftOf(this.ch, p);
+      if (!id) return;
       this.takeItem(p, id);
       p.vars.yoonOk = 1;
-      const t = this.ch.smith.smiths.yoon.trust.gukbap;
+      const t = this.ch.smith.smiths.yoon.trust.gift;
       this.journal(role, { k: 'text', t });
       const nm = this.ch.smith.smiths.yoon.name;
       p.hub.res = { label: `명장 ${nm}`, lines: [t] };

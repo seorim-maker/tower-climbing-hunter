@@ -11,7 +11,7 @@ export const STAT_KEYS = Object.keys(STATS);
 // 능력치는 0~40. 일반인 평균 1, E 2, D 6, C 12, B 20, A 28, S 38 (고등급일수록 같은 등급 안에서도 편차가 크다).
 export const STAT_MAX = 40;
 // 판정에 쓰는 이름 (전투 능력치 + 지능 + 캐릭터마다 하나씩 있는 자유 능력치)
-export const STAT_NAMES = { str: '근력', agi: '민첩', mind: '정신', sense: '감각', int: '지능', cook: '요리', luck: '행운' };
+export const STAT_NAMES = { str: '근력', agi: '민첩', mind: '정신', sense: '감각', int: '지능', cook: '요리', luck: '행운', insight: '통찰' };
 export function statName(key) { return STAT_NAMES[key] || key; }
 // 캐릭터의 능력치 값 (없는 자유 능력치는 0)
 export function statVal(c, key) {

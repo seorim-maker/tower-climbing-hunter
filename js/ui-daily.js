@@ -2,10 +2,10 @@
 import { el, $, put, itemIcon } from './dom.js';
 import { fmtG } from './ko.js';
 import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGRY, FOOD_MAX } from './game.js';
-import { rollView, chapOf } from './game-ui.js';
+import { rollView, chapOf, chatLog } from './game-ui.js';
 import {
   absH, partOf, isOpen, hubNode, hubOptions, eqFx, fxText, emptyEquip, equippedIds, SLOT_NAMES, MEALS,
-  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf,
+  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, smithTrust, smithGiftOf,
 } from './daily.js';
 import { POSITIONS, STAT_MAX, COND } from './rules.js';
 
@@ -191,13 +191,13 @@ export function dailyTab(s, me, ch, act) {
   }
   if (p.hub?.res) out.push(resultBox(p.hub.res, s, me, act, {}));
   if (p.hub?.busy || p.hub?.res?.ask) return el('div', { class: 'panel daily' }, out);
-  // 한 차례가 끝났다: 상대가 끝낼 때까지 기다린다
+  // 먼저 다음 날로 넘어왔다: 상대가 그날을 마칠 때까지 기다린다
   const qHub = !q.dead && q.hub && (q.stage === 'hub' ? q.at : q.hub.back) === p.at;
   if (p.hub?.turnDone && qHub) {
     const what = q.hub.back ? `${q.char.name}은(는) 누군가와 이야기하는 중이다` : q.hub.place ? `${q.char.name}은(는) 아직 ${q.hub.place.id === 'dept' ? '백화점' : q.hub.place.id === 'smith' ? '대장간' : '경매장'}에 있다` : `${q.char.name}이(가) 아직 무엇을 할지 고르는 중이다`;
     out.push(el('div', { class: 'wait-card' },
-      el('div', { class: 'ic-head' }, '다음 차례를 기다리는 중'),
-      el('p', {}, `이번 차례의 일상을 마쳤다. ${what}. 둘 다 끝나면 두 사람의 시간이 맞춰지고 다음 차례로 넘어간다.`),
+      el('div', { class: 'ic-head' }, '다음 날을 기다리는 중'),
+      el('p', {}, `먼저 다음 날로 넘어왔다. ${what}. ${q.char.name}도 그날을 마치고 넘어오면 다시 움직일 수 있다.`),
       el('p', { class: 'hint' }, `내 시간 ${hm(p.clock)} · ${q.char.name}의 시간 ${hm(q.clock)}. 그동안 아이템·상점·메모는 쓸 수 있고, 찾아오면 문을 열어 줄 수도 있다.`)));
     return el('div', { class: 'panel daily' }, out);
   }
@@ -230,9 +230,7 @@ function roomCard(s, me, act) {
   if (!rm || !rm.roles.includes(me)) return null;
   const partner = s.players[other(me)];
   const lines = rm.lines.slice(-12);
-  const log = el('div', { class: 'talk-log room-log' }, lines.length
-    ? lines.map((l) => el('p', { class: l.role === me ? 'me' : '' }, el('span', { class: 'bubble' }, el('span', { class: 'who' }, l.who), l.t)))
-    : el('p', { class: 'hint' }, `아래 대사칸에서 ‘말하기’로 말하면 ${partner.char.name}에게 들린다.`));
+  const log = chatLog(lines, me, { cls: 'room-log', keep: 'room', empty: `아래 입력칸이나 대사칸의 ‘말하기’로 말하면 ${partner.char.name}에게 들린다.` });
   // 입력칸: 다시 그려도 쓰던 말과 커서가 남는다
   const hadFocus = document.activeElement?.id === 'room-input';
   const input = el('input', { id: 'room-input', maxlength: '200', autocomplete: 'off', placeholder: `${partner.char.name}에게 말한다 (Enter)`, value: dui.roomDraft || '', on: { input: (e) => { dui.roomDraft = e.target.value; } } });
@@ -267,7 +265,7 @@ function mapView(s, me, ch, node, act) {
   const map = ch.map || { spots: {} };
   const spots = map.spots || {};
   const day = p.clock.day;
-  const ev = gateEventOf(ch, day);
+  const ev = gateEventOf(ch, day, s.gatesClosed);
   const evOk = ev && canFloor(p.char.grade, ev.minGrade || 'B');
   // 활동을 자리별로 모은다
   const bySpot = {};
@@ -283,6 +281,8 @@ function mapView(s, me, ch, node, act) {
   const canvas = el('div', { class: 'map-canvas' });
   canvas.innerHTML = MAP_SVG;
   const pos = (x, y) => `left:${x}%;top:${(y / 62) * 100}%`;
+  // 지도 가장자리 핀은 이름표가 안쪽으로 펼쳐지게 (잘리지 않게)
+  const edge = (x) => (x < 22 ? ' edge-l' : x > 78 ? ' edge-r' : '');
   for (const [id, sp] of pins) {
     const cat = catOf(id);
     const list = bySpot[id] || [];
@@ -290,7 +290,7 @@ function mapView(s, me, ch, node, act) {
     const today = list.some((o) => extraIds.has(o.id));
     const name = id === myHome ? `${sp.name} (내 집)` : id === theirHome ? `${sp.name} (${q.char.name}의 집)` : sp.name;
     canvas.append(el('button', {
-      type: 'button', class: `pin ${sp.cat === 'story' ? 'story' : cat}${cat === dui.cat || sp.cat === 'story' ? ' lit' : ' dim'}${dui.spot === id ? ' on' : ''}${openNow ? '' : ' shut'}${today ? ' today' : ''}`,
+      type: 'button', class: `pin ${sp.cat === 'story' ? 'story' : cat}${cat === dui.cat || sp.cat === 'story' ? ' lit' : ' dim'}${dui.spot === id ? ' on' : ''}${openNow ? '' : ' shut'}${today ? ' today' : ''}${edge(sp.x)}`,
       style: pos(sp.x, sp.y), title: sp.desc || name, 'aria-label': name,
       on: { click: () => pick(id, cat) },
     }, el('span', { class: 'pin-dot' }, PIN_MARK[sp.cat === 'story' ? 'story' : cat] || '●'), el('span', { class: 'pin-label' }, name), today ? el('span', { class: 'pin-new' }, '오늘') : null));
@@ -298,7 +298,7 @@ function mapView(s, me, ch, node, act) {
   if (evOk) {
     const sp = spots[ev.spot] || { x: ev.x ?? 60, y: ev.y ?? 44 };
     canvas.append(el('button', {
-      type: 'button', class: `pin gate lit${dui.spot === 'gate' ? ' on' : ''}${p.gateDone?.[day] ? ' shut' : ''}`, style: pos(ev.x ?? sp.x + 3, ev.y ?? sp.y + 3),
+      type: 'button', class: `pin gate lit${dui.spot === 'gate' ? ' on' : ''}${p.gateDone?.[day] || s.gatesClosed?.[ev.id] ? ' shut' : ''}${edge(ev.x ?? sp.x + 3)}`, style: pos(ev.x ?? sp.x + 3, ev.y ?? sp.y + 3),
       'aria-label': ev.label, on: { click: () => pick('gate', 'work') },
     }, el('span', { class: 'pin-dot' }, PIN_MARK.gate), el('span', { class: 'pin-label' }, `${ev.grade}급 게이트`)));
   }
@@ -335,7 +335,7 @@ function mapView(s, me, ch, node, act) {
         const name = id === myHome ? `${sp.name} · 내 집` : id === theirHome ? `${sp.name} · ${q.char.name}의 집` : sp.name;
         return el('button', { type: 'button', class: `spot-btn${n ? '' : ' shut'}`, on: { click: () => pick(id) } },
           el('b', {}, name), el('span', { class: 'ck' }, n ? `할 일 ${n}` : '지금은 닫힘'));
-      }), dui.cat === 'work' && evOk ? el('button', { type: 'button', class: 'spot-btn gate', on: { click: () => pick('gate', 'work') } }, el('b', {}, `${ev.grade}급 게이트 · ${ev.place || ''}`), el('span', { class: 'ck' }, p.gateDone?.[day] ? '오늘은 다녀왔다' : '긴급')) : null));
+      }), dui.cat === 'work' && evOk ? el('button', { type: 'button', class: 'spot-btn gate', on: { click: () => pick('gate', 'work') } }, el('b', {}, `${ev.grade}급 게이트 · ${ev.place || ''}`), el('span', { class: 'ck' }, p.gateDone?.[day] || s.gatesClosed?.[ev.id] ? '닫힘' : '긴급')) : null));
   }
   return el('div', { class: 'map-wrap' }, tabs, news.length ? el('div', { class: 'map-news' }, news) : null,
     el('div', { class: 'map-body' }, canvas, side), rotNote);
@@ -345,14 +345,15 @@ function mapView(s, me, ch, node, act) {
 function gateCard(ev, s, me, ch, act) {
   const p = s.players[me];
   const q = s.players[other(me)];
-  const done = p.gateDone?.[p.clock.day];
+  const closedBy = s.gatesClosed?.[ev.id] != null && !p.gateDone?.[p.clock.day];
+  const done = p.gateDone?.[p.clock.day] || closedBy;
   const open = isOpen(ev, p.clock.hour);
   const partnerOk = !q.dead && q.stage === 'hub' && q.at === p.at && !q.hub?.forced && !q.hub?.place && !q.hub?.busy && !s.invite && canFloor(q.char.grade, ev.partnerMin || 'E');
   return el('div', { class: 'map-side gate-card' },
     el('div', { class: 'gate-head' }, el('span', { class: `gate-grade g${ev.grade}` }, `${ev.grade}급`), el('h3', {}, ev.label)),
     el('p', {}, ev.desc || ''),
     el('p', { class: 'hint' }, [ev.place, `${ev.hours ?? 3}시간`, ev.stat ? `혼자 가면 ${checkLabel(ev)}` : null, open ? null : `지금은 출입 통제 (${openText(ev)})`].filter(Boolean).join(' · ')),
-    done ? el('p', { class: 'status-line' }, '오늘은 이미 게이트에 다녀왔다.') : el('div', { class: 'row' },
+    done ? el('p', { class: 'status-line' }, closedBy ? `${q.char.name}이(가) 이미 이 게이트를 닫았다.` : '오늘은 이미 게이트에 다녀왔다.') : el('div', { class: 'row' },
       el('button', { type: 'button', class: 'primary', disabled: !open, on: { click: () => act({ type: 'gate', mode: 'solo' }) } }, '혼자 간다'),
       el('button', { type: 'button', disabled: !open || !partnerOk, title: partnerOk ? '상대가 받으면 함께 들어가 실제로 싸운다' : `${q.char.name}은(는) 지금 올 수 없다`, on: { click: () => act({ type: 'gate', mode: 'call' }) } }, `${q.char.name}에게 같이 가자고 한다`)),
     el('p', { class: 'hint' }, '같이 가면 둘이 실제 전투를 치른다. 죽지는 않지만, 크게 다치면 컨디션이 나빠진다. 혼자 가면 판정 한 번으로 결판이 난다.'),
@@ -443,8 +444,8 @@ function placePanel(s, me, ch, act) {
   }
   if (at === 'smith') {
     const sm = ch.smith;
-    const trust = (who) => (who === 'yoon' ? (p.charId === 'haru' || p.vars?.yoonOk ? 'ok' : (!q.dead && q.charId === 'haru' && q.hub?.place?.id === 'smith') ? 'withHaru' : null) : 'ok');
-    const giftable = Object.keys({ ...p.items, ...p.pouch }).find((k) => (/^gukbap_\d$/.test(k) || k === 'soupCoupon') && haveItem(p, k));
+    const trust = (who) => (who === 'yoon' ? smithTrust(ch, p, q) : 'ok');
+    const giftable = smithGiftOf(ch, p);
     const orders = (p.orders || []).map((o, i) => ({ ...o, i }));
     return el('div', { class: 'place smith' }, el('h3', {}, sm.name), el('p', { class: 'hint' }, sm.desc),
       orders.length ? el('div', { class: 'orders' }, el('h4', {}, '맡긴 물건'), orders.map((o) => el('div', { class: 'inv-item' }, itemIcon(o.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
@@ -457,12 +458,12 @@ function placePanel(s, me, ch, act) {
         const head = el('div', { class: 'smith-head' }, el('b', {}, w.name), el('span', { class: 'hint' }, ` · ${w.title}`));
         const lines = [el('p', { class: 'hint' }, w.desc)];
         if (w.picky) {
-          if (t === 'ok' && p.charId === 'haru') lines.push(el('p', { class: 'npc-line' }, w.trust.haru));
+          if (t === 'ok' && p.charId === w.trust.char) lines.push(el('p', { class: 'npc-line' }, w.trust.fav));
           else if (t === 'ok') lines.push(el('p', { class: 'npc-line' }, `${w.name}이(가) 고개를 끄덕인다. 고맙다는 얼굴이다.`));
-          else if (t === 'withHaru') lines.push(el('p', { class: 'npc-line' }, w.trust.withHaru));
+          else if (t === 'withFav') lines.push(el('p', { class: 'npc-line' }, w.trust.withFav));
           else {
             lines.push(el('p', { class: 'npc-line' }, w.trust.refuse));
-            lines.push(el('p', { class: 'hint' }, '명장은 아무 의뢰나 받지 않는다. 그가 아끼는 사람과 함께 오거나, 그 사람이 끓인 것을 들고 오면 마음이 바뀔지도.'));
+            lines.push(el('p', { class: 'hint' }, w.trust.hint || '명장은 아무 의뢰나 받지 않는다.'));
             if (giftable) lines.push(el('button', { type: 'button', on: { click: () => act({ type: 'yoon' }) } }, `「${ch.items[giftable]?.name}」을(를) 내민다`));
           }
         }

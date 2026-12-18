@@ -104,23 +104,21 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['static_witness', 'dead_letter', 'veil_warden', 'audience', 'scale_merchant', 'gleaner', 'inspector']);
+const PX_BOSS = new Set(['rubble_keeper', 'executioner', 'osben']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
-  // 4월 서울 (편도)
-  [/하루식당/, 'sikdang'], [/과부하센터/, 'clinic'], [/전문의료원|병원/, 'hospital'],
-  [/현장 지휘소/, 'cordon'], [/망원시장 게이트/, 'night_market'], [/망원시장 중앙 통로/, 'market_rift'],
-  [/백화점 「아크」 12층|호텔 .*라운지|호텔 라운지/, 'vip_dining'], [/백화점/, 'dept_store'], [/여의도 상공/, 'hangang_night'],
-  [/전담관실|21층 회의실/, 'bureau_room'], [/브리핑룸|기자회견/, 'press_hall'],
-  [/게이트연구원/, 'lab'], [/차량 안/, 'bridge'], [/워프 홀/, 'warp_hall'],
-  [/노들섬 잔디마당/, 'hangang_night'], [/노들섬 게이트/, 'endless_seats'], [/노들섬/, 'nodeul'],
-  [/한남동 관사/, 'home_night'], [/인천공항/, 'airport'],
-  // 73층 추수가 끝난 들판
-  [/헛간/, 'barn'], [/73층/, 'harvest_field'],
-  // 74층 무게의 역
-  [/선로/, 'station_track'], [/역무실/, 'station_office'], [/승강장/, 'station_platform'], [/74층/, 'station_hall'],
-  // 그 밖의 서울
-  [/한강/, 'hangang_night'], [/카페/, 'cafe'], [/망원시장|시장/, 'market_day'], [/관리국/, 'bureau_front'],
+  // 청운동 게이트: 3년 전 무너지기 직전의 청운상가를 베낀 곳 (잿빛)
+  [/청운당|시계방/, 'clock_shop'], [/관리실/, 'mgmt_office'], [/학원 복도/, 'academy_hall'], [/난간|중앙 계단 홀/, 'atrium'], [/청운동 게이트/, 'ruin_mall'],
+  // 11월 서울
+  [/감식실/, 'gamsik'], [/청운동 원룸/, 'oneroom'], [/지휘소|통제구역/, 'cheongun_cordon'], [/청운상가 자리|청운동 골목|청운동/, 'empty_lot'],
+  [/강력계|경찰서/, 'police_office'], [/오피스텔/, 'officetel'], [/기록과/, 'records_room'], [/추모공원/, 'memorial_park'],
+  [/봉인 클리닉|과부하센터/, 'clinic'], [/전문의료원|병원/, 'hospital'],
+  [/전담관실|회의실/, 'bureau_room'], [/워프 홀/, 'warp_hall'], [/게이트연구원/, 'lab'],
+  [/백화점/, 'dept_store'], [/한강/, 'hangang_night'], [/카페/, 'cafe'], [/시장/, 'guro_market'], [/관리국/, 'bureau_front'],
+  // 74층 판결이 나지 않는 도시
+  [/74층.*성문/, 'city_gate'], [/74층.*증거실/, 'evidence_vault'], [/74층.*법정 앞 계단/, 'court_steps'], [/74층.*법정/, 'courtroom'],
+  [/74층.*밤의 광장/, 'night_square'], [/74층.*광장/, 'well_square'], [/74층.*성벽/, 'wall_stairs'], [/74층.*증인의 집/, 'witness_house'],
+  [/74층.*등탑/, 'lamp_tower'], [/74층.*판관의 집/, 'judge_house'], [/74층/, 'well_square'],
 ];
 function sceneArt(node) {
   if (PX_ART.has(node?.art)) return node.art;
@@ -129,8 +127,24 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "오세린": "seryn", "서은재": "eunjae", "윤태석": "taeseok", "윤 선생님": "taeseok", "나디아 파루크": "nadia", "나디아": "nadia", "진태수": "taesu", "구민지": "minji", "민지": "minji", "강유하": "yuha", "허수 촌장": "scarecrow", "촌장": "scarecrow", "검표원": "inspector"};
+export const FACES = {"채도희": "dohee", "도희": "dohee", "문은결": "eungyeol", "은결": "eungyeol", "남궁현": "namgung", "피진주": "jinju", "지나래": "narae", "곽만석": "kwak", "나은수": "eunsu", "도경민": "kyungmin", "한민호의 어머니": "minhoMom", "김서윤": "seoyun", "판관 오스벤": "osben", "오스벤": "osben", "판관": "osben", "테아": "thea", "보로": "boro", "원로 하스": "has", "하스": "has", "성문지기": "gatekeeper", "하녀": "maid", "우물가의 시민": "citizen", "서기": "citizen", "시민": "citizen"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
+// 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
+export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {
+  const box = el('div', { class: `talk-log chat-log ${cls}`, 'data-keep': keep, 'data-stick': keep ? '1' : null });
+  if (!list.length && empty) box.append(el('p', { class: 'act' }, empty));
+  for (const x of list) {
+    const mine = x.role === me || x.mine;
+    if (x.think) {
+      box.append(el('p', { class: `think${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
+        el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} (생각)`), x.t)));
+      continue;
+    }
+    box.append(el('p', { class: mine ? 'me' : '', 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
+      el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.alone ? `${x.who} (혼잣말)` : x.who), `“${String(x.t).replace(/^[“"]|[”"]$/g, '')}”`)));
+  }
+  return box;
+}
 
 
 function plate(node, ch, s, me) {
@@ -139,7 +153,7 @@ function plate(node, ch, s, me) {
   const boss = node?.type === 'battle' && PX_BOSS.has(node.boss);
   // 일상은 사람마다 시간이 다르다: 내 시계에 맞춰 낮 시장 / 해 질 녘 옥상 / 밤 집
   const hh = s?.players?.[me]?.clock?.hour ?? 12;
-  const hubArt = node?.type === 'hub' && !PX_ART.has(node?.art) ? (hh >= 6 && hh < 17 ? 'market_day' : hh < 19 && hh >= 17 ? 'rooftop_dusk' : 'home_night') : null;
+  const hubArt = node?.type === 'hub' && !PX_ART.has(node?.art) ? (hh >= 6 && hh < 17 ? 'guro_market' : hh < 19 && hh >= 17 ? 'rooftop_dusk' : 'home_night') : null;
   const scene = boss ? null : hubArt || sceneArt(node);
   const px = boss || !!scene;
   box.classList.toggle('has-px', px);
@@ -206,16 +220,14 @@ function storyPages(key, pages, s, me, bottom) {
   ];
 }
 
-// 이 장면에서 내가 대사칸에 쓴 생각과 혼잣말 (나에게만 보인다)
+// 이 장면에서 대사칸에 쓴 말: 내 생각과 혼잣말(나에게만 보인다), 서로 나눈 말
 function myLines(s, me) {
   const p = s.players[me];
   const from = p.journal.findLastIndex((e) => e.k === 'scene');
-  const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone));
+  const j = s.joint?.node === p.at ? s.joint : null;
+  const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone) || (!j && (e.k === 'say' || e.k === 'heard')));
   if (!mine.length) return null;
-  return el('div', { class: 'story my-lines' }, mine.map((e) => el('p', { 'data-mine': '1', class: `${e.k === 'think' ? 'dlg my-think' : 'dlg my-say'}${FACES[p.char.name] ? ' has-face' : ''}` },
-    face(p.char.name), el('span', { class: 'dlg-body' },
-      el('span', { class: 'who' }, `${p.char.name} ${e.k === 'think' ? '(생각)' : '(혼잣말)'}`),
-      el('span', { class: 'line' }, e.k === 'think' ? e.t : `“${e.t}”`)))));
+  return chatLog(mine.map((e) => ({ who: e.k === 'think' || e.k === 'say' ? p.char.name : e.who, t: e.t, think: e.k === 'think', alone: e.alone, mine: e.k !== 'heard' })), me, { cls: 'my-lines' });
 }
 
 // 장면 제목 + 공통/개인 표시 + 직전 장면 다시 보기
@@ -564,8 +576,7 @@ export function renderGame(root, s, me, ch, act) {
     const bottom = el('div', {});
     bottom.append(...secretCards(p, p.at));
     if (j?.said?.length) {
-      bottom.append(el('div', { class: 'story said' }, j.said.map((x) => el('p', { class: `dlg${x.role === me ? ' mine-line' : ''}`, 'data-mine': x.role === me ? '1' : null },
-        el('span', { class: 'who' }, x.who), el('span', { class: 'line' }, `“${x.t}”`)))));
+      bottom.append(chatLog(j.said, me, { cls: 'said', keep: `said:${p.at}` }));
     }
     const doneMe = j?.done?.[me];
     const waitNote = (txt) => el('p', { class: 'status-line' }, txt);

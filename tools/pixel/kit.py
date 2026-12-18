@@ -99,6 +99,32 @@ TH = {
  'dream74': dict(sky=[(0, '0e0618'), (30, '24103a'), (60, '4a1e50'), (90, '6a3060')], glow=(205, 30, 'c890ff', .2), moon=None, stars=0,
                  cloud=('1c0c2a', '5a2a60'), haze='3a1a44', amb=.5, ambc=(.95, .9, 1.0), lamp='e8d890', win='a870c8',
                  b1='2a1a34', b2='1e1228', b3='120a1a', ground='2a2030', wall='6a6448', wall2='4e4a36', floor='3e3026', ceil='1e1a16', trim='8a7a5a'),
+
+ # ===== 판결이 나지 않는 도시 (14차: 11월 서울 · 청운동 게이트 · 74층) =====
+ # 11월 초 서울 낮: 맑고 차가운 하늘, 낮게 뜬 해, 은행잎
+ 'nov': dict(sky=[(0, '5e8fc8'), (40, '93b8e0'), (75, 'd6e2ec'), (90, 'efe8dc')], glow=(330, 30, 'fff0d0', .3), moon=None, stars=0,
+             cloud=('c4d0dc', 'f6f4f0'), haze='d0d8e2', amb=1.0, ambc=(1.02, 1, .96), lamp='ffe2a8', win='d8e8fa',
+             b1='b0aca8', b2='94949e', b3='6c6e7a', ground='a49e96', wall='ebe4d8', wall2='d0c6b6', floor='a8865e', ceil='f2eee6', trim='5a6a96'),
+ # 11월 저녁: 다섯 시 반에 지는 해. 주황에서 남색으로 빨리
+ 'novdusk': dict(sky=[(0, '2a3060'), (32, '5a4a78'), (58, 'c8705a'), (78, 'f0a868'), (90, 'f8d0a0')], glow=(70, 66, 'ffa060', .45), moon=None, stars=4,
+                 cloud=('4a3c60', 'f09a70'), haze='c88878', amb=.84, ambc=(1.0, .86, .8), lamp='ffc070', win='ffd090',
+                 b1='4e4460', b2='3e3652', b3='262036', ground='5a4c58', wall='b89c8c', wall2='98806e', floor='6a5a58', ceil='3a2e3a', trim='5a6a96'),
+ # 11월 밤: 맑고 찬 밤. 탑 빛이 북쪽 하늘을 희게
+ 'novnight': dict(sky=[(0, '080c22'), (40, '141c40'), (70, '2a3260'), (90, '3c4270')], glow=(205, 70, 'e0e8ff', .14), moon=(360, 14, 5), stars=40,
+                  cloud=('10183a', '3a4480'), haze='343c6c', amb=.62, ambc=(.85, .86, 1.1), lamp='ffd090', win='ffe0a0',
+                  b1='282c48', b2='1e2238', b3='121428', ground='22263a', wall='4a4a60', wall2='3a3a50', floor='4a3e3c', ceil='20203a', trim='6a74a8'),
+ # 청운동 게이트: 3년 전 무너지기 직전의 상가를 베낀 곳. 색이 다 빠진 사진. 잿빛, 형광등만 희다
+ 'ash': dict(sky=[(0, '2a2a2e'), (40, '3e3e42'), (75, '56565a'), (90, '606064')], glow=(205, 40, 'e8e8e8', .1), moon=None, stars=0,
+             cloud=('343438', '5a5a5e'), haze='4a4a4e', amb=.7, ambc=(.96, .96, 1.0), lamp='f0f0e8', win='c8c8c4',
+             b1='6a6a6c', b2='545456', b3='3a3a3c', ground='5a5a5a', wall='8a8a88', wall2='6e6e6c', floor='5e5c5a', ceil='3e3e40', trim='9a9a96'),
+ # 74층 판결이 나지 않는 도시: 해 없는 은빛 하늘, 창백한 석회암, 흰 가면, 등불의 호박색
+ 'city74': dict(sky=[(0, '8a909c'), (40, 'aeb2ba'), (75, 'd2d2d4'), (90, 'e2e0dc')], glow=(205, 30, 'f4f2ec', .25), moon=None, stars=0,
+                cloud=('a4a8b0', 'e8e8e8'), haze='c4c6ca', amb=.92, ambc=(.98, .98, 1.02), lamp='ffc468', win='ffd890',
+                b1='c8c0b2', b2='aaa296', b3='847c72', ground='b8b0a2', wall='d8d0c0', wall2='bab2a2', floor='9a9282', ceil='6a6458', trim='4a4a52'),
+ # 74층 밤: 꺼진 등불 자리로 검은 물결이 넘어온다. 거의 흑백, 등불만 호박색
+ 'city74n': dict(sky=[(0, '06060a'), (40, '101016'), (75, '1c1c24'), (90, '24242c')], glow=(205, 60, 'ffb050', .08), moon=None, stars=0,
+                 cloud=('0e0e14', '2a2a32'), haze='1c1c24', amb=.5, ambc=(.9, .9, 1.0), lamp='ffb050', win='ffc070',
+                 b1='3a3834', b2='2c2a28', b3='1a1918', ground='2a2826', wall='4a4640', wall2='3a3632', floor='2e2a26', ceil='141210', trim='1a1a20'),
 }
 
 class Scene(Canvas):

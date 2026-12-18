@@ -331,6 +331,13 @@ async function loadGame(save, requester) {
   let s = save.s;
   if (s.players[requester]?.charId !== save.mine) s = swapRoles(s);
   if (!state.chapter) state.chapter = await getCampaign();
+  // 이전 데모의 저장: 지금 이야기에 없는 장면이면 불러오지 않는다
+  const lost = ['host', 'guest'].some((r) => s.players?.[r]?.at && !state.chapter.nodes?.[s.players[r].at]);
+  if (lost) {
+    phoneLine({ sys: true, text: '이전 데모의 저장이라 이어할 수 없어요. 새 이야기로 시작해 주세요.' });
+    state.link?.send({ t: 'chat', sys: true, text: '이전 데모의 저장이라 이어할 수 없어요. 새 이야기로 시작해 주세요.' });
+    return;
+  }
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
     state.game.npcAI = hostAI;
@@ -778,7 +785,8 @@ function onMessage(msg) {
       renderRoom();
       break;
     case 'chat':
-      phoneLine({ text: String(msg.text || '').slice(0, 300), ts: msg.ts, from: other(state.link.role) });
+      if (msg.sys) phoneLine({ sys: true, text: String(msg.text || '').slice(0, 300) });
+      else phoneLine({ text: String(msg.text || '').slice(0, 300), ts: msg.ts, from: other(state.link.role) });
       break;
     case 'state': {
       if (state.link?.role !== 'guest') return;

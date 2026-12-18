@@ -6,25 +6,27 @@ import numpy as np
 OUT = sys.argv[1]
 BLUE = '4d63ac'
 PEOPLE = {
- # 플레이어
- 'haru': ('임하루', dict(skin='fair', hair='5a3a2a', style='messy', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='round', brows='worried', mouth='small', blush=1, outfit='apron', colors=('f4f0e8', BLUE))),
- 'sian': ('류시안', dict(skin='fair', hair='1e2438', style='swept', iris=('141c34', '3a5488', '8aa8e0'), eyes='closed', brows='soft', mouth='smile', outfit='coat', colors=('f2f2f6', BLUE, 'c8d0e0'))),
- # 관리국·대응본부
- 'seryn': ('오세린', dict(skin='pale', hair='14141c', style='ponytail', iris=('14141c', '2a2a3a', '6a6a7a'), eyes='narrow', brows='straight', mouth='neutral', outfit='uniform', colors=('1a1c24', 'f4f4f8', '2a2c38'))),
- 'taesu': ('진태수', dict(skin='warm', hair='4a4a50', style='buzz', iris=('1a1a1a', '3a3a3a', '7a7a7a'), eyes='tired', brows='straight', mouth='neutral', stubble=1, outfit='jumper', colors=('e87a2a', 'f4e0c8'), wrinkles=1)),
+ # 플레이어 (14차 판결이 나지 않는 도시)
+ 'dohee': ('채도희', dict(skin='warm', hair='16161c', style='short', iris=('14141a', '3a3438', '7a6a6a'), eyes='tired', brows='straight', mouth='neutral', scar=[(36, 43), (39, 42)], outfit='coat', colors=('1c1c22', '9a9aa4', '2a2a30'))),
+ 'eungyeol': ('문은결', dict(skin='pale', hair='4a3428', style='swept', iris=('1e1814', '4a3a2e', '8a7a6a'), eyes='soft', brows='soft', mouth='small', glasses='c8ccd4', outfit='coat', colors=('7a7a82', 'c8c8cc', '5a5a62'))),
+ # 관리국·경찰
+ 'namgung': ('남궁현', dict(skin='warm', hair='34343a', style='slick', iris=('14141a', '2a2a32', '6a6a72'), eyes='narrow', brows='straight', mouth='smile', outfit='uniform', colors=('5a5e68', 'f4f4f8', '2a3a6a'), wrinkles=1)),
+ 'jinju': ('피진주', dict(skin='fair', hair='6a4030', style='ponytail', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='round', brows='raised', mouth='grin', blush=1, outfit='shirt', colors=('f4f4f8', 'e0e4ec'))),
+ 'narae': ('지나래', dict(skin='fair', hair='1a1a22', style='bob', iris=('1a1a22', '3a3a4a', '7a7a8a'), eyes='soft', brows='straight', mouth='small', outfit='shirt', colors=('8a7a6a', 'f0ece4'))),
+ 'kwak': ('곽만석', dict(skin='old', hair='8a8a8e', style='buzz', iris=('1a1a1a', '3a3a3a', '6a6a6a'), eyes='tired', brows='thick', mouth='frown', stubble=1, outfit='jumper', colors=('5a4e40', 'e8e0d0'), age='old', wrinkles=1)),
  # 의료원
- 'eunjae': ('서은재', dict(skin='warm', hair='2a2428', style='short', iris=('1a1414', '3a2a2a', '7a6a6a'), eyes='sharp', brows='straight', mouth='neutral', outfit='shirt', colors=('f8f8fc', 'e8ecf4'))),
- 'yuha': ('강유하', dict(skin='fair', hair='2a2430', style='bob', iris=('1a1a2a', '3a4a6a', '8a9ac0'), eyes='tired', brows='soft', mouth='small', outfit='shirt', colors=('c8dcec', 'e8f0f8'), wrinkles=1)),
- # 망원동
- 'minji': ('구민지', dict(skin='fair', hair='6a4030', style='ponytail', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='round', brows='raised', mouth='grin', blush=1, outfit='apron', colors=('f4f0e8', 'c84a4a'))),
- 'taeseok': ('윤태석', dict(skin='old', hair='c8c8cc', style='slick', iris=('1a1a1a', '3a3a3a', '6a6a6a'), eyes='old', brows='soft', mouth='smile', glasses='d8b060', glass_shape='round', outfit='coat', colors=('6a6a64', '8a8a80', 'f4f0e8'), age='old', wrinkles=1)),
- # 카이로
- 'nadia': ('나디아 파루크', dict(skin='deep', hair='14100e', style='long', iris=('1a100a', '4a3018', '9a7040'), eyes='sharp', brows='raised', mouth='grin', outfit='shirt', colors=('f4f0e4', 'e8e0d0'))),
- # 탑이 만든 사람들
- 'scarecrow': ('허수 촌장', dict(skin='straw', hair='b8904a', style='messy', iris=('0a0a0a', '1a1a1a', '3a3a3a'), eyes='round', brows='soft', mouth='small', outfit='jumper', colors=('8a3a2a', 'e8d098'), age='old')),
- 'inspector': ('검표원', dict(skin='void', hair='1e2e2a', style='buzz', iris=('0a0e0c', '0a0e0c', 'd8b060'), eyes='closed', brows='straight', mouth='neutral', outfit='uniform', colors=('1e2e2a', 'd8b060', '2a3a36'))),
- 'maru': ('마루', dict(skin='fair', hair='8a5a3a', style='messy', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='child', brows='raised', mouth='grin', blush=1, outfit='jumper', colors=('b83a32', 'f4e0c8'), age='child')),
- 'prompter': ('프롬프터', dict(skin='old', hair='d8d8dc', style='bun', iris=('2a1a14', '5a3a2a', '9a7a5a'), eyes='old', brows='soft', mouth='small', glasses='8a6a30', glass_shape='round', outfit='robe', colors=('2a1418', '3a1e22', 'd8a848'), age='old', wrinkles=1)),
+ 'eunsu': ('나은수', dict(skin='warm', hair='2a2224', style='bob', iris=('1a1414', '3a2a2a', '7a6a6a'), eyes='soft', brows='soft', mouth='smile', masktop=1, outfit='shirt', colors=('b8c8d8', 'e8f0f8'))),
+ 'kyungmin': ('도경민', dict(skin='fair', hair='3a2a22', style='messy', iris=('1a1414', '3a2a2a', '7a6a6a'), eyes='tired', brows='worried', mouth='small', outfit='shirt', colors=('c8d4e0', 'e8f0f8'))),
+ 'minhoMom': ('한민호의 어머니', dict(skin='old', hair='5a5258', style='bun', iris=('1a1414', '3a2a2a', '6a5a5a'), eyes='old', brows='worried', mouth='small', outfit='shirt', colors=('6a6a7a', 'e0dcd4'), age='old', wrinkles=1)),
+ 'seoyun': ('김서윤', dict(skin='fair', hair='2a1e1a', style='ponytail', iris=('1a1414', '4a3428', '9a7a5a'), eyes='child', brows='raised', mouth='small', blush=1, outfit='jumper', colors=('e8a040', 'f4f0e8'), age='child')),
+ # 74층 판결이 나지 않는 도시: 모두 흰 가면
+ 'osben': ('판관 오스벤', dict(skin='grey', hair='1a1816', style='slick', eyes='closed', mouth='neutral', mask='f4f2ec', mask_crack=[(26, 34), (25, 40)], outfit='robe', colors=('1e1a18', '2a2420', 'e8dcbc'), age='old')),
+ 'thea': ('테아', dict(skin='fair', hair='8a6a4a', style='long', eyes='closed', mouth='small', mask='f4f2ec', outfit='robe', colors=('7a7268', '5a5248', 'c8a050'))),
+ 'boro': ('보로', dict(skin='old', hair='d8d4cc', style='buzz', eyes='closed', mouth='neutral', mask='ece8e0', beard='short', beard_col='d8d4cc', outfit='apron', colors=('6a5a48', '8a7a5a'), age='old')),
+ 'has': ('원로 하스', dict(skin='old', hair='c8c4bc', style='bun', eyes='closed', mouth='neutral', mask='f0ece4', outfit='robe', colors=('4a4440', '3a3430', 'c8c8c8'), age='old')),
+ 'gatekeeper': ('성문지기', dict(skin='warm', hair='4a4038', style='buzz', eyes='closed', mouth='neutral', mask='f4f2ec', outfit='armor', colors=('8a8478', 'a89e8e', '6a6458'), age='big')),
+ 'maid': ('하녀', dict(skin='fair', hair='5a4a3a', style='bun', eyes='closed', mouth='neutral', mask='f4f2ec', outfit='apron', colors=('6a6a70', 'e8e4dc'))),
+ 'citizen': ('시민', dict(skin='warm', hair='6a5a48', style='short', eyes='closed', mouth='neutral', mask='f4f2ec', outfit='shirt', colors=('8a8478', 'a8a296'))),
 }
 
 os.makedirs(OUT, exist_ok=True)

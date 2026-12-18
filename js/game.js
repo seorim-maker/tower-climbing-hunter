@@ -244,6 +244,35 @@ export function cookTier(die, margin, rare) {
   return margin >= 0 ? 4 : margin >= -6 ? 3 : margin >= -12 ? 2 : 1;
 }
 
+// NPC 대답 한 줄을 묘사와 대사로 나눈다
+export function splitTalkLine(raw, npcName = '') {
+  let t = String(raw || '').trim();
+  if (!t) return [];
+  const nm = String(npcName || '');
+  // '이름: “…”' 같은 머리표는 뗀다
+  if (nm && t.startsWith(nm + ':')) t = t.slice(nm.length + 1).trim();
+  t = t.replace(/^[가-힣A-Za-z ]{1,10}:\s*(?=[“"*])/, '');
+  const out = [];
+  const re = /“([^”]*)”|"([^"]*)"/g;
+  let last = 0, m, quoted = false;
+  const pushAct = (x) => { const v = x.replace(/\*/g, '').trim(); if (v && !/^[.,·…\s]+$/.test(v)) out.push({ act: true, t: v }); };
+  while ((m = re.exec(t))) {
+    quoted = true;
+    pushAct(t.slice(last, m.index));
+    const v = (m[1] ?? m[2] ?? '').trim();
+    if (v) out.push({ act: false, t: `“${v}”` });
+    last = re.lastIndex;
+  }
+  if (quoted) { pushAct(t.slice(last)); return out; }
+  if (t.startsWith('*')) return [{ act: true, t: t.replace(/\*/g, '').trim() }];
+  if (/^[‘'…]/.test(t)) return [{ act: false, t }];
+  // 따옴표도 *도 없는 줄: 그 사람이 주어인 서술(‘서은재가 …한다.’)만 묘사로, 나머지는 대사로 본다
+  const given = nm.length > 2 ? nm.slice(-2) : nm;
+  const subj = new RegExp(`^(${[nm, given].filter(Boolean).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')}|그|그녀)(이|가|은|는|의)\\s`);
+  if (subj.test(t) && /[다]\.?$/.test(t)) return [{ act: true, t }];
+  return [{ act: false, t: `“${t}”` }];
+}
+
 export class GameHost {
   // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
   constructor(chapter, chars, dice, publish) {
@@ -973,17 +1002,17 @@ export class GameHost {
     }
   }
 
-  // NPC 대답 한 줄: {who, text}는 그 사람의 말, '*'로 시작하는 줄은 행동 묘사(나레이션), 나머지는 상대의 말
+  // NPC 대답 한 줄: {who, text}는 그 사람의 말, '*'로 시작하는 부분은 행동 묘사(나레이션), 따옴표 안은 대사.
+  // AI가 '*고개를 끄덕인다.* “그래.”'처럼 한 줄에 섞어 써도 묘사와 대사를 나눠 보여 준다.
   talkReply(role, line, npcName) {
     if (line && typeof line === 'object') {
       if (line.act) return this.talkPush(role, { kind: 'act', who: '', t: line.act });
       return this.talkPush(role, { kind: 'npc', who: line.who || npcName, t: line.text });
     }
-    const t = String(line ?? '');
-    if (t.startsWith('*')) return this.talkPush(role, { kind: 'act', who: '', t: t.slice(1).trim() });
-    // 따옴표로 시작하는 말만 대사다. 나머지(‘누가 무엇을 한다’)는 나레이션으로 보여 준다.
-    if (!/^[“"‘'…]/.test(t.trim())) return this.talkPush(role, { kind: 'act', who: '', t });
-    return this.talkPush(role, { kind: 'npc', who: npcName, t });
+    for (const seg of splitTalkLine(String(line ?? ''), npcName)) {
+      if (seg.act) this.talkPush(role, { kind: 'act', who: '', t: seg.t });
+      else this.talkPush(role, { kind: 'npc', who: npcName, t: seg.t });
+    }
   }
 
   talkSay(role, text) {

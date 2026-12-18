@@ -116,6 +116,10 @@ def portrait(spec):
     p.fill(head & (X > 32 + wide - 4) & (Y > 29), skin[2], False)
     p.fill(head & (X < 28) & (Y > 30) & (Y < 36) & (X > 32 - wide + 2), skin[0], False)
     if g('paint'): p.fill(head & (Y > 26), g('paint'), False); p.fill(head & (Y > 26) & (X > 40), sh(g('paint'), .88), False)
+    if g('masktop'):  # 가면이 벗겨진 자국: 이마부터 콧등까지 하얗다
+        mt = head & (Y < 36) & (Y > 16) & ~((Y > 33) & (np.abs(X - 32) > 6))
+        p.fill(mt, 'fbfbf8', False); p.fill(mt & (X > 32 + wide - 4), 'e4e2dc', False)
+        p.fill(mt & ~np.roll(mt, -1, 0) & (Y > 30), lerp(skin[1], 'd8d4cc', .5), False)
     # ---- features
     ey = 29 if age != 'child' else 30
     iris = g('iris', ('2a2030', '5a4a60', '9a8aa0')); ek = g('eyes', 'soft')
@@ -152,6 +156,12 @@ def portrait(spec):
             fr = rect(x0, ey - 2, x0 + 10, ey + 7) & ~rect(x0 + 1, ey - 1, x0 + 9, ey + 6) if g('glass_shape', 'rect') == 'rect' else (p.ell(x0 + 5, ey + 2.5, 5, 4.5) & ~p.ell(x0 + 5, ey + 2.5, 4, 3.5))
             p.fill(fr, gc, False); p.px(x0 + 2, ey, 'ffffff'); p.px(x0 + 3, ey - 1 if g('glass_shape', 'rect') == 'rect' else ey, 'ffffff')
         p.fill(rect(31, ey, 33, ey + 1), gc, False)
+    if g('mask'):  # 74층 시민의 흰 가면: 얼굴 전체, 눈구멍 둘, 다문 입 자국
+        mc_ = g('mask'); mm = head & (Y > 17)
+        p.fill(mm, mc_, False); p.fill(mm & (X > 32 + wide - 4), sh(mc_, .86), False); p.fill(mm & (X < 32 - wide + 3), sh(mc_, .93), False)
+        for x0 in (23, 35): p.fill(rect(x0, ey + 1, x0 + 6, ey + 4), '1a1618', False)
+        p.fill(rect(30, 41, 34, 42), sh(mc_, .7), False)
+        if g('mask_crack'): p.fill(p.line(g('mask_crack')), sh(mc_, .6), False)
     # ---- front hair
     fr = None
     if hs == 'short': fr = p.ell(32, 22, 16, 13.5) & (Y < zig([(15, 33), (18, 24), (21, 29), (24, 23), (27, 28), (30, 22), (33, 27), (36, 22), (39, 28), (42, 23), (45, 30), (49, 31)]))

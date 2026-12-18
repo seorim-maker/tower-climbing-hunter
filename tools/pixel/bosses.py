@@ -135,11 +135,92 @@ def inspector():
     return s
 
 
+def rubble_keeper():
+    """청운동 게이트, 잔해를 모으는 것: 공중에 멈춘 잔해가 모여 선 거인. 몸에 박힌 멈춘 시계 셋"""
+    s = SC.S['atrium'](); s.t = dict(s.t, amb=.55)
+    cx = 205; r = np.random.default_rng(14)
+    body = s.poly([(cx - 46, H), (cx - 40, 44), (cx - 26, 18), (cx + 26, 18), (cx + 40, 44), (cx + 46, H)])
+    for _ in range(900):
+        x, y = cx + r.normal(0, 30), r.uniform(10, H)
+        if body[min(int(y), H - 1), min(max(int(x), 0), W - 1)]:
+            w = r.integers(2, 6); h = r.integers(1, 4)
+            s.fill(s.rect(x, y, x + w, y + h), hexc(['6a6a68', '8a8a86', '4a4a48', 'a8a8a2'][_ % 4]))
+    for sg in (-1, 1):  # 철근 팔
+        s.fill(s.line([(cx + sg * 34, 34), (cx + sg * 64, 52), (cx + sg * 80, 82)], 2), hexc('5a4a42'))
+        for k in range(6): s.fill(s.rect(cx + sg * (60 + k * 3), 50 + k * 5, cx + sg * (60 + k * 3) + 4, 52 + k * 5), hexc('7a7a76'))
+    for k in range(4):  # 몸에 이어 붙인 간판과 셔터 조각
+        x, y = cx - 30 + k * 16, 40 + (k % 2) * 18
+        s.fill(s.rect(x, y, x + 14, y + 6), hexc(['c8c8c4', '9a9a96', 'b0b0ac', '8a8a88'][k])); s.fill(s.rect(x + 2, y + 2, x + 10, y + 3), hexc('5a5a58'), lit=False)
+    s.fill(s.rect(cx - 6, 64, cx + 6, 90) & (s.Y.astype(int) % 4 == 0), hexc('a8a8a4'))  # 계단 조각
+    SC.clockface(s, cx, 12, 11, 2.2, rim='2a2a2a', face='e8e8e0')  # 머리: 상가 중앙의 둥근 시계 (앞으로 간다)
+    s.lamps.append((cx, 12, 40, hexc('f4f4ee'), .4))
+    SC.debris(s, 80, cx, 40, 70, 30, 21, '5a5a58')
+    return s
+
+
+def executioner():
+    """74층 밤의 집행인: 두건 쓴 키 큰 것. 얼굴 자리는 그늘. 쇠사슬 끝에 종"""
+    s = SC.S['night_square'](); s.t = dict(s.t, amb=.62)
+    cx = 205
+    s.rgb += (np.clip(1 - np.hypot((s.X - cx) / 1.6, s.Y - 44) / 90, 0, 1) ** 1.5)[..., None] * hexc('8a7a6a') * .55  # 등 뒤 마지막 등불의 안개
+    cloak = s.poly([(cx - 30, H), (cx - 16, 34), (cx - 12, 22), (cx + 12, 22), (cx + 16, 34), (cx + 30, H)])
+    s.fill(cloak, hexc('0c0c12'), lit=False)
+    s.fill(cloak & (s.X < cx - 6), hexc('15151d'), lit=False)  # 왼쪽 주름에만 등불 빛
+    n = s.noise(3, 1, 3, seed=5)
+    s.fill(cloak & (n > .64), hexc('1c1c26'), .7, lit=False)
+    for k in range(10):  # 바닥으로 흘러내리는 검은 물결 자락
+        x = cx - 40 + k * 9; s.fill(s.line([(x, 80), (x - 6 + k, H)], 2), hexc('020203'), lit=False)
+    hood = s.poly([(cx, -2), (cx + 14, 14), (cx + 15, 28), (cx - 15, 28), (cx - 14, 14)])
+    s.fill(hood, hexc('101018'), lit=False)
+    s.fill(hood & (s.X < cx - 8), hexc('1e1e2a'), lit=False)
+    s.fill(s.line([(cx, -2), (cx - 14, 14), (cx - 15, 28)]), hexc('2a2a38'), .8, lit=False)  # 두건 가장자리
+    face = s.poly([(cx - 8, 12), (cx + 8, 12), (cx + 9, 22), (cx, 27), (cx - 9, 22)])
+    s.fill(face, hexc('000000'), lit=False)  # 얼굴 자리는 그늘
+    s.fill(face & (s.Y > 19) & (s.Y < 22) & (np.abs(s.X - cx) < 4), hexc('06060a'), lit=False)
+    s.fill(s.line([(cx - 14, 36), (cx - 24, 58), (cx - 20, 76)], 3), hexc('0c0c12'), lit=False)  # 늘어뜨린 왼팔
+    arm = s.poly([(cx + 12, 32), (cx + 18, 30), (cx + 34, 44), (cx + 40, 42), (cx + 40, 48), (cx + 32, 52), (cx + 14, 42)])
+    s.fill(arm, hexc('0c0c12'), lit=False)  # 사슬을 쥔 오른팔, 넓은 소매
+    pts = [(cx + 40 + i * 1.5, 48 + i * 2.6 + (i * (12 - i)) * .1) for i in range(13)]
+    for i, (x, y) in enumerate(pts):  # 쇠사슬 고리
+        s.fill(s.rect(x - 1, y - 1, x + 1, y + 1.5), hexc('7a7a88') if i % 2 else hexc('4a4a56'), lit=False)
+    bx, by = pts[-1][0], pts[-1][1] + 2
+    s.fill(s.disc(bx, by + 3, 3), hexc('4a3818'), lit=False)
+    bell = s.poly([(bx - 3, by + 3), (bx + 3, by + 3), (bx + 6, by + 11), (bx - 6, by + 11)])
+    s.fill(bell, hexc('4a3818'), lit=False)
+    s.fill((bell | s.disc(bx, by + 3, 3)) & (s.X < bx - 1) & (s.X > bx - 4), hexc('7a5c24'), lit=False)
+    s.fill(s.rect(bx - 7, by + 11, bx + 7, by + 12), hexc('2e2410'), lit=False)
+    s.fill(s.disc(bx, by + 13, 1.2), hexc('1a160e'), lit=False)
+    return s
+
+
+def osben():
+    """74층 판관 오스벤: 사 미터의 판관. 스무 개 넘는 팔이 같은 판결문을 쓴다. 흰 가면 아래로 300년 치 종이"""
+    s = SC.S['judge_house'](); s.t = dict(s.t, amb=.5)
+    cx = 205
+    robe = s.poly([(cx - 60, H), (cx - 34, 40), (cx - 20, 22), (cx + 20, 22), (cx + 34, 40), (cx + 60, H)])
+    s.fill(robe, hexc('1e1a18')); s.fill(robe & (s.X > cx + 8), hexc('16120f'))
+    s.fill(s.poly([(cx - 4, 22), (cx + 4, 22), (cx + 2, H), (cx - 2, H)]), hexc('e8dcbc'), .9)  # 가슴에서 흘러내리는 판결문
+    for y in range(28, H, 5): s.fill(s.rect(cx - 1.5, y, cx + 1.5, y + 1), hexc('6a5a48'), .7, lit=False)
+    s.fill(s.disc(cx, 14, 10), hexc('1e1a18'))
+    mask = s.poly([(cx - 7, 5), (cx + 7, 5), (cx + 7, 18), (cx, 24), (cx - 7, 18)]); s.fill(mask, hexc('f4f2ec'), lit=False)
+    s.fill(s.rect(cx - 4, 11, cx - 1, 12) | s.rect(cx + 1, 11, cx + 4, 12), hexc('1a1a1a'), lit=False)
+    s.fill(s.line([(cx - 5, 16), (cx - 5, 22)]) | s.line([(cx + 5, 16), (cx + 5, 22)]), hexc('8a8478'), .8, lit=False)  # 가면의 금 (눈물 자국)
+    for i in range(24):  # 팔 스물넷, 팔마다 펜과 종이
+        side = -1 if i % 2 else 1; j = i // 2
+        x0, y0 = cx + side * 18, 28 + j * 3
+        ex, ey = cx + side * (44 + j * 9), 24 + j * 4
+        x1, y1 = cx + side * (40 + j * 11), 50 + j * 4
+        s.fill(s.line([(x0, y0), (ex, ey)]) | s.line([(ex, ey), (x1, y1)]), hexc('2a2420'))
+        s.fill(s.rect(x1 - 4, y1, x1 + 4, y1 + 3), hexc('f0e8d0')); s.fill(s.line([(x1, y1), (x1 + side * 2, y1 - 5)]), hexc('1a1a1a'), lit=False)
+    for x in (cx - 90, cx + 90): s.glowfill(s.disc(x, 40, 3), hexc('ffc468'), 1.0); s.lamps.append((x, 40, 70, hexc('ffb050'), .8))
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben):
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')
