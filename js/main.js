@@ -334,6 +334,7 @@ async function loadGame(save, requester) {
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
     state.game.npcAI = hostAI;
+    state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
   }
   state.introShown = true;
   state.jSent = null;
@@ -649,6 +650,7 @@ async function startGame() {
   state.jSent = null;
   state.game = new GameHost(chapter, chars, state.dice, publishState);
   state.game.npcAI = hostAI;
+  state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
   state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
 }

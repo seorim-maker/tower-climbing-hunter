@@ -316,11 +316,13 @@ function continueBtn(label, onClick, disabled = false) {
 
 // 'say' 장면: 대사를 직접 쓴다
 function sayBox(key, prompt, onSay, onSkip) {
-  const ta = el('textarea', { id: 'say-input', maxlength: String(SAY_MAX), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다.' });
+  const ta = el('textarea', { id: 'say-input', maxlength: String(SAY_MAX), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다. (Enter로 보내기, Shift+Enter로 줄 바꿈)' });
   ta.value = ui.drafts[key] || '';
   const count = el('span', { class: 'say-count' }, `(${ta.value.length})/(${SAY_MAX})`);
   ta.addEventListener('input', () => { ui.drafts[key] = ta.value; count.textContent = `(${ta.value.length})/(${SAY_MAX})`; });
   const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; markSend(); onSay(t); };
+  // Enter로 보내고, Shift+Enter로 줄을 바꾼다
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   return el('div', { class: 'say-box' },
     el('div', { class: 'hint' }, prompt),
     ta,
@@ -804,10 +806,10 @@ export function renderHud(s, me, ch) {
 function ultCutin(s) {
   const c = s.battle?.cutin;
   const key = c ? `${s.battle.name}#${c.id}#${c.at || 0}` : null;
+  // 처음 받은 상태에 이미 있던 컷인(불러오기·다시 연결)은 띄우지 않는다.
+  // 두 컴퓨터의 시계가 달라서 시각으로 거르면 한쪽에만 뜨므로, '처음 본 것인지'로만 고른다
+  if (ui.cutSeen === undefined) { ui.cutSeen = key; return; }
   if (!c || ui.cutSeen === key) return;
-  ui.cutSeen = key;
-  // 오래된 컷인(불러오기·다시 연결)은 띄우지 않는다
-  if (c.at && Math.abs(Date.now() - c.at) > 6000) return;
   ui.cutSeen = key;
   const box = $('ult-cutin');
   if (!box) return;

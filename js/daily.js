@@ -615,7 +615,6 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const o = other(role);
       if (!this.s.players[o].dead) {
         this.journal(o, { k: 'heard', who: p.char.name, t });
-        this.toast(`${p.char.name}: ${t.slice(0, 40)}`, o);
       }
       return true;
     },

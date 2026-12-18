@@ -141,6 +141,15 @@ export function fillText(text, s, me) {
 }
 
 const norm = (t) => String(t || '').replace(/\s+/g, '').toLowerCase();
+// AI가 없을 때 쓰는 낱말 찾기. 두 글자 이상 낱말은 말 속에 있으면 맞고,
+// 한 글자 낱말('웃', '밥')은 그 글자로 시작하는 낱말 뒤에 조사·어미만 붙었을 때만 맞는다 (웃어른·웃음 ≠ 웃)
+const JOSA = /^(은|는|이|가|을|를|에|에서|에게|께|도|만|랑|이랑|하고|와|과|의|로|으로|요|야|이야|이에요|예요|이요|지|죠|어|었|었어|어요|었어요|고|게|을까|ㄹ까|네|나|니|냐|다|던|든|라|래|자)?[?!.,~…]*$/;
+function keyHit(text, key) {
+  const k = String(key).toLowerCase().replace(/\s+/g, '');
+  if (!k) return false;
+  if (k.length >= 2) return norm(text).includes(k);
+  return String(text).toLowerCase().split(/[\s,.!?~…'"“”‘’()]+/).some((w) => w.startsWith(k) && JOSA.test(w.slice(k.length)));
+}
 
 // 노드의 본문 + 조건이 맞는 묘사를 페이지 배열로 만든다. (각 페이지는 문자열/대사 객체 배열)
 export function pagesOf(lines, views, ctx) {
@@ -975,26 +984,26 @@ export class GameHost {
     const npc = this.npcOf(node);
     const st = this.talkState(role);
     this.talkPush(role, { kind: 'player', role, who: p.char.name, t: text });
-    const n = norm(text);
     const ctx = this.ctx(role);
-    // 키워드가 맞으면 AI를 거치지 않고 정해진 대답을 바로 한다 (빠르고 틀리지 않는다)
+    this.aiBusy = this.aiBusy || new Set();
+    // AI가 있으면 언제나 AI가 대답한다. 주제(털어놓을 이야기)는 AI가 말의 뜻을 보고 알아챈다
+    // (낱말 한 글자가 겹쳤다고 정해진 대사를 내밀지 않는다)
+    if (this.npcAI && !npc.noAI && this.aiAvail?.() !== false) {
+      // 이미 대답을 기다리는 중이면 이 말도 이어서 듣게 한다 (따로 엉뚱한 대답을 하지 않는다)
+      if (this.aiBusy.has(st)) { st.aiMore = true; return this.emit(); }
+      this.askAI(role, st, node, npc);
+      return this.emit();
+    }
+    // AI가 없을 때만 낱말로 주제를 찾는다. 낱말은 말 속의 한 단어로 쓰였을 때만 맞는다
     let kw = null, again = null;
     for (const tp of npc.topics || []) {
-      if (!tp.keys.some((k) => n.includes(norm(k)))) continue;
+      if (!tp.keys.some((k) => keyHit(text, k))) continue;
       if (!meets(tp.if, ctx)) continue;
       if (tp.once !== false && st.hit[tp.id]) { if (tp.again) { again = tp.again; break; } continue; }
       kw = tp; break;
     }
     if (kw) return this.talkFinish(role, st, kw, null);
     if (again) return this.talkFinish(role, st, null, again);
-    // 키워드가 없으면 AI NPC가 대답한다. 기다리는 동안 다른 행동은 막지 않는다
-    this.aiBusy = this.aiBusy || new Set();
-    if (this.npcAI && !npc.noAI) {
-      // 이미 대답을 기다리는 중이면 이 말도 이어서 듣게 한다 (따로 엉뚱한 대답을 하지 않는다)
-      if (this.aiBusy.has(st)) { st.aiMore = true; return this.emit(); }
-      this.askAI(role, st, node, npc);
-      return this.emit();
-    }
     return this.talkFinish(role, st, null, null);
   }
 
@@ -1015,9 +1024,11 @@ export class GameHost {
         this.aiBusy.delete(st);
         st.thinking = null;
         if (ai?.remember?.length) this.npcRemember(npc.name, ai.remember);
-        const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic) : null;
-        // AI가 주제를 알아챘으면 그 주제의 정해진 대답을 쓴다 (내용이 틀어지지 않게)
-        if (tp && !(tp.once !== false && st.hit[tp.id])) this.talkFinish(role, st, tp, null);
+        const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic && meets(x.if, this.ctx(role))) : null;
+        // AI가 주제를 알아챘으면 AI 자신의 말로 털어놓는다. 주제의 효과(메모·신뢰 등)만 게임이 붙인다.
+        // AI가 말을 비워 두었을 때만 정해진 대사를 쓴다
+        if (tp && ai?.lines?.length) this.talkFinish(role, st, tp, ai.lines);
+        else if (tp) this.talkFinish(role, st, tp, null);
         else if (ai?.lines?.length) this.talkFinish(role, st, null, ai.lines);
         else {
           const why = !ai || ai.fail === 'nokey' ? 'AI 키가 없어요. 설정 메뉴에서 Gemini 키를 넣으면 자유롭게 대화할 수 있어요' : ai.fail;
@@ -1061,8 +1072,10 @@ export class GameHost {
     const npc = this.npcOf(this.node(this.s.players[role].at));
     let reply = lines;
     if (tp) {
+      const first = !st.hit[tp.id];
       st.hit[tp.id] = true;
-      reply = tp.reply;
+      reply = lines || tp.reply;
+      if (!first) { for (const line of [].concat(reply)) this.talkReply(role, line, npc.name); return this.emit(); }
       if (tp.trust) st.trust += tp.trust;
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: tp.know, memo: tp.memo });
       if (tp.flag) this.applyEffects(role, { flag: tp.flag });
