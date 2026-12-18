@@ -140,6 +140,8 @@ for k, n in nodes.items():
         cond(o.get('if'), k)
         for r in (o.get('results') or {}).values():
             eff(r, k)
+        for a in (o.get('ask') or {}).get('opts') or []:
+            eff(a.get('fx'), k)
     for key in ('next', 'win', 'lose', 'ok', 'fail'):
         link(k, n.get(key), key)
     eff(n.get('effects'), k)

@@ -21,6 +21,8 @@ PEOPLE = {
  # 카이로
  'nadia': ('나디아 파루크', dict(skin='deep', hair='14100e', style='long', iris=('1a100a', '4a3018', '9a7040'), eyes='sharp', brows='raised', mouth='grin', outfit='shirt', colors=('f4f0e4', 'e8e0d0'))),
  # 탑이 만든 사람들
+ 'scarecrow': ('허수 촌장', dict(skin='straw', hair='b8904a', style='messy', iris=('0a0a0a', '1a1a1a', '3a3a3a'), eyes='round', brows='soft', mouth='small', outfit='jumper', colors=('8a3a2a', 'e8d098'), age='old')),
+ 'inspector': ('검표원', dict(skin='void', hair='1e2e2a', style='buzz', iris=('0a0e0c', '0a0e0c', 'd8b060'), eyes='closed', brows='straight', mouth='neutral', outfit='uniform', colors=('1e2e2a', 'd8b060', '2a3a36'))),
  'maru': ('마루', dict(skin='fair', hair='8a5a3a', style='messy', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='child', brows='raised', mouth='grin', blush=1, outfit='jumper', colors=('b83a32', 'f4e0c8'), age='child')),
  'prompter': ('프롬프터', dict(skin='old', hair='d8d8dc', style='bun', iris=('2a1a14', '5a3a2a', '9a7a5a'), eyes='old', brows='soft', mouth='small', glasses='8a6a30', glass_shape='round', outfit='robe', colors=('2a1418', '3a1e22', 'd8a848'), age='old', wrinkles=1)),
 }

@@ -458,7 +458,7 @@ function placePanel(s, me, ch, act) {
         const lines = [el('p', { class: 'hint' }, w.desc)];
         if (w.picky) {
           if (t === 'ok' && p.charId === 'haru') lines.push(el('p', { class: 'npc-line' }, w.trust.haru));
-          else if (t === 'ok') lines.push(el('p', { class: 'npc-line' }, `${w.name}이(가) 고개를 끄덕인다. 국밥 값은 했다는 얼굴이다.`));
+          else if (t === 'ok') lines.push(el('p', { class: 'npc-line' }, `${w.name}이(가) 고개를 끄덕인다. 고맙다는 얼굴이다.`));
           else if (t === 'withHaru') lines.push(el('p', { class: 'npc-line' }, w.trust.withHaru));
           else {
             lines.push(el('p', { class: 'npc-line' }, w.trust.refuse));

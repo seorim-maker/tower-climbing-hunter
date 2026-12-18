@@ -82,8 +82,64 @@ def audience():
     return s
 
 
+def scale_merchant():
+    """망원시장 게이트 눈금 없는 상인: 머리 대신 눈금 없는 저울판을 단 키 큰 상인, 손마다 놋쇠 추"""
+    s = SC.S['night_market'](); s.t = dict(s.t, amb=.45)
+    cx = 205
+    coat = s.poly([(cx - 30, 100), (cx - 18, 40), (cx + 18, 40), (cx + 30, 100)])
+    s.fill(coat, hexc('2a1e1a')); s.fill(coat & (s.X > cx + 4), hexc('1a1210'))
+    s.fill(s.rect(cx - 2, 40, cx + 2, 100), hexc('8a6a3a'), .6)  # 앞섶 단추 줄
+    face = s.disc(cx, 26, 15); s.fill(face, hexc('e8d8a8')); s.fill(face & ~s.disc(cx, 26, 13), hexc('b8904a'))  # 눈금 없는 저울판
+    s.fill(s.line([(cx, 26), (cx + 9, 18)], 1), hexc('2a1a10'), lit=False); s.glowfill(s.disc(cx, 26, 1.5), hexc('ffd080'), 1.0)
+    s.lamps.append((cx, 26, 90, hexc('ffd080'), .8))
+    for sg in (-1, 1):
+        s.fill(s.line([(cx + sg * 18, 44), (cx + sg * 44, 62), (cx + sg * 52, 80)], 3), hexc('2a1e1a'))
+        s.fill(s.line([(cx + sg * 52, 80), (cx + sg * 52, 88)]), hexc('8a7a5a'))
+        s.fill(s.poly([(cx + sg * 52 - 5, 88), (cx + sg * 52 + 5, 88), (cx + sg * 52 + 7, 98), (cx + sg * 52 - 7, 98)]), hexc('b8904a'))
+    for k in range(5): SC.price_tag(s, cx - 24 + k * 11, 50 + (k % 2) * 8)
+    return s
+
+
+def gleaner():
+    """73층 이삭 줍는 것: 짚과 놋쇠로 된 거대한 허리 굽은 형체, 긴 갈퀴 팔, 등에 이삭 자루"""
+    s = SC.S['harvest_field'](); s.t = dict(s.t, amb=.8)
+    cx = 205
+    body = s.poly([(cx - 46, 96), (cx - 40, 50), (cx - 10, 26), (cx + 30, 30), (cx + 44, 56), (cx + 40, 96)])
+    s.fill(body, hexc('5a4024')); s.fill(body & (s.noise(1, 3, 1, seed=9) > .55), hexc('7a5a2e')); s.fill(body & (s.X > cx + 18), hexc('3a2816'), .7)
+    s.rim(body, 0, 1, hexc('ffd890'), .6)
+    s.fill(s.disc(cx + 26, 50, 22) & (s.Y < 60), hexc('6a3a24'))  # 자루
+    head = s.disc(cx - 18, 34, 10); s.fill(head, hexc('b8904a')); s.fill(head & (s.X > cx - 14), hexc('8a6a30'))
+    for ex in (-22, -14): s.glowfill(s.disc(cx + ex, 33, 1.6), hexc('fff0a0'), 1.0)
+    s.lamps.append((cx - 18, 33, 60, hexc('ffe8a0'), .6))
+    for sg, ln in ((-1, 70), (1, 40)):
+        x0 = cx - 30 if sg < 0 else cx + 30
+        s.fill(s.line([(x0, 56), (x0 + sg * ln * .6, 74), (x0 + sg * ln, 92)], 2), hexc('8a6a3a'))
+        for j in range(5): s.fill(s.line([(x0 + sg * ln - 6 + j * 3, 92), (x0 + sg * ln - 7 + j * 3, 99)]), hexc('b8904a'))
+    return s
+
+
+def inspector():
+    """74층 검표원: 얼굴 없는 역무원 모자, 긴 놋쇠 집게, 등 뒤로 기우는 거대한 저울"""
+    s = SC.S['station_hall'](); s.t = dict(s.t, amb=.45)
+    cx = 205
+    coat = s.poly([(cx - 26, 100), (cx - 16, 34), (cx + 16, 34), (cx + 26, 100)])
+    s.fill(coat, hexc('1e2e2a')); s.fill(coat & (s.X > cx + 4), hexc('14201e'))
+    for y in range(44, 96, 9): s.fill(s.disc(cx - 3, y, 1.2) | s.disc(cx + 3, y, 1.2), hexc('d8b060'))
+    s.fill(s.rect(cx - 9, 22, cx + 9, 34), hexc('0a0e0c'), lit=False)  # 얼굴 없는 그늘
+    s.fill(s.rect(cx - 14, 18, cx + 14, 22), hexc('1e2e2a')); s.fill(s.rect(cx - 10, 10, cx + 10, 18), hexc('2a3a36'))
+    s.fill(s.rect(cx - 10, 16, cx + 10, 18), hexc('b8904a')); s.glowfill(s.disc(cx, 13, 2), hexc('ffd890'), .9)
+    for sg in (-1, 1):
+        s.fill(s.line([(cx + sg * 16, 40), (cx + sg * 34, 58), (cx + sg * 40, 72)], 2), hexc('1e2e2a'))
+    s.fill(s.line([(cx + 40, 72), (cx + 60, 60)], 1), hexc('d8b060')); s.fill(s.line([(cx + 40, 72), (cx + 62, 66)], 1), hexc('d8b060'))  # 집게
+    s.glowfill(s.disc(cx + 62, 62, 1.5), hexc('fff0c0'), 1.0); s.lamps.append((cx + 60, 62, 50, hexc('fff0c0'), .7))
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for f in (static_witness, dead_letter, veil_warden, audience):
+    import sys as _s
+    sel = _s.argv[2:]
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector):
+        if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

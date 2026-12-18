@@ -86,6 +86,15 @@ TH = {
  'rain68': dict(sky=[(0, '323c48'), (40, '4c5864'), (75, '6e7a82'), (90, '7e888e')], glow=(205, 50, 'c8d4dc', .08), moon=None, stars=0,
                 cloud=('3a4450', '64707a'), haze='5e6a74', amb=.72, ambc=(.86, .94, 1.0), lamp='ffd890', win='ffd890', rain=True,
                 b1='5a5e66', b2='464a54', b3='30343c', ground='3e444a', wall='8a7a68', wall2='6a5c4e', floor='5a4a3c', ceil='3a3028', trim='b83a32'),
+ # ===== 편도 (13차: 73층 들판 · 74층 무게의 역) =====
+ # 73층 추수가 끝난 들판: 낮게 깔린 늦은 오후 금빛, 짚 색 땅
+ 'field73': dict(sky=[(0, '6a8ab8'), (34, 'b8b8c0'), (62, 'f0c890'), (84, 'ffe0a8'), (90, 'fff0c8')], glow=(320, 62, 'ffd890', .45), moon=None, stars=0,
+                 cloud=('c8a8a0', 'fff0d0'), haze='f0d0a0', amb=.94, ambc=(1.04, .96, .86), lamp='ffc870', win='ffd890',
+                 b1='9a8a6a', b2='7a6a4a', b3='5a4a32', ground='c8a860', wall='a8804e', wall2='8a6440', floor='9a7a4a', ceil='5a4028', trim='8a4a2a'),
+ # 74층 무게의 역: 해 없는 지하. 녹슨 놋쇠와 창백한 형광등, 청록 그림자
+ 'station74': dict(sky=[(0, '0a1414'), (40, '14201e'), (75, '1e2c2a'), (90, '263432')], glow=(205, 40, 'd8f0e0', .12), moon=None, stars=0,
+                   cloud=('101a1a', '2a3a38'), haze='1e2c2a', amb=.62, ambc=(.86, 1.0, .96), lamp='e8f8e8', win='c8e8d8',
+                   b1='2a3432', b2='1e2826', b3='121a18', ground='2a2e2a', wall='5a6a62', wall2='44524c', floor='3a3a34', ceil='1a2220', trim='b8904a'),
  # 74층 끝없는 집: 꺼져 가는 노란 전등, 바랜 벽지, 바깥은 감긴 눈꺼풀의 보라
  'dream74': dict(sky=[(0, '0e0618'), (30, '24103a'), (60, '4a1e50'), (90, '6a3060')], glow=(205, 30, 'c890ff', .2), moon=None, stars=0,
                  cloud=('1c0c2a', '5a2a60'), haze='3a1a44', amb=.5, ambc=(.95, .9, 1.0), lamp='e8d890', win='a870c8',

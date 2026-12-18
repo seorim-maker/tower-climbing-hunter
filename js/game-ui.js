@@ -104,19 +104,21 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['static_witness', 'dead_letter', 'veil_warden', 'audience']);
+const PX_BOSS = new Set(['static_witness', 'dead_letter', 'veil_warden', 'audience', 'scale_merchant', 'gleaner', 'inspector']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
-  // 4월 서울 (목요일의 손님)
+  // 4월 서울 (편도)
   [/하루식당/, 'sikdang'], [/과부하센터/, 'clinic'], [/전문의료원|병원/, 'hospital'],
-  [/현장 지휘소|망원유수지 체육공원/, 'cordon'], [/아파트 옥상/, 'antenna_roof'], [/망원유수지 게이트/, 'night20'],
-  [/S급 관리실/, 'ops_room', 'k'], [/S급 관리실|관리국 본청 S급/, 'bureau_room'], [/브리핑룸|기자회견/, 'press_hall'],
-  [/게이트연구원 옥상/, 'rooftop_dusk'], [/게이트연구원/, 'lab'], [/차량 안/, 'bridge'], [/워프 홀/, 'warp_hall'],
+  [/현장 지휘소/, 'cordon'], [/망원시장 게이트/, 'night_market'], [/망원시장 중앙 통로/, 'market_rift'],
+  [/백화점 「아크」 12층|호텔 .*라운지|호텔 라운지/, 'vip_dining'], [/백화점/, 'dept_store'], [/여의도 상공/, 'hangang_night'],
+  [/전담관실|21층 회의실/, 'bureau_room'], [/브리핑룸|기자회견/, 'press_hall'],
+  [/게이트연구원/, 'lab'], [/차량 안/, 'bridge'], [/워프 홀/, 'warp_hall'],
   [/노들섬 잔디마당/, 'hangang_night'], [/노들섬 게이트/, 'endless_seats'], [/노들섬/, 'nodeul'],
-  // 68층 비 내리는 우체국
-  [/항구 마을/, 'rain_town'], [/분류실/, 'sorting_room'], [/종탑/, 'bell_tower'], [/우체국/, 'post_office'],
-  // 74층 막이 오르지 않는 극장
-  [/대극장 로비/, 'theatre_lobby'], [/분장실|무대 뒤/, 'dressing_room'], [/74층/, 'stage'],
+  [/한남동 관사/, 'home_night'], [/인천공항/, 'airport'],
+  // 73층 추수가 끝난 들판
+  [/헛간/, 'barn'], [/73층/, 'harvest_field'],
+  // 74층 무게의 역
+  [/선로/, 'station_track'], [/역무실/, 'station_office'], [/승강장/, 'station_platform'], [/74층/, 'station_hall'],
   // 그 밖의 서울
   [/한강/, 'hangang_night'], [/카페/, 'cafe'], [/망원시장|시장/, 'market_day'], [/관리국/, 'bureau_front'],
 ];
@@ -127,7 +129,7 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "오세린": "seryn", "서은재": "eunjae", "윤태석": "taeseok", "윤 선생님": "taeseok", "나디아 파루크": "nadia", "나디아": "nadia", "진태수": "taesu", "구민지": "minji", "민지": "minji", "마루": "maru", "강유하": "yuha", "프롬프터": "prompter"};
+export const FACES = {"임하루": "haru", "하루": "haru", "류시안": "sian", "시안": "sian", "오세린": "seryn", "서은재": "eunjae", "윤태석": "taeseok", "윤 선생님": "taeseok", "나디아 파루크": "nadia", "나디아": "nadia", "진태수": "taesu", "구민지": "minji", "민지": "minji", "강유하": "yuha", "허수 촌장": "scarecrow", "촌장": "scarecrow", "검표원": "inspector"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: `img/portraits/${FACES[who]}.png`, alt: '', 'aria-hidden': 'true' }) : null;
 
 

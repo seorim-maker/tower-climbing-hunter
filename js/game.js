@@ -681,6 +681,14 @@ export class GameHost {
       this.toast(`획득: ${name}`, role);
     }
     for (const it of [].concat(r.take || [])) this.takeItem(p, it);
+    // 동료에게 건넨다 (내게 있을 때만)
+    for (const it of [].concat(r.give || [])) {
+      const o = other(role);
+      if (this.s.players[o].dead || !(haveItem(p, it) > 0)) continue;
+      this.takeItem(p, it);
+      this.addItem(o, it, 1);
+      this.toast(`${p.char.name}에게서: ${this.itemName(it)}`, o);
+    }
     if (r.gold) {
       p.gold = Math.max(0, (p.gold || 0) + r.gold);
       this.journal(role, { k: 'sys', t: r.gold > 0 ? `${fmtG(r.gold)} G를 받았다. (소지금 ${fmtG(p.gold)} G)` : `${fmtG(-r.gold)} G를 썼다. (소지금 ${fmtG(p.gold)} G)` });
