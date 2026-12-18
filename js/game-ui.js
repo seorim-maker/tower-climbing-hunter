@@ -7,6 +7,7 @@ import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
 import { MEALS, fxText, equippedIds, eqFx as eqFxOf } from './daily.js';
+import { bgm } from './bgm.js';
 
 const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', critFail: '대실패' };
 
@@ -81,6 +82,8 @@ const WEATHER = {
 // 환경이 열악한 곳: 주머니 속 물건만 쓸 수 있다
 export function isHarsh(s, me, ch) {
   const node = ch.nodes[s.players[me].at];
+  // 일상(hub)은 탑 안 챕터에 붙어 있어도 언제나 일상이다: 아이템·상점을 막지 않는다
+  if (node?.type === 'hub' || s.players[me].stage === 'hub') return false;
   return Boolean(node?.harsh ?? chapOf(ch, node)?.harsh);
 }
 function usableItems(s, me, ch) {
@@ -368,7 +371,7 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
     const tags = picks && picks[other(me)]?.choice === e.id ? ['동료가 고름'] : [];
     return choiceButton(e, s, me, { mine: picks?.[me]?.choice === e.id, tags, onClick: () => act({ type: 'exit', exit: e.id }) });
   }));
-  return [log, keys, gifts, ex];
+  return [log, keys, gifts, ex].filter(Boolean);
 }
 
 // 흩어지기: 각자 맡을 곳을 고른다. 동료가 맡은 곳은 비어 있지 않다고 표시된다.
@@ -771,6 +774,7 @@ export function renderHud(s, me, ch) {
   put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${myWx}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
     el('div', {}, el('div', { class: 'clock-date' }, ck.date), el('div', { class: 'clock-time' }, `${ck.dn} · ${wx.name} · ${ck.time}`)));
   dayFlash(p);
+  ultCutin(s);
   // 빠른 칸: 주머니의 HP 회복약 중 가장 약한 것부터 (비싼 건 아껴 둔다)
   const hpPots = pouchPotions(p, ch).filter(([, , it]) => it.use.hp || it.use.full);
   const quick = hpPots[0];
@@ -796,6 +800,35 @@ export function renderHud(s, me, ch) {
       el('div', { class: 'slot', title: '이번 층 강행 남은 횟수' }, '강행', el('b', {}, String(p.forceLeft)))));
 }
 
+// 필살기 컷인: 화면을 가로지르는 띠, 큰 얼굴, 기술 이름. 두 사람 화면에 함께 뜬다
+function ultCutin(s) {
+  const c = s.battle?.cutin;
+  const key = c ? `${s.battle.name}#${c.id}#${c.at || 0}` : null;
+  if (!c || ui.cutSeen === key) return;
+  ui.cutSeen = key;
+  // 오래된 컷인(불러오기·다시 연결)은 띄우지 않는다
+  if (c.at && Math.abs(Date.now() - c.at) > 6000) return;
+  ui.cutSeen = key;
+  const box = $('ult-cutin');
+  if (!box) return;
+  const sub = { blast: '필 살 기', buff: '필살기 · 강화', debuff: '필살기 · 약화' }[c.kind] || '필 살 기';
+  put(box, el('div', { class: 'uc-flash' }),
+    el('div', { class: 'uc-band' },
+      el('div', { class: 'uc-lines' }),
+      el('img', { class: 'uc-face', src: `img/portraits/${c.charId}.png`, alt: '' }),
+      el('div', { class: 'uc-text' },
+        el('div', { class: 'uc-sub' }, `${c.who} · ${sub}`),
+        el('div', { class: 'uc-name' }, `「${c.name}」`),
+        c.line ? el('div', { class: 'uc-line' }, String(c.line).replaceAll('{me}', c.who)) : null)));
+  box.className = `ult-cutin k-${c.kind}`;
+  box.hidden = false;
+  void box.offsetWidth;
+  box.classList.add('go');
+  bgm.stinger?.();
+  clearTimeout(ui.cutT);
+  ui.cutT = setTimeout(() => { box.hidden = true; box.classList.remove('go'); }, 2700);
+}
+
 // 하루가 넘어가면 화면이 잠깐 어두워지며 날짜가 뜬다 (깜빡이지 않고 한 번 천천히)
 function dayFlash(p) {
   const f = p.dayFlash;
@@ -818,6 +851,8 @@ function dayFlash(p) {
 
 export function renderMenus(tab, s, me, ch, act) {
   ui.act = act;
+  // 어느 메뉴든 다시 그리기는 지금 열린 메뉴를 다시 그린다 (상점 분류 탭이 안 눌리던 문제)
+  ui.rerenderMenus = () => renderMenus(tab, s, me, ch, act);
   const p = s.players[me];
   if (tab === 'inv') {
     const typing = document.activeElement?.id === 'gift-msg';
@@ -1243,8 +1278,13 @@ function battleView(s, me, ch, act) {
 function battleLines(lines, me) {
   const box = el('div', { class: 'battle-lines' });
   for (const x of lines) {
-    // §로 시작하는 줄은 중요한 줄 (보스 등장, 필살기, 음식 기운): 옅은 형광펜
-    if (typeof x === 'string') { const hl = x.startsWith('§'); box.append(el('p', { class: hl ? 'hl' : x.startsWith('──') ? 'rnd' : '' }, hl ? x.slice(1) : x)); continue; }
+    // §: 안내 상자(필살기·컨디션·음식 기운), ¶: 묘사(굵게 + 파란 형광펜)
+    if (typeof x === 'string') {
+      if (x.startsWith('¶')) { box.append(el('p', { class: 'desc' }, el('span', {}, x.slice(1)))); continue; }
+      const hl = x.startsWith('§');
+      box.append(el('p', { class: hl ? 'hl' : x.startsWith('──') ? 'rnd' : '' }, hl ? x.slice(1) : x));
+      continue;
+    }
     if (x.k === 'say' && x.who) {
       const mine = me && x.role === me;
       box.append(el('p', { class: `b-say${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),

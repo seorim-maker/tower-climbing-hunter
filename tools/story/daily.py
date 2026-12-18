@@ -465,6 +465,13 @@ together = [
      "fx": {"mp": 4, "add": {"bond": 1}}},
 ]
 
+from daily_npc import TALK_OPTIONS, ASKS  # noqa: E402
+
+options.extend(TALK_OPTIONS)
+for _o in options:
+    if _o["id"] in ASKS:
+        _o["ask"] = ASKS[_o["id"]]
+
 daily = {
     "options": options,
     "together": together,

@@ -34,6 +34,9 @@ export async function loadCampaign(loadJson) {
     // 장비 등급, 백화점·대장간·경매장, 전리품, 행운 줍기
     // 일상 지도, 헌터 일·고등급 게이트 이벤트도 여기
     for (const k of ['equipGrades', 'dept', 'smith', 'auction', 'drops', 'luck', 'map', 'gateEvents']) out[k] = common[k] || null;
+    // 일상에서 만나는 NPC와 그 대화 장면 (챕터에 속하지 않는다)
+    Object.assign(out.npcs, common.npcs || {});
+    for (const [k, n] of Object.entries(common.nodes || {})) out.nodes[k] = { ...n, chap: null, common: true };
   }
   for (const c of files) {
     out.chapters[c.id] = {

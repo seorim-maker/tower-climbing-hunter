@@ -131,6 +131,8 @@ export function checkLabel(choice) {
 export function fillText(text, s, me) {
   const mine = s.players[me]?.char;
   const theirs = s.players[other(me)]?.char;
+  // 대사 한 줄 {who, text}: 글자로 바꿀 때 '이름 “대사”'로 (예전엔 [object Object]가 나왔다)
+  if (text && typeof text === 'object') text = text.text != null ? `${text.who ? `${text.who} ` : ''}“${String(text.text).replace(/^[“"]|[”"]$/g, '')}”` : text.act || '';
   return koFix(String(text ?? '')
     .replaceAll('{me}', mine?.name ?? '')
     .replaceAll('{partner}', theirs?.name ?? '')
@@ -443,6 +445,7 @@ export class GameHost {
       case 'b-close': return this.onBattleClose(role);
       // 일상
       case 'daily': return this.onDaily(role, a.id);
+      case 'daily-ask': return this.onDailyAsk(role, a.pick);
       case 'leave': return this.onLeave(role);
       case 'hub-ready': return this.onHubReady(role, Boolean(a.on));
       case 'res-close': return this.onCloseRes(role);
@@ -934,6 +937,16 @@ export class GameHost {
   talkPush(role, entry) {
     const st = this.talkState(role);
     st.log.push(entry);
+    // NPC의 기억: 이 NPC와 나눈 말을 장면을 넘어 남긴다 (다른 날 다른 곳에서 만나도 이어진다)
+    if (entry.kind === 'player' || entry.kind === 'npc') {
+      const p = this.s.players[role];
+      const npcName = this.npcOf(this.node(p.at))?.name;
+      if (npcName) {
+        const m = this.npcMemOf(npcName);
+        m.recent.push({ who: entry.who, t: String(entry.t).slice(0, 160), at: p.at, when: clockLabel(p.clock).date });
+        if (m.recent.length > 16) m.recent.splice(0, m.recent.length - 16);
+      }
+    }
     for (const r of this.talkAudience(role)) {
       if (entry.who === '__me') continue;
       if (entry.kind === 'act') this.journal(r, { k: 'text', t: fillText(entry.t, this.s, r) });
@@ -992,21 +1005,56 @@ export class GameHost {
     const ctx = this.ctx(role);
     const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
     const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
-    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames })).catch(() => null).then((ai) => {
+    const memory = this.npcMemory(npc.name, this.s.players[role].at);
+    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
       this.queue = this.queue.then(() => {
-        if (this.node(this.s.players[role].at) !== node) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
-        // 실패하면 한 번 더 묻는다
-        if (!ai && tries < 1) return this.askAI(role, st, node, npc, tries + 1);
+        if (!this.talkStillHere(role, st, node)) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
+        // 잠깐 끊긴 것이면 한 번 더 묻는다 (키가 없거나 거부된 건 다시 물어도 같다)
+        const hard = !ai || ai.fail === 'nokey' || /키가 거부|한도/.test(ai.fail || '');
+        if (ai?.fail && !hard && tries < 1) return this.askAI(role, st, node, npc, tries + 1);
         this.aiBusy.delete(st);
         st.thinking = null;
+        if (ai?.remember?.length) this.npcRemember(npc.name, ai.remember);
         const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic) : null;
         // AI가 주제를 알아챘으면 그 주제의 정해진 대답을 쓴다 (내용이 틀어지지 않게)
         if (tp && !(tp.once !== false && st.hit[tp.id])) this.talkFinish(role, st, tp, null);
-        else this.talkFinish(role, st, null, ai?.lines || [`*${npc.name}이(가) 잠깐 말을 고른다. 대답이 나오지 않는다. (연결이 늦어요. 다시 말을 걸어 보세요)`]);
+        else if (ai?.lines?.length) this.talkFinish(role, st, null, ai.lines);
+        else {
+          const why = !ai || ai.fail === 'nokey' ? 'AI 키가 없어요. 설정 메뉴에서 Gemini 키를 넣으면 자유롭게 대화할 수 있어요' : ai.fail;
+          this.talkFinish(role, st, null, [...(npc.fallback?.length ? [npc.fallback[Math.floor(Math.random() * npc.fallback.length)]] : [`*${npc.name}이(가) 잠깐 말을 고른다.`]), `(AI 대답 실패: ${why})`]);
+        }
         // 기다리는 사이에 또 말했으면 이어서 대답한다
         if (st.aiMore && this.talkActive(role)) { this.askAI(role, st, node, npc); this.emit(); }
       }).catch((err) => console.error(err));
     });
+  }
+
+  npcMemOf(name) {
+    const all = (this.s.npcMem ||= {});
+    return (all[name] ||= { facts: [], recent: [] });
+  }
+
+  // AI에게 줄 기억: 따로 적어 둔 사실 + 다른 장면에서 나눈 최근 대화
+  npcMemory(name, nodeId) {
+    const m = this.s.npcMem?.[name];
+    if (!m) return [];
+    const recent = m.recent.filter((x) => x.at !== nodeId).slice(-8).map((x) => ({ who: x.who, t: x.t, when: `${x.when}에 나눈 말` }));
+    return [...m.facts, ...recent];
+  }
+
+  npcRemember(name, list) {
+    const m = this.npcMemOf(name);
+    const day = clockLabel(this.s.players.host.clock || { day: 1 }).date;
+    for (const t of list) {
+      const x = String(t).trim();
+      if (!x || m.facts.some((f) => f.t === x)) continue;
+      m.facts.push({ t: x, when: day });
+    }
+    if (m.facts.length > 24) m.facts.splice(0, m.facts.length - 24);
+  }
+
+  talkStillHere(role, st, node) {
+    return this.node(this.s.players[role].at) === node;
   }
 
   talkFinish(role, st, tp, lines) {
@@ -1087,6 +1135,8 @@ export class GameHost {
     if (!node.joint) {
       if (ex.narr) this.journal(role, { k: 'choice', t: fillText(ex.narr, this.s, role) });
       if (ex.flag || ex.effects) this.applyEffects(role, { ...(ex.effects || {}), flag: [].concat(ex.flag || [], ex.effects?.flag || []) });
+      // 일상에서 만난 NPC와 헤어지면 일상으로 돌아간다
+      if (ex.to === '@hub' && p.hub?.back) return this.hubTalkEnd?.(role);
       this.enter(role, this.resolveNext(ex.to, role));
       return this.emit();
     }
@@ -1115,6 +1165,7 @@ export class GameHost {
   harsh(role) {
     const p = this.s.players[role];
     const node = this.node(p.at);
+    if (node?.type === 'hub' || p.stage === 'hub') return false;
     return Boolean(node?.harsh ?? this.chapOf(p.at)?.harsh);
   }
 
@@ -1752,8 +1803,10 @@ export class GameHost {
           p.hub = { ...(p.hub || {}), ready: false, busy: false, place: null, res: { label: '대련', lines: [b.winner === r ? '대련에서 이겼다.' : '대련에서 졌다. 잠깐 정신을 잃었다가 깨어났다.'] } };
           this.hubAdvance(r, { h: 2 });
           this.hubCheck(r);
+          if (p.hub) p.hub.turnDone = true;
         } else this.enter(r, back?.[r] || this.resolveNext(node?.next || node?.win, r));
       }
+      this.hubSync?.();
       this.hubTryGo();
       return this.emit();
     }

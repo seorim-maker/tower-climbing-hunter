@@ -12,6 +12,7 @@ items = {
     "mp3": {"name": "상급 마력 앰플", "short": "상급 MP", "grade": 3, "gradeName": "상급", "desc": "B급 게이트 심층 샘물로 만든 앰플. 텅 빈 마력이 반쯤 찬다. (MP 많이)", "use": {"mp": 12}, "icon": "mpPotion"},
     "mp4": {"name": "최상급 마력 앰플 「심연수」", "short": "심연수", "grade": 4, "gradeName": "최상급", "desc": "S급 게이트 바닥에서 길어 올린 물. 마시면 마력이 끝까지 찬다. 끝이 어딘지 잠깐 보인다. (MP 전부)", "use": {"mpFull": True}, "icon": "mpPotion"},
     # 파는 음식
+    "coffee": {"name": "캔커피", "desc": "편의점 캔커피. 따뜻한 쪽. 손에 쥐면 겨울이 조금 덜 춥다. 선물로 건네기 좋다.", "food": {"tier": 2, "sat": 3}, "gift": True},
     "candy": {"name": "딸기 사탕", "desc": "류시안의 주머니에 늘 있는 사탕. 배는 안 부르다.", "food": {"tier": 2, "sat": 5}},
     "onigiri": {"name": "삼각김밥", "desc": "편의점 참치마요. 실패가 없는 맛.", "food": {"tier": 2, "sat": 25}},
     "cupRamen": {"name": "컵라면", "desc": "뜨거운 물만 있으면 된다. 탑 안에서는 귀한 맛.", "food": {"tier": 2, "sat": 30}},
@@ -84,7 +85,7 @@ shop = [
     # 회복: 하급은 싸고, 최상급은 집 한 채 값
     {"item": "potion1", "price": 20}, {"item": "potion", "price": 150}, {"item": "potion3", "price": 1500}, {"item": "potion4", "price": 80000},
     {"item": "mp1", "price": 15}, {"item": "mpPotion", "price": 120}, {"item": "mp3", "price": 1200}, {"item": "mp4", "price": 60000},
-    {"item": "onigiri", "price": 1}, {"item": "cupRamen", "price": 1}, {"item": "energyBar", "price": 2}, {"item": "ration", "price": 2},
+    {"item": "onigiri", "price": 1}, {"item": "coffee", "price": 1}, {"item": "cupRamen", "price": 1}, {"item": "energyBar", "price": 2}, {"item": "ration", "price": 2},
     {"item": "sandwich", "price": 3, "week": True}, {"item": "saltBread", "price": 1, "week": True},
     {"item": "goldEelBox", "price": 1800, "week": True}, {"item": "starBeef", "price": 4500, "week": True},
     {"item": "rice", "price": 2}, {"item": "egg", "price": 1}, {"item": "pork", "price": 3}, {"item": "tofu", "price": 1},
@@ -100,6 +101,7 @@ shop = [
 
 # ---------- 일상 (daily.py) · 장비·백화점·대장간·경매 (economy.py) ----------
 from daily import daily, MAP, GATE_EVENTS, GATE_BOSSES  # noqa: E402
+from daily_npc import TALK_NPCS, TALK_NODES  # noqa: E402
 import economy as eco  # noqa: E402
 
 items.update(eco.equipment)
@@ -117,7 +119,7 @@ bosses = {
 }
 bosses.update(GATE_BOSSES)
 
-data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": {},
+data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": TALK_NODES, "npcs": TALK_NPCS,
         "equipGrades": eco.EQUIP_GRADES, "dept": eco.dept, "smith": eco.smith, "auction": eco.auction, "drops": eco.drops, "luck": eco.luck,
         "map": MAP, "gateEvents": GATE_EVENTS}
 dump('common', data)

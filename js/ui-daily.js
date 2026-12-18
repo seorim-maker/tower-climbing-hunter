@@ -29,9 +29,10 @@ export function prepAhead(ch, fromId) {
   for (let i = 0; i < 4 && id; i += 1) {
     const n = ch.nodes[id];
     if (!n) return null;
+    // 정비 알림은 미리 안내된 탑 층(워프 홀 장면의 prep)에만. 돌발 게이트는 알리지 않는다 (스포일러)
     if (n.prep) return typeof n.prep === 'string' ? n.prep : null;
-    if (n.harsh ?? chapOf(ch, n)?.harsh) return '다음 이야기는 열악한 곳으로 이어진다. 그곳에서는 인벤토리를 꺼낼 수 없고 주머니에 든 것만 쓸 수 있다. 회복약과 먹을 것을 지금 주머니에 챙겨 두자.';
-    id = n.next;
+    if (n.harsh ?? chapOf(ch, n)?.harsh) return null;
+    id = typeof n.next === 'string' ? n.next : null;
   }
   return null;
 }
@@ -121,8 +122,8 @@ function whyNot(o, s, me, ch) {
 
 function optBtn(o, s, me, ch, act, { today = false } = {}) {
   const why = whyNot(o, s, me, ch);
-  const tags = [today ? '오늘만' : null, o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && o.sleep == null ? openText(o) : null].filter(Boolean);
-  return el('button', { type: 'button', class: `day-opt${today ? ' today' : ''}`, disabled: Boolean(why), on: { click: () => act({ type: 'daily', id: o.id }) } },
+  const tags = [today ? '오늘만' : null, o.talk ? '자유 대화' : null, o.ask ? '고를 거리 있음' : null, o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && o.sleep == null ? openText(o) : null].filter(Boolean);
+  return el('button', { type: 'button', class: `day-opt${today ? ' today' : ''}`, disabled: Boolean(why), on: { click: () => { act({ type: 'daily', id: o.id }); if (o.talk) setTimeout(() => goTab('story'), 150); } } },
     el('span', { class: 'do-label' }, fillText(o.label, s, me)),
     el('span', { class: 'do-tags' }, tags.map((t, i) => el('span', { class: `ck${today && i === 0 ? ' today' : ''}` }, t))),
     o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null,
@@ -139,6 +140,11 @@ export function dailyTab(s, me, ch, act) {
     el('h2', {}, '일상'),
     el('div', { class: 'daily-clock' }, `${ck.date} · ${ck.time}`),
     !q.dead ? el('div', { class: 'hint' }, `${q.char.name}의 시간: ${hm(q.clock)} (시간은 사람마다 따로 흐른다)`) : null);
+  if (p.hub?.back && p.stage !== 'hub') {
+    return el('div', { class: 'panel daily' }, head,
+      el('p', {}, '지금 누군가를 만나 이야기하는 중이다. 스토리 화면에서 대사칸의 ‘말하기’로 대화하고, 대화 끝에 ‘인사하고 돌아선다’를 누르면 일상으로 돌아온다.'),
+      el('button', { type: 'button', class: 'primary', on: { click: () => goTab('story') } }, '대화 화면으로'));
+  }
   if (!node || p.stage !== 'hub') {
     return el('div', { class: 'panel daily' }, head,
       el('p', { class: 'hint' }, '지금은 이야기가 이어지는 중이다. 일상은 이야기가 쉬어 가는 날에 열린다. 스토리 메뉴에서 이야기를 따라가 주세요.'),
@@ -184,7 +190,17 @@ export function dailyTab(s, me, ch, act) {
     return el('div', { class: 'panel daily' }, out);
   }
   if (p.hub?.res) out.push(resultBox(p.hub.res, s, me, act, {}));
-  if (p.hub?.busy) return el('div', { class: 'panel daily' }, out);
+  if (p.hub?.busy || p.hub?.res?.ask) return el('div', { class: 'panel daily' }, out);
+  // 한 차례가 끝났다: 상대가 끝낼 때까지 기다린다
+  const qHub = !q.dead && q.hub && (q.stage === 'hub' ? q.at : q.hub.back) === p.at;
+  if (p.hub?.turnDone && qHub) {
+    const what = q.hub.back ? `${q.char.name}은(는) 누군가와 이야기하는 중이다` : q.hub.place ? `${q.char.name}은(는) 아직 ${q.hub.place.id === 'dept' ? '백화점' : q.hub.place.id === 'smith' ? '대장간' : '경매장'}에 있다` : `${q.char.name}이(가) 아직 무엇을 할지 고르는 중이다`;
+    out.push(el('div', { class: 'wait-card' },
+      el('div', { class: 'ic-head' }, '다음 차례를 기다리는 중'),
+      el('p', {}, `이번 차례의 일상을 마쳤다. ${what}. 둘 다 끝나면 두 사람의 시간이 맞춰지고 다음 차례로 넘어간다.`),
+      el('p', { class: 'hint' }, `내 시간 ${hm(p.clock)} · ${q.char.name}의 시간 ${hm(q.clock)}. 그동안 아이템·상점·메모는 쓸 수 있고, 찾아오면 문을 열어 줄 수도 있다.`)));
+    return el('div', { class: 'panel daily' }, out);
+  }
   out.push(mapView(s, me, ch, node, act));
   return el('div', { class: 'panel daily' }, out);
 }
@@ -346,10 +362,19 @@ function gateCard(ev, s, me, ch, act) {
 function resultBox(res, s, me, act, { urgent = false, keep = false } = {}) {
   if (!res) return null;
   if (res.pending) return el('div', { class: 'roll-box' }, rollView({ pending: true }, s, me));
+  const p = s.players[me];
+  // 결과 뒤에 한 번 더 고를 거리
+  const ask = res.ask ? el('div', { class: 'day-ask' },
+    el('p', { class: 'ask-q' }, res.ask.q),
+    el('div', { class: 'ask-opts' }, res.ask.opts.map((o) => el('button', { type: 'button', class: 'choice', disabled: Boolean(p.hub?.busy), on: { click: () => act({ type: 'daily-ask', pick: o.id }) } }, o.label)))) : null;
+  const after = res.after ? el('div', { class: 'day-after' },
+    el('p', { class: 'ask-picked' }, `▶ ${res.picked || ''}`),
+    el('div', { class: 'roll-box' }, rollView({ roll: res.after.roll, lines: res.after.lines, fx: res.after.fx }, s, me))) : null;
   return el('div', { class: `day-res${urgent ? ' urgent' : ''}` },
     el('div', { class: 'ic-head' }, res.label || ''),
     el('div', { class: 'roll-box' }, rollView({ roll: res.roll, lines: res.lines, fx: res.fx }, s, me)),
-    urgent || keep ? null : el('button', { type: 'button', on: { click: () => act({ type: 'res-close' }) } }, '확인'));
+    ask, after,
+    urgent || keep || res.ask ? null : el('button', { type: 'button', on: { click: () => act({ type: 'res-close' }) } }, '확인'));
 }
 
 function togetherPanel(s, me, ch, act) {

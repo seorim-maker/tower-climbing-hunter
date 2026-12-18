@@ -398,7 +398,23 @@ let confirmLoad = null;
 
 // ---------- NPC AI (Gemini) ----------
 // 방장만 Gemini를 부른다. 키는 이 브라우저에만 저장되고, 동료에게도 보내지 않는다.
-function hostAI(args) { return aiReady() ? npcReply(args) : Promise.resolve(null); }
+// 방장에게 키가 없으면 키가 있는 동료 브라우저에 대신 물어본다 (키는 어느 쪽에서도 밖으로 나가지 않는다)
+const aiWait = new Map();
+let aiSeq = 0;
+function hostAI(args) {
+  if (aiReady()) return npcReply(args);
+  if (state.partnerAI && state.link?.isOpen) {
+    const id = ++aiSeq;
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { aiWait.delete(id); resolve({ fail: '동료 쪽 AI 응답이 너무 늦어요' }); }, 40000);
+      aiWait.set(id, (out) => { clearTimeout(t); resolve(out); });
+      state.link.send({ t: 'ai-req', id, args: JSON.parse(JSON.stringify(args)) });
+    });
+  }
+  return Promise.resolve({ fail: 'nokey' });
+}
+// 내 브라우저에 AI 키가 있는지 동료에게 알린다 (키 자체는 보내지 않는다)
+function announceAI() { state.link?.send({ t: 'ai-on', v: aiReady() }); }
 
 function aiPanel() {
   const cfg = aiSettings();
@@ -408,7 +424,7 @@ function aiPanel() {
   h.textContent = 'NPC AI 대화 (Gemini)';
   const hint = document.createElement('p');
   hint.className = 'hint';
-  hint.textContent = '방장이 Gemini API 키를 넣으면 NPC가 정해진 키워드 대신 자유롭게 대답해요. 키는 이 브라우저에만 저장되고 동료에게는 보내지 않아요. 방장 쪽 키 하나로 두 사람 대화가 모두 돌아가요. 응답이 실패하면 원래 키워드 대화로 자동으로 돌아가요.';
+  hint.textContent = 'Gemini API 키를 넣으면 NPC가 정해진 키워드 대신 자유롭게 대답해요. 둘 중 한 사람만 넣어도 두 사람 대화가 모두 돌아가요 (방장 키가 먼저). 키는 이 브라우저에만 저장되고 동료에게는 보내지 않아요. 실패하면 NPC 대답 칸에 이유가 나와요.';
   const status = document.createElement('p');
   status.className = 'hint';
   status.textContent = cfg.key ? `키 저장됨 (끝 4자리 ${cfg.key.slice(-4)}) · 모델 ${cfg.model} · ${cfg.on ? '켜짐' : '꺼짐'}` : '키 없음 · 키워드 대화로 진행';
@@ -429,14 +445,15 @@ function aiPanel() {
       const r = await testKey(k, model.value.trim());
       if (!r.ok) return showToast(`연결 실패: ${r.msg}. 키를 확인해 주세요.`);
       saveAiSettings({ key: k, model: r.model, on: true });
+      announceAI();
       showToast(`연결됐어요. 이제 NPC가 AI로 대답해요. (${r.model})`);
       renderSettings();
     }),
-    btn(cfg.on ? 'AI 끄기' : 'AI 켜기', () => { saveAiSettings({ on: !cfg.on }); renderSettings(); }, !cfg.key),
-    btn('키 지우기', () => { saveAiSettings({ key: '' }); renderSettings(); }, !cfg.key));
+    btn(cfg.on ? 'AI 끄기' : 'AI 켜기', () => { saveAiSettings({ on: !cfg.on }); announceAI(); renderSettings(); }, !cfg.key),
+    btn('키 지우기', () => { saveAiSettings({ key: '' }); announceAI(); renderSettings(); }, !cfg.key));
   const note = document.createElement('p');
   note.className = 'hint';
-  note.innerHTML = '키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료로 만들 수 있어요. 방장이 아니면 넣어도 쓰이지 않아요.';
+  note.innerHTML = '키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 무료로 만들 수 있어요.';
   box.append(h, hint, status, row, note);
   return box;
 }
@@ -734,6 +751,19 @@ function onMessage(msg) {
     case 'hello':
       if (msg.v !== PROTOCOL_VERSION) phoneLine({ sys: true, text: '동료와 게임 버전이 달라요. 둘 다 새로고침해 주세요.' });
       if (state.myPick) state.link.send({ t: 'pick', id: state.myPick });
+      announceAI();
+      break;
+    case 'ai-on':
+      state.partnerAI = Boolean(msg.v);
+      break;
+    case 'ai-req':
+      // 방장이 부탁한 NPC 대답을 내 키로 만들어 돌려준다
+      if (state.link?.role === 'guest' && msg.args) {
+        (aiReady() ? npcReply(msg.args) : Promise.resolve({ fail: 'nokey' })).catch((e) => ({ fail: e.message })).then((out) => state.link?.send({ t: 'ai-res', id: msg.id, out }));
+      }
+      break;
+    case 'ai-res':
+      if (state.link?.role === 'host') { const f = aiWait.get(msg.id); if (f) { aiWait.delete(msg.id); f(msg.out || null); } }
       break;
     case 'pick':
       state.partnerPick = typeof msg.id === 'string' ? msg.id : null;

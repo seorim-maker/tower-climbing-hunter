@@ -314,7 +314,7 @@ nodes['r08'] = {
 
 nodes['hC'] = {
     "type": "hub",
-    "title": "개탑일까지", "place": "서울 · 4월 4일 토요일 오후", "bgm": "daily",
+    "title": "개탑일까지", "harsh": False, "place": "서울 · 4월 4일 토요일 오후", "bgm": "daily",
     "clock": {"day": 3, "h": 16}, "kitchen": {"max": 3},
     "until": {"day": 6, "h": 16}, "nextLabel": "노들섬 · 개탑 20주년 기념식",
     "urgent": ["관리국 차량이 집 앞에 선다. ‘개탑 20주년 기념식. 노들섬. 정장 착용.’", "이야기로 돌아간다."],

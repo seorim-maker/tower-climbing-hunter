@@ -163,6 +163,17 @@ class Bgm {
 
   // ---------- 소리 재료 ----------
 
+  // 필살기 컷인 효과음: 쓸어 올리는 바람 + 쾅 + 금속성 울림
+  stinger() {
+    if (!this.ctx || this.muted) return;
+    try {
+      const t = this.ctx.currentTime + 0.02;
+      this.noise(t, 0.5, { gain: 0.16, hp: 800, attack: 0.35 });
+      this.kick(t + 0.42, 0.7, 180);
+      [523.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, t + 0.42 + i * 0.03, 1.2, { type: 'sawtooth', gain: 0.035, attack: 0.005, release: 0.9, cutoff: 3200, send: 0.4 }));
+    } catch { /* 소리를 못 내도 화면은 뜬다 */ }
+  }
+
   tone(freq, t, dur, { type = 'sine', gain = 0.1, attack = 0.01, release = 0.1, cutoff = 0, send = 0, detune = 0, vibrato = 0, glide = 0 } = {}) {
     const ctx = this.ctx;
     const o = ctx.createOscillator();
