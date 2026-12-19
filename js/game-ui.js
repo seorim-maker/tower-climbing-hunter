@@ -1194,16 +1194,13 @@ function battleView(s, me, ch, act) {
   if (obs.length) head.push(el('div', { class: 'obs-box' }, el('b', {}, '① 관측 · 예고'), obs.map((o) => el('p', { class: `obs o-${o.kind}` }, o.kind === 'tell' ? `${bossShown ? boss.name : '???'}: ${o.t}` : o.t))));
   if (b.mods?.length) head.push(el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))));
 
-  // ----- 구역판 -----
+  // ----- 전선 (1~5번 칸) -----
   const unitCard = (u) => {
     const st = Object.keys(u.status || {}).filter((k) => STATUS_WORD[k]).map((k) => STATUS_WORD[k]);
     const isP = u.kind === 'player';
-    return el('div', { class: `zu ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}`, 'data-unit': u.id },
-      el('div', { class: 'zu-name' }, nm(u), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, `과부하 ${u.over}`) : null),
-      bar(u.hp, u.maxHp, isP ? '' : 'boss', `${u.dead ? (u.down ? '쓰러짐' : u.kind === 'object' ? '부서짐' : isP ? '사망' : '격파') : `HP ${u.hp}/${u.maxHp}`}`),
-      isP ? bar(u.mp, u.maxMp, 'mp', `MP ${u.mp}/${u.maxMp}`) : null,
-      isP && b.erosion ? el('div', { class: `ero${u.ero >= 80 ? ' hi' : u.ero >= 50 ? ' mid' : ''}` }, `침식 ${u.ero}%`) : null,
-      st.length ? el('div', { class: 'zu-st' }, st.join(' · ')) : null);
+    const tip = `${nm(u)}${u.dead ? '' : ` · HP ${u.hp}/${u.maxHp}${isP ? ` · MP ${u.mp}/${u.maxMp}` : ''}`}${st.length ? ` · ${st.join(', ')}` : ''}`;
+    return el('div', { class: `zu ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}`, 'data-unit': u.id, title: tip },
+      tokenIcon(u, s), el('span', { class: 'zu-name' }, nm(u)), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, u.over) : null);
   };
   const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
   const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
@@ -1290,7 +1287,7 @@ function battleView(s, me, ch, act) {
       tgtRow = el('div', { class: 'tgt-row' }, el('span', { class: 'hint' }, '대상 '), pool.length ? pool.map((u) => {
         const d = Math.abs(u.zone - myZ);
         const off = d > range && u.id !== me;
-        return el('button', { type: 'button', class: `chip${m.target === u.id ? ' on' : ''}${off ? ' off' : ''}`, title: off ? `${d}구역 떨어짐 (사거리 ${range}). 무효가 된다` : '', on: { click: () => { D.main = { ...D.main, target: u.id }; redraw(); } } }, `${u.id === me ? '자신' : nm(u)} · ${ZONES[u.zone]}${off ? ' ✕' : ''}`);
+        return el('button', { type: 'button', class: `chip${m.target === u.id ? ' on' : ''}${off ? ' off' : ''}`, title: off ? `${d}칸 떨어짐 (사거리 ${range}). 무효가 된다` : '', on: { click: () => { D.main = { ...D.main, target: u.id }; redraw(); } } }, `${u.id === me ? '자신' : nm(u)} · ${ZONES[u.zone]}번${off ? ' ✕' : ''}`);
       }) : el('span', { class: 'hint' }, '고를 대상이 없다'));
     }
     // 보조
@@ -1315,7 +1312,7 @@ function battleView(s, me, ch, act) {
       ? pv.map((r) => el('span', { class: 'tag res' }, `공명 예상: ${RESONANCE[r.type].name}`))
       : el('span', { class: 'hint' }, pDecl ? '공명 없음' : '동료 선언을 기다리는 중 · 공명: 표적+강타, 보호+과부하, 유인+저격, 해체+처형'));
     return el('div', { class: 'decl-form' }, el('b', {}, '② 동시 선언'),
-      el('p', { class: 'hint' }, `메인 행동 하나 + 보조 행동 하나. 내 자리: ${ZONES[meU.zone]} · MP ${meU.mp}/${meU.maxMp}${meU.over ? ` · 과부하 ${OVER[meU.over].name}` : ''}`),
+      el('p', { class: 'hint' }, `메인 행동 하나 + 보조 행동 하나. 내 자리: ${ZONES[meU.zone]}번 칸 · MP ${meU.mp}/${meU.maxMp}${meU.over ? ` · 과부하 ${OVER[meU.over].name}` : ''}`),
       mainRow, cardRow, tgtRow, el('p', { class: 'hint' }, '보조'), subRow, toggles, resRow,
       el('button', { type: 'button', class: 'primary decl-go', on: { click: () => act({ type: 'b-decl', decl: D }) } }, '선언'));
   }
@@ -1346,6 +1343,7 @@ function battleLines(lines, me) {
 }
 
 function renderSideLog(s, me) {
+  renderBattleStatus(s, me);
   const box = $('battle-side');
   box.hidden = false;
   $('screen-game').classList.add('fighting');
@@ -1363,6 +1361,46 @@ function renderSideLog(s, me) {
 export function hideBattleSide() {
   const box = $('battle-side');
   if (box && !box.hidden) { box.hidden = true; $('screen-game').classList.remove('fighting'); }
+  const st = $('battle-status');
+  if (st && !st.hidden) { st.hidden = true; $('game-phone-slot').hidden = false; }
+}
+
+// 전투 중에는 오른쪽 문자 메시지 자리에 참가자 상태창을 띄운다
+function renderBattleStatus(s, me) {
+  const box = $('battle-status');
+  if (!box) return;
+  box.hidden = false;
+  $('game-phone-slot').hidden = true;
+  const b = s.battle;
+  const ctx = ctxFor(s, me);
+  const visible = (u) => u.kind !== 'object' || u.seen || meets(u.see, ctx);
+  const knowsBoss = !b.disguise || meets(b.disguise.see, ctx);
+  const nm = (u) => (u.kind === 'boss' && u.disguised ? (knowsBoss ? `${b.disguise.as}?` : '???') : u.label || u.name);
+  const row = (u) => {
+    const isP = u.kind === 'player';
+    const st = Object.keys(u.status || {}).filter((k) => STATUS_WORD[k]).map((k) => STATUS_WORD[k]);
+    const dead = u.dead ? (u.down ? '쓰러짐' : u.kind === 'object' ? '부서짐' : isP ? '사망' : '격파') : '';
+    return el('div', { class: `bs-row ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}` },
+      el('div', { class: 'bs-name' }, tokenIcon(u, s), el('b', {}, nm(u)), el('span', { class: 'bs-z' }, `${ZONES[u.zone]}번 칸`),
+        isP && u.over ? el('span', { class: `over-tag o${u.over}` }, `과부하 ${u.over}`) : null),
+      bar(u.kind === 'boss' && u.disguised ? u.maxHp : u.hp, u.maxHp, isP ? '' : 'boss', dead || `HP ${u.hp}/${u.maxHp}`),
+      isP ? bar(u.mp, u.maxMp, 'mp', `MP ${u.mp}/${u.maxMp}`) : null,
+      isP && b.erosion ? el('div', { class: `ero${u.ero >= 80 ? ' hi' : u.ero >= 50 ? ' mid' : ''}` }, `침식 ${u.ero}%`) : null,
+      st.length ? el('div', { class: 'zu-st' }, st.join(' · ')) : null);
+  };
+  const shown = b.units.filter((u) => visible(u) && !(u.dead && u.kind !== 'player' && u.kind !== 'boss'));
+  const party = shown.filter((u) => u.kind === 'player');
+  const foes = shown.filter((u) => u.kind !== 'player');
+  put(box, el('h3', {}, '전투 상태'), ...party.map(row), foes.length ? el('div', { class: 'bs-sep' }, b.pvp ? '' : '적') : null, ...foes.map(row));
+}
+
+// 전선 칸에 놓는 작은 아이콘: 사람은 두상, 보스·잡몹·물체는 글자 표시
+function tokenIcon(u, s) {
+  if (u.kind === 'player') {
+    const c = s.players[u.id]?.char;
+    return c ? el('img', { class: 'tk-face', src: `img/portraits/${c.id}.png`, alt: '' }) : el('i', { class: 'tk-mark' }, '●');
+  }
+  return el('i', { class: `tk-mark ${u.kind}` }, u.kind === 'boss' ? '◆' : u.kind === 'object' ? '▣' : '●');
 }
 
 // 새로 생긴 피해 숫자, 스킬 이름, 말풍선을 맵 위에 띄운다

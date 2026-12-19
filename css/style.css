@@ -859,20 +859,23 @@ button.danger { background: #a14532; border-color: #a14532; color: var(--white);
 
 /* ===== 15차 전투: 3구역 전선 · 동시 선언 ===== */
 .battle-board.z3 { grid-template-columns: minmax(0, 1fr); }
-.zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.zone { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-height: 120px; display: flex; flex-direction: column; gap: 6px; }
+.zones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.zone { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px; min-height: 96px; display: flex; flex-direction: column; gap: 4px; }
 .zone.mine { box-shadow: inset 0 0 0 2px var(--blue-mid); }
 .zone.danger { background: repeating-linear-gradient(45deg, rgba(77,99,172,0.16) 0 6px, transparent 6px 12px), var(--panel-2); border-color: var(--blue); }
-.zone-name { text-align: center; font-size: 12px; font-weight: 700; color: var(--blue-dark); letter-spacing: 2px; }
-.zu { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+.zone-name { text-align: center; font-size: 15px; font-weight: 700; color: var(--blue-dark); }
+.zu { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; padding: 2px 7px 2px 3px; font-size: 12px; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.zu .zu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-face { width: 20px; height: 20px; border-radius: 50%; image-rendering: pixelated; flex: none; background: var(--blue-soft); }
+.tk-mark { font-style: normal; width: 18px; text-align: center; flex: none; color: var(--ink); }
+.tk-mark.boss { color: #8a2d2d; font-size: 14px; }
+.tk-mark.object { color: var(--quiet); }
 .zu.enemy, .zu.boss { border-color: var(--ink); }
 .zu.boss { background: #eef0f6; }
 .zu.object { border-style: dashed; }
 .zu.me { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .zu.dead { opacity: 0.45; }
-.zu .bar { height: 12px; margin-top: 3px; }
-.zu .bar > em { font-size: 10px; top: -1px; }
-.zu-name { font-weight: 700; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.zu-name { font-weight: 700; }
 .zu-st { color: var(--quiet); font-size: 11px; margin-top: 2px; }
 .over-tag { font-size: 10px; border-radius: 3px; padding: 0 4px; background: var(--blue-soft); color: var(--blue-dark); }
 .over-tag.o2 { background: #f6dcc8; color: #8a3d12; }
@@ -921,3 +924,16 @@ button.danger { background: #a14532; border-color: #a14532; color: var(--white);
   .battle-board.z3 { grid-template-columns: 1fr; }
   .zone { min-height: 120px; }
 }
+
+/* 전투 중 오른쪽 상태창 (문자 메시지 자리) */
+.battle-status { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.battle-status h3 { font-size: 14px; margin: 0; }
+.bs-row { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.bs-row.me { border-color: var(--blue); }
+.bs-row.dead { opacity: 0.5; }
+.bs-row .bar { height: 12px; margin-top: 3px; }
+.bs-row .bar > em { font-size: 10px; top: -1px; }
+.bs-name { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.bs-z { margin-left: auto; font-size: 11px; color: var(--quiet); }
+.bs-sep { font-size: 12px; color: var(--quiet); border-top: 1px solid var(--line); padding-top: 4px; }
+.room-test { border: 1px dashed var(--blue-mid); border-radius: 8px; padding: 8px 10px; flex-wrap: wrap; }

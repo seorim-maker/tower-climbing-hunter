@@ -246,7 +246,7 @@ function renderRoom() {
     : state.myReady ? '동료를 기다리는 중…' : state.partnerReady ? '동료는 준비를 마쳤어요.' : !state.partnerPick ? '동료가 고르는 중…' : '';
   if (ok && state.myReady && state.partnerReady && state.link?.role === 'host' && !state.game) startGame();
   const rt = $('btn-room-test');
-  if (rt) { rt.disabled = !ok || state.link?.role !== 'host' || !state.link?.isOpen || Boolean(state.game); $('room-test-note').textContent = state.link?.role === 'host' ? '' : '방장이 시작할 수 있어요.'; }
+  if (rt) { rt.disabled = !ok || state.link?.role !== 'host' || !state.link?.isOpen || Boolean(state.game); $('room-test-note').textContent = state.link?.role !== 'host' ? '방장이 시작할 수 있어요.' : ok ? '' : '두 사람이 캐릭터를 다 고르면 눌러져요.'; }
   renderResume();
 }
 

@@ -1,20 +1,21 @@
 // 전투 (제미나이 설계: 3전선 · 동시 공명 · 과부하 브레이크)
-// 전장: 근접 · 중거리 · 원거리 세 구역. 거리 = 구역 차이 (0~2).
+// 전장: 1~5번 전선 칸. 거리 = 칸 번호 차이 (0~4).
 // 라운드: ① 관측·예고 → ② 동시 선언 → ③ 교차 해결(선제·지원 → 공명·공격 → 적 행동) → ④ 긴급 개입 → ⑤ 여파·페이즈
 import { GRADES, SKILL_TYPES, COND } from './rules.js';
 import { skillOf } from './skills.js';
 import { koFix } from './ko.js';
 import { eqFx } from './daily.js';
 
-export const ZONES = ['근접', '중거리', '원거리'];
+export const ZONES = ['1', '2', '3', '4', '5'];
+export const ZMAX = ZONES.length - 1;
 export const zdist = (a, b) => Math.abs((a?.zone ?? 0) - (b?.zone ?? 0));
-// 예전 칸 사거리(1~9)를 구역 사거리(0~2)로
-export const rangeZ = (r) => (r == null ? 2 : r <= 1 ? 0 : r <= 3 ? 1 : 2);
-// 예전 좌표의 줄(1~9)을 구역으로: 1~3 근접, 4~6 중거리, 7~9 원거리
+// 예전 칸 사거리(1~9)를 전선 사거리(0~4)로
+export const rangeZ = (r) => (r == null ? 2 : r <= 1 ? 0 : r <= 3 ? 1 : r <= 5 ? 2 : r <= 7 ? 3 : 4);
+// 예전 좌표의 줄(1~9)을 전선 칸으로: 1·2 → 1번, 3·4 → 2번, 5 → 3번, 6·7 → 4번, 8·9 → 5번
 export const zoneOfCell = (cell) => {
   const m = /^[A-I]([1-9])$/i.exec(String(cell || ''));
   const row = m ? Number(m[1]) : 2;
-  return row <= 3 ? 0 : row <= 6 ? 1 : 2;
+  return Math.min(ZMAX, Math.floor(((row - 1) * 5) / 9));
 };
 
 // 수치
@@ -54,7 +55,7 @@ export function playerCombat(c) {
     base: Math.floor(main * g.power / 2), // 주력 (여기에 d10)
     power: g.power,
     range,
-    zone: c.position === 'tank' ? 0 : c.position === 'dealer' ? (range >= 1 ? 1 : 0) : 2,
+    zone: c.position === 'tank' ? 1 : c.position === 'dealer' ? 1 : 2,
     agi,
     sense: statOf(c, 'sense'),
     mind,
@@ -202,7 +203,7 @@ export class Battle {
   // 이동을 선언했으면 공명 계산 때는 옮긴 뒤 자리로 본다
   unitZone(u, d) {
     let z = u.zone;
-    if (d?.sub?.kind === 'move') z = Math.max(0, Math.min(2, z + (d.sub.dir || 0)));
+    if (d?.sub?.kind === 'move') z = Math.max(0, Math.min(ZMAX, z + (d.sub.dir || 0)));
     return { zone: z };
   }
 
@@ -253,7 +254,7 @@ export class Battle {
     const pvp = Boolean(bossDef.pvp);
     const units = [];
     for (const r of roles) units.push(this.makePlayerUnit(r, pvp));
-    if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 1; }
+    if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 2; }
     let notes = [];
     if (!pvp) {
       const mk = (def, kind, id) => ({
@@ -326,7 +327,7 @@ export class Battle {
       zone: cb.zone, hp: Math.max(1, Math.round(cb.maxHp * hpRatio)), maxHp: cb.maxHp,
       mp: Math.round(cb.maxMp * mpRatio), maxMp: cb.maxMp,
       def: cb.def + (fx.defense || 0), mdef: cb.mdef + (fx.mdef || 0), checkB: cb.checkB, mindB: cb.mindB,
-      base: cb.base, power: cb.power, range: Math.min(2, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
+      base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
       status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0,
       eqDmg: 1 + (fx.dmg || 0), eqHit: fx.hit || 0, eqDef: 0,
       cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
@@ -368,7 +369,7 @@ export class Battle {
       const it = b.intent;
       if (it) {
         lines.push({ t: it.tell || it.text || '…', kind: 'tell' });
-        if (it.type === 'area') lines.push({ t: it.zone == null ? '전장 전체가 범위다. 피할 곳이 없다.' : `범위: ${ZONES[it.zone]} 구역`, kind: 'zone' });
+        if (it.type === 'area') lines.push({ t: it.zone == null ? '전장 전체가 범위다. 피할 곳이 없다.' : `범위: ${ZONES[it.zone]}번 칸`, kind: 'zone' });
         const tgt = it.target ? this.unit(it.target) : null;
         if (tgt && it.type !== 'area' && it.type !== 'none' && it.type !== 'charge') {
           // 감각이 날카롭거나 감지형이면 누구를 노리는지 보인다
@@ -554,8 +555,8 @@ export class Battle {
     const p = this.host.s.players[u.id];
     if (s.kind === 'move') {
       if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
-      const z = Math.max(0, Math.min(2, u.zone + (s.dir < 0 ? -1 : 1)));
-      if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]} → ${ZONES[z]}`); u.zone = z; }
+      const z = Math.max(0, Math.min(ZMAX, u.zone + (s.dir < 0 ? -1 : 1)));
+      if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸`); u.zone = z; }
       return;
     }
     if (s.kind === 'lure') {
@@ -588,7 +589,7 @@ export class Battle {
     const it = items[pid];
     if (!pid || !it || !(p.pouch?.[pid] > 0)) return this.line(`${u.name}: 주머니에 쓸 약이 없다.`);
     const ally = s.target && s.target !== u.id ? this.unit(s.target) : u;
-    if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 구역의 동료에게만 쓸 수 있다. 무효.`);
+    if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 칸의 동료에게만 쓸 수 있다. 무효.`);
     p.pouch[pid] -= 1;
     if (!p.pouch[pid]) delete p.pouch[pid];
     const use = it.use || {};
@@ -634,7 +635,7 @@ export class Battle {
     if (m.kind === 'attack') {
       if (!tgt || tgt.dead || !this.foe(u, tgt)) return this.line(`${u.name}: 공격할 대상이 없다. 무효.`);
       if (tgt.kind === 'object' && !tgt.seen) { if (!this.checkFor(u.id, tgt.see)) return this.line(`${u.name}: 그곳엔 아무것도 보이지 않는다. 무효.`); tgt.seen = true; }
-      if (zdist(u, tgt) > u.range) return this.line(`${u.name}: ${this.nm(tgt)}까지 ${zdist(u, tgt)}구역. 사거리 ${u.range} 밖이라 무효.`);
+      if (zdist(u, tgt) > u.range) return this.line(`${u.name}: ${this.nm(tgt)}까지 ${zdist(u, tgt)}칸. 사거리 ${u.range} 밖이라 무효.`);
       return this.hitWith(u, tgt, { mult: 1, label: '공격', bonus });
     }
     if (m.kind === 'skill') return this.useSkill(u, p, tgt, bonus);
@@ -802,7 +803,7 @@ export class Battle {
     if (needT && (!t || t.dead)) return this.line(`${tag}: 대상이 없다. 무효.`);
     if (sk.target === 'enemy' && !this.foe(u, t)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
     if (sk.target === 'ally' && this.foe(u, t)) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
-    if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}구역. 사거리 ${range} 밖이라 무효.`);
+    if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}칸. 사거리 ${range} 밖이라 무효.`);
     const healAmt = async (base) => Math.round((base * 3 + (await this.roll(10))) * u.power);
     switch (sk.fx) {
       case 'strike': {
@@ -817,7 +818,7 @@ export class Battle {
         break;
       case 'charge':
         u.zone = t.zone;
-        this.line(`${tag}! ${ZONES[u.zone]}까지 돌진.`);
+        this.line(`${tag}! ${ZONES[u.zone]}번 칸까지 돌진.`);
         await this.hitWith(u, t, { mult: sk.mult || 1.2, label: sk.name, bonus });
         u.status.taunt = 1;
         break;
@@ -830,7 +831,7 @@ export class Battle {
       case 'blast': {
         const z = t.zone;
         const hit = this.enemiesOf(u).filter((e) => e.zone === z);
-        this.line(`${tag}! ${ZONES[z]} 구역 폭발.`);
+        this.line(`${tag}! ${ZONES[z]}번 칸 폭발.`);
         for (const e of hit) await this.hitWith(u, e, { mult: sk.mult || 1.5, label: sk.name, bonus: e.kind === 'boss' ? bonus : {} });
         break;
       }
@@ -839,7 +840,7 @@ export class Battle {
       case 'guardArea':
         for (const x of this.livingPlayers()) if (!this.foe(u, x) && x.zone === u.zone) x.status.guard = 1;
         u.status.taunt = 1;
-        this.line(`${tag}! 같은 구역 아군이 받는 피해 절반.`);
+        this.line(`${tag}! 같은 칸 아군이 받는 피해 절반.`);
         break;
       case 'heal': {
         const h = await healAmt(sk.base || 6);
@@ -937,7 +938,7 @@ export class Battle {
     if (!c || b.used[id] || !this.checkFor(u.id, c.if)) return this.line(`${u.name}: 지금은 그 카드를 쓸 수 없다.`);
     const boss = this.unit('boss');
     if (!boss || boss.dead) return;
-    if (zdist(u, boss) > c.range) return this.line(`${u.name}: 「${c.label}」 거리가 멀다 (${c.range}구역 이내). 무효.`);
+    if (zdist(u, boss) > c.range) return this.line(`${u.name}: 「${c.label}」 거리가 멀다 (${c.range}칸 이내). 무효.`);
     b.used[id] = true;
     this.pop(u, `✦ ${c.label}`, 'skill');
     for (const t of [].concat(c.text || [])) this.desc(String(t).replaceAll('{me}', u.name));
@@ -971,7 +972,7 @@ export class Battle {
     if (it.type === 'area') {
       delete boss.status.charged;
       const victims = this.livingPlayers().filter((x) => x.side === 'party' && (it.zone == null || x.zone === it.zone));
-      this.line(`${this.nm(boss)}: ${it.text}${it.zone == null ? '' : ` (${ZONES[it.zone]} 구역)`}`);
+      this.line(`${this.nm(boss)}: ${it.text}${it.zone == null ? '' : ` (${ZONES[it.zone]}번 칸)`}`);
       if (!victims.length) this.line('→ 범위 안에 아무도 없었다. 모두 피했다!');
       for (const v of victims) await this.enemyHit(boss, v, mult, it.save || 'def', true);
       return;
@@ -984,7 +985,7 @@ export class Battle {
     if (!t) return;
     if (zdist(boss, t) > boss.range && boss.move && !boss.status.root && !boss.status.seal) {
       const z = boss.zone + (t.zone > boss.zone ? 1 : -1);
-      this.line(`${this.nm(boss)}: ${ZONES[boss.zone]} → ${ZONES[z]}`);
+      this.line(`${this.nm(boss)}: ${ZONES[boss.zone]}번 → ${ZONES[z]}번 칸`);
       boss.zone = z;
     }
     if (zdist(boss, t) > boss.range) { this.line(`${this.nm(boss)}: 공격이 닿지 않았다.`); return; }
@@ -999,7 +1000,7 @@ export class Battle {
     if (m.status.stun) { delete m.status.stun; return this.line(`${m.name}: 움직이지 못한다.`); }
     if (zdist(m, t) > m.range && m.move !== 0 && !m.status.seal && !m.status.root) {
       const z = m.zone + (t.zone > m.zone ? 1 : -1);
-      this.line(`${m.name}: ${ZONES[m.zone]} → ${ZONES[z]}`);
+      this.line(`${m.name}: ${ZONES[m.zone]}번 → ${ZONES[z]}번 칸`);
       m.zone = z;
     }
     if (zdist(m, t) > m.range) return this.line(`${m.name}: 아직 닿지 않는다.`);
