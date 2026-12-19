@@ -56,49 +56,16 @@ items = {
     "riftPepper": {"name": "게이트 흑후추", "desc": "C급 이상 게이트에서만 자라는 후추. 한 알에 국 한 솥이 바뀐다.", "ingredient": True, "rare": True},
 }
 
-# ---------- 15차 데모 「반송되는 편지의 역」 소모품 (제미나이 패키지 01·05 그대로) ----------
-# use.abs: 등급 배율 없이 적힌 수치 그대로. over: 과부하 단계, ero: 침식 %
-items.update({
-    "firstAid": {"name": "구급 키트", "short": "구급 키트", "desc": "HP +55.", "use": {"abs": True, "hp": 55}, "icon": "potion", "battle": True},
-    "sedative": {"name": "진정제", "short": "진정제", "desc": "과부하 -2.", "use": {"abs": True, "over": -2}, "icon": "potion", "battle": True},
-    "manaAmp": {"name": "마력 앰플", "short": "마력 앰플", "desc": "MP +40.", "use": {"abs": True, "mp": 40}, "icon": "mpPotion", "battle": True},
-    "hiStab": {"name": "고순도 안정제", "short": "고순도 안정제", "desc": "과부하 -3, HP +25.", "use": {"abs": True, "over": -3, "hp": 25}, "icon": "potion", "battle": True},
-    "hiAmp": {"name": "고순도 마력 앰플", "short": "고순도 앰플", "desc": "MP +45, 과부하 +1.", "use": {"abs": True, "mp": 45, "over": 1}, "icon": "mpPotion", "battle": True},
-    "flare": {"name": "강재호의 대피선 신호탄", "short": "신호탄", "desc": "1회 전투용 지원 카드: 아군 전체 보호막 35 & 이번 라운드 침식 증가 0.", "battleOnly": True, "battle": True, "card": "flare"},
-    "permit": {"name": "차윤서의 비상 인가증", "short": "비상 인가증", "desc": "1회 전투용 지원 카드: 공명 게이지 +40% & 이번 전투 필살기 오버차지 1회 MP 소모 0.", "battleOnly": True, "battle": True, "card": "permit"},
-    "compass": {"name": "마력 나침반", "desc": "오태경의 나침반 보정 (패시브). 민지후가 남기고 간, 반송 도장을 비추는 부품. 전투에서 위조 예고 간파 +3, 74층 물체 피해 +20%."},
-    "stampShard": {"name": "반송 도장 파편", "desc": "마포 우편함 잔해에서 주웠다. 74층 창구 대조 판정 +3."},
-    "stationTag": {"name": "민지후 사번 태그", "desc": "2년 전 1차 공략대 탐지계 민지후의 사번 태그. 낡은 우편 가방에 달려 있었다."},
-    "ledger": {"name": "검은 봉투 장부", "desc": "핵심 단서. 경매장에서 날짜 지워진 검은 봉투만 싹쓸이한 무리의 거래 장부 사본."},
-    "nightLog": {"name": "야간 이송 기록", "desc": "핵심 단서. 2년 전 밤 삭제된 응급 이송 기록. ‘백시헌 S급, 타인의 기억 파편이 역류해 실신’."},
-    "coverDoc": {"name": "은폐 거래 서류", "desc": "핵심 단서. 2년 전 관리국과 「장막」 내통자가 주고받은 은폐 거래 서류 원본."},
-    "sealedEnv": {"name": "봉인된 검은 봉투", "desc": "여의도 경매장에서 낙찰받은 검은 편지봉투 묶음. 붉은 소인이 찍혀 있다."},
-    "keycard": {"name": "마포 하역장 카드키", "desc": "차윤서가 넘겨준 침입 허가 열쇠. 마포 폐우체국 지하 화물 하역장."},
-})
-
 # 요리법: 요리 판정 결과에 따라 <id>_<등급> 음식이 생긴다
 recipes = {
     "eggRice": {"name": "간장계란밥", "needs": {"rice": 1, "egg": 1}, "dc": 15, "makes": 1, "sat": 35,
-                "names": {5: "인생 간장계란밥", 4: "고소한 간장계란밥", 3: "간장계란밥", 2: "짠 간장계란밥", 1: "새카만 계란밥"}, "divine": "별빛 간장계란밥",
-                "scene": ["갓 지은 밥 위에 달걀 프라이를 올린다. 간장 한 숟갈, 참기름 몇 방울.", "노른자를 터뜨려 비빈다."]},
+                "names": {5: "인생 간장계란밥", 4: "고소한 간장계란밥", 3: "간장계란밥", 2: "짠 간장계란밥", 1: "새카만 계란밥"}, "divine": "별빛 간장계란밥"},
     "kimchiStew": {"name": "김치찌개", "needs": {"kimchi": 1, "pork": 1, "tofu": 1}, "dc": 22, "makes": 2, "sat": 50,
-                   "names": {5: "집밥 맛 김치찌개", 4: "얼큰한 김치찌개", 3: "김치찌개", 2: "맹탕 김치찌개", 1: "탄내 나는 김치찌개"}, "divine": "꿈에서 먹은 김치찌개",
-                   "scene": ["냄비에 김치와 돼지고기를 볶다가 물을 붓는다. 두부를 숭덩숭덩 썰어 넣는다.", "끓어오르는 냄새가 방 안을 채운다."]},
+                   "names": {5: "집밥 맛 김치찌개", 4: "얼큰한 김치찌개", 3: "김치찌개", 2: "맹탕 김치찌개", 1: "탄내 나는 김치찌개"}, "divine": "꿈에서 먹은 김치찌개"},
     "gukbap": {"name": "제육 백반", "needs": {"pork": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
-               "names": {5: "기사식당 제육 백반", 4: "윤기 도는 제육 백반", 3: "제육 백반", 2: "짠 제육 백반", 1: "탄 제육"}, "divine": "전설의 기사식당 백반",
-               "scene": ["고기에 고추장 양념을 버무린다. 팬이 달아오르면 집 안 공기가 바뀐다.", "양파를 썬다. 밥솥이 김을 뿜는다."]},
-    "doenjang": {"name": "된장찌개", "needs": {"tofu": 1}, "dc": 15, "makes": 2, "sat": 50,
-                 "names": {5: "집 된장찌개", 4: "구수한 된장찌개", 3: "된장찌개", 2: "싱거운 된장찌개", 1: "짠 된장물"}, "divine": "어머니의 된장찌개",
-                 "scene": ["뚝배기에 멸치 육수를 낸다. 된장을 풀고 두부를 깍둑 썬다.", "애호박과 양파가 끓는 국물 속에서 숨이 죽는다."]},
-    "kimchiRice": {"name": "김치볶음밥", "needs": {"kimchi": 1, "rice": 1}, "dc": 15, "makes": 1, "sat": 45,
-                   "names": {5: "불맛 김치볶음밥", 4: "고소한 김치볶음밥", 3: "김치볶음밥", 2: "눅눅한 김치볶음밥", 1: "탄 볶음밥"}, "divine": "전설의 김치볶음밥",
-                   "scene": ["잘 익은 김치를 송송 썬다. 팬에 기름을 두르고 김치부터 볶는다.", "찬밥을 넣고 주걱으로 누른다. 위에 달걀 프라이 하나."]},
-    "gyeranmari": {"name": "계란말이 정식", "needs": {"egg": 1, "rice": 1}, "dc": 15, "makes": 1, "sat": 40,
-                   "names": {5: "도톰한 계란말이 정식", 4: "폭신한 계란말이 정식", 3: "계란말이 정식", 2: "찢어진 계란말이", 1: "스크램블"}, "divine": "구름 계란말이",
-                   "scene": ["달걀 세 개에 쪽파를 썰어 넣는다. 약불의 팬에 얇게 부어 돌돌 만다.", "밥 한 공기, 김 몇 장, 계란말이 한 줄."]},
+               "names": {5: "기사식당 제육 백반", 4: "윤기 도는 제육 백반", 3: "제육 백반", 2: "짠 제육 백반", 1: "탄 제육"}, "divine": "전설의 기사식당 백반"},
     "springNoodle": {"name": "시금치 잔치국수", "needs": {"noodles": 1, "greens": 1}, "dc": 28, "makes": 2, "sat": 40,
-                     "names": {5: "늦가을 잔치국수", 4: "따끈한 잔치국수", 3: "잔치국수", 2: "불어 터진 국수", 1: "풀 맛 나는 덩어리"}, "divine": "탑 위의 가을 국수",
-                     "scene": ["멸치 육수가 끓는다. 소면을 삶아 찬물에 헹군다.", "데친 시금치와 김 가루를 얹는다."]},
+                     "names": {5: "늦가을 잔치국수", 4: "따끈한 잔치국수", 3: "잔치국수", 2: "불어 터진 국수", 1: "풀 맛 나는 덩어리"}, "divine": "탑 위의 가을 국수"},
     "campStew": {"name": "탑 안 꿀꿀이죽", "needs": {}, "dc": 22, "makes": 2, "sat": 45,
                  "names": {5: "기적의 꿀꿀이죽", 4: "먹을 만한 꿀꿀이죽", 3: "꿀꿀이죽", 2: "정체불명의 죽", 1: "쓰레기"}, "divine": "전설의 꿀꿀이죽"},
 }
@@ -144,10 +111,12 @@ items.update(eco.divine_foods)
 for x in shop:
     if x["item"] in eco.special_prices:
         x["price"] = eco.special_prices[x["item"]]
-# 15차: 회복약·장비는 일상 지도의 의료원·상회·무쇳집에서만 (패키지 05의 값). 앱 상점은 먹을 것·재료·선물만
-shop[:] = [x for x in shop if not x["item"].startswith(("potion", "mp")) and x["price"] <= 60]
+shop.extend(eco.shop_equipment)
 
-bosses = {}
+bosses = {
+    "spar": {"pvp": True, "name": "대련", "bgm": "boss_duel",
+             "intro": "관리국 지하 훈련장. 두 사람이 마주 선다. 목숨을 걸지 않는 싸움이다. 한쪽이 쓰러지면 끝난다."},
+}
 bosses.update(GATE_BOSSES)
 
 data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": TALK_NODES, "npcs": TALK_NPCS,

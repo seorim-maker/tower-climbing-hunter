@@ -1,5 +1,5 @@
 // 일상 메뉴, 프로필 창(장비·버프·칭호), 선물 알림
-import { el, $, put, itemIcon, faceSrc } from './dom.js';
+import { el, $, put, itemIcon } from './dom.js';
 import { fmtG } from './ko.js';
 import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGRY, FOOD_MAX } from './game.js';
 import { rollView, chapOf, chatLog } from './game-ui.js';
@@ -579,7 +579,7 @@ export function profileModal(s, me, ch, act, close) {
     el('div', { class: 'modal profile', role: 'dialog', 'aria-label': '프로필' },
       el('button', { type: 'button', class: 'modal-x', 'aria-label': '닫기', on: { click: close } }, '×'),
       el('div', { class: 'pf-head' },
-        el('img', { class: 'pf-face', src: faceSrc(p.charId), alt: '' }),
+        el('img', { class: 'pf-face', src: `img/portraits/${p.charId}.png`, alt: '' }),
         el('div', {}, el('div', { class: 'nameplate' }, c.name, p.mainTitle ? el('span', { class: 'title-tag' }, `「${p.mainTitle}」`) : null),
           el('div', { class: 'hint' }, c.title?.startsWith(`${c.grade}급`) ? c.title : `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`),
           el('div', { class: 'hint' }, `HP ${p.hp}/${p.maxHp} · MP ${p.mp}/${p.maxMp} · ${fmtG(p.gold ?? 0)} G`))),

@@ -58,9 +58,6 @@ def cond(c, where):
                     cond(s, where)
             elif k in ('flag', 'noFlag'):
                 used_flags.add((v, where))
-            elif k == 'flags':
-                for f in v:
-                    used_flags.add((f, where))
             elif k in ('know', 'noKnow'):
                 used_know.add((v, where))
             elif k in ('varMin', 'varMax'):
@@ -74,14 +71,6 @@ def cond(c, where):
 def eff(e, where):
     if not e:
         return
-    for sub in ('both', 'fx'):
-        if isinstance(e.get(sub), dict):
-            eff(e[sub], where)
-    for sub in (e.get('by') or {}).values():
-        eff(sub, where)
-    for w in e.get('when') or []:
-        cond(w.get('if'), where)
-        eff(w, where)
     for f in ([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or []):
         set_flags.add(f)
     for k in ([e['know']] if isinstance(e.get('know'), str) else e.get('know') or []):
@@ -111,9 +100,8 @@ def check_npc(npc, where):
         if tp.get('know'):
             for k in ([tp['know']] if isinstance(tp['know'], str) else tp['know']):
                 set_know.add(k)
-        for f in ([tp['flag']] if isinstance(tp.get('flag'), str) else tp.get('flag') or []):
-            set_flags.add(f)
-        eff(tp.get('fx'), where)
+        if tp.get('flag'):
+            set_flags.add(tp['flag'])
         if tp.get('item'):
             if tp['item'] not in items:
                 errors.append(f'{where}: topic item {tp["item"]}')
@@ -154,12 +142,9 @@ for k, n in nodes.items():
             eff(r, k)
         for a in (o.get('ask') or {}).get('opts') or []:
             eff(a.get('fx'), k)
-    for key in ('next', 'win', 'lose', 'ok', 'fail', 'loseAll'):
+    for key in ('next', 'win', 'lose', 'ok', 'fail'):
         link(k, n.get(key), key)
     eff(n.get('effects'), k)
-    for e in n.get('once') or []:
-        cond(e.get('if'), k)
-        eff(e, k)
     for e in n.get('effectsIf') or []:
         cond(e.get('if'), k)
         eff(e, k)
@@ -167,7 +152,6 @@ for k, n in nodes.items():
         cond(v.get('if'), k)
     for s in ([n['secret']] if isinstance(n.get('secret'), dict) else n.get('secret') or []):
         cond(s.get('if'), k)
-        set_flags.add('shared_' + s['id'])
     h = n.get('hint')
     for x in (h if isinstance(h, list) else [h] if isinstance(h, dict) else []):
         if isinstance(x, dict):
@@ -197,8 +181,6 @@ for k, n in nodes.items():
         else:
             for m in b.get('mods', []):
                 cond(m.get('if'), k + '/mod')
-            eff(b.get('win'), k + '/win')
-            eff(b.get('lose'), k + '/lose')
             for sp in b.get('specials', []):
                 cond(sp.get('if'), k + '/special')
             for o in b.get('objects', []) + b.get('minions', []):
@@ -233,7 +215,7 @@ while stack:
     seen.add(k)
     n = nodes[k]
     outs = []
-    for key in ('next', 'win', 'lose', 'ok', 'fail', 'loseAll'):
+    for key in ('next', 'win', 'lose', 'ok', 'fail'):
         outs += targets(n.get(key))
     for c in n.get('choices') or []:
         for r in (c.get('results') or {}).values():

@@ -2,7 +2,6 @@
 // 두 사람의 이야기 전부: 본 장면, 고른 행동, 판정, 직접 한 말, 속마음과 혼잣말, 비밀 정보, 힌트, 폰 메시지까지 숨김 없이.
 import { ROLES } from './game.js';
 import { FACES } from './game-ui.js';
-import { faceSrc } from './dom.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -77,7 +76,7 @@ export async function buildLogHtml(s, ch) {
     const pc = ROLES.map((r) => s.players[r].char).find((c) => c.name === n);
     const id = pc?.face || FACES[n];
     if (!id) return;
-    const url = await dataUrl(faceSrc(id));
+    const url = await dataUrl(`img/portraits/${id}.png`);
     if (url) faces[n] = url;
   }));
 
