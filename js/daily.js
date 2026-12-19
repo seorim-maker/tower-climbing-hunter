@@ -50,6 +50,7 @@ export const MEALS = {
   divine: { rank: 3, name: '천상의 기운', hours: 48, desc: '다음 전투 5턴 동안 명중 +5, 방어 +3, 주는 피해 1.5배', good: true },
   good: { rank: 2, name: '든든함', hours: 24, desc: '다음 전투 3턴 동안 명중 +3, 주는 피해 1.2배', good: true },
   bad: { rank: -1, name: '배탈', hours: 12, desc: '다음 전투 3턴 동안 명중 -3, 방어 -2', good: false },
+  dish: { rank: 2, name: '전식 기운', hours: 12, desc: '서유진의 전식. 다음 전투에 효과를 가지고 들어간다', good: true },
 };
 
 export const canFloor = (grade, min) => GRADE_ORDER.indexOf(grade) >= GRADE_ORDER.indexOf(min);
@@ -142,7 +143,7 @@ export function hubOptions(ch, node, ctx, p) {
 export function spotOf(ch, o, p, q) {
   if (o.spot === 'home') return ch.map?.homes?.[p.charId] || 'home';
   if (o.spot === 'partnerHome') return ch.map?.homes?.[q?.charId] || 'home';
-  return o.spot || (o.group === 'home' ? ch.map?.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'guro');
+  return o.spot || (o.group === 'home' ? ch.map?.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'hangang');
 }
 
 // 그 사람의 일상 상태를 화면용으로 정리한다
@@ -301,6 +302,9 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       this.roomEnd(role);
       if (opt.place === 'auction' && !auctionOpenDay(this.ch, p.clock.day)) return;
       const label = fillText(opt.label, this.s, role);
+      // 지금 있는 지도 장소 (배경 그림·음악용)
+      const homes = this.ch.map?.homes || {};
+      p.hub.spot = opt.spot === 'home' ? homes[p.charId] : opt.spot === 'partnerHome' ? homes[this.s.players[other(role)]?.charId] : opt.spot || null;
       p.hub.ready = false;
       p.hub.busy = true;
       p.hub.res = { pending: true, label };
@@ -310,11 +314,27 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (opt.narr) this.journal(role, { k: 'choice', t: fillText(opt.narr, this.s, role) });
       // 그 장소에 가는 장면: 시간대·날씨에 맞는 것 중 하나
       const part = partOf(p.clock.hour);
-      const fits = (opt.scenes || []).filter((v) => !v.when || v.when === part || (v.when === 'rain' && p.weather === 'rain'));
+      const fits = (opt.scenes || []).filter((v) => !v.if || meets(v.if, ctx)).filter((v) => !v.when || v.when === part || (v.when === 'rain' && p.weather === 'rain'));
       const rainy = fits.filter((v) => v.when === 'rain');
       const timed = fits.filter((v) => v.when && v.when !== 'rain');
       const pool = rainy.length && Math.random() < 0.7 ? rainy : timed.length && Math.random() < 0.6 ? timed : fits.filter((v) => v.when !== 'rain');
-      const scene = (pool.length ? pick(pool) : fits[0])?.lines || [];
+      // 집밥: 메뉴가 날마다 바뀐다 (요리법 목록 중 하나). 장면도 그 요리의 장면으로
+      let cookId = opt.cook;
+      if (Array.isArray(cookId)) {
+        p.vars.cookN = (p.vars.cookN || 0) + 1;
+        cookId = cookId[(p.clock.day * 3 + p.vars.cookN + (role === 'guest' ? 2 : 0)) % cookId.length];
+      }
+      const cookScene = cookId ? this.ch.recipes?.[cookId]?.scene : null;
+      let scene = cookScene || (pool.length ? pick(pool) : fits[0])?.lines || [];
+      // 단서 재검토: 가진 단서 사이의 연결 힌트 한 건 (본 것은 빼고)
+      if (opt.review) {
+        const ctx2 = this.ctx(role);
+        p.vars.reviewed ||= 0;
+        const seen = p.reviewSeen ||= [];
+        const h = (this.ch.daily?.review || []).find((x, i) => !seen.includes(i) && meets(x.if, ctx2));
+        if (h) { seen.push(this.ch.daily.review.indexOf(h)); scene = [...scene, `※ 연결 힌트: ${h.text}`]; this.addMemo(role, { t: `연결 힌트: ${h.text}` }); }
+        else scene = [...scene, '※ 지금 가진 것들로는 새로 이어지는 것이 없다.'];
+      }
       const sceneLines = scene.map((t) => fillText(t, this.s, role));
       this.journalLines(role, sceneLines);
       const from = absH(p.clock);
@@ -330,6 +350,13 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         p.hub.talkMeet = meet || null;
         if (node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
         this.enter(role, opt.talk);
+        const pair = this.talkPair?.(role);
+        if (pair) {
+          this.talkState(role);
+          const me = p.char.name, you = this.s.players[pair].char.name;
+          this.talkPush(role, { kind: 'act', who: '', t: `${me}도 자리에 합류했다. 지금부터 ${you}와 함께 이야기한다.` });
+          this.toast(`${me}이(가) 대화에 합류했어요`, pair);
+        }
         return this.emit();
       }
       if (opt.place) {
@@ -339,7 +366,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         p.hub.busy = false;
         return this.emit();
       }
-      if (opt.cook) await this.cookAt(role, opt.cook, [role]);
+      if (cookId) await this.cookAt(role, cookId, [role]);
       const choice = { ...opt, narr: null, label, results: structuredClone(opt.results || { success: { lines: [] } }) };
       if (opt.cost) for (const k of Object.keys(choice.results)) choice.results[k] = { ...choice.results[k], gold: (choice.results[k].gold || 0) - opt.cost };
       const r = await this.resolveChoice(role, choice, {});
@@ -557,8 +584,10 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       this.emit();
       const differ = inv.picks[host] !== inv.picks[guest];
       const t = this.ch.daily.together.find((x) => x.id === inv.picks[host]);
-      const variant = t.variants ? pick(t.variants) : t.lines || [];
-      if (t.cook) await this.cookAt(host, t.cook, [host, guest]);
+      let tc = t.cook;
+      if (Array.isArray(tc)) tc = tc[(this.s.players[host].clock.day + (this.s.players[host].vars.cookN = (this.s.players[host].vars.cookN || 0) + 1)) % tc.length];
+      const variant = [...(tc && this.ch.recipes?.[tc]?.scene ? this.ch.recipes[tc].scene : []), ...(t.variants ? pick(t.variants) : t.lines || [])];
+      if (tc) await this.cookAt(host, tc, [host, guest]);
       // 보드게임: 두 사람이 행운 판정을 굴려 높은 쪽이 이긴다
       let winner = null;
       const rolls = {};

@@ -2,6 +2,7 @@
 // 두 사람의 이야기 전부: 본 장면, 고른 행동, 판정, 직접 한 말, 속마음과 혼잣말, 비밀 정보, 힌트, 폰 메시지까지 숨김 없이.
 import { ROLES } from './game.js';
 import { FACES } from './game-ui.js';
+import { faceSrc } from './dom.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -51,6 +52,7 @@ function entryHtml(e, faces) {
     case 'heard': return `<div class="line heard">${face(e.who)}<div><b>${esc(e.who)} <i>(들은 말)</i></b><span>${quote(e.t)}</span></div></div>`;
     case 'think': return `<p class="think">(속마음) ${esc(e.t)}</p>`;
     case 'sys': return `<p class="sys">${esc(e.t)}</p>`;
+    case 'doc': return `<div class="secret"><div class="tag">보여 준 것</div><h5>${esc(e.t)}</h5>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
     case 'secret': return `<div class="secret"><div class="tag">비밀 정보</div><h5>${esc(e.t)}</h5>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
     case 'day': return `<h4 class="day">― ${esc(e.t)} ―</h4>`;
     case 'battle': return `<div class="battle"><div class="tag">전투 기록 · ${esc(e.t)}</div>${(e.lines || []).map((l) => {
@@ -76,7 +78,7 @@ export async function buildLogHtml(s, ch) {
     const pc = ROLES.map((r) => s.players[r].char).find((c) => c.name === n);
     const id = pc?.face || FACES[n];
     if (!id) return;
-    const url = await dataUrl(`img/portraits/${id}.png`);
+    const url = await dataUrl(faceSrc(id));
     if (url) faces[n] = url;
   }));
 

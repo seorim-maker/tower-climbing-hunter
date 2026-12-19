@@ -216,11 +216,121 @@ def osben():
     return s
 
 
+def _lizard(s, x, y, k=1.0, flip=1, seed=0):
+    # 변이 화염도마뱀: 낮게 엎드린 붉은 몸, 등에서 솟는 불꽃 줄기
+    body = s.poly([(x - 16 * k * flip, y), (x - 6 * k * flip, y - 6 * k), (x + 10 * k * flip, y - 7 * k), (x + 18 * k * flip, y - 3 * k), (x + 20 * k * flip, y + 1), (x - 4 * k * flip, y + 2)])
+    s.fill(body, hexc('7a2a1a')); s.fill(body & (s.Y < y - 3 * k), hexc('a83a20'))
+    hx = x + 22 * k * flip; head = s.poly([(x + 16 * k * flip, y - 6 * k), (hx + 6 * k * flip, y - 3 * k), (hx + 7 * k * flip, y), (x + 16 * k * flip, y + 1)])
+    s.fill(head, hexc('8a2e1c')); s.fill(s.line([(hx, y), (hx + 7 * k * flip, y)]), hexc('2a0a06'))  # 머리와 입
+    s.fill(s.line([(x - 16 * k * flip, y), (x - 30 * k * flip, y + 3), (x - 36 * k * flip, y - 2)], max(1, int(2 * k))), hexc('6a2216'))  # 꼬리
+    for dx in (-8, 6):
+        s.fill(s.line([(x + dx * k * flip, y), (x + (dx - 3) * k * flip, y + 5 * k)], max(1, int(k))), hexc('4a1a10'))
+    s.glowfill(s.disc(x + 24 * k * flip, y - 3 * k, .8 * k), hexc('ffe060'), 1.2)  # 눈
+    for j in range(5):  # 등 불꽃
+        fx = x + (-8 + j * 4) * k * flip; h = (2 + (j * 7 + seed) % 3) * k
+        s.glowfill(s.poly([(fx - 2 * k, y - 6 * k), (fx + 2 * k, y - 6 * k), (fx + flip * k, y - 6 * k - h)]), hexc('ff8a2a'), 1.0)
+    s.lamps.append((x, y - 8 * k, 40 * k, hexc('ff7a2a'), .7))
+
+
+def lizard_pack():
+    """1장 성북구 게이트 공터: 폐차 더미를 기어 넘는 변이 화염도마뱀 무리, 불꽃이 하나로 이어진 장막"""
+    s = SC.S['seongbuk_lot'](); s.t = dict(s.t, amb=.7)
+    for x0, y0 in ((130, 70), (250, 72)):  # 폐차 더미
+        s.fill(s.rect(x0, y0, x0 + 40, y0 + 10), hexc('4a4a52')); s.fill(s.rect(x0 + 6, y0 - 6, x0 + 30, y0), hexc('3a3a44')); s.fill(s.rect(x0 + 9, y0 - 5, x0 + 27, y0 - 2), hexc('6a7a8a'), .7)
+    s.rgb += (np.clip(1 - np.abs(s.Y - 62) / 14, 0, 1) * (np.abs(s.X - 205) < 150))[..., None] * hexc('ff6a2a') * .35  # 이어진 불꽃 장막
+    for x, y, k, f in ((140, 70, 1.6, 1), (280, 72, 1.6, -1), (195, 90, 2.2, 1), (80, 92, 1.3, 1), (330, 94, 1.3, -1)):
+        _lizard(s, x, y, k, f, seed=x)
+    return s
+
+
+def red_lord():
+    """1장 변이된 적염 군주: 불의 망토를 편 거대한 도마뱀 군주. 머리에 뿔 왕관, 가슴에 붉은 코어"""
+    s = SC.S['seongbuk_lot'](); s.t = dict(s.t, amb=.62)
+    cx = 205
+    cape = s.poly([(cx - 90, H), (cx - 60, 40), (cx - 20, 22), (cx + 20, 22), (cx + 60, 40), (cx + 90, H)])  # 불의 망토
+    s.fill(cape, s.vgrad([(20, hexc('ffb040')), (60, hexc('e8461a')), (H, hexc('6a1410'))]), .85)
+    s.fill(cape & (s.noise(4, 2, 3, seed=7) > .6), hexc('ffd060'), .5, lit=False)
+    body = s.poly([(cx - 26, H), (cx - 22, 40), (cx - 12, 24), (cx + 12, 24), (cx + 22, 40), (cx + 26, H)])
+    s.fill(body, hexc('5a1a12')); s.fill(body & (s.X < cx - 6), hexc('7a2618'))
+    for k in range(8): s.fill(s.rect(cx - 18, 44 + k * 6, cx + 18, 45 + k * 6) & body, hexc('3a100c'), .6)  # 비늘 띠
+    head = s.poly([(cx - 12, 26), (cx - 10, 12), (cx, 6), (cx + 10, 12), (cx + 12, 26), (cx, 30)])
+    s.fill(head, hexc('6a2014')); s.fill(s.poly([(cx - 6, 24), (cx + 6, 24), (cx, 34)]), hexc('4a140c'))  # 주둥이
+    for sg in (-1, 1):  # 뿔 왕관
+        s.fill(s.poly([(cx + sg * 6, 10), (cx + sg * 10, 10), (cx + sg * 16, -2)]), hexc('2a0c08'))
+        s.glowfill(s.disc(cx + sg * 5, 17, 1.4), hexc('ffe060'), 1.4)
+    s.fill(s.poly([(cx - 4, 8), (cx + 4, 8), (cx, -2)]), hexc('2a0c08'))
+    s.glowfill(s.disc(cx, 52, 5), hexc('ff3a1a'), 1.3); s.glowfill(s.disc(cx, 52, 2.5), hexc('ffd070'), 1.2)  # 코어
+    for sg in (-1, 1):  # 팔과 발톱
+        s.fill(s.line([(cx + sg * 20, 40), (cx + sg * 36, 60), (cx + sg * 34, 76)], 4), hexc('5a1a12'))
+        for j in range(3): s.fill(s.line([(cx + sg * 34, 76), (cx + sg * (30 + j * 4), 82)]), hexc('e8d8b0'))
+    s.lamps += [(cx, 52, 120, hexc('ff5a2a'), 1.0), (cx, 30, 80, hexc('ffa040'), .6)]
+    return s
+
+
+def alexandr():
+    """2장 반포 임시 결투장: 알렉산드르 코르네예프. 백금발 올백, 흰 모피 깃의 순백 군복 코트, 얼음 갑주와 서리 창살"""
+    s = SC.S['banpo_duel'](); s.t = dict(s.t, amb=.8)
+    cx = 205
+    s.fill(s.poly([(70, 96), (340, 96), (300, 72), (110, 72)]), hexc('b8d8ec'), .55)  # 얼어붙은 바닥
+    s.fill(s.poly([(70, 96), (340, 96), (300, 72), (110, 72)]) & (s.noise(6, 1, 2, seed=3) > .6), hexc('f0fcff'), .6, lit=False)
+    for x in (120, 150, 260, 290):  # 만년설 창살
+        s.fill(s.poly([(x - 3, 96), (x + 3, 96), (x + 1, 52), (x - 1, 52)]), hexc('c8ecff'), .9); s.glowfill(s.line([(x, 54), (x, 94)]), hexc('ffffff'), .5)
+    coat = s.poly([(cx - 22, 96), (cx - 16, 40), (cx - 12, 30), (cx + 12, 30), (cx + 16, 40), (cx + 22, 96)])
+    s.fill(coat, hexc('f0f0f4')); s.fill(coat & (s.X > cx + 4), hexc('c8ccd8'))
+    s.fill(s.rect(cx - 1, 34, cx + 1, 80), hexc('b8a060'))  # 금 단추 줄
+    for y in range(40, 78, 8): s.fill(s.disc(cx - 4, y, .9) | s.disc(cx + 4, y, .9), hexc('d8b860'))
+    s.fill(s.poly([(cx - 16, 34), (cx + 16, 34), (cx + 13, 28), (cx - 13, 28)]) & (s.noise(1, 1, 1, seed=2) > .2), hexc('ffffff'))  # 흰 모피 깃
+    s.fill(s.rect(cx - 2, 24, cx + 2, 29), hexc('e8ccbc'))  # 목
+    s.fill(s.poly([(cx - 5, 15), (cx + 5, 15), (cx + 5, 22), (cx + 2, 26), (cx - 2, 26), (cx - 5, 22)]), hexc('f0d8c8'))  # 얼굴
+    s.fill(s.poly([(cx - 6, 17), (cx - 5, 12), (cx, 10), (cx + 5, 12), (cx + 6, 17), (cx + 5, 15), (cx - 5, 15)]), hexc('ecdcb0'))  # 백금발 올백
+    s.fill(s.line([(cx - 4, 12), (cx + 4, 11)]), hexc('fff4d8'), .8)
+    s.glowfill(s.rect(cx - 3, 21, cx - 1, 22) | s.rect(cx + 1, 21, cx + 3, 22), hexc('8ad8ff'), 1.2)  # 담청색 눈
+    for sg in (-1, 1):  # 얼음 갑주 어깨, 들어 올린 오른손
+        s.fill(s.poly([(cx + sg * 12, 30), (cx + sg * 22, 32), (cx + sg * 24, 40), (cx + sg * 14, 38)]), hexc('a8e0ff'), .9)
+    s.fill(s.line([(cx + 16, 38), (cx + 28, 30), (cx + 32, 18)], 3), hexc('e8e8f0'))
+    s.glowfill(s.disc(cx + 32, 16, 3), hexc('c8f4ff'), 1.4)
+    s.fill(s.line([(cx - 16, 38), (cx - 22, 60)], 3), hexc('e8e8f0'))
+    for _ in range(80):  # 눈발
+        x, y = s.rng.integers(0, W), s.rng.integers(0, H); s.fill(s.rect(x, y, x + 1, y + 1), hexc('f4faff'), .8, lit=False)
+    s.lamps += [(cx + 32, 16, 80, hexc('a8e8ff'), .9), (cx, 60, 60, hexc('c8f0ff'), .4)]
+    return s
+
+
+def crown_herald():
+    """3장 흑야 옥션 무대: 탐식하는 왕관의 사자. 가면 기사가 왕관 조각을 삼켜 괴물이 됐다. 가슴의 입, 은 식기 이빨, 머리에 박힌 왕관"""
+    s = SC.S['stage'](); s.t = dict(s.t, amb=.55)
+    cx = 205
+    s.rgb += (np.clip(1 - np.hypot((s.X - cx) / 1.8, s.Y - 46) / 80, 0, 1) ** 1.5)[..., None] * hexc('c83a3a') * .35  # 붉은 안개
+    for x in (90, 320):  # 손님 구역을 막은 검은 막
+        m = s.poly([(x - 26, 90), (x - 20, 20), (x + 20, 20), (x + 26, 90)])
+        s.fill(m, hexc('0a0408'), .85, lit=False); s.glowfill(s.line([(x - 20, 20), (x + 20, 20)]), hexc('a03050'), .6)
+    body = s.poly([(cx - 34, 96), (cx - 30, 36), (cx - 20, 22), (cx + 20, 22), (cx + 30, 36), (cx + 34, 96)])
+    s.fill(body, hexc('1a1018')); s.fill(body & (s.X < cx - 10), hexc('2a1a26'))
+    s.fill(body & (s.Y.astype(int) % 7 == 0), hexc('3a2a34'), .6)  # 갑옷 이음매
+    mouth = ((s.X - cx) / 14) ** 2 + ((s.Y - 54) / 9) ** 2 < 1  # 가슴의 입
+    s.fill(mouth, hexc('3a0610'), lit=False); s.glowfill(mouth & ((s.X - cx) ** 2 / 100 + (s.Y - 54) ** 2 / 30 < 1), hexc('ff3a4a'), .5)
+    for k in range(9):  # 은 식기 이빨: 포크·나이프·숟가락
+        x = cx - 12 + k * 3
+        s.fill(s.poly([(x - 1, 46), (x + 1, 46), (x, 51)]), hexc('e8ecf4'), lit=False); s.fill(s.poly([(x - 1, 62), (x + 1, 62), (x, 57)]), hexc('d8dce4'), lit=False)
+    mask = s.poly([(cx - 10, 22), (cx - 11, 10), (cx, 6), (cx + 11, 10), (cx + 10, 22), (cx, 26)])  # 흰 가면 머리
+    s.fill(mask, hexc('f0ece4')); s.fill(mask & (s.X > cx + 3), hexc('c8c4bc'))
+    s.fill(s.rect(cx - 6, 14, cx - 2, 15) | s.rect(cx + 2, 14, cx + 6, 15), hexc('0a0408'), lit=False)
+    s.fill(s.line([(cx + 4, 6), (cx - 2, 26)]), hexc('6a5a50'), .8)  # 가면의 금
+    for j in range(5):  # 박힌 왕관
+        x = cx - 10 + j * 5; s.fill(s.poly([(x - 2, 6), (x + 2, 6), (x, 0 - (j % 2) * 2)]), hexc('d8a848'))
+    s.fill(s.rect(cx - 11, 5, cx + 11, 7), hexc('b8882a')); s.glowfill(s.disc(cx, 4, 1.4), hexc('60ffd0'), 1.3)  # 왕관 핵
+    for sg in (-1, 1):  # 길게 늘어난 팔, 손 대신 은 포크
+        s.fill(s.line([(cx + sg * 28, 34), (cx + sg * 52, 50), (cx + sg * 60, 74)], 3), hexc('1a1018'))
+        for j in range(3): s.fill(s.line([(cx + sg * (58 + j * 2), 74), (cx + sg * (58 + j * 2), 84)]), hexc('e8ecf4'))
+    s.lamps += [(cx, 54, 70, hexc('ff3a4a'), .9), (cx, 4, 40, hexc('60ffd0'), .6)]
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald):
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

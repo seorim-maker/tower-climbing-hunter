@@ -19,31 +19,33 @@ equipment = {
     "focus2": eq("마력 제어 장갑", "weapon", 2, "손끝으로 마력을 모아 주는 장갑. 장비관리센터의 스테디셀러. 과부하를 조금 늦춰 준다는 광고는 반쯤 믿는다.", "glove", hit=1, mp=2),
     "riftDagger3": eq("마석강 단검", "weapon", 3, "B급 게이트에서 캔 금속을 마석과 함께 벼린 단검. 마력이 칼날을 타고 흐른다.", "dagger", hit=3, dmg=0.1),
     "conductor3": eq("공명 지휘봉", "weapon", 3, "끝에 마석이 박힌 짧은 지휘봉. 휘두르는 방향으로 이능력이 멀리 뻗는다.", "wand", hit=2, range=1),
-    "fangBlade4": eq("되감긴 초침", "weapon", 4, "청운동 게이트의 ‘잔해를 모으는 것’이 남긴 시계 유리를 갈아 벼린 송곳. 찌르면 상대의 시간이 한 박자 되감긴다.", "fang", hit=4, dmg=0.2),
-    "saltStaff4": eq("등대지기 지팡이", "weapon", 4, "72층 「바다를 기다리는 등대」의 난간 나무로 깎은 지팡이. 짚을 때마다 멀리서 파도 소리가 난다. 정신을 흔드는 것들이 그 소리를 싫어한다.", "staff", hit=3, range=1, mdef=2),
-    "dawn5": eq("명장 작 「새벽」", "weapon", 5, "명장 황보철이 십 년 만에 벼린 칼. 칼날에 새벽빛이 고여 있다.", "dawn", hit=6, dmg=0.35, range=1, move=1),
+    "fangBlade4": eq("적철 송곳", "weapon", 4, "성수동 「적철의 모루」에서 벼린 송곳. 붉은 쇠에 마석 가루를 먹였다. 찌르면 상대의 마력 흐름이 한 박자 엉킨다.", "fang", hit=4, dmg=0.2),
+    "saltStaff4": eq("빙결 지팡이", "weapon", 4, "빙결늑대의 힘줄을 감은 지팡이. 짚을 때마다 끝에 서리가 앉는다. 정신을 흔드는 것들이 그 찬기를 싫어한다.", "staff", hit=3, mdef=3, range=1),
+    "verdict4": eq("흑요석 단검 〈단죄〉 +1", "weapon", 4, "진태오의 흑요석 단검을 송만석이 설철로 다시 벼렸다. 이가 나갔던 자리에 흰 결이 한 줄 남았다.", "dagger", hit=4, dmg=0.25),
+    "moonKnife4": eq("〈은월의 식칼〉", "weapon", 4, "서유진의 은식칼을 송만석이 설철로 고쳐 벼렸다. 손잡이 매듭은 그대로 두었다.", "knife", hit=3, dmg=0.15, mp=4),
+    "dawn5": eq("명장 작 「새벽」", "weapon", 5, "송만석이 젊은 시절 벼린 칼. 칼날에 새벽빛이 고여 있다. 본인은 그 이야기를 꺼내면 화를 낸다.", "dawn", hit=6, dmg=0.35, range=1, move=1),
     # 방어구
     "vest1": eq("관리국 방검 조끼", "armor", 1, "보급품. 칼은 막는데 몬스터 이빨은 장담 못 한다.", "vest", defense=1, hp=5),
     "coat2": eq("헌터용 전술 코트", "armor", 2, "방탄 섬유를 넣은 코트. 백화점 3층 스테디셀러.", "coat", defense=2, hp=10),
     "boots2": eq("게이트 지형용 전투화", "armor", 2, "모래, 이끼, 물웅덩이, 거꾸로 선 계단. 어디서도 미끄러지지 않는 밑창.", "boots", defense=1, move=1),
     "riftLeather3": eq("몬스터 가죽 갑옷", "armor", 3, "C급 게이트 몬스터의 가죽을 겹겹이 무두질했다. 장비관리센터 인증 각인.", "leather", defense=3, hp=20),
-    "saltPlate4": eq("밀랍 흉갑", "armor", 4, "72층 등대의 밀랍을 먹인 가죽 흉갑. 소금기가 배어 단단하다. 정신을 갉는 것들이 표면에서 미끄러진다.", "plate", defense=4, mdef=4, hp=35),
-    "sleepVeil5": eq("증인의 회색 망토", "armor", 5, "74층 증인의 집 문에 걸려 있던 회색 천으로 지은 망토. 걸치면 시선이 미끄러진다. 누구의 시선이든.", "veil", defense=5, mdef=7, hp=60),
+    "saltPlate4": eq("설철 흉갑", "armor", 4, "한강변 고등급 던전의 설철로 짠 흉갑. 차갑고 단단하다. 정신을 갉는 것들이 표면에서 미끄러진다.", "plate", defense=4, mdef=4, hp=35),
+    "sleepVeil5": eq("흑야의 망토", "armor", 5, "흑야 옥션 금고에서 나온 검은 망토. 출처는 비공개. 걸치면 시선이 미끄러진다.", "veil", defense=5, mdef=7, hp=60),
     # 장신구
     "coin1": eq("행운의 동전", "acc", 1, "구멍 뚫린 옛날 동전. 헌터들 사이에 미신이 많다.", "coin", check=1),
     "earpiece2": eq("집중 이어피스", "acc", 2, "잡음을 걸러 주는 게이트용 통신기. 정신 공격에 조금 덜 흔들린다.", "earpiece", mdef=2, mp=2),
     "anklet3": eq("질풍 발찌", "acc", 3, "바람결 마석을 꿴 발찌. 발이 가벼워진다.", "anklet", move=1, defense=1),
     "charm3": eq("마석 부적", "acc", 3, "마석에 이름을 새긴 부적. 판정이 한 끗 좋아진다.", "charm", check=2, hit=1),
-    "smithRing4": eq("명장의 반지", "acc", 4, "명장 황보철이 연습 삼아 만들었다는 반지. 연습이 이 정도다.", "ring", hit=2, defense=2, check=2),
+    "smithRing4": eq("명장의 반지", "acc", 4, "송만석이 연습 삼아 만들었다는 반지. 연습이 이 정도다.", "ring", hit=2, defense=2, check=2),
     "towerEye5": eq("탑의 눈 목걸이", "acc", 5, "감긴 눈 모양의 펜던트. 걸면 탑이 무엇을 할지 아주 조금 먼저 보인다.", "eye", check=3, hit=3, mdef=4),
 }
 
 # 장비 재료 (대장간 의뢰용)
 materials = {
     "riftSteel": {"name": "마석강 주괴", "desc": "B급 이상 게이트에서 캔 금속을 마석과 녹여 부은 주괴. 대장간 의뢰의 기본 재료.", "material": True, "icon": "ingot"},
-    "witnessShard": {"name": "멈춘 시계 유리", "desc": "청운동 게이트의 ‘잔해를 모으는 것’이 남긴 시계 유리. 들여다보면 바늘이 거꾸로 돈다.", "material": True, "icon": "fang"},
-    "rainSeal": {"name": "72층 등대 밀랍", "desc": "72층 등대의 불을 지키던 밀랍. 손바닥 위에서 아직 짜다.", "material": True, "icon": "coin"},
-    "curtainVelvet": {"name": "백랍 가면 조각", "desc": "74층 시민의 흰 가면이 깨진 조각. 차갑고, 오래 쥐고 있으면 손바닥에 얼굴 모양 자국이 남는다.", "material": True, "icon": "silk"},
+    "witnessShard": {"name": "적염 군주의 비늘", "desc": "변이 마물의 붉은 비늘. 아직 미지근하다. 대장간에서 좋은 재료로 친다.", "material": True, "icon": "fang"},
+    "rainSeal": {"name": "설철(雪鐵) 광석", "desc": "한강변 고등급 던전에서 나오는 흰 광석. 손에 쥐면 손바닥에 서리가 앉는다.", "material": True, "icon": "ingot"},
+    "curtainVelvet": {"name": "빙결늑대 힘줄", "desc": "빙결늑대의 다리 힘줄. 마른 뒤에도 차갑다. 칼자루 감개나 활시위로 쓴다.", "material": True, "icon": "silk"},
     "starCore": {"name": "별핵", "desc": "S급 게이트 보스의 심장에서 나오는 최상급 마석. 경매에 나오면 뉴스가 된다.", "material": True, "icon": "core"},
 }
 
@@ -70,67 +72,62 @@ shop_equipment = [
 # ---------- 헌터 전용 백화점 ----------
 # 층마다 들어갈 수 있는 등급. 최상층은 A·S급만 (동행인은 함께 들어갈 수 있다)
 dept = {
-    "name": "헌터 전용 백화점 「아크」",
-    "desc": "여의도 한강변 12층 유리 건물. 대형 길드 셋이 지분을 나눠 가졌다. 입구에서 헌터 자격증을 찍어야 들어간다. 층이 높을수록 등급 제한이 걸린다.",
+    "name": "압구정 「아크 타워 백화점」",
+    "desc": "압구정 헌터 전용 백화점. 입구에서 헌터 자격증을 찍어야 들어간다. 위층으로 갈수록 등급 제한이 걸린다. 5층 명예 라운지는 S·A급 전용.",
     "floors": [
-        {"floor": 1, "name": "1층 · 생활관", "min": "E", "desc": "헌터 굿즈, 선물, 간식. 시험 준비생과 E급들이 많다.",
-         "goods": [{"item": "photocard", "price": 1}, {"item": "mug", "price": 2}, {"item": "bouquet", "price": 8}, {"item": "cake", "price": 5}, {"item": "perfume", "price": 35}, {"item": "scarf", "price": 25}]},
-        {"floor": 3, "name": "3층 · 장비관", "min": "C", "desc": "도시 방어의 주축, C급들이 장비를 고른다. 시착실 앞에 줄이 있다.",
-         "goods": [{"item": "coat2", "price": 4200}, {"item": "boots2", "price": 3800}, {"item": "focus2", "price": 3600}, {"item": "earpiece2", "price": 3100}, {"item": "potion", "price": 160}, {"item": "mpPotion", "price": 130}]},
-        {"floor": 7, "name": "7층 · 게이트 소재관", "min": "B", "desc": "마석과 몬스터 소재, 희귀 장비. 유리 진열장마다 경비가 서 있다.",
-         "goods": [{"item": "riftSteel", "price": 20000}, {"item": "riftLeather3", "price": 52000}, {"item": "anklet3", "price": 33000}, {"item": "riftPepper", "price": 8500}, {"item": "goldEelBox", "price": 26000}, {"item": "potion3", "price": 1600}]},
-        {"floor": 12, "name": "12층 · 라운지 「정점」", "min": "A", "desc": "A·S급 전용 층. 창밖으로 한강의 흰 탑이 정면으로 보인다. 직원이 이름을 먼저 부른다.",
+        {"floor": 1, "name": "1~2층 · 일상·식재료관", "min": "E", "desc": "고급 향신료와 특산 식재료, 선물. 셰프들이 아침마다 줄을 선다.",
+         "goods": [{"item": "beef", "price": 6}, {"item": "riftPepper", "price": 8500}, {"item": "bouquet", "price": 8}, {"item": "cake", "price": 5}, {"item": "perfume", "price": 35}, {"item": "scarf", "price": 25}]},
+        {"floor": 3, "name": "3~4층 · VIP 장비·아티팩트관", "min": "B", "desc": "고등급 회복제, 이능력 제어 보조기, 정장형 방호구. 유리 진열장마다 경비가 서 있다.",
+         "goods": [{"item": "coat2", "price": 4200}, {"item": "focus2", "price": 3600}, {"item": "riftLeather3", "price": 52000}, {"item": "anklet3", "price": 33000}, {"item": "potion3", "price": 1600}, {"item": "mp3", "price": 1300}]},
+        {"floor": 5, "name": "5층 · 명예 라운지", "min": "A", "desc": "S·A급 전용. 음료와 안마의자가 공짜다. 길드 스카우트와 소문이 오간다. 직원이 이름을 먼저 부른다.",
          "goods": [{"item": "charm3", "price": 38000}, {"item": "conductor3", "price": 48000}, {"item": "starBeef", "price": 62000}, {"item": "riftNecklace", "price": 30000}, {"item": "potion4", "price": 82000}, {"item": "mp4", "price": 62000}]},
     ],
 }
 
 # ---------- 대장간 ----------
-# 명장 황보철: 아무 의뢰나 받지 않는다. 채도희는 형사 시절 대장간을 턴 놈을 잡아 준 적이 있어서 받아 준다.
-# 문은결은 혼자 오면 거절 (남이 만든 물건에서 뭘 읽어 가는 손을 싫어한다). 채도희와 함께 오거나, 손으로 만든 음식을 들고 오면 받는다.
 smith = {
-    "name": "남구로 「쇠와 불」 대장간",
-    "desc": "남구로시장 뒷골목. 간판 대신 문 앞에 모루가 놓여 있다. 헌터 장비관리센터 인증 공방이지만 인증서는 화덕 옆에 그을린 채 걸려 있다.",
+    "name": "성수동 「적철의 모루」",
+    "desc": "성수동 골목의 붉은 벽돌 공방. 헌터 장비관리센터 특임 자문 출신 송만석의 대장간. 간판의 모루 그림이 녹슬었다.",
     "goods": [{"item": "riftDagger3", "price": 42000}, {"item": "conductor3", "price": 46000}, {"item": "riftLeather3", "price": 50000},
               {"item": "anklet3", "price": 31000}, {"item": "baton2", "price": 3300}, {"item": "boots2", "price": 3600}],
     "smiths": {
-        "oh": {"name": "염동식", "title": "대장장이 · B급 강화계", "desc": "목에 수건을 두른 사십 대. 말수는 적고 일은 빠르다. 아무 의뢰나 받는다. 돈만 맞으면.",
-               "took": "염동식이 재료를 받아 작업대에 올린다. ‘날짜 되면 오소. 하루도 안 늦어.’",
-               "handed": "염동식이 물건을 내밀고 바로 화덕으로 돌아선다. 마무리가 깔끔하다.",
+        "oh": {"name": "공방 실장", "title": "적철의 모루 · B급 강화계 대장장이", "desc": "송만석 밑에서 십오 년 일한 사십 대. 말수는 적고 일은 빠르다. 웬만한 주문은 이 사람이 받는다.",
+               "took": "실장이 재료를 받아 작업대에 올린다. ‘날짜 되면 오세요. 하루도 안 늦습니다.’",
+               "handed": "실장이 물건을 내밀고 바로 화덕으로 돌아선다. 마무리가 깔끔하다.",
                "orders": [
                    {"item": "fangBlade4", "needs": {"witnessShard": 1, "riftSteel": 1}, "fee": 30000, "days": 2},
-                   {"item": "saltStaff4", "needs": {"rainSeal": 1, "riftSteel": 1}, "fee": 35000, "days": 3},
+                   {"item": "saltStaff4", "needs": {"curtainVelvet": 1, "riftSteel": 1}, "fee": 35000, "days": 3},
                    {"item": "saltPlate4", "needs": {"rainSeal": 1, "riftSteel": 2}, "fee": 45000, "days": 3},
                ]},
-        "yoon": {"name": "황보철", "title": "명장 · 국내 셋뿐인 S급 장비 제작자 (특수계 · 단조)", "desc": "일흔이 넘은 노인. 앞치마에 쇳가루. 마음에 안 드는 손님에게는 망치도 안 든다.",
+        "yoon": {"name": "송만석", "title": "장인 대장장이 · 헌터 장비관리센터 특임 자문 출신", "desc": "삐쭉 선 회백색 머리, 정갈한 수염, 가죽 앞치마. 입은 험하고 실력은 국보급. 마음에 안 드는 손님에게는 망치도 안 든다.",
                  "picky": True,
-                 "took": "황보철이 재료를 손바닥에 올려 무게를 잰다. 한참. ‘…날짜 맞춰 와.’",
-                 "handed": "황보철이 천으로 싼 것을 내민다. 풀어 보기 전에 손을 한 번 붙잡는다. ‘함부로 쓰지 마라.’",
+                 "took": "송만석이 재료를 손바닥에 올려 무게를 잰다. 한참. ‘…날짜 맞춰 와.’",
+                 "handed": "송만석이 천으로 싼 것을 내민다. 풀어 보기 전에 한마디 한다. ‘함부로 쓰지 마.’",
                  "orders": [
-                     {"item": "dawn5", "needs": {"riftSteel": 2, "witnessShard": 1, "starCore": 1}, "fee": 200000, "days": 5},
-                     {"item": "sleepVeil5", "needs": {"curtainVelvet": 2}, "fee": 300000, "days": 7},
+                     {"item": "dawn5", "needs": {"riftSteel": 2, "rainSeal": 1, "starCore": 1}, "fee": 200000, "days": 5},
                      {"item": "smithRing4", "needs": {"riftSteel": 1}, "fee": 60000, "days": 2},
-                     {"item": "towerEye5", "needs": {"curtainVelvet": 1, "starCore": 1}, "fee": 250000, "days": 6},
+                     {"item": "sleepVeil5", "needs": {"curtainVelvet": 2, "starCore": 1}, "fee": 300000, "days": 7},
+                     {"item": "towerEye5", "needs": {"rainSeal": 1, "starCore": 1}, "fee": 250000, "days": 6},
                  ],
-                 # char: 명장이 받아 주는 사람. gifts: 이걸 들고 오면 마음이 바뀐다 (id가 이 이름으로 시작하는 것)
-                 "trust": {"char": "dohee",
-                           "fav": "“채 형사 왔나. 이젠 헌터라지. …됐다, 말해 봐. 도둑 잡아 준 값은 아직 안 끝났다.”",
-                           "refuse": "“장갑 낀 손으로 남의 물건 읽는 사람이지. 내 쇠에서 뭘 읽어 가려고.” 황보철이 화덕으로 돌아선다. 망치도 들지 않는다.",
-                           "withFav": "“…채 형사가 데려왔으니 봐준다. 이번만이다.”",
-                           "gift": "황보철이 통 뚜껑을 열고 냄새를 맡는다. 한참. “…손으로 만든 거구먼. 앉아. 들어나 보자.”",
-                           "hint": "명장은 아무 의뢰나 받지 않는다. 그가 믿는 사람과 함께 오거나, 손으로 직접 만든 음식을 들고 오면 마음이 바뀔지도.",
-                           "gifts": ["gukbap_", "kimchiStew_", "soupCoupon"]}},
+                 "trust": {"char": "taeo",
+                           "fav": "“진가 놈 왔냐. 칼 또 이 나갔지. …됐어, 말해 봐.”",
+                           "refuse": "“식칼 들고 와서 내 망치를 빌려 달라고? 요리사는 부엌에나 있어.” 송만석이 화덕으로 돌아선다. 망치도 들지 않는다.",
+                           "withFav": "“…진가 놈이 데려왔으니 봐준다. 이번만이다.”",
+                           "gift": "송만석이 통 뚜껑을 열고 냄새를 맡는다. 한참. “…손으로 끓인 거구먼. 앉아. 들어나 보자.”",
+                           "hint": "송만석은 아무 의뢰나 받지 않는다. 그가 아는 사람과 함께 오거나, 손으로 직접 만든 음식을 들고 오면 마음이 바뀔지도.",
+                           "gifts": ["gukbap_", "kimchiStew_", "doenjang_", "wolfSoup_", "lizardSkewer_", "lotusHotpot_"]}},
     },
 }
 
 # ---------- 경매 ----------
 # 사흘에 한 번. 상점·백화점에서 팔지 않는 최상급 장비·재료·천상의 맛. 실시간으로 값이 오른다
 auction = {
-    "name": "대한헌터관리국 공인 경매장",
-    "desc": "관리국 용산 본청 지하 3층 원형 홀. 게이트 부산물 공매가 열리는 곳. 번호판을 든 길드 대리인들이 빼곡하다. 조명은 경매대 위 물건에만 떨어진다.",
+    "name": "강남 지하 「흑야 옥션」",
+    "desc": "강남 빌딩 지하 4층. 샹들리에 아래 검은 정장의 브로커들. 희귀 마석, 고대 유물, 미감정 스킬북, 밀반입 식재료가 오른다. 수석 감정사 차린이 판을 이끈다.",
     "every": 3,  # 게임 속 사흘에 한 번 (1일, 4일, 7일, …)
     "tickMs": 1100,
     "rivals": [
-        {"name": "대형 길드 「청람」 대리인 (12번)", "deep": True, "eager": 0.6},
+        {"name": "황금사자 길드 대리인 (12번)", "deep": True, "eager": 0.6},
         {"name": "장비관리센터 구매팀 (4번)", "eager": 0.4},
         {"name": "상하이 바이어 (31번)", "deep": True, "eager": 0.5},
         {"name": "재벌 집사 (8번)", "eager": 0.3},
@@ -138,9 +135,9 @@ auction = {
     "lots": [
         {"item": "starCore", "base": 120000, "lore": "지난달 인도네시아 S급 게이트에서 나온 별핵. 이번 분기 국내에 풀리는 유일한 물량."},
         {"item": "towerEye5", "base": 400000, "lore": "뉴욕 77층 공략 중 실종된 랭커의 유품이라는 소문. 출처는 비공개."},
-        {"item": "curtainVelvet", "base": 90000, "lore": "74층 2차 공략대원의 얼굴에서 떨어진 가면 조각. 게이트연구원 분석이 끝나 공매로 나왔다. 주인은 봉인이 풀렸다고 한다."},
+        {"item": "curtainVelvet", "base": 9000, "lore": "북부연합에서 들여온 빙결늑대 힘줄. 국내에 도는 물량이 거의 없다."},
         {"item": "towerHoney", "base": 15000, "lore": "뉴욕 탑 70층대에서 채집된 꿀. 한 숟갈 분량. 천상의 맛."},
-        {"item": "dawn5", "base": 900000, "lore": "명장 황보철의 옛 작품. 주인이 은퇴하며 내놓았다."},
+        {"item": "dawn5", "base": 900000, "lore": "송만석이 젊은 시절 벼린 칼. 주인이 은퇴하며 내놓았다. 송만석은 이 출품을 모른다."},
         {"item": "starTartare", "base": 12000, "lore": "오늘 아침 도축된 별소. 경매 직후 바로 조리해 준다. 천상의 맛."},
         {"item": "potion4", "base": 70000, "lore": "장비관리센터 한정 생산분 「백야」. 정가보다 싸게 시작하지만, 싸게 끝난 적은 없다."},
     ],
@@ -150,7 +147,7 @@ auction = {
 # 고등급 게이트·탑 층을 클리어하면 가끔 장비·재료가 떨어진다
 drops = {
     "gateA": {"chance": 0.5, "pool": [["riftLeather3", 3], ["riftDagger3", 3], ["anklet3", 2], ["riftSteel", 4], ["potion3", 3]]},
-    "gateCheongun": {"chance": 1.0, "pool": [["witnessShard", 5], ["riftSteel", 3], ["charm3", 2], ["potion3", 2]]},
+    "gateSeongbuk": {"chance": 1.0, "pool": [["witnessShard", 5], ["riftSteel", 3], ["charm3", 2], ["potion3", 2]]},
     "floor74": {"chance": 1.0, "pool": [["curtainVelvet", 4], ["sleepVeil5", 1], ["towerEye5", 1], ["smithRing4", 2], ["towerHoney", 2]]},
 }
 

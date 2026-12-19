@@ -32,6 +32,26 @@ async function world() {
 
 const strip = (t) => String(t || '').replace(/\{[a-z]+\}/g, '상대');
 
+
+// 대답 JSON 읽기. 잘렸거나 앞뒤에 말이 붙어도 칸별로 따로 건진다 (주제 id·기억 문장이 대사로 새지 않게)
+function parseReply(raw) {
+  const txt = String(raw || '');
+  const tryJson = (t) => { try { const o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch { return null; } };
+  let o = tryJson(txt);
+  if (!o) { const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if (a >= 0 && b > a) o = tryJson(txt.slice(a, b + 1)); }
+  if (o) return o;
+  const strs = (body) => [...String(body || '').matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1].replace(/\\"/g, '"').replace(/\\n/g, ' '));
+  const arr = (key) => { const m = new RegExp(`"${key}"\\s*:\\s*\\[([\\s\\S]*?)(\\]|$)`).exec(txt); return m ? strs(m[1]) : []; };
+  const one = (key) => { const m = new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(txt); return m ? m[1] : null; };
+  const num = (key) => { const m = new RegExp(`"${key}"\\s*:\\s*(\\d+)`).exec(txt); return m ? Number(m[1]) : 0; };
+  let show = null;
+  const sm = /"show"\s*:\s*\{([\s\S]*?)(\}|$)/.exec(txt);
+  if (sm) { const t = /"title"\s*:\s*"([^"]*)"/.exec(sm[1]); const body = /"text"\s*:\s*\[([\s\S]*?)(\]|$)/.exec(sm[1]); show = { title: t ? t[1] : '보여 준 것', text: body ? strs(body[1]) : [] }; }
+  // "lines"가 아예 없으면 JSON이 아닌 맨 글: 줄 단위로
+  const lines = /"lines"/.test(txt) ? arr('lines') : txt.split('\n').map((x) => x.trim()).filter((x) => x && !/^[{}\[\]"]/.test(x));
+  return { lines, topic: one('topic'), remember: arr('remember'), show, charge: num('charge') };
+}
+
 function buildSystem({ npc, node, topics, partyNames, wt, memory, scene: sceneText }) {
   // 말투 예시는 평소 대사와 이미 털어놓은 이야기에서만 (아직 말하지 않은 비밀이 새지 않게)
   const voice = topics.filter((t) => t.hit).flatMap((t) => [].concat(t.reply || [])).slice(0, 12).map(strip);
@@ -75,7 +95,10 @@ ${tlist || '(없음)'}
 6. 위 '기억하는 것'은 실제로 있었던 일이다. 어울리는 순간에 자연스럽게 꺼내도 된다 (예: "너 콜라 좋아한다며"). 억지로 매번 꺼내지는 않는다.
 7. 이번 대화에서 플레이어 캐릭터가 자기에 대해 새로 밝힌 사실, 약속, ${npc.name}에게 한 부탁이나 인상 깊은 말이 있으면 remember에 짧게 적는다 (예: "임하루: 콜라를 좋아한다"). 없으면 빈 배열.
 8. 같은 낱말, 같은 비유, 같은 인상(예: 누가 '무겁다', '웃는다')을 대화마다 되풀이하지 않는다. 앞에서 한 말을 다시 강조하지 말고, 매번 지금 질문에 맞는 새 말로 대답한다. 세계관의 먼 나라 이야기나 비극은 상대가 묻지 않으면 꺼내지 않는다.
-9. 반드시 JSON 하나만 출력한다: {"lines": ["…"], "topic": "주제 id 또는 null", "remember": ["…"]}`;
+9. 플레이어의 말 중 괄호 ( ) 안에 쓴 것은 플레이어 캐릭터의 행동 지문이다 (예: "(건네받은 기록을 읽는다.)"). 그 행동에 맞는 결과를 준다: ${npc.name}의 반응, 눈에 보이는 것, 손에 잡히는 것. 문서·메모·기록·사진·화면을 읽거나 보는 행동이면, 그리고 ${npc.name}이(가) 무언가를 보여 주거나 건네면, 그 내용을 show에 실제로 적어 준다 ({"title": "무엇인지", "text": ["내용 한 줄", "…"]}, 최대 8줄). 내용은 위 주제와 세계관, 지금 장면에 맞는 것만 쓰고, 아직 말하지 않은 주제의 비밀을 문서로 몰래 흘리지 않는다 (그 주제를 지금 털어놓는 경우는 된다). "메모를 보여 준다"처럼 행동만 쓰고 내용을 숨기지 않는다. 보여 줄 것이 없으면 show는 null.
+10. 돈: 이 세계의 돈 단위는 G이고 1 G = 1만 원이다 (오십만 원 = 50 G). 정보·물건·수고에 값을 부르고 플레이어가 분명히 그 값을 치르겠다고 했거나 돈을 건네는 행동을 했으면, ${npc.name}이(가) 받는 값을 charge에 G 숫자로 적는다 (예: 50). 값을 부르기만 하고 아직 합의하지 않았으면 0. 공짜로 주는 것도 0.
+11. lines에는 ${npc.name}의 대사와 행동만 쓴다. 주제 id, 기억(remember)에 적을 문장, 플레이어 이름으로 시작하는 요약 같은 건 절대 lines에 넣지 않는다.
+12. 반드시 JSON 하나만 출력한다: {"lines": ["…"], "topic": "주제 id 또는 null", "remember": ["…"], "show": null, "charge": 0}`;
 }
 
 async function call(model, key, body0, signal) {
@@ -158,19 +181,23 @@ export async function npcReply({ npc, node, topics, log, partyNames, focus, memo
   const timer = setTimeout(() => ctl.abort(), 25000);
   try {
     const { raw } = await callChain(cfg, body, ctl.signal);
-    const m = raw.match(/\{[\s\S]*\}/);
-    let out;
-    try { out = JSON.parse(m ? m[0] : raw); }
-    catch {
-      // 잘린 JSON: "lines" 안의 따옴표 문장만 건진다
-      const got = [...raw.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => x[1]).filter((x) => x.length > 1 && !/^(lines|topic|remember|null)$/.test(x));
-      out = { lines: got.length ? got.slice(0, 3).map((x) => x.replace(/\\"/g, '"')) : raw.split('\n').map((x) => x.trim()).filter((x) => x && !/^[{}\[\]]/.test(x)), topic: null };
-    }
-    const lines = [].concat(out.lines || []).map((x) => String(x).trim()).filter(Boolean).slice(0, 4).map((x) => x.slice(0, 200));
+    const out = parseReply(raw);
+    // 대사 줄에 주제 id나 기억 문장이 섞여 들어오면 뺀다 (예: "wave", "백시헌: …을 파악함")
+    const pcNames = partyNames.map((n) => String(n));
+    const bad = (x) => topics.some((t) => t.id === x) || /^(null|true|false|\d+)$/.test(x)
+      || [].concat(out.remember || []).some((r) => String(r).trim() === x)
+      || pcNames.some((n) => x.startsWith(`${n}:`) || x.startsWith(`${n} :`));
+    const lines = [].concat(out.lines || []).map((x) => String(x).trim()).filter((x) => x && !bad(x)).slice(0, 4).map((x) => x.slice(0, 200));
     const topic = topics.some((t) => t.id === out.topic) ? out.topic : null;
     const remember = [].concat(out.remember || []).map((x) => String(x).trim()).filter(Boolean).slice(0, 3).map((x) => x.slice(0, 80));
-    if (!lines.length && !topic) return { fail: '대답이 비어 있어요' };
-    return { lines, topic, remember };
+    let show = null;
+    if (out.show && typeof out.show === 'object') {
+      const text = [].concat(out.show.text || out.show.lines || []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8).map((x) => x.slice(0, 160));
+      if (text.length) show = { title: String(out.show.title || '보여 준 것').slice(0, 40), text };
+    }
+    const charge = Math.max(0, Math.min(100000, Math.round(Number(out.charge) || 0)));
+    if (!lines.length && !topic && !show) return { fail: '대답이 비어 있어요' };
+    return { lines, topic, remember, show, charge };
   } catch (e) {
     console.info('NPC AI 실패:', e.message);
     return { fail: failText(e) };

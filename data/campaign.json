@@ -1,1 +1,10 @@
-{"id": "demo", "title": "탑을 등반하는 헌터", "common": "common", "chapters": ["p", "q", "f74a", "m", "f74b", "z"], "start": {"dohee": "d01", "eungyeol": "e01"}, "calendar": {"m": 11, "d": 2, "wd": 0}, "demo": "판결이 나지 않는 도시"}
+{
+ "id": "demo16",
+ "title": "탑을 등반하는 헌터",
+ "common": "common",
+ "chapters": ["c1", "c2", "c3"],
+ "start": {"taeo": "t01", "yujin": "y01"},
+ "calendar": {"m": 11, "d": 16, "wd": 0},
+ "demo": "탑의 만찬: 성좌 없는 74층 · Part 1",
+ "part1End": "c3_09"
+}

@@ -71,6 +71,7 @@ class Bgm {
 
   // 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있다.
   unlock() {
+    if (this.audio && this.audio.paused) this.audio.play().then(() => this.fade(this.audio, this.muted ? 0 : this.volume, 900)).catch(() => {});
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
@@ -100,7 +101,7 @@ class Bgm {
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    this.play(this.wanted, true);
+    if (!/^bgm_/.test(this.wanted || '')) this.play(this.wanted, true);
   }
 
   onChange(fn) {
@@ -114,17 +115,53 @@ class Bgm {
 
   setMuted(m) {
     this.muted = m;
+    if (this.audio) this.fade(this.audio, m ? 0 : this.volume, 300);
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : this.volume * 0.5, this.ctx.currentTime, 0.1);
     this.savePrefs();
   }
 
   setVolume(v) {
     this.volume = v;
+    if (this.audio && !this.muted) { clearInterval(this.audio._fade); this.audio.volume = v; }
     if (this.master && !this.muted) this.master.gain.setTargetAtTime(v * 0.5, this.ctx.currentTime, 0.05);
     this.savePrefs();
   }
 
+  // 음원 파일(bgm/<이름>.wav)로 트는 곡: <audio loop>로 장면마다 바꾼다
+  playFile(name) {
+    this.wanted = name;
+    if (this.fileName === name && this.audio && !this.audio.paused) return;
+    // 합성 곡은 멈춘다
+    if (this.ctx && this.mood) {
+      clearInterval(this.timer);
+      this.bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3);
+      this.mood = null;
+    }
+    const old = this.audio;
+    if (old) this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); });
+    const a = new Audio(`bgm/${name}.wav`);
+    a.loop = true;
+    a.preload = 'auto';
+    a.volume = 0;
+    this.audio = a;
+    this.fileName = name;
+    a.play().then(() => this.fade(a, this.muted ? 0 : this.volume, 900)).catch(() => { /* 클릭 전에는 못 튼다: unlock에서 다시 */ });
+  }
+
+  fade(a, to, ms, done) {
+    clearInterval(a._fade);
+    const from = a.volume;
+    const t0 = performance.now();
+    a._fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) { clearInterval(a._fade); done?.(); }
+    }, 40);
+  }
+
   play(mood, force = false) {
+    if (mood && /^bgm_/.test(mood)) return this.playFile(mood);
+    if (this.audio) { const a = this.audio; this.audio = null; this.fileName = null; this.fade(a, 0, 600, () => a.pause()); }
     if (!MOODS[mood]) mood = mood?.startsWith('boss') ? 'boss' : 'story';
     this.wanted = mood;
     if (!this.ctx || (mood === this.mood && !force)) return;

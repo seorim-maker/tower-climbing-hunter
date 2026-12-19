@@ -13,11 +13,15 @@ export const el = (tag, props = {}, ...children) => {
   for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(typeof c === 'string' ? koFix(c) : c);
   return n;
 };
+// 두상 그림 경로. 제작 패키지의 초상화(./portraits/*.png)는 이름표로 찾고, 나머지는 img/portraits
+// (제작 패키지 초상화가 오면 여기에 id → 파일 이름. 지금은 직접 그린 두상 img/portraits를 쓴다)
+export const PKG_FACES = {};
+export const faceSrc = (id) => (PKG_FACES[id] ? `portraits/${PKG_FACES[id]}.png` : `img/portraits/${id}.png`);
 export const $ = (id) => document.getElementById(id);
 export const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
 
 
-export const ITEM_ICONS = new Set(['agwiLiver', 'anklet', 'baton', 'boots', 'bouquet', 'cake', 'campStew', 'candle', 'candy', 'charm', 'coat', 'coin', 'core', 'cupRamen', 'dagger', 'dahwiLog', 'dasomCharm', 'dawn', 'dreamRice', 'earpiece', 'egg', 'eggRice', 'energyBar', 'eye', 'fang', 'fountainPen', 'friedSnack', 'glove', 'greens', 'gukbap', 'hairTie', 'hairpin', 'honey', 'ingot', 'injeolmi', 'kimchi', 'kimchiStew', 'knife', 'leather', 'macaron', 'mpPotion', 'mug', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plate', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'riftRing', 'ring', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'silk', 'soupCoupon', 'springNoodle', 'staff', 'tofu', 'towerMini', 'veil', 'vest', 'wand', 'watch', 'wine']);
+export const ITEM_ICONS = new Set(['abyssLotus', 'agwiLiver', 'anklet', 'badge', 'baton', 'beef', 'boots', 'bouquet', 'cake', 'campStew', 'candle', 'candy', 'charm', 'coat', 'coffee', 'coin', 'core', 'cupRamen', 'dagger', 'dahwiLog', 'dasomCharm', 'dawn', 'doenjang', 'dreamRice', 'earpiece', 'egg', 'eggRice', 'energyBar', 'eye', 'fang', 'fountainPen', 'friedSnack', 'glove', 'greens', 'gukbap', 'hairTie', 'hairpin', 'honey', 'hotpot', 'ingot', 'injeolmi', 'jeyuk', 'kimchi', 'kimchiStew', 'knife', 'leather', 'letter', 'lizardTail', 'macaron', 'mpPotion', 'mug', 'mysteryCan', 'nameBook', 'noodles', 'onigiri', 'perfume', 'photocard', 'plate', 'plush', 'pork', 'potion', 'ration', 'rice', 'riftNecklace', 'riftPepper', 'riftRing', 'ring', 'saltBread', 'saltFlower', 'saltLetter', 'saltRice', 'sandwich', 'scarf', 'silk', 'skewer', 'soup', 'soupCoupon', 'springNoodle', 'staff', 'tofu', 'towerMini', 'veil', 'vest', 'wand', 'watch', 'wine', 'wolfBone']);
 // 소지품 그림: 요리 결과물(이름_등급)은 기본 그림을 같이 쓴다
 export function iconKey(id, ch) {
   const k = ch?.items?.[id]?.icon || String(id).replace(/_\d$/, '');

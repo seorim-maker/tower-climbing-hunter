@@ -32,7 +32,7 @@ items = {
     "fountainPen": {"name": "만년필", "desc": "각인 서비스가 되는 만년필. 계약서에 서명할 때 쓰면 손이 덜 떨린다고 한다.", "gift": True},
     "watch": {"name": "헌터용 손목시계", "desc": "관리국 게이트 경보와 연동되는 시계. 마력 변동이 감지되면 진동한다. S급 조작계가 던져도 안 깨진다고 광고한다.", "gift": True},
     "riftNecklace": {"name": "마석 목걸이", "desc": "C급 게이트에서 나온 보랏빛 마석을 세공한 목걸이. 어둠 속에서 아주 희미하게 빛난다.", "gift": True},
-    "photocard": {"name": "S급 헌터 포토카드", "desc": "관리국 공식 굿즈. 무작위로 한 장. 채도희 카드는 없다. 본인이 초상권 계약서를 돌려보냈다.", "gift": True},
+    "photocard": {"name": "S급 헌터 포토카드", "desc": "관리국 공식 굿즈. 무작위로 한 장. 진태오 카드는 귀하다. 본인이 사진 촬영에 한 번도 나오지 않았다.", "gift": True},
     # 주마다 바뀌는 상점 물건 (선물용·간식)
     "wine": {"name": "게이트산 포도주", "desc": "D급 게이트 포도밭에서 난 포도로 담갔다. 헌터들 사이에서 축하 선물로 유명하다.", "gift": True},
     "candle": {"name": "향초", "desc": "무화과 향. 불을 붙이면 방이 조금 덜 조용해진다.", "gift": True},
@@ -44,7 +44,8 @@ items = {
     "macaron": {"name": "마카롱 세트", "desc": "여섯 개들이. 하나씩 색이 다르다. 11월에는 군고구마 맛이 하나 들어 있다.", "food": {"tier": 3, "sat": 20}, "gift": True},
     # 재료
     "rice": {"name": "쌀 한 봉", "desc": "밥 두어 공기 분량.", "ingredient": True},
-    "egg": {"name": "달걀", "desc": "남구로시장 달걀집. 노른자가 탱탱하다.", "ingredient": True},
+    "egg": {"name": "달걀", "desc": "망원시장 달걀집. 노른자가 탱탱하다.", "ingredient": True},
+    "beef": {"name": "한우 양지", "desc": "국물 내기 좋은 양지 한 덩이.", "ingredient": True},
     "kimchi": {"name": "김장 김치", "desc": "시장 반찬가게에서 산 김치 한 통. 찌개에 넣기 좋게 잘 익었다.", "ingredient": True},
     "pork": {"name": "돼지고기", "desc": "앞다리살 한 근.", "ingredient": True},
     "tofu": {"name": "두부", "desc": "시장 두부집 손두부. 아직 따뜻하다.", "ingredient": True},
@@ -54,6 +55,10 @@ items = {
     "agwiLiver": {"name": "게이트 몬스터의 간", "desc": "B급 게이트 몬스터 부산물. 장비관리센터 감정: 식용 가능, 마력 함량 높음. 요리에 넣으면 맛이 달라진다.", "ingredient": True, "rare": True},
     "saltFlower": {"name": "72층 등대 소금", "desc": "72층 등대 난간에 맺힌 바닷물을 말린 소금. 혀에 대면 오래 기다린 냄새가 번진다. 탑 재료.", "ingredient": True, "rare": True},
     "riftPepper": {"name": "게이트 흑후추", "desc": "C급 이상 게이트에서만 자라는 후추. 한 알에 국 한 솥이 바뀐다.", "ingredient": True, "rare": True},
+    # 마물 식재료 (전식 재료): 게이트와 던전에서 나온다
+    "lizardTail": {"name": "화염도마뱀 꼬리", "desc": "변이 화염도마뱀의 꼬리. 잘린 뒤에도 한참 뜨겁다. 껍질을 벗기면 살이 희다.", "ingredient": True, "monster": True},
+    "wolfBone": {"name": "빙결늑대 사골", "desc": "빙결늑대의 다리뼈. 냉동고에 넣지 않아도 얼어 있다. 오래 고면 국물이 뽀얗게 우러난다.", "ingredient": True, "monster": True},
+    "abyssLotus": {"name": "어비스 연근", "desc": "검은 물속에서 자란 연근. 구멍마다 빛이 고여 있다. 손질하는 법을 아는 사람이 드물다.", "ingredient": True, "monster": True},
 }
 
 # 요리법: 요리 판정 결과에 따라 <id>_<등급> 음식이 생긴다
@@ -62,17 +67,44 @@ recipes = {
                 "names": {5: "인생 간장계란밥", 4: "고소한 간장계란밥", 3: "간장계란밥", 2: "짠 간장계란밥", 1: "새카만 계란밥"}, "divine": "별빛 간장계란밥"},
     "kimchiStew": {"name": "김치찌개", "needs": {"kimchi": 1, "pork": 1, "tofu": 1}, "dc": 22, "makes": 2, "sat": 50,
                    "names": {5: "집밥 맛 김치찌개", 4: "얼큰한 김치찌개", 3: "김치찌개", 2: "맹탕 김치찌개", 1: "탄내 나는 김치찌개"}, "divine": "꿈에서 먹은 김치찌개"},
-    "gukbap": {"name": "제육 백반", "needs": {"pork": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
-               "names": {5: "기사식당 제육 백반", 4: "윤기 도는 제육 백반", 3: "제육 백반", 2: "짠 제육 백반", 1: "탄 제육"}, "divine": "전설의 기사식당 백반"},
+    "jeyuk": {"name": "제육 백반", "needs": {"pork": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
+              "names": {5: "기사식당 제육 백반", 4: "윤기 도는 제육 백반", 3: "제육 백반", 2: "짠 제육 백반", 1: "탄 제육"}, "divine": "전설의 기사식당 백반"},
+    "gukbap": {"name": "소고기 국밥", "needs": {"beef": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
+               "names": {5: "새벽 장터 국밥", 4: "뜨끈한 소고기 국밥", 3: "소고기 국밥", 2: "싱거운 국밥", 1: "뼈만 남은 국물"}, "divine": "첫 숟가락에 멎는 국밥"},
+    "doenjang": {"name": "된장찌개 계란말이 정식", "needs": {"tofu": 1, "egg": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 55,
+                 "names": {5: "할머니 손맛 된장 정식", 4: "구수한 된장 정식", 3: "된장찌개 계란말이 정식", 2: "짠 된장 정식", 1: "탄 계란말이"}, "divine": "집으로 돌아온 맛 된장 정식"},
     "springNoodle": {"name": "시금치 잔치국수", "needs": {"noodles": 1, "greens": 1}, "dc": 28, "makes": 2, "sat": 40,
                      "names": {5: "늦가을 잔치국수", 4: "따끈한 잔치국수", 3: "잔치국수", 2: "불어 터진 국수", 1: "풀 맛 나는 덩어리"}, "divine": "탑 위의 가을 국수"},
     "campStew": {"name": "탑 안 꿀꿀이죽", "needs": {}, "dc": 22, "makes": 2, "sat": 45,
                  "names": {5: "기적의 꿀꿀이죽", 4: "먹을 만한 꿀꿀이죽", 3: "꿀꿀이죽", 2: "정체불명의 죽", 1: "쓰레기"}, "divine": "전설의 꿀꿀이죽"},
 }
+# 전식(戰食): 마물 식재료로 만드는 전투용 요리. 요리 판정에 따라 일반·상급·특급·신화급 (<id>_g0~g3)
+dish_recipes = {
+    "lizardSkewer": {"name": "화염도마뱀 숯불 꼬치", "needs": {"lizardTail": 1}, "dc": 15, "makes": 2, "sat": 30,
+                     "dish": {"atkPct": 0.2, "rounds": 3, "fireRes": True}, "icon": "skewer",
+                     "desc": "숯불에 구운 화염도마뱀 꼬리살. 씹으면 입안이 화끈하고 손끝까지 피가 돈다."},
+    "wolfSoup": {"name": "빙결늑대 설렁탕", "needs": {"wolfBone": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
+                 "dish": {"maxMp": 25, "mpRegen": 8, "rounds": 5, "coldRes": True}, "icon": "soup",
+                 "desc": "빙결늑대 사골을 오래 곤 뽀얀 국물. 김이 서린 그릇을 쥐면 손끝의 냉기가 녹는다."},
+    "lotusHotpot": {"name": "어비스 연근 전골", "needs": {"abyssLotus": 1, "beef": 1}, "dc": 22, "makes": 2, "sat": 55,
+                    "dish": {"eroHalf": True, "noCramp": True, "rounds": 99}, "icon": "hotpot",
+                    "desc": "검은 연근을 얇게 저며 양지 육수에 끓인 전골. 국물을 삼키면 머릿속이 조용해진다."},
+}
+DISH_GRADES = [("일반", 1), ("상급", 1.25), ("특급", 1.5), ("신화급", 2)]
+for rid, rc in dish_recipes.items():
+    for g, (gname, mul) in enumerate(DISH_GRADES):
+        dish = {k: (round(v * mul, 2) if isinstance(v, (int, float)) and not isinstance(v, bool) and k != "rounds" else v) for k, v in rc["dish"].items()}
+        if isinstance(dish.get("maxMp"), float): dish["maxMp"] = int(round(dish["maxMp"]))
+        if isinstance(dish.get("mpRegen"), float): dish["mpRegen"] = int(round(dish["mpRegen"]))
+        items[f"{rid}_g{g}"] = {"name": f"{gname} {rc['name']}", "desc": f"서유진의 전식. {rc['desc']} 등급: {gname}.", "food": {"tier": 3 + min(g, 2), "sat": rc["sat"]}, "dish": dish, "battle": True, "icon": rc["icon"]}
+recipes.update(dish_recipes)
+
 # 맛 등급 (높은 순): 천상의 맛 > 아주 맛있음 > 맛있음 > 먹을만함 > 맛없음
 # 천상의 맛(5)은 희귀 재료 + 대성공 요리, 탑·게이트 드랍, 경매로만 얻는다
 TASTE = {5: "천상의 맛", 4: "아주 맛있음", 3: "맛있음", 2: "먹을만함", 1: "맛없음"}
 for rid, rc in recipes.items():
+    if rc.get("dish"):
+        continue
     # 예전 이름표(5 아주 맛있음 … 1 쓰레기)를 한 칸씩 내리고, 맨 위에 천상의 맛 이름을 붙인다
     old = rc.pop("names")
     names = {5: rc.pop("divine"), 4: old[5], 3: old[4], 2: old[3], 1: old[2]}
@@ -88,7 +120,7 @@ shop = [
     {"item": "onigiri", "price": 1}, {"item": "coffee", "price": 1}, {"item": "cupRamen", "price": 1}, {"item": "energyBar", "price": 2}, {"item": "ration", "price": 2},
     {"item": "sandwich", "price": 3, "week": True}, {"item": "saltBread", "price": 1, "week": True},
     {"item": "goldEelBox", "price": 1800, "week": True}, {"item": "starBeef", "price": 4500, "week": True},
-    {"item": "rice", "price": 2}, {"item": "egg", "price": 1}, {"item": "pork", "price": 3}, {"item": "tofu", "price": 1},
+    {"item": "rice", "price": 2}, {"item": "egg", "price": 1}, {"item": "beef", "price": 6}, {"item": "pork", "price": 3}, {"item": "tofu", "price": 1},
     {"item": "greens", "price": 1}, {"item": "noodles", "price": 1}, {"item": "riftPepper", "price": 800, "week": True},
     # 주마다 바뀌는 물건: "week": True. 게임 속 한 주(7일)마다 이 중 일부만 들어온다
     {"item": "photocard", "price": 1, "week": True}, {"item": "plush", "price": 6, "week": True}, {"item": "bouquet", "price": 8, "week": True},

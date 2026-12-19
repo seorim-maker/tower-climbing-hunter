@@ -41,13 +41,13 @@ const statOf = (c, k) => Number(c.stats?.[k]) || 0;
 export function playerCombat(c) {
   const g = GRADES[c.grade];
   const str = statOf(c, 'str'), agi = statOf(c, 'agi'), mind = statOf(c, 'mind');
-  const mainKey = SKILL_TYPES[c.skillType]?.stat || 'str';
+  const mainKey = c.combat?.main || SKILL_TYPES[c.skillType]?.stat || 'str';
   const main = statOf(c, mainKey);
   const rangeOld = c.combat?.range ?? { tank: 1, dealer: 1, healer: 3, supporter: 4 }[c.position];
   const range = rangeZ(rangeOld);
   return {
-    maxHp: 50 + str * 2 + Math.floor(mind * 1.5) + ({ tank: 30, dealer: 10 }[c.position] || 0),
-    maxMp: 60 + mind * 2,
+    maxHp: c.combat?.maxHp ?? 50 + str * 2 + Math.floor(mind * 1.5) + ({ tank: 30, dealer: 10 }[c.position] || 0),
+    maxMp: c.combat?.maxMp ?? 60 + mind * 2,
     def: 10 + Math.floor(agi / 2),
     mdef: 10 + Math.floor(mind / 2),
     checkB: Math.floor(main / 2),
@@ -87,12 +87,34 @@ export function cardsOf(def) {
 const isDamagingCard = (c) => Boolean(c?.fx?.dmgPct);
 const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
 
+// 캐릭터마다 스킬 여러 개 (kit). 없으면 예전처럼 이능력 계열 × 포지션의 고유 스킬 하나
+export const kitSkill = (c, id) => (c?.kit ? c.kit.find((k) => k.id === id) || null : null);
+const KIT_DAMAGE = new Set(['strike', 'pierce']);
+const KIT_SUPPORT = new Set(['feed', 'sear', 'dissect', 'gravity']);
+// 전식(戰食): 요리 등급에 따라 효과가 커진다
+export const DISH_GRADES = [{ name: '일반', mul: 1 }, { name: '상급', mul: 1.25 }, { name: '특급', mul: 1.5 }, { name: '신화급', mul: 2 }];
+export function dishText(d) {
+  if (!d) return '';
+  const out = [];
+  if (d.atkPct) out.push(`공격력 +${Math.round(d.atkPct * 100)}%`);
+  if (d.check) out.push(`판정 +${d.check}`);
+  if (d.maxMp) out.push(`최대 MP +${d.maxMp}`);
+  if (d.mpRegen) out.push(`라운드마다 MP +${d.mpRegen}`);
+  if (d.eroHalf) out.push('침식 쌓임 절반');
+  if (d.noCramp) out.push('과부하 경련 면제');
+  if (d.fireRes) out.push('화상 저항');
+  if (d.coldRes) out.push('냉기 해제·저항');
+  if (d.veilCut) out.push(`장막 ${d.veilCut}칸 추가 파괴`);
+  return `${out.join(', ')}${d.rounds ? ` (${d.rounds}라운드)` : ''}`;
+}
+
 // 선언에서 공명 꼬리표를 뽑는다
 function tagsOf(bt, u, d) {
   const t = { id: u.id, markT: null, strikeT: null, protectT: null, over: false, lure: false, snipe: false, dismantle: false, execute: false };
   if (!d) return t;
   t.over = Boolean(d.over) || (u.over || 0) > 0;
   if (d.sub?.kind === 'lure') t.lure = true;
+  if (d.sub?.kind === 'tune' && d.sub.dir > 0) { const x = bt.partnerOf(u); if (x) t.protectT = x.id; }
   if (d.sub?.kind === 'cover') t.protectT = d.sub.target || bt.partnerOf(u)?.id || null;
   const m = d.main || {};
   const tgt = m.target ? bt.unit(m.target) : null;
@@ -106,7 +128,14 @@ function tagsOf(bt, u, d) {
     void kind;
   };
   if (m.kind === 'attack') damaging('attack');
-  if (m.kind === 'skill') {
+  const kit = m.kind === 'skill' ? kitSkill(bt.host.s.players[u.id].char, m.id) : null;
+  if (kit) {
+    if (KIT_DAMAGE.has(kit.fx)) damaging('skill');
+    if (kit.mark) t.markT = tgt?.id || null;
+    if (kit.fx === 'dissect' || kit.fx === 'gravity') t.dismantle = true;
+    if ((kit.fx === 'feed' || kit.fx === 'sear') && tgt && !bt.foe(u, tgt) && tgt.id !== u.id) t.protectT = tgt.id;
+    if (kit.fx === 'sear' && tgt?.id === u.id) t.over = true;
+  } else if (m.kind === 'skill') {
     const sk = skillOf(bt.host.s.players[u.id].char);
     if (DAMAGE_FX.has(sk.fx)) damaging('skill');
     if (sk.fx === 'mark' || sk.fx === 'seal') t.markT = tgt?.id || null;
@@ -117,6 +146,7 @@ function tagsOf(bt, u, d) {
   if (m.kind === 'ult') {
     const ult = bt.host.s.players[u.id].char.ult;
     if (ult?.kind === 'blast') damaging('ult');
+    if (ult?.kind === 'feast') { t.dismantle = true; t.protectT = bt.partnerOf(u)?.id || null; }
     if (ult?.kind === 'boon' && m.mode === 'debuff') t.markT = tgt?.id || null;
     if (ult?.kind === 'boon' && m.mode !== 'debuff' && tgt && tgt.id !== u.id && !bt.foe(u, tgt)) t.protectT = tgt.id;
   }
@@ -203,14 +233,15 @@ export class Battle {
   // 이동을 선언했으면 공명 계산 때는 옮긴 뒤 자리로 본다
   unitZone(u, d) {
     let z = u.zone;
-    if (d?.sub?.kind === 'move') z = Math.max(0, Math.min(ZMAX, z + (d.sub.dir || 0)));
+    if (d?.move) z = Math.max(0, Math.min(ZMAX, z + d.move));
+    if (d?.sub?.kind === 'leap') z = Math.max(0, Math.min(ZMAX, z + (d.sub.dir || 0)));
     return { zone: z };
   }
 
   // ---------- 보정 ----------
   hitMod(u) {
     const s = u.status;
-    return (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.feast ? 3 : 0) + (s.divine ? 5 : 0) - (s.sick ? 3 : 0) + (u.cond?.hit || 0) + (s.inherit ? 3 : 0) + (u.eqHit || 0);
+    return (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.feast ? 3 : 0) + (s.divine ? 5 : 0) - (s.sick ? 3 : 0) + (u.cond?.hit || 0) - (s.chill ? 3 : 0) + (s.inherit ? 3 : 0) + (u.eqHit || 0) + (u.dish?.rounds > 0 ? u.dish.check || 0 : 0);
   }
   defMod(u) {
     const s = u.status;
@@ -218,7 +249,7 @@ export class Battle {
   }
   dmgMod(u) {
     const s = u.status;
-    return (s.boon ? 2 : 1) * (s.bane ? 0.5 : 1) * (s.feast ? 1.2 : 1) * (s.divine ? 1.5 : 1) * (u.eqDmg || 1) * (u.cond?.dmg || 1) * (s.inherit ? 1.3 : 1);
+    return (s.boon ? 2 : 1) * (s.bane ? 0.5 : 1) * (s.feast ? 1.2 : 1) * (s.divine ? 1.5 : 1) * (u.eqDmg || 1) * (u.cond?.dmg || 1) * (s.inherit ? 1.3 : 1) * (u.dish?.rounds > 0 ? 1 + (u.dish.atkPct || 0) : 1);
   }
 
   // 판정: d20 + floor(능력치/2) + 보정. 자연 20이나 8 이상 넘기면 대성공, 자연 1이나 8 이상 모자라면 대실패
@@ -259,8 +290,8 @@ export class Battle {
     if (!pvp) {
       const mk = (def, kind, id) => ({
         id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at),
-        hp: Math.round(def.hp * ENEMY_HP), maxHp: Math.round(def.hp * ENEMY_HP),
-        dc: (def.def ?? 10) + ENEMY_DC, hit: (def.hit ?? 4) + ENEMY_HIT, agi: def.agi ?? 3,
+        hp: def.hpRaw ?? Math.round(def.hp * ENEMY_HP), maxHp: def.hpRaw ?? Math.round(def.hp * ENEMY_HP),
+        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT, agi: def.agi ?? 3,
         range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
         weak: def.weak || [], status: {}, elite: Boolean(def.elite),
       });
@@ -275,7 +306,7 @@ export class Battle {
         if (o.unless && check(o.unless)) { if (o.goneNote) notes.push(o.goneNote); return; }
         units.push({
           id: `o${i}`, side: 'enemy', kind: 'object', name: o.name, zone: zoneOfCell(o.at),
-          hp: Math.round(o.hp * ENEMY_HP), maxHp: Math.round(o.hp * ENEMY_HP), dc: (o.def || 8) + ENEMY_DC, hit: 0, agi: -99,
+          hp: o.hpRaw ?? Math.round(o.hp * ENEMY_HP), maxHp: o.hpRaw ?? Math.round(o.hp * ENEMY_HP), dc: (o.def || 8) + ENEMY_DC, hit: 0, agi: -99,
           range: 0, move: 0, dmgN: 0, dmgPlus: 0, status: {}, anchor: Boolean(o.anchor), see: o.see || null, seen: !o.see,
           onBreak: o.onBreak || null, decoy: Boolean(o.decoy), label: o.label || null,
         });
@@ -292,7 +323,7 @@ export class Battle {
       survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
       immortal: Boolean(bossDef.immortal),
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
-      bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null,
+      bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
     };
     this.foodLines(units);
     if (pvp) {
@@ -319,13 +350,16 @@ export class Battle {
     if (p.meal?.kind === 'divine') status.divine = 5;
     if (p.meal?.kind === 'good') status.feast = 3;
     if (p.meal?.kind === 'bad') status.sick = 3;
+    // 전식(戰食): 먹어 둔 요리 기운을 전투에 가지고 들어간다
+    const dish = p.meal?.kind === 'dish' && p.meal.dish ? { ...p.meal.dish, name: p.meal.name, rounds: p.meal.dish.rounds || 99 } : null;
     p.meal = null;
     const hpRatio = p.maxHp ? Math.max(0, Math.min(1, p.hp / p.maxHp)) : 1;
     const mpRatio = p.maxMp ? Math.max(0, Math.min(1, (p.mp ?? p.maxMp) / p.maxMp)) : 1;
+    const maxMp = cb.maxMp + (dish?.maxMp || 0);
     return {
-      id: r, side: pvp && r === 'guest' ? 'rival' : 'party', kind: 'player', name: p.char.name,
+      id: r, side: pvp && r === 'guest' ? 'rival' : 'party', kind: 'player', name: p.char.name, dish, passive: p.char.passive || null,
       zone: cb.zone, hp: Math.max(1, Math.round(cb.maxHp * hpRatio)), maxHp: cb.maxHp,
-      mp: Math.round(cb.maxMp * mpRatio), maxMp: cb.maxMp,
+      mp: Math.min(maxMp, Math.round(cb.maxMp * mpRatio) + (dish?.maxMp || 0)), maxMp,
       def: cb.def + (fx.defense || 0), mdef: cb.mdef + (fx.mdef || 0), checkB: cb.checkB, mindB: cb.mindB,
       base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
       status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0,
@@ -338,6 +372,7 @@ export class Battle {
     for (const u of units) {
       if (u.cond?.key === 'good') this.mark(`${u.name}: 컨디션 좋음${u.cond.why ? ` (${u.cond.why})` : ''}. 판정 +2, 방어 +1, 주는 피해 1.1배.`);
       else if (u.cond?.key === 'bad') this.mark(`${u.name}: 컨디션 나쁨${u.cond.why ? ` (${u.cond.why})` : ''}. 판정 -2, 방어 -2, 주는 피해 0.9배.`);
+      if (u.dish) this.mark(`${u.name}: 전식 「${u.dish.name}」 기운. ${dishText(u.dish)}.`);
       if (u.status?.divine) this.mark(`${u.name}: 천상의 맛 기운. 5라운드 동안 판정 +5, 방어 +3, 피해 1.5배.`);
       else if (u.status?.feast) this.mark(`${u.name}: 든든하게 먹었다. 3라운드 동안 판정 +3, 피해 1.2배.`);
       else if (u.status?.sick) this.mark(`${u.name}: 먹은 것이 탈이 났다. 3라운드 동안 판정 -3, 방어 -2.`);
@@ -369,6 +404,9 @@ export class Battle {
       const it = b.intent;
       if (it) {
         lines.push({ t: it.tell || it.text || '…', kind: 'tell' });
+        // 비대칭 예고: 그 캐릭터 화면에만 보이는 한 줄
+        const own = it.tellBy?.[this.host.s.players[u.id]?.char?.id];
+        if (own) lines.push({ t: own, kind: 'tell', own: true });
         if (it.type === 'area') lines.push({ t: it.zone == null ? '전장 전체가 범위다. 피할 곳이 없다.' : `범위: ${ZONES[it.zone]}번 칸`, kind: 'zone' });
         const tgt = it.target ? this.unit(it.target) : null;
         if (tgt && it.type !== 'area' && it.type !== 'none' && it.type !== 'charge') {
@@ -425,8 +463,11 @@ export class Battle {
 
   cleanDecl(u, d) {
     const main = d.main && typeof d.main === 'object' ? { kind: String(d.main.kind || 'wait'), target: d.main.target || null, id: d.main.id || null, mode: d.main.mode === 'debuff' ? 'debuff' : 'buff' } : { kind: 'wait' };
-    const sub = d.sub && typeof d.sub === 'object' ? { kind: String(d.sub.kind || 'none'), dir: Number(d.sub.dir) || 0, item: d.sub.item || null, target: d.sub.target || null } : { kind: 'none' };
-    return { main, sub, over: Boolean(d.over) && (u.over || 0) < 3, secret: this.b.pvp ? true : Boolean(d.secret) };
+    const sub = d.sub && typeof d.sub === 'object' ? { kind: String(d.sub.kind || 'none'), dir: Number(d.sub.dir) || 0, item: d.sub.item || null, target: d.sub.target || null, recipe: d.sub.recipe || null } : { kind: 'none' };
+    // 예전 보조 이동(sub.move)은 이동 칸으로 옮긴다
+    let move = Math.max(-1, Math.min(1, Math.round(Number(d.move) || 0)));
+    if (sub.kind === 'move') { move = sub.dir < 0 ? -1 : 1; sub.kind = 'none'; }
+    return { move, main, sub, over: Boolean(d.over) && (u.over || 0) < 3, secret: this.b.pvp ? true : Boolean(d.secret) };
   }
 
   // ---------- ③ 교차 해결 ----------
@@ -447,6 +488,7 @@ export class Battle {
 
     // (가) 선제·지원: 과부하 단계 올리기 → 보조 행동 → 지원 행동
     for (const u of order) await this.stepOver(u, decl[u.id], resFor(u.id, 'guard'));
+    for (const u of order) if (!u.dead) this.doMove(u, decl[u.id]);
     for (const u of order) if (!u.dead) await this.doSub(u, decl[u.id]);
     for (const u of order) if (!u.dead && this.isSupportMain(u, decl[u.id])) await this.doMain(u, decl[u.id], resFor);
     this.host.emit();
@@ -487,8 +529,10 @@ export class Battle {
   isSupportMain(u, d) {
     const m = d?.main || {};
     if (['focus', 'wait'].includes(m.kind)) return true;
+    const kit = m.kind === 'skill' ? kitSkill(this.host.s.players[u.id].char, m.id) : null;
+    if (kit) return KIT_SUPPORT.has(kit.fx);
     if (m.kind === 'skill') return SUPPORT_FX.has(skillOf(this.host.s.players[u.id].char).fx);
-    if (m.kind === 'ult') return this.host.s.players[u.id].char.ult?.kind === 'boon';
+    if (m.kind === 'ult') return ['boon', 'feast'].includes(this.host.s.players[u.id].char.ult?.kind);
     if (m.kind === 'card') return !isDamagingCard(this.cards().find((c) => c.id === m.id));
     return false;
   }
@@ -500,15 +544,16 @@ export class Battle {
     const m = d.main || {};
     const main = {
       attack: `공격 → ${tn(m.target)}`,
-      skill: `「${p.char.skillName}」 → ${tn(m.target) || '자신'}`,
+      skill: `「${kitSkill(p.char, m.id)?.name || p.char.skillName}」 → ${tn(m.target) || '자신'}`,
       ult: `★ 「${p.char.ult?.name}」${p.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`,
       card: `✦ ${this.cards().find((c) => c.id === m.id)?.label || '카드'}`,
       focus: '방어 집중',
       impulse: '충동',
       wait: '대기',
     }[m.kind] || '대기';
-    const sub = { move: d.sub.dir < 0 ? '앞으로 이동' : '뒤로 이동', item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기' }[d.sub?.kind];
-    return `${main}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret && !this.b.pvp ? ' · 은밀' : ''}`;
+    const sub = { item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기', leap: `「틈새 도약」 ${d.sub.dir < 0 ? '앞으로' : '뒤로'} 2칸`, cook: `즉석 조리 「${this.host.ch.recipes?.[d.sub.recipe]?.name || '요리'}」` }[d.sub?.kind];
+    const mv = d.move ? `이동: ${d.move < 0 ? '앞으로' : '뒤로'} 1칸 · ` : '';
+    return `${mv}${main}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret && !this.b.pvp ? ' · 은밀' : ''}`;
   }
 
   // 과부하: 단계를 올리는 순간 반동을 받고, 2·3단계는 판정
@@ -517,7 +562,9 @@ export class Battle {
     const p = this.host.s.players[u.id];
     let up = d.over ? 1 : 0;
     // MP가 모자란데 스킬을 밀어붙이면 저절로 한 단계
-    if (d.main?.kind === 'skill' && u.mp < SKILL_MP && !up && u.over < 3) { up = 1; this.line(`${u.name}: 마력이 모자라 몸을 태워 스킬을 밀어붙인다. (과부하 자동 +1)`); }
+    const kit = d.main?.kind === 'skill' ? kitSkill(p.char, d.main.id) : null;
+    const need = kit ? kit.mp || 0 : SKILL_MP;
+    if (d.main?.kind === 'skill' && u.mp < need && !up && u.over < 3) { up = 1; this.line(`${u.name}: 마력이 모자라 몸을 태워 스킬을 밀어붙인다. (과부하 자동 +1)`); }
     void p;
     if (!up || u.over >= 3) return;
     await this.raiseOver(u, guarded);
@@ -528,15 +575,20 @@ export class Battle {
     const o = OVER[u.over];
     let self = o.self;
     if (guarded) self = Math.ceil(self / 2);
+    // 제0의 잔향: 과부하 1단계 반동 면역 / 가열 조리: 이번 라운드 반동 0
+    if (u.passive === 'zeroEcho' && u.over === 1) self = 0;
+    if (u.status.sear) self = 0;
     u.hp = Math.max(1, u.hp - self);
     this.pop(u, `과부하 ${u.over}`, 'hurt');
     this.mark(`${u.name}: 과부하 ${o.name}! 판정 +${o.check}, 피해 ${o.dmg}배${o.veil ? ', 장막 하나 더' : ''}${o.pierce ? ', 장막 무시' : ''}. 반동 ${self}. HP ${u.hp}/${u.maxHp}`);
     if (o.dc) {
-      const r = await this.d20(u.mindB + (guarded ? 5 : 0), o.dc);
-      if (!r.ok) {
+      const immune = o.fail === 'cramp' && u.dish?.rounds > 0 && u.dish.noCramp;
+      const r = immune ? { ok: true, total: '경련 면제' } : await this.d20(u.mindB + (guarded ? 5 : 0), o.dc);
+      if (immune) this.line(`→ 전식 「${u.dish.name}」 덕에 근육이 굳지 않는다. (경련 면제)`);
+      else if (!r.ok) {
         u.status[o.fail] = 2;
         this.line(`→ 정신 판정 ${r.total} / ${o.dc} 실패. ${o.fail === 'cramp' ? '근육이 경련한다. 다음 라운드 보조 행동 불가.' : '시야가 하얘진다. 다음 라운드 기절 (주 행동 불가).'}`);
-      } else this.line(`→ 정신 판정 ${r.total} / ${o.dc} 성공. 버텨 낸다.`);
+      } else if (!immune) this.line(`→ 정신 판정 ${r.total} / ${o.dc} 성공. 버텨 낸다.`);
     }
     if (o.after) u.after = true;
     if (this.b.erosion) this.addEro(u, 5);
@@ -553,12 +605,20 @@ export class Battle {
     if (!s || s.kind === 'none') return;
     if (u.status.cramp === 1) return this.line(`${u.name}: 경련 때문에 보조 행동을 하지 못한다.`);
     const p = this.host.s.players[u.id];
-    if (s.kind === 'move') {
+    if (s.kind === 'leap') {
+      const sk = (p.char.kit || []).find((k) => k.fx === 'leap');
+      if (!sk) return;
+      if (u.mp < (sk.mp || 0)) return this.line(`${u.name}: 마력이 모자라 「${sk.name}」을(를) 쓰지 못한다.`);
       if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
-      const z = Math.max(0, Math.min(ZMAX, u.zone + (s.dir < 0 ? -1 : 1)));
-      if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸`); u.zone = z; }
+      u.mp -= sk.mp || 0;
+      const z = Math.max(0, Math.min(ZMAX, u.zone + (s.dir < 0 ? -2 : 2)));
+      this.line(`${u.name}의 「${sk.name}」! ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸. 다음 공격 판정 +${sk.check || 3}.`);
+      u.zone = z;
+      u.status.leap = sk.check || 3;
+      this.pop(u, `「${sk.name}」`, 'skill');
       return;
     }
+    if (s.kind === 'cook') return this.cookNow(u, p, s);
     if (s.kind === 'lure') {
       u.status.taunt = 1;
       this.line(`${u.name}: 적의 시선을 끈다.`);
@@ -583,15 +643,57 @@ export class Battle {
     if (s.kind === 'item') return this.useItem(u, p, s);
   }
 
+  // 이동: 한 턴에 1칸 (이동 · 행동 · 보조는 따로)
+  doMove(u, d) {
+    if (!d?.move) return;
+    if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
+    const z = Math.max(0, Math.min(ZMAX, u.zone + (d.move < 0 ? -1 : 1)));
+    if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸`); u.zone = z; }
+  }
+
+  // 전식 기운을 몸에 올린다 (먹은 사람)
+  giveDish(x, dish, name) {
+    if (!x || x.dead || !dish) return;
+    x.dish = { ...dish, name, rounds: dish.rounds || 3 };
+    if (dish.maxMp) { x.maxMp += dish.maxMp; x.mp = Math.min(x.maxMp, x.mp + dish.maxMp); }
+    if (dish.coldRes && x.status.chill) delete x.status.chill;
+    if (dish.veilCut) this.cutVeil(dish.veilCut, x);
+    this.pop(x, `「${name}」`, 'buff');
+    this.mark(`${x.name}: 전식 「${name}」! ${dishText(x.dish)}.`);
+  }
+
+  // 즉석 조리: 요리 능력치로 판정해 그 자리에서 전식을 만들어 같은 칸이나 옆 칸 동료(또는 자신)에게 먹인다. 전투마다 한 번
+  async cookNow(u, p, s) {
+    const rc = this.host.ch.recipes?.[s.recipe];
+    if (!rc?.dish) return this.line(`${u.name}: 만들 요리가 없다.`);
+    if (this.b.cooked?.[u.id]) return this.line(`${u.name}: 이번 전투에서는 이미 불을 썼다.`);
+    const cook = this.host.statOf ? this.host.statOf(p.char, 'cook') : (p.char.free?.key === 'cook' ? p.char.free.value : 0);
+    if (!cook) return this.line(`${u.name}: 요리를 할 줄 모른다.`);
+    const have = (id) => (p.pouch?.[id] || 0) + (p.items?.[id] || 0);
+    for (const [id, n] of Object.entries(rc.needs || {})) if (have(id) < n) return this.line(`${u.name}: 재료(${this.host.ch.items?.[id]?.name || id})가 없다.`);
+    const tgt = s.target ? this.unit(s.target) : u;
+    if (!tgt || tgt.dead || this.foe(u, tgt) || zdist(u, tgt) > 1) return this.line(`${u.name}: 그릇을 건넬 수 있는 거리가 아니다 (같은 칸이나 옆 칸). 무효.`);
+    for (const [id, n] of Object.entries(rc.needs || {})) for (let i = 0; i < n; i++) { if (p.pouch?.[id] > 0) { p.pouch[id] -= 1; if (!p.pouch[id]) delete p.pouch[id]; } else { p.items[id] -= 1; if (!p.items[id]) delete p.items[id]; } }
+    (this.b.cooked ||= {})[u.id] = true;
+    const r = await this.d20(Math.floor(cook / 2), rc.dc ?? 15);
+    const g = r.die === 20 ? 3 : !r.ok ? 0 : r.total >= (rc.dc ?? 15) + 13 ? 2 : r.total >= (rc.dc ?? 15) + 7 ? 1 : 0;
+    const G = DISH_GRADES[g];
+    const dish = {};
+    for (const [k, v] of Object.entries(rc.dish)) dish[k] = typeof v === 'number' && k !== 'rounds' ? Math.round(v * G.mul * (r.ok ? 1 : 0.6) * 100) / 100 : v;
+    this.line(`${u.name}: 즉석 조리 「${rc.name}」 요리 판정 d20 ${r.die} + ${Math.floor(cook / 2)} = ${r.total} / ${rc.dc ?? 15} → ${r.ok ? G.name : '설익음'}`);
+    this.giveDish(tgt, dish, `${G.name} ${rc.name}`);
+  }
+
   useItem(u, p, s) {
     const items = this.host.ch.items || {};
-    const pid = s.item && items[s.item]?.use ? s.item : Object.keys(p.pouch || {}).find((k) => items[k]?.use?.hp && p.pouch[k] > 0);
+    const pid = s.item && (items[s.item]?.use || items[s.item]?.dish) ? s.item : Object.keys(p.pouch || {}).find((k) => items[k]?.use?.hp && p.pouch[k] > 0);
     const it = items[pid];
     if (!pid || !it || !(p.pouch?.[pid] > 0)) return this.line(`${u.name}: 주머니에 쓸 약이 없다.`);
     const ally = s.target && s.target !== u.id ? this.unit(s.target) : u;
     if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 칸의 동료에게만 쓸 수 있다. 무효.`);
     p.pouch[pid] -= 1;
     if (!p.pouch[pid]) delete p.pouch[pid];
+    if (it.dish) { this.line(`${u.name}: ${ally.id === u.id ? `「${it.name}」을(를) 먹었다` : `${ally.name}에게 「${it.name}」을(를) 먹였다`}.`); return this.giveDish(ally, it.dish, it.name); }
     const use = it.use || {};
     const ap = this.host.s.players[ally.id];
     const parts = [];
@@ -638,6 +740,7 @@ export class Battle {
       if (zdist(u, tgt) > u.range) return this.line(`${u.name}: ${this.nm(tgt)}까지 ${zdist(u, tgt)}칸. 사거리 ${u.range} 밖이라 무효.`);
       return this.hitWith(u, tgt, { mult: 1, label: '공격', bonus });
     }
+    if (m.kind === 'skill' && p.char.kit) return this.useKit(u, p, kitSkill(p.char, m.id), tgt, bonus);
     if (m.kind === 'skill') return this.useSkill(u, p, tgt, bonus);
     if (m.kind === 'ult') return this.useUlt(u, p, tgt, m.mode, bonus);
     if (m.kind === 'card') return this.useCard(u, m.id);
@@ -662,12 +765,16 @@ export class Battle {
     if (emp) { mult *= emp.mult; delete u.status.empower; }
     const markB = t.status.mark ? 4 : 0;
     const dc = (t.kind === 'player' ? t.def + this.defMod(t) : (t.dc ?? 20) - (t.status.bane ? 6 : 0));
-    const chkB = u.checkB + o.check + this.hitMod(u) + markB + (bonus.guard ? 5 : 0);
+    const leapB = u.status.leap || 0;
+    if (leapB) delete u.status.leap;
+    const chkB = u.checkB + o.check + this.hitMod(u) + markB + (bonus.guard ? 5 : 0) + leapB;
     let r;
     if (sure || bonus.lure) {
       const die = await this.roll(20);
       r = { die, total: die + chkB, res: bonus.lure ? 'crit' : 'hit', ok: true };
     } else r = await this.d20(chkB, dc);
+    // 가열 조리: 치명타 확률 대폭 상승 (주사위 15 이상이면 대성공)
+    if (u.status.sear && r.ok && r.res !== 'crit' && r.die >= 15) r.res = 'crit';
     if (!r.ok) {
       this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${r.res === 'fumble' ? '대실패!' : '빗나감'}`);
       this.pop(t, r.res === 'fumble' ? '대실패' : 'MISS', 'miss');
@@ -679,7 +786,7 @@ export class Battle {
     const isBoss = t.kind === 'boss';
     const pierce = ignoreVeil || o.pierce || bonus.pierce;
     const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? 0.5 : 1)) : 1;
-    const resF = bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1;
+    const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
     let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1));
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
@@ -878,6 +985,81 @@ export class Battle {
     }
   }
 
+  // 캐릭터 전용 스킬 (kit)
+  async useKit(u, p, sk, tgt, bonus) {
+    if (!sk) return this.line(`${u.name}: 그 스킬을 쓸 수 없다.`);
+    const tag = `${u.name}의 「${sk.name}」`;
+    if (sk.fx === 'leap') return this.line(`${tag}: 보조 행동으로 쓰는 기술이다.`);
+    const need = sk.mp || 0;
+    let t = sk.target === 'self' ? u : tgt;
+    const needT = ['enemy', 'ally', 'any'].includes(sk.target);
+    if (needT && (!t || t.dead)) return this.line(`${tag}: 대상이 없다. 무효.`);
+    if (sk.target === 'enemy' && !this.foe(u, t)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
+    if (sk.target === 'ally' && this.foe(u, t)) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
+    const range = sk.range ?? 1;
+    if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}칸. 사거리 ${range} 밖이라 무효.`);
+    if (need) { if (u.mp >= need) u.mp -= need; else u.mp = 0; }
+    if (need) this.pop(u, `「${sk.name}」`, 'skill');
+    const b = this.b;
+    switch (sk.fx) {
+      case 'strike': {
+        if (need) this.line(`${tag}!`);
+        await this.hitWith(u, t, { mult: sk.mult || 1, label: sk.name, bonus });
+        if (sk.veil && t.kind === 'boss') this.cutVeil(sk.veil, u);
+        break;
+      }
+      case 'pierce': {
+        // 관통: 대상과 같은 칸의 적을 모두 꿰뚫는다. 장막이 있어도 장막 1칸은 반드시 끊는다
+        this.line(`${tag}! ${ZONES[t.zone]}번 칸을 관통한다.`);
+        const line = this.enemiesOf(u).filter((e) => e.zone === t.zone && e.kind !== 'object');
+        const veilBefore = b.veil;
+        for (const e of [t, ...line.filter((e) => e !== t)]) await this.hitWith(u, e, { mult: sk.mult || 1.5, label: sk.name, bonus: e.kind === 'boss' ? bonus : {} });
+        if (sk.sureVeil && b.veil === veilBefore && b.veil > 0 && b.broken <= 0 && this.unit('boss') && !this.unit('boss').dead) this.cutVeil(1, u);
+        break;
+      }
+      case 'gravity': {
+        // S급 마력 압박: 장막 1칸 균열, 이번 라운드 그 적의 공격이 무뎌진다
+        this.line(`${tag}! 공기가 무거워진다.`);
+        this.desc(sk.narr || '보이지 않는 무게가 위에서 내리누른다.');
+        if (t.kind === 'boss') this.cutVeil(sk.veil || 1, u);
+        t.status.weak = 1;
+        t.status.heavy = 1;
+        this.line(`→ ${this.nm(t)}: 이번 라운드 명중 -4.`);
+        break;
+      }
+      case 'dissect': {
+        // 해체: 장막 2칸 + 표식 (피해 없음)
+        this.line(`${tag}! ${this.nm(t)}의 마력 매듭을 손질 부위처럼 짚어 낸다.`);
+        if (t.kind === 'boss') this.cutVeil(sk.veil || 2, u);
+        else if (t.kind === 'object') await this.hitWith(u, t, { mult: 0.8, label: sk.name });
+        t.status.mark = sk.turns || 2;
+        this.pop(t, '표식', 'buff');
+        this.line(`→ ${this.nm(t)}에 표식. ${sk.turns || 2}라운드 동안 명중 +4, 피해 1.5배.`);
+        break;
+      }
+      case 'feed': {
+        // 긴급 급식: 회복 + 과부하 -1 + 침식 -15
+        const cook = p.char.free?.key === 'cook' ? p.char.free.value : 0;
+        const h = (sk.heal || 25) + Math.floor(cook * (sk.cookMul || 1.4));
+        t.hp = Math.min(t.maxHp, t.hp + h);
+        this.pop(t, `+${h}`, 'heal');
+        this.line(`${tag}! ${t.name} HP +${h}.`);
+        if (t.over) this.lowerOver(t, 1);
+        if (t.ero) { this.addEro(t, -(sk.ero || 15)); this.line(`→ ${t.name} 침식 -${sk.ero || 15}%.`); }
+        break;
+      }
+      case 'sear': {
+        // 가열 조리: 대상 과부하 +1을 강제로 걸되 이번 라운드 반동 0, 치명타 확률 대폭 상승
+        this.line(`${tag}! ${t.name}의 마력에 불을 붙인다.`);
+        t.status.sear = 1;
+        if ((t.over || 0) < 3) await this.raiseOver(t, false);
+        this.line(`→ ${t.name}: 이번 라운드 과부하 반동 없음, 주사위 15 이상이면 대성공.`);
+        break;
+      }
+      default: this.line(`${tag}!`);
+    }
+  }
+
   revealAim() {
     const b = this.b;
     const tg = b.intent?.target ? this.unit(b.intent.target) : null;
@@ -893,11 +1075,11 @@ export class Battle {
     const ult = p.char.ult;
     if (!ult || !(u.ultLeft > 0)) return this.line(`${u.name}: 필살기를 더 쓸 수 없다.`);
     const tag = `${u.name}의 필살기 「${ult.name}」`;
-    if (!tgt || tgt.dead) return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
+    if ((!tgt || tgt.dead) && ult.kind !== 'feast') return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
     const countUse = () => {
       u.ultLeft -= 1;
       const v = this.host.s.players[u.id].vars; v.ultUsed = (v.ultUsed || 0) + 1;
-      this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: p.charId, name: ult.name, kind: ult.kind === 'blast' ? 'blast' : mode === 'debuff' ? 'debuff' : 'buff', line: ult.cut || ult.line || '', at: Date.now() };
+      this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: p.charId, name: ult.name, kind: ult.kind === 'blast' ? 'blast' : ult.kind === 'feast' ? 'buff' : mode === 'debuff' ? 'debuff' : 'buff', line: ult.cut || ult.line || '', at: Date.now() };
       this.pop(u, `「${ult.name}」`, 'skill');
     };
     if (ult.kind === 'blast') {
@@ -912,6 +1094,23 @@ export class Battle {
       u.hp = Math.max(1, u.hp - back);
       this.pop(u, `-${hb - u.hp}`, 'hurt');
       this.line(`→ 반동. ${u.name} HP -${hb - u.hp} → ${u.hp}/${u.maxHp}`);
+      return;
+    }
+    if (ult.kind === 'feast') {
+      countUse();
+      this.mark(`${tag}! 식탁이 차려진다.`);
+      const cook = p.char.free?.key === 'cook' ? p.char.free.value : 0;
+      for (const x of this.livingPlayers().filter((y) => !this.foe(u, y))) {
+        const h = Math.round((ult.heal || 40) + cook * 1.5);
+        x.hp = Math.min(x.maxHp, x.hp + h);
+        x.status.shield = (x.status.shield || 0) + (ult.shield || 60);
+        this.pop(x, `+${h}`, 'heal');
+        this.line(`→ ${x.name} HP +${h}, 보호막 ${ult.shield || 60}.`);
+      }
+      const boss = this.unit('boss');
+      if (boss && !boss.dead) this.cutVeil(ult.veil || 2, u);
+      this.b.feastRes = 2;
+      this.line('→ 2라운드 동안 공명 배율 +0.25.');
       return;
     }
     if (ult.kind === 'boon') {
@@ -1015,7 +1214,7 @@ export class Battle {
       return this.line(`→ ${v.name}: 예측대로 피했다.`);
     }
     const die = await this.roll(20);
-    const hitB = e.hit - (e.status.seal ? 4 : 0) - (e.status.root ? 4 : 0) - (e.status.weak ? 3 : 0) - (e.status.bane ? 6 : 0);
+    const hitB = e.hit - (e.status.seal ? 4 : 0) - (e.status.root ? 4 : 0) - (e.status.weak ? 3 : 0) - (e.status.bane ? 6 : 0) - (e.status.heavy ? 1 : 0);
     const total = die + hitB;
     const defense = (save === 'mdef' ? v.mdef : v.def) + this.defMod(v);
     if (die === 1 || (die !== 20 && total < defense)) {
@@ -1025,6 +1224,11 @@ export class Battle {
     let raw = 0;
     for (let i = 0; i < e.dmgN; i++) raw += await this.roll(6);
     let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1));
+    // 원소 피해와 전식 저항 (화상 · 냉기)
+    const elem = this.b.intent?.elem || (e.tags || []).find((t) => t === 'fire' || t === 'cold');
+    if (elem === 'fire' && v.dish?.rounds > 0 && v.dish.fireRes) dmg = Math.round(dmg * 0.6);
+    if (elem === 'cold' && v.dish?.rounds > 0 && v.dish.coldRes) dmg = Math.round(dmg * 0.6);
+    else if (elem === 'cold' && e.kind === 'boss' && !v.dead) v.status.chill = 2;
     if (die === 20) dmg = Math.round(dmg * 1.5);
     b.pending.push({ from: e.id, to: v.id, dmg, save, area, text: `${this.nm(e)}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense}${die === 20 ? ' (치명)' : ''}` });
     this.line(`→ ${v.name}: ${this.nm(e)}의 공격이 들어온다 (${total} vs ${defense}). 피해 ${dmg} 예정.`);
@@ -1122,8 +1326,9 @@ export class Battle {
     }
     // 마력 회복
     for (const u of this.livingPlayers()) {
-      const add = u.status.focus ? MP_FOCUS : MP_TURN;
+      const add = (u.status.focus ? MP_FOCUS : MP_TURN) + (u.dish?.rounds > 0 ? u.dish.mpRegen || 0 : 0);
       u.mp = Math.min(u.maxMp, u.mp + add);
+      if (u.dish?.rounds > 0 && u.dish.rounds < 90) { u.dish.rounds -= 1; if (u.dish.rounds === 0) this.line(`${u.name}: 「${u.dish.name}」 기운이 다 빠졌다.`); }
     }
     // 페이즈
     const boss = this.unit('boss');
@@ -1136,6 +1341,7 @@ export class Battle {
         this.mark(`${this.nm(boss)}의 장막이 다시 덮인다. 장막 ${b.veil}칸.`);
       }
     }
+    if (b.feastRes > 0) b.feastRes -= 1;
     // 상태 줄이기
     for (const u of this.living()) this.tickStatus(u);
     this.syncPlayers();
@@ -1163,7 +1369,14 @@ export class Battle {
   }
 
   addEro(u, n) {
-    u.ero = Math.max(0, Math.min(100, (u.ero || 0) + n));
+    if (n > 0 && u.dish?.rounds > 0 && u.dish.eroHalf) n = Math.ceil(n / 2);
+    const before = u.ero || 0;
+    u.ero = Math.max(0, Math.min(100, before + n));
+    // 제0의 잔향: 침식 50% 이상이면 코어 폭주 경고 (한 번)
+    if (u.passive === 'zeroEcho' && before < 50 && u.ero >= 50 && !u.zeroWarned) {
+      u.zeroWarned = true;
+      this.mark(`${u.name}: 가슴 안쪽에서 찬 쇳소리가 난다. 코어 폭주 경고 (침식 ${u.ero}%). 「긴급 급식」이나 요리로 진정시킬 수 있다.`);
+    }
   }
 
   checkPhase(boss) {
@@ -1176,6 +1389,7 @@ export class Battle {
       for (const t of [].concat(ph.text || [])) this.desc(t);
       if (ph.text) this.narrate(ph.text);
       if (ph.pattern) { b.pattern = ph.pattern; b.patternIdx = 0; }
+      if (ph.erosion) { b.erosion = ph.erosion; this.mark('정신을 갉는 기운이 번진다. 이제부터 라운드마다 침식이 쌓인다.'); }
       if (ph.hit) boss.hit += ph.hit;
       if (ph.def) boss.dc += ph.def;
       if (ph.range) boss.range = rangeZ(ph.range);
@@ -1186,7 +1400,7 @@ export class Battle {
 
   tickStatus(u) {
     const st = u.status;
-    for (const k of ['guard', 'mark', 'root', 'seal', 'taunt', 'aura', 'boon', 'bane', 'feast', 'divine', 'sick', 'cover', 'focus', 'weak', 'cramp', 'faint', 'panic', 'stun']) {
+    for (const k of ['guard', 'mark', 'root', 'seal', 'taunt', 'aura', 'boon', 'bane', 'feast', 'divine', 'sick', 'cover', 'focus', 'weak', 'cramp', 'faint', 'panic', 'stun', 'sear', 'heavy', 'chill']) {
       if (st[k]) { st[k] -= 1; if (st[k] <= 0) delete st[k]; }
     }
   }
