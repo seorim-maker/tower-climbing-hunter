@@ -6,7 +6,7 @@ import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, re
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
-import { MEALS, fxText, equippedIds, eqFx as eqFxOf } from './daily.js';
+import { MEALS, fxText, equippedIds, eqFx as eqFxOf, mapOf } from './daily.js';
 import { bgm } from './bgm.js';
 
 const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', critFail: '대실패' };
@@ -40,7 +40,7 @@ export function moodFor(s, me, ch) {
 function hubSpot(s, me, ch) {
   const h = s?.players?.[me]?.hub;
   const id = h?.spot;
-  return id ? ch?.map?.spots?.[id] : null;
+  return id ? mapOf(ch, ch?.nodes?.[s.players[me].at])?.spots?.[id] : null;
 }
 
 // 캐릭터 두상 그림 id (데이터의 face, 없으면 이름으로)
@@ -112,9 +112,14 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald']);
+const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
+  // 17차 Part 2 카이로 · 망각의 모래미궁 (서울 규칙보다 먼저: '시장'·'호텔' 등이 겹친다)
+  [/1층|둥근 쉼터/, 'sand_corridor'], [/거울 회랑/, 'mirror_corridor'], [/서고/, 'scribe_library'], [/숙성실/, 'ripening_room'], [/석판의 방/, 'tablet_room'], [/시식실|최심부/, 'tasting_room'],
+  [/기내/, 'plane_cabin'], [/공항/, 'airport'], [/호텔 옥상|코르니쉬/, 'nile_corniche'], [/호텔/, 'cairo_hotel'],
+  [/관측소|미궁 입구|미궁 통제선|서쪽 사막/, 'desert_ring'], [/지휘소/, 'desert_camp'], [/칸 엘칼릴리/, 'khan_market'], [/성채/, 'citadel_view'], [/카림 집|기자의/, 'giza_house'],
+  [/탑관리청/, 'bureau_room'], [/카이로/, 'cairo_tower'], [/국장실/, 'bureau_room'],
   // 16차 「탑의 만찬」 서울 11월
   [/한 숟가락」 2층|한남동 관사/, 'home_night'], [/한 숟가락/, 'hansukgarak'], [/연남동 골목/, 'yeonnam_alley'], [/성수동 골목/, 'night_alley'],
   [/아크 타워|라운지/, 'ark_lounge'], [/현장 천막/, 'ops_room'], [/성북구|정릉/, 'seongbuk_lot'],
@@ -129,7 +134,7 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin"};
+export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
 export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {

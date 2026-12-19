@@ -125,6 +125,19 @@ TH = {
  'city74n': dict(sky=[(0, '06060a'), (40, '101016'), (75, '1c1c24'), (90, '24242c')], glow=(205, 60, 'ffb050', .08), moon=None, stars=0,
                  cloud=('0e0e14', '2a2a32'), haze='1c1c24', amb=.5, ambc=(.9, .9, 1.0), lamp='ffb050', win='ffc070',
                  b1='3a3834', b2='2c2a28', b3='1a1918', ground='2a2826', wall='4a4640', wall2='3a3632', floor='2e2a26', ceil='141210', trim='1a1a20'),
+ # ===== 탑의 만찬 Part 2 (17차: 카이로 · 망각의 모래미궁) =====
+ # 12월 카이로 낮: 먼지 낀 옅은 하늘, 황토와 금빛
+ 'cairo': dict(sky=[(0, '7aa4c8'), (40, 'b4c8d4'), (72, 'ecdcbc'), (90, 'f6e8cc')], glow=(320, 22, 'fff4d8', .35), moon=None, stars=0,
+               cloud=('d8ccb4', 'fff8ea'), haze='e8d8b8', amb=1.0, ambc=(1.04, 1, .92), lamp='ffd890', win='fff0c8',
+               b1='c8a878', b2='aa8a60', b3='7a6040', ground='d8bc88', wall='e8d4b0', wall2='ccb48a', floor='a8805a', ceil='f0e2c8', trim='2a7a8a'),
+ # 카이로 저녁: 모래 먼지가 노을을 짙게 만든다
+ 'cairodusk': dict(sky=[(0, '3a3a6a'), (30, '8a5a6a'), (56, 'e08a4a'), (78, 'ffb860'), (90, 'ffd890')], glow=(80, 64, 'ffa040', .5), moon=None, stars=4,
+                   cloud=('7a4a5a', 'ffb070'), haze='e09a68', amb=.84, ambc=(1.04, .86, .76), lamp='ffc060', win='ffd080',
+                   b1='6a4a4a', b2='543a3e', b3='34242a', ground='a8784e', wall='c8986a', wall2='a87a52', floor='6a4a32', ceil='3a2a22', trim='2a7a8a'),
+ # 망각의 모래미궁: 해 없는 지하. 짙은 금빛 사암, 호박색 빛, 그림자는 검은 갈색
+ 'sand': dict(sky=[(0, '120c06'), (40, '24180c'), (75, '3a2814'), (90, '4a341a')], glow=(205, 40, 'ffd890', .15), moon=None, stars=0,
+              cloud=('1e1408', '4a341a'), haze='3a2814', amb=.56, ambc=(1.06, .92, .74), lamp='ffc060', win='ffd890',
+              b1='5a4428', b2='443220', b3='2a1e12', ground='7a5a34', wall='9a7a4a', wall2='7a5c36', floor='6a4e2e', ceil='2a1e10', trim='d8b060'),
 }
 
 class Scene(Canvas):

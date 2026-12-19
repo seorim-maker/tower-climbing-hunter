@@ -122,9 +122,17 @@ export function smithGiftOf(ch, p) {
   return Object.keys({ ...(p.items || {}), ...(p.pouch || {}) }).find((k) => keys.some((g) => k === g || (g.endsWith('_') && k.startsWith(g))) && (p.pouch?.[k] || 0) + (p.items?.[k] || 0) > 0) || null;
 }
 
+// 그 일상 장면의 지도: 노드에 map이 있으면 그 지도(예: 카이로), 없으면 기본 서울 지도
+export function mapOf(ch, node) {
+  return (node?.map && ch.maps?.[node.map]) || ch.map || { spots: {} };
+}
+
 // 지금 고를 수 있는 일상 활동 (공통 + 그 장면에만 있는 것)
+// 공통 활동은 maps(기본 ['seoul'])에 그 지도 이름이 있어야 뜬다
 export function hubOptions(ch, node, ctx, p) {
-  const list = [...(ch.daily?.options || []), ...(node?.extra || []).map((o) => ({ ...o, once: o.once ?? true, hours: o.hours ?? 4 }))];
+  const mapId = node?.map || 'seoul';
+  const common = (ch.daily?.options || []).filter((o) => (o.maps || ['seoul']).includes(mapId));
+  const list = [...common, ...(node?.extra || []).map((o) => ({ ...o, once: o.once ?? true, hours: o.hours ?? 4 }))];
   const day = p?.clock?.day ?? 1;
   const rot = rotationOf(ch, day);
   const grade = p?.char?.grade || 'E';
@@ -140,10 +148,11 @@ export function hubOptions(ch, node, ctx, p) {
 }
 
 // 지도: 그 활동이 어느 자리(핀)에 있는지. 'home'은 내 집, 'partnerHome'은 상대 집
-export function spotOf(ch, o, p, q) {
-  if (o.spot === 'home') return ch.map?.homes?.[p.charId] || 'home';
-  if (o.spot === 'partnerHome') return ch.map?.homes?.[q?.charId] || 'home';
-  return o.spot || (o.group === 'home' ? ch.map?.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'hangang');
+export function spotOf(ch, o, p, q, node = null) {
+  const m = mapOf(ch, node);
+  if (o.spot === 'home') return m.homes?.[p.charId] || 'home';
+  if (o.spot === 'partnerHome') return m.homes?.[q?.charId] || 'home';
+  return o.spot || (o.group === 'home' ? m.homes?.[p.charId] || 'home' : o.group === 'work' ? 'bureau' : 'hangang');
 }
 
 // 그 사람의 일상 상태를 화면용으로 정리한다
@@ -303,7 +312,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (opt.place === 'auction' && !auctionOpenDay(this.ch, p.clock.day)) return;
       const label = fillText(opt.label, this.s, role);
       // 지금 있는 지도 장소 (배경 그림·음악용)
-      const homes = this.ch.map?.homes || {};
+      const homes = mapOf(this.ch, node).homes || {};
       p.hub.spot = opt.spot === 'home' ? homes[p.charId] : opt.spot === 'partnerHome' ? homes[this.s.players[other(role)]?.charId] : opt.spot || null;
       p.hub.ready = false;
       p.hub.busy = true;
@@ -503,7 +512,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       p.at = back;
       p.stage = 'hub';
       p.hub.back = null;
-      p.weather = weatherOf(p.clock.day);
+      p.weather = this.node(back)?.weather || weatherOf(p.clock.day);
       p.hub.res = { label: p.hub.talkLabel || node?.title || '만남', lines: [`${node?.title || ''}. 인사하고 돌아섰다.`, ...(p.hub.talkMeet ? ['---', ...p.hub.talkMeet] : [])] };
       p.hub.talkLabel = null;
       p.hub.talkMeet = null;
@@ -821,7 +830,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
     async onGateEvent(role, mode) {
       const p = this.s.players[role];
       const node = this.hubNodeOf(role);
-      const ev = gateEventOf(this.ch, p.clock.day, this.s.gatesClosed);
+      const ev = node?.map ? null : gateEventOf(this.ch, p.clock.day, this.s.gatesClosed);
       if (!node || !ev || p.dead || p.hub.forced || p.hub.place || p.hub.busy || this.busyInvite(role) || this.hubWaiting(role)) return;
       if (!canFloor(p.char.grade, ev.minGrade || 'B') || p.gateDone?.[p.clock.day] || this.s.gatesClosed?.[ev.id] || !isOpen(ev, p.clock.hour)) return;
       if (mode === 'call') return this.onInvite(role, 'gate', { gate: ev.id });

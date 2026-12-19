@@ -66,7 +66,7 @@ options = [
                                     "빗소리 사이로 1층 냄비 뚜껑이 달그락거린다."]},
      ],
      "results": {"success": ch(["몸이 조금 풀린다."], rest=True)}},
-    {"id": "home_sleep", "group": "home", "spot": "home", "label": "잠자리에 든다", "sleep": 8, "open": [18, 6],
+    {"id": "home_sleep", "group": "home", "spot": "home", "maps": ["seoul", "cairo"], "label": "잠자리에 든다", "sleep": 8, "open": [18, 6],
      "desc": "다음 날 아침까지 푹 잔다. 체력과 MP가 모두 돌아오고, 컨디션이 나쁘면 나아질 수 있다.",
      "narr": "{me}은(는) 잠자리에 들었다.",
      "scenes": [
@@ -355,6 +355,8 @@ together = [
 from daily_npc import TALK_OPTIONS, ASKS  # noqa: E402
 
 options.extend(TALK_OPTIONS)
+from cairo import options as CAIRO_OPTIONS, TALK_OPTIONS as CAIRO_TALKS  # noqa: E402
+options.extend(CAIRO_OPTIONS + CAIRO_TALKS)
 from daily_asks import ASK_SETS  # noqa: E402
 for _o in options:
     _sets = list(ASK_SETS.get(_o["id"], []))

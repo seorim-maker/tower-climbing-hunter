@@ -17,6 +17,11 @@ PEOPLE = {
  'rian': ('리안 드 발루아', dict(skin='pale', hair='e8e8f0', style='long_straight', iris=('3a0a10', 'c8202a', 'f06060'), eyes='sharp', brows='soft', mouth='smirk', outfit='uniform', colors=('f8f8fc', 'ffffff', 'b0102a'))),
  'haneul': ('강하늘', dict(skin='fair', hair='6a7a88', style='ponytail', iris=('1a1a22', '3a3a4a', '7a7a8a'), eyes='tired', brows='soft', mouth='small', glasses='d8b050', glass_shape='round', outfit='coat', colors=('f4f4f8', '2a8a8a', 'e8ecf0'))),
  'woojin': ('권우진', dict(skin='warm', hair='e8c040', style='messy', iris=('2a1a14', '6a4028', 'b07a4a'), eyes='sharp', brows='angry', mouth='smirk', outfit='coat', colors=('b0202a', 'e8c040', '7a1018'))),
+ # 17차 Part 2 카이로 (Claude 픽셀 두상)
+ 'layla': ('라일라 하산', dict(skin='tan', hair='1e2a4a', style='long', iris=('2a1a10', '5a3a20', '9a6a40'), eyes='round', brows='straight', mouth='small', outfit='coat', colors=('6a6e78', 'f4f4f8', '2a7a8a'))),
+ 'karim': ('카림 엘사예드', dict(skin='deep', hair='4a4a4a', style='buzz', iris=('1a1410', '3a2a1a', '6a5030'), eyes='narrow', brows='thick', mouth='neutral', beard='short', beard_col='8a8a88', outfit='armor', colors=('8a7a5a', 'c8b088', '5a4a34'), age='big', wrinkles=1)),
+ 'aubert': ('마르셀 오베르', dict(skin='pale', hair='c8c0b0', style='slick', iris=('2a3a2a', '5a7a5a', 'a8c8a0'), eyes='narrow', brows='straight', mouth='smirk', glasses='d8b050', glass_shape='round', outfit='coat', colors=('3a2a22', 'f4f0e8', 'c8a040'), age='old', wrinkles=1)),
+ 'eunseo': ('우은서', dict(skin='warm', hair='2a2a30', style='buzz', iris=('1a1a1e', '3a3a40', '7a7a80'), eyes='sharp', brows='straight', mouth='neutral', outfit='coat', colors=('f4f4f8', 'ffffff', 'e8ecf0'))),
 }
 
 os.makedirs(OUT, exist_ok=True)

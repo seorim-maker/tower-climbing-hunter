@@ -30,7 +30,11 @@ export const other = (role) => (role === 'host' ? 'guest' : 'host');
 
 const FORCE_PENALTY = 4;
 export const OVER_NAMES = ['안정', '미열', '가속', '임계', '붕괴 직전', '과부하 폭주'];
-export const NPC_NAMES = { baek: '백도현', alex: '알렉산드르', song: '송만석', charin: '차린', jaemin: '도재민', haneul: '강하늘', woojin: '권우진', rian: '리안 드 발루아' };
+export const NPC_NAMES = { baek: '백도현', alex: '알렉산드르', song: '송만석', charin: '차린', jaemin: '도재민', haneul: '강하늘', woojin: '권우진', rian: '리안 드 발루아', karim: '카림', layla: '라일라' };
+// 선물: NPC 이름 → 신뢰도(s.rel) 열쇠
+const NPC_REL_KEY = { '백도현': 'baek', '알렉산드르 코르네예프': 'alex', '송만석': 'song', '차린': 'charin', '도재민': 'jaemin', '강하늘': 'haneul', '권우진': 'woojin', '카림 엘사예드': 'karim', '라일라 하산': 'layla' };
+// 선물: 그 NPC가 특히 좋아하는 물건 (이름에 이 낱말이 들어가면)
+const NPC_LIKE_RE = { baek: /국밥|고기|소주|양지|beef/i, alex: /설렁탕|연어|얼음|soup|salmon/i, song: /고구마|소주|설철|광석/i, charin: /마카롱|향수|목걸이|반지|케이크/i, jaemin: /만년필|커피|시계/i, haneul: /커피|에너지 바|케이크|사탕/i, woojin: /계란말이|케이크|마카롱|사진/i, karim: /쿠샤리|대추야자|민트/i, layla: /향신료|표지판|꽃|빵/i };
 const HELP_BONUS = 3;
 export const SAY_MAX = 500; // 대사 한 번에 쓸 수 있는 글자 수
 export const POUCH_MAX = 6; // 주머니에 넣을 수 있는 물건 수 (인벤토리는 무한)
@@ -535,6 +539,7 @@ export class GameHost {
       case 'say': return this.onSay(role, a.text);
       case 'speak': return this.onSpeak(role, a.mode, a.text);
       case 'give': return this.onGive(role, a.item);
+      case 'npc-gift': return this.onNpcGift(role, a.item);
       case 'use': return this.onUse(role, a.item);
       case 'exit': return this.onExit(role, a.exit);
       case 'jpick': return this.onJointPick(role, a.choice, Boolean(a.force));
@@ -1404,6 +1409,44 @@ export class GameHost {
       if (g.memo) this.applyEffects(role, { memo: g.memo });
       for (const r of this.talkAudience(role)) this.applyEffects(r, { know: g.know });
       if (g.flag) this.applyEffects(role, { flag: g.flag });
+    }
+    this.checkPersuade(role);
+    this.emit();
+  }
+
+  // 대화 중 물건을 NPC에게 아예 선물한다. 물건은 내 손을 떠난다
+  // 좋아하는 물건이면 신뢰도 +2, 아니면 +1 (같은 NPC에게는 하루 한 번만 오른다)
+  onNpcGift(role, itemId) {
+    const p = this.s.players[role];
+    const node = this.node(p.at);
+    const it = this.ch.items?.[itemId];
+    if (node?.type !== 'talk' || !this.talkActive(role) || !this.usable(role, itemId) || !it || it.key || it.noGift) return;
+    const st = this.talkState(role);
+    const npc = this.npcOf(node);
+    const name = it.name || itemId;
+    const g = npc.gifts?.[itemId] || Object.entries(npc.gifts || {}).find(([k]) => k.endsWith('_') && itemId.startsWith(k))?.[1];
+    const key = NPC_REL_KEY[npc.name] || null;
+    const likes = Boolean(g) || Boolean(key && NPC_LIKE_RE[key]?.test(name));
+    this.applyEffects(role, { take: itemId });
+    this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) 「${name}」을(를) ${npc.name}에게 선물로 건넨다.` });
+    if (g) {
+      for (const line of g.reply) this.talkReply(role, line, npc.name);
+      if (g.fx) this.applyEffects(role, g.fx);
+    } else if (likes) {
+      this.talkReply(role, `*${npc.name}의 얼굴이 환해진다. 「${name}」을(를) 두 손으로 받아 든다.`, npc.name);
+    } else if (it.food) {
+      this.talkReply(role, `*${npc.name}이(가) 「${name}」을(를) 받아 든다. 먹을 걸 받으면 누구든 조금은 누그러진다.`, npc.name);
+    } else {
+      this.talkReply(role, `*${npc.name}이(가) 「${name}」을(를) 받아 들고 잠깐 들여다본다. 고맙다는 듯 고개를 끄덕인다.`, npc.name);
+    }
+    st.trust += likes ? 2 : 1;
+    const day = p.clock?.day ?? 1;
+    p.vars.giftDay = p.vars.giftDay || {};
+    if (key && p.vars.giftDay[key] !== day) {
+      p.vars.giftDay[key] = day;
+      this.s.rel = this.s.rel || {};
+      this.s.rel[key] = (this.s.rel[key] || 0) + (likes ? 2 : 1);
+      this.toast(`${NPC_NAMES[key] || npc.name} 신뢰도 +${likes ? 2 : 1}`, role);
     }
     this.checkPersuade(role);
     this.emit();

@@ -5,7 +5,7 @@ import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGR
 import { rollView, chapOf, chatLog } from './game-ui.js';
 import {
   absH, partOf, isOpen, hubNode, hubOptions, eqFx, fxText, emptyEquip, equippedIds, SLOT_NAMES, MEALS,
-  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, smithTrust, smithGiftOf,
+  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, mapOf, smithTrust, smithGiftOf,
 } from './daily.js';
 import { POSITIONS, STAT_MAX, COND } from './rules.js';
 
@@ -103,6 +103,39 @@ const MAP_SVG = `<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" 
 <rect x="49.6" y="0" width="0.5" height="37.6" fill="#e8eefc" opacity="0.8"/>
 <ellipse cx="50" cy="37.6" rx="2.4" ry="0.7" fill="#fff" stroke="#c8d4ee" stroke-width="0.2"/>
 </svg>`;
+
+// 카이로 지도: 남북으로 흐르는 나일, 강 가운데 섬(게지라)에 선 탑, 서쪽은 사막
+const CAIRO_SVG = `<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="cm-land" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ecd9b0"/><stop offset="0.3" stop-color="#efe2c4"/><stop offset="1" stop-color="#f3eadb"/></linearGradient>
+ <linearGradient id="cm-tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8" stop-opacity="0"/><stop offset="0.25" stop-color="#fff8e8" stop-opacity="0.9"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
+ <radialGradient id="cm-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6dc" stop-opacity="0.95"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+ <pattern id="cm-grid" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" fill="none" stroke="#e2cfa6" stroke-width="0.12"/></pattern>
+</defs>
+<rect width="100" height="62" fill="url(#cm-land)"/>
+<rect x="34" width="66" height="62" fill="url(#cm-grid)"/>
+<g fill="none" stroke="#e0c58f" stroke-width="0.5" opacity="0.8">
+ <path d="M0 12 C 6 10, 10 14, 16 12 S 26 10, 30 13"/><path d="M0 30 C 5 28, 11 32, 18 29"/><path d="M2 46 C 8 44, 14 48, 22 45"/><path d="M8 58 C 14 56, 20 59, 28 57"/>
+</g>
+<g fill="#d9bd85" opacity="0.85">
+ <path d="M10 56 L14 49 L18 56 Z"/><path d="M16 57 L19.5 51 L23 57 Z"/><path d="M5 58 L7.5 54 L10 58 Z"/>
+</g>
+<g fill="none" stroke="#fffaf0" stroke-linecap="round" opacity="0.9">
+ <path d="M50 4 L52 30 L56 60 M60 8 L78 14 L98 12 M52 30 L74 34 L98 32 M48 44 L70 46 L96 52 M64 20 L66 60 M80 6 L84 60" stroke-width="0.6"/>
+ <path d="M30 8 L24 36 L26 60 M24 36 L4 38" stroke-width="0.5" opacity="0.7"/>
+</g>
+<path d="M45 -2 C 43 10, 46 18, 43 28 S 41 44, 45 52 S 47 60, 46 64" fill="none" stroke="#9cc6c8" stroke-width="7" stroke-linecap="round"/>
+<path d="M45 -2 C 43 10, 46 18, 43 28 S 41 44, 45 52 S 47 60, 46 64" fill="none" stroke="#b9d9d6" stroke-width="4.4" stroke-linecap="round"/>
+<ellipse cx="41.6" cy="28" rx="2.2" ry="6.2" fill="#ece0c4" stroke="#c9b48a" stroke-width="0.3"/>
+<g font-size="2.2" fill="#a88c5c" font-family="sans-serif" letter-spacing="0.4">
+ <text x="4" y="8">서쪽 사막</text><text x="12" y="62">기자</text><text x="31" y="21">자말렉</text><text x="64" y="10">이슬람 지구</text><text x="62" y="58">올드 카이로</text>
+</g>
+<ellipse cx="41.6" cy="27.4" rx="5" ry="2.6" fill="url(#cm-glow)"/>
+<rect x="40.5" y="0" width="2.2" height="27.8" fill="url(#cm-tower)"/>
+<rect x="41.2" y="0" width="0.5" height="27.8" fill="#fff4dc" opacity="0.8"/>
+<ellipse cx="41.6" cy="27.8" rx="2" ry="0.6" fill="#fffaf0" stroke="#d8c296" stroke-width="0.2"/>
+</svg>`;
+const MAP_SVGS = { cairo: CAIRO_SVG };
 
 // 지도 위 핀: 분류마다 모양이 다르다
 const PIN_MARK = { home: '⌂', out: '●', work: '◆', story: '▲', gate: '!' };
@@ -262,14 +295,14 @@ function mapView(s, me, ch, node, act) {
   const ctx = ctxFor(s, me);
   const opts = hubOptions(ch, node, { meets: (c) => meets(c, ctx) }, p);
   const extraIds = new Set((node.extra || []).map((o) => o.id));
-  const map = ch.map || { spots: {} };
+  const map = mapOf(ch, node);
   const spots = map.spots || {};
   const day = p.clock.day;
-  const ev = gateEventOf(ch, day, s.gatesClosed);
+  const ev = node.map ? null : gateEventOf(ch, day, s.gatesClosed);
   const evOk = ev && canFloor(p.char.grade, ev.minGrade || 'B');
   // 활동을 자리별로 모은다
   const bySpot = {};
-  for (const o of opts) (bySpot[spotOf(ch, o, p, q)] ||= []).push(o);
+  for (const o of opts) (bySpot[spotOf(ch, o, p, q, node)] ||= []).push(o);
   const myHome = map.homes?.[p.charId];
   const theirHome = map.homes?.[q.charId];
   const catOf = (id) => (id === myHome || id === theirHome ? 'home' : spots[id]?.cat || 'out');
@@ -279,7 +312,7 @@ function mapView(s, me, ch, node, act) {
   const pick = (id, cat) => { dui.spot = id; if (cat && cat !== 'story') dui.cat = cat; dui.rerender?.(); };
 
   const canvas = el('div', { class: 'map-canvas' });
-  canvas.innerHTML = MAP_SVG;
+  canvas.innerHTML = MAP_SVGS[node.map] || MAP_SVG;
   const pos = (x, y) => `left:${x}%;top:${(y / 62) * 100}%`;
   // 지도 가장자리 핀은 이름표가 안쪽으로 펼쳐지게 (잘리지 않게)
   const edge = (x) => (x < 22 ? ' edge-l' : x > 78 ? ' edge-r' : '');
@@ -311,7 +344,7 @@ function mapView(s, me, ch, node, act) {
   // 오늘의 소식: 그날만 있는 일, 고등급 게이트, 바뀐 목록
   const news = [];
   if (evOk) news.push(el('button', { type: 'button', class: 'news gate', on: { click: () => pick('gate', 'work') } }, `⚠ ${ev.news || `${ev.place || '시내'}에 ${ev.grade}급 게이트 전조. 관리국이 고등급 헌터를 찾는다.`}`));
-  for (const o of opts.filter((x) => extraIds.has(x.id))) news.push(el('button', { type: 'button', class: 'news', on: { click: () => pick(spotOf(ch, o, p, q), catOf(spotOf(ch, o, p, q))) } }, `오늘만 · ${fillText(o.label, s, me)}`));
+  for (const o of opts.filter((x) => extraIds.has(x.id))) news.push(el('button', { type: 'button', class: 'news', on: { click: () => pick(spotOf(ch, o, p, q, node), catOf(spotOf(ch, o, p, q, node))) } }, `오늘만 · ${fillText(o.label, s, me)}`));
   const rotNote = Object.keys(ch.daily?.rotate || {}).length ? el('p', { class: 'hint map-note' }, '가게와 일거리는 날마다 조금씩 바뀐다. 오늘 없는 곳은 내일 열지도 모른다.') : null;
 
   // 옆 칸: 고른 곳에서 할 일

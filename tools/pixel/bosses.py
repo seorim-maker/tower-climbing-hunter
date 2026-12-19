@@ -326,11 +326,85 @@ def crown_herald():
     return s
 
 
+def scorpion_swarm():
+    """5장 모래 회랑: 모래 전갈 떼. 모래에서 솟는 사암빛 전갈들, 가운데 큰 놈 꼬리 끝이 호박색으로 빛난다"""
+    s = SC.S['sand_corridor'](); s.t = dict(s.t, amb=.5)
+    def scorp(cx, cy, sc, big=False):
+        col = hexc('2e1c0e') if not big else hexc('1e1008')
+        s.fill(((s.X - cx) / (9 * sc)) ** 2 + ((s.Y - cy) / (4 * sc)) ** 2 < 1, col)
+        s.fill((((s.X - cx) / (9 * sc)) ** 2 + ((s.Y - cy) / (4 * sc)) ** 2 < 1) & ((s.X - cx).astype(int) % max(2, int(3 * sc)) == 0), col * .7)
+        for sg in (-1, 1):
+            for j in range(3): s.fill(s.line([(cx + sg * (2 + j * 3) * sc, cy + 2 * sc), (cx + sg * (5 + j * 3) * sc, cy + 6 * sc)]), col * .8)
+            s.fill(s.line([(cx + sg * 7 * sc, cy - 1 * sc), (cx + sg * 12 * sc, cy - 3 * sc)], max(1, int(sc))), col)
+            s.fill(s.disc(cx + sg * 13 * sc, cy - 3 * sc, 2 * sc), col * 1.1)  # 집게
+        tail = [(cx - 8 * sc, cy), (cx - 13 * sc, cy - 6 * sc), (cx - 12 * sc, cy - 13 * sc), (cx - 6 * sc, cy - 16 * sc)]
+        s.fill(s.line(tail, max(1, int(1.6 * sc))), col)
+        s.glowfill(s.disc(tail[-1][0] + 1 * sc, tail[-1][1] + 1, 1.4 * sc), hexc('ffb040'), 1.2 if big else .8)
+        s.fill((((s.X - cx) / (9 * sc)) ** 2 + ((s.Y - cy + 1.5 * sc) / (3 * sc)) ** 2 < 1) & (s.Y < cy - 2 * sc), hexc('c8904a'), .55, lit=False)  # 등껍질 윤
+        if big: s.lamps.append((tail[-1][0], tail[-1][1], 50, hexc('ffb040'), .8))
+    for k, (x, y, sc) in enumerate(((90, 88, 1.4), (140, 80, 1.0), (300, 86, 1.4), (350, 94, 1.6), (255, 78, .9), (50, 96, 1.5), (375, 78, 1.0))):
+        scorp(x, y, sc)
+    scorp(205, 74, 3.0, big=True)
+    s.fill(s.rect(0, 92, W, H) & (s.noise(30, 2, 2, seed=8) > .45), hexc('d8b070'), .6)  # 솟구친 모래
+    for _ in range(60):
+        x, y = s.rng.integers(0, W), s.rng.integers(50, 100); s.fill(s.rect(x, y, x + 1, y + 1), hexc('e8c88a'), .7, lit=False)
+    return s
+
+
+def oblivion_scribe():
+    """5장 서고: 망각의 서기관. 키 큰 마른 형체, 얼굴 대신 빈 석판, 양손 깃펜이 공중의 이름을 지운다"""
+    s = SC.S['scribe_library'](); s.t = dict(s.t, amb=.48)
+    cx = 205
+    robe = s.poly([(cx - 22, 100), (cx - 14, 30), (cx - 8, 22), (cx + 8, 22), (cx + 14, 30), (cx + 22, 100)])
+    s.fill(robe, hexc('d8c8a0')); s.fill(robe & (s.X > cx + 4), hexc('b8a47c'))
+    s.fill(robe & (s.Y.astype(int) % 9 == 0), hexc('8a7a5a'), .6)  # 붕대처럼 감긴 천
+    glyphs = SC.glyphs; glyphs(s, cx - 10, 40, cx + 10, 90, col='5a4020', seed=31, k=.5)
+    face = s.rect(cx - 8, 2, cx + 8, 22); s.fill(face, hexc('a8885a')); s.fill(s.rect(cx - 7, 3, cx + 7, 21), hexc('c8a870'))  # 빈 석판 얼굴
+    s.fill(s.line([(cx - 5, 8), (cx + 5, 16)]) | s.line([(cx + 5, 8), (cx - 5, 16)]), hexc('6a4a24'), .5)  # 지워진 자국
+    for sg in (-1, 1):  # 너무 긴 팔과 깃펜
+        s.fill(s.line([(cx + sg * 12, 30), (cx + sg * 34, 40), (cx + sg * 48, 30)], 2), hexc('d8c8a0'))
+        s.fill(s.line([(cx + sg * 48, 30), (cx + sg * 56, 14)], 1), hexc('f4f0e8')); s.fill(s.poly([(cx + sg * 54, 18), (cx + sg * 60, 8), (cx + sg * 57, 20)]), hexc('f4f0e8'))
+    for k in range(14):  # 공중에서 지워지는 이름들
+        x = cx - 70 + k * 10 + (k % 3) * 2; y = 10 + (k * 7) % 26
+        if abs(x - cx) < 20: continue
+        a = .9 - (abs(x - cx) / 90)
+        s.glowfill(s.rect(x, y, x + 6, y + 1), hexc('ffd890'), max(.2, a))
+        s.fill(s.rect(x + 3, y, x + 6, y + 1), hexc('2a1a0a'), .6, lit=False)
+    for x in (110, 300):  # 닻: 이름이 적힌 두루마리 기둥
+        s.fill(s.rect(x - 6, 40, x + 6, 96), hexc('e8d8b0')); s.fill(s.rect(x - 8, 36, x + 8, 40) | s.rect(x - 8, 94, x + 8, 98), hexc('8a6a3a'))
+        glyphs(s, x - 5, 44, x + 5, 92, col='3a2410', seed=x, k=.7); s.glowfill(s.rect(x - 6, 40, x + 6, 96), hexc('ffd890'), .2)
+        s.lamps.append((x, 60, 40, hexc('ffd890'), .5))
+    s.lamps += [(cx, 12, 60, hexc('ffe0a0'), .6)]
+    return s
+
+
+def aged_heart():
+    """6장 시식실: 숙성된 미궁의 심장. 벽에 박힌 거대한 심장, 숙성 옹기 관이 두 줄로 꽂혀 박동한다"""
+    s = SC.S['tasting_room'](); s.t = dict(s.t, amb=.45)
+    cx, cy = 205, 44
+    heart = ((s.X - cx) / 40) ** 2 + ((s.Y - cy) / 34) ** 2 < 1
+    s.fill(heart, hexc('5a1012')); s.fill(heart & (s.noise(6, 6, 3, seed=4) > .52), hexc('8a2a1e'), .9)
+    s.fill(heart & (s.noise(10, 10, 2, seed=7) > .7), hexc('c84a2a'), .7)
+    for k in range(6):  # 혈관
+        a = -2.6 + k * .5; s.fill(s.line([(cx + np.cos(a) * 10, cy + np.sin(a) * 8), (cx + np.cos(a) * 36, cy + np.sin(a) * 30)], 1), hexc('2a0606'), .8)
+    s.glowfill(((s.X - cx) / 12) ** 2 + ((s.Y - cy - 2) / 10) ** 2 < 1, hexc('ffb040'), .9)  # 호박색 핵
+    for sg in (-1, 1):  # 닻: 옹기에서 뻗은 관 둘
+        x = cx + sg * 120
+        SC.jar(s, x, 96, 26, '6a3a20')
+        s.fill(s.line([(x, 68), (x - sg * 30, 40), (cx + sg * 38, cy)], 3), hexc('8a5a2a'))
+        s.glowfill(s.line([(x, 68), (x - sg * 30, 40), (cx + sg * 38, cy)], 1), hexc('ffa040'), .6)
+        s.lamps.append((x, 80, 40, hexc('ff9040'), .6))
+    s.fill(s.poly([(cx - 30, 70), (cx + 30, 70), (cx + 16, 82), (cx - 16, 82)]), hexc('3a0a0a'))  # 아래로 열린 입
+    for k in range(7): x = cx - 18 + k * 6; s.fill(s.poly([(x - 2, 70), (x + 2, 70), (x, 76)]), hexc('e8dcc0'))
+    s.lamps += [(cx, cy, 110, hexc('ff8040'), 1.0)]
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart):
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

@@ -27,6 +27,7 @@ equipment = {
     # 방어구
     "vest1": eq("관리국 방검 조끼", "armor", 1, "보급품. 칼은 막는데 몬스터 이빨은 장담 못 한다.", "vest", defense=1, hp=5),
     "blackSuit2": eq("흑야 드레스 코드 정장", "armor", 2, "아크 타워 3층 정장형 방호구. 겉은 검은 이브닝 정장, 안감은 방검 섬유. 흑야 옥션 드레스 코드에 맞춘 한 벌.", "suit", defense=2, mdef=1, hp=8),
+    "desertCloak": eq("사막용 냉각 망토", "armor", 3, "아크 타워 3층 ‘사막 원정 기획전’. 모래색. 안감에 마석 냉각 섬유를 짜 넣어 낮의 열기와 밤의 냉기를 둘 다 막는다.", "cloak", defense=1, mdef=2, hp=12),
     "coat2": eq("헌터용 전술 코트", "armor", 2, "방탄 섬유를 넣은 코트. 백화점 3층 스테디셀러.", "coat", defense=2, hp=10),
     "boots2": eq("게이트 지형용 전투화", "armor", 2, "모래, 이끼, 물웅덩이, 거꾸로 선 계단. 어디서도 미끄러지지 않는 밑창.", "boots", defense=1, move=1),
     "riftLeather3": eq("몬스터 가죽 갑옷", "armor", 3, "C급 게이트 몬스터의 가죽을 겹겹이 무두질했다. 장비관리센터 인증 각인.", "leather", defense=3, hp=20),

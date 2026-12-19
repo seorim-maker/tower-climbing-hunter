@@ -96,6 +96,9 @@ dish_recipes = {
                     "dish": {"eroHalf": True, "noCramp": True, "rounds": 99}, "icon": "hotpot",
                     "desc": "검은 연근을 얇게 저며 양지 육수에 끓인 전골. 국물을 삼키면 머릿속이 조용해진다."},
 }
+import cairo  # noqa: E402
+dish_recipes.update(cairo.dish_recipes)
+items.update(cairo.items)
 DISH_GRADES = [("일반", 1), ("상급", 1.25), ("특급", 1.5), ("신화급", 2)]
 for rid, rc in dish_recipes.items():
     for g, (gname, mul) in enumerate(DISH_GRADES):
@@ -140,6 +143,8 @@ shop = [
 # ---------- 일상 (daily.py) · 장비·백화점·대장간·경매 (economy.py) ----------
 from daily import daily, MAP, GATE_EVENTS, GATE_BOSSES  # noqa: E402
 from daily_npc import TALK_NPCS, TALK_NODES  # noqa: E402
+TALK_NPCS = {**TALK_NPCS, **cairo.TALK_NPCS}
+TALK_NODES = {**TALK_NODES, **cairo.TALK_NODES}
 import economy as eco  # noqa: E402
 
 items.update(eco.equipment)
@@ -159,5 +164,5 @@ bosses.update(GATE_BOSSES)
 
 data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": TALK_NODES, "npcs": TALK_NPCS,
         "equipGrades": eco.EQUIP_GRADES, "dept": eco.dept, "smith": eco.smith, "auction": eco.auction, "drops": eco.drops, "luck": eco.luck,
-        "map": MAP, "gateEvents": GATE_EVENTS}
+        "map": MAP, "maps": {"cairo": cairo.CAIRO_MAP}, "gateEvents": GATE_EVENTS}
 dump('common', data)

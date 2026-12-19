@@ -1364,6 +1364,321 @@ def auction_hall():
     return s
 
 
+# ===== 탑의 만찬 Part 2 (17차): 카이로 12월 · 망각의 모래미궁 =====
+# 시간대 원칙: 카이로 낮 cairo / 저녁 cairodusk / 미궁 안 sand (지하, 호박색)
+
+def palm(s, x, base, h, lean=2, col='3a5a2a'):
+    for k in range(int(h)):  # 줄기 마디
+        t = k / h; s.fill(s.rect(x + lean * t - 1, base - k - 1, x + lean * t + 2, base - k), hexc('7a5a3a') * (1.1 if k % 3 == 0 else .9))
+    tx, ty = x + lean, base - h
+    for ang in (-2.6, -2.0, -1.3, -.4, .4, 1.0, 1.7, 2.4):
+        ex, ey = tx + np.cos(ang - np.pi / 2) * 14, ty + np.sin(ang - np.pi / 2) * 6 + 7
+        s.fill(s.line([(tx, ty), ((tx + ex) / 2, ty - 3 + abs(ang) * 1.2), (ex, ey)], 2), hexc(col))
+    s.fill(s.disc(tx, ty + 1, 2), hexc('5a3a20'))
+
+def minaret(s, x, base, h, col='c8a878'):
+    s.fill(s.rect(x - 2, base - h, x + 2, base), hexc(col)); s.fill(s.rect(x - 3, base - h * .6, x + 3, base - h * .6 + 2), hexc(col) * .85)
+    s.fill(s.poly([(x - 2, base - h), (x, base - h - 6), (x + 2, base - h)]), hexc(col) * .9)
+
+def dome(s, x, base, r, col='c8a878'):
+    s.fill(s.rect(x - r, base - r * .5, x + r, base), hexc(col) * .92)
+    s.fill((((s.X - x) / r) ** 2 + ((s.Y - (base - r * .5)) / (r * .8)) ** 2 < 1) & (s.Y < base - r * .5), hexc(col))
+
+def nile(s, y0, y1, dusk=False):
+    top, bot = ('e8a878', '5a4a5a') if dusk else ('a8c8c8', '4a8a8a')
+    s.fill(s.rect(0, y0, W, y1), s.vgrad([(y0, hexc(top)), (y1, hexc(bot))]), lit=False)
+    s.fill(s.rect(0, y0, W, y1) & (s.noise(14, 1, 2, seed=11) > .62) & (s.Y.astype(int) % 2 == 0), hexc('fff0d0'), .45, lit=False)
+
+def felucca(s, x, y, sc=1.0, sail='f4ecdc'):
+    s.fill(s.poly([(x - 10 * sc, y), (x + 10 * sc, y), (x + 7 * sc, y + 3 * sc), (x - 7 * sc, y + 3 * sc)]), hexc('5a3a24'))
+    s.fill(s.line([(x - 2 * sc, y), (x + 4 * sc, y - 24 * sc)]), hexc('3a2818'))
+    s.fill(s.poly([(x - 1 * sc, y - 2 * sc), (x + 4 * sc, y - 24 * sc), (x + 12 * sc, y - 3 * sc)]), hexc(sail))
+
+def pyramid(s, x, base, w, col='d8b880'):
+    s.fill(s.poly([(x - w, base), (x, base - w * .64), (x + w, base)]), hexc(col))
+    s.fill(s.poly([(x, base - w * .64), (x + w, base), (x + w * .2, base)]), hexc(col) * .8)
+
+def dunes(s, y, seed, col='d8bc88', amp=6):
+    r = np.random.default_rng(seed); pts = [(0, H)]
+    for x in range(0, W + 20, 20): pts.append((x, y + r.uniform(-amp, amp) + 3 * np.sin(x / 37)))
+    pts.append((W, H)); m = s.poly(pts); s.fill(m, hexc(col))
+    s.fill(m & (s.noise(30, 2, 2, seed=seed) > .64), hexc(col) * 1.1, .7)
+    return m
+
+def jar(s, x, base, h=10, col='8a4a2a', lid=True):
+    w = h * .45
+    s.fill(((s.X - x) / w) ** 2 + ((s.Y - (base - h * .45)) / (h * .5)) ** 2 < 1, hexc(col))
+    s.fill(((s.X - x + w * .3) / (w * .3)) ** 2 + ((s.Y - (base - h * .6)) / (h * .25)) ** 2 < 1, hexc(col) * 1.25, .7)
+    s.fill(s.rect(x - w * .5, base - h - 1, x + w * .5, base - h + 1), hexc(col) * .8)
+    if lid: s.fill(s.rect(x - w * .6, base - h - 2, x + w * .6, base - h - 1), hexc('6a5a4a'))
+
+def glyphs(s, x0, y0, x1, y1, col='3a2a14', seed=5, k=.6):
+    r = np.random.default_rng(seed)
+    for y in range(int(y0), int(y1), 6):
+        for x in range(int(x0), int(x1), 5):
+            if r.random() < .55:
+                g = r.integers(0, 4)
+                m = [s.rect(x, y, x + 2, y + 4), s.disc(x + 1.5, y + 2, 1.5), s.rect(x, y + 1, x + 4, y + 2) | s.rect(x + 1, y, x + 2, y + 4), s.poly([(x, y + 4), (x + 2, y), (x + 4, y + 4)])][g]
+                s.fill(m, hexc(col), k)
+
+@scene
+def cairo_hotel():
+    s = Scene('cairo', 401); s.t = dict(s.t, wall='ecdcc0', wall2='d4bc96', floor='8a5a3a', ceil='f4e8d4', trim='2a7a8a')
+    s.room(bx0=110, by0=10, bx1=300, by1=70, windows=0, floor_kind='planks')
+    win = s.rect(140, 16, 271, 60); s.fill(win, s.vgrad([(16, hexc('9ab8cc')), (60, hexc('f0e0c0'))]), lit=False)
+    s.emis = np.where(win[..., None], hexc('f0e0c0') * .25, s.emis)
+    s.fill(win & (s.Y > 44), hexc('9ac0c0'), lit=False); s.fill(win & (s.Y > 44) & (s.noise(10, 1, 2, seed=2) > .6) & (s.Y.astype(int) % 2 == 0), hexc('fff4d8'), .5, lit=False)
+    s.fill(win & (s.Y > 40) & (s.Y < 45), hexc('c8b088'), lit=False)
+    m = s.poly([(196, 45), (197, 16), (203, 16), (204, 45)]) & win; s.fill(m, hexc('fbf8f0'), lit=False); s.glowfill(m, hexc('ffffff'), .3)  # 강 가운데 흰 탑
+    for x in range(150, 270, 9): s.fill(s.rect(x, 36 - (x * 7 % 5), x + 6, 41) & win, hexc('c8ac84') * .9, lit=False)
+    for x in (140, 205, 271): s.fill(s.rect(x - 1, 16, x + 1, 60), hexc('5a3a24'))
+    s.fill(s.rect(138, 14, 273, 16), hexc('5a3a24'))
+    for x0 in (124, 274): s.fill(s.rect(x0, 12, x0 + 14, 64), hexc('2a7a8a')); s.fill(s.rect(x0, 12, x0 + 14, 64) & (s.X.astype(int) % 4 == 0), hexc('1a5a6a'))  # 청록 커튼
+    s.fill(s.poly([(30, 100), (150, 100), (160, 80), (50, 80)]), hexc('f4ece0')); s.fill(s.rect(44, 74, 60, 82), hexc('d8c8a8'))  # 침대
+    s.fill(s.poly([(36, 80), (160, 80), (156, 84), (40, 84)]), hexc('c8a060'), .8)
+    s.fill(s.rect(290, 74, 340, 78), hexc('6a4028')); s.fill(s.rect(294, 78, 298, 98) | s.rect(332, 78, 336, 98), hexc('4a2a18'))  # 탁자
+    s.fill(s.rect(306, 66, 316, 74), hexc('e8e0d0')); steam(s, 311, 64, 3)
+    s.lamps += [(205, 40, 130, hexc('fff0d0'), .9)]
+    for x in (90, 330): s.pendant(x, 6, 4, 40, .6)
+    return s
+
+@scene
+def nile_corniche():
+    s = Scene('cairodusk', 403); s.sky(horizon=52, cloud_y=(18, 30))
+    s.skyline(52, 36, 41, .6, 'b1', .04, wins=14, roofs=False)
+    white_tower(s, 300, w=11, top=-4, base=54, glow=.3)
+    nile(s, 52, 74, dusk=True)
+    felucca(s, 110, 62, 1.1); felucca(s, 190, 66, .8, 'ecd8c0'); felucca(s, 360, 60, .7)
+    s.fill(s.rect(0, 74, W, 78), hexc('8a6a4a')); s.fill(s.rect(0, 78, W, H), hexc('b08a62'))  # 강둑과 산책로
+    for x in range(0, W, 16): s.fill(s.rect(x, 70, x + 2, 78), hexc('3a2a20'))
+    s.fill(s.rect(0, 70, W, 71), hexc('3a2a20'))
+    for x in (40, 150, 260, 380): palm(s, x, 80, 30, 2)
+    for x in (90, 210, 330): s.lamp(x, 58, r=26, k=.8, scale=1.2)
+    s.fill(s.rect(232, 82, 250, 90), hexc('6a3a24')); s.glowfill(s.rect(234, 80, 248, 82), hexc('ff9040'), .9); s.lamps.append((241, 80, 20, hexc('ff9040'), .7))  # 옥수수 굽는 노점
+    s.people([(60, 98, 1.3), (72, 99, 1.2), (240, 99, 1.2), (310, 97, 1.1)], col='2a1a1e')
+    return s
+
+@scene
+def khan_market():
+    s = Scene('cairodusk', 405); s.t = dict(s.t, b1='8a6040', b2='6a4a34', win='ffb860')
+    s.street(side_h=(70, 14), wins=.6, signs=['ffc060', 'ff9040', '40c0b0'], awnings=['b03a2a', '2a7a8a', 'd8a040'])
+    minaret(s, 205, 66, 34, 'a8805a'); dome(s, 220, 66, 8, 'a8805a')
+    r = np.random.default_rng(5)
+    for k in range(18):  # 구리 등불 줄
+        x = 150 + k * 6.4; y = 30 + abs(k - 9) * .8
+        s.glowfill(s.disc(x, y, 1.6), hexc(['ffb040', 'ff7040', '40d0b0', 'ffd060'][k % 4]), 1.0); s.lamps.append((x, y, 14, hexc('ffb060'), .35))
+    s.fill(s.line([(150, 28), (205, 37), (262, 28)]), hexc('3a2418'), .7)
+    for x, c in ((80, 'c84a20'), (100, 'e8b030'), (120, '6a8a2a'), (300, 'a83a1a'), (320, 'd8a040')):  # 향신료 산
+        s.fill(s.poly([(x - 8, 96), (x, 84 - (x % 7)), (x + 8, 96)]), hexc(c)); s.fill(s.rect(x - 10, 96, x + 10, 100), hexc('6a4028'))
+    s.people([(150, 98, 1.3), (176, 92, 1.0), (240, 94, 1.1), (262, 99, 1.3), (200, 86, .8)], col='1e1416')
+    return s
+
+@scene
+def cairo_tower():
+    s = Scene('cairo', 407); s.sky(horizon=60, cloud_y=(14, 30))
+    s.skyline(60, 44, 43, .55, 'b1', .1, wins=0, roofs=False)
+    for x in (60, 340): minaret(s, x, 60, 26, 'b89a70')
+    nile(s, 60, 70)
+    m = white_tower(s, 205, w=34, top=-6, base=78, glow=.4)
+    arch = s.rect(193, 58, 218, 78) | s.disc(205, 58, 12.5); s.fill(arch & (s.Y > 46), hexc('3a3a44'))
+    s.fill(arch & (s.Y > 52) & (s.noise(3, 3, 2, seed=7) > .45), hexc('c89a4a'), .8)  # 벽화 '공양도'
+    s.fill(s.rect(199, 66, 211, 70), hexc('e8c060'), .9)  # 솥 그림
+    s.fill(s.rect(0, 70, W, H), hexc('e4d0a8')); s.fill(s.rect(0, 70, W, H) & ((s.X.astype(int) // 12 + s.Y.astype(int) // 6) % 2 == 0), hexc('d4bc90'))
+    for x in (120, 290): s.fill(s.rect(x - 8, 66, x + 8, 76), hexc('c8b088')); s.fill(s.rect(x - 1, 50, x + 1, 66), hexc('3a3a3a')); s.fill(s.poly([(x + 1, 50), (x + 12, 53), (x + 1, 56)]), hexc('c8202a'))  # 깃발
+    for x in (60, 350): palm(s, x, 88, 34, -2 if x > 200 else 2)
+    s.people([(150, 96, 1.3), (164, 97, 1.2), (256, 94, 1.1), (320, 99, 1.4), (90, 92, 1.0)], col='3a2a24')
+    return s
+
+@scene
+def citadel_view():
+    s = Scene('cairo', 409); s.sky(horizon=58, cloud_y=(14, 26))
+    s.skyline(60, 40, 47, .5, 'b2', .12, wins=0, roofs=False)
+    for x, h in ((70, 30), (140, 24), (260, 28), (330, 22)): minaret(s, x, 60, h, 'b89a70')
+    for x, r_ in ((120, 9), (300, 7)): dome(s, x, 60, r_, 'b89a70')
+    white_tower(s, 205, w=10, top=-4, base=60, glow=.3)
+    s.fill(s.rect(0, 60, W, 66), hexc('c8b490'), lit=False)
+    s.fill(s.rect(0, 74, W, H), hexc('c8a878'))  # 성채 난간
+    for x in range(0, W, 14): s.fill(s.rect(x, 66, x + 8, 76), hexc('b8986a')); s.fill(s.rect(x, 66, x + 8, 67), hexc('e0c898'))
+    minaret(s, 370, 100, 70, 'd8c4a0'); minaret(s, 392, 100, 70, 'd8c4a0'); dome(s, 381, 74, 14, 'd8c4a0')
+    s.people([(120, 98, 1.3), (134, 99, 1.2), (250, 97, 1.1)], col='3a2a24')
+    return s
+
+@scene
+def desert_camp():
+    s = Scene('cairo', 411); s.sky(horizon=56, cloud_y=(12, 22))
+    dunes(s, 56, 3, 'e0c494', 4)
+    pyramid(s, 340, 58, 22, 'd4b47c'); pyramid(s, 380, 58, 14, 'ccac74')
+    for k, x in enumerate((40, 104, 168, 250, 314)):  # 군용 천막
+        w = 26 - (k % 2) * 4; y = 80 + (k % 2) * 4
+        s.fill(s.poly([(x - w, y), (x - w + 6, y - 16), (x + w - 6, y - 16), (x + w, y)]), hexc('a89a6a'))
+        s.fill(s.poly([(x - 4, y), (x - 3, y - 10), (x + 3, y - 10), (x + 4, y)]), hexc('3a3424'))
+        s.fill(s.rect(x - w + 6, y - 16, x + w - 6, y - 15), hexc('c8b88a'))
+    s.fill(s.rect(204, 40, 206, 84), hexc('4a4a4a')); s.fill(s.rect(196, 38, 214, 42), hexc('3a3a3a'))  # 안테나·조명탑
+    s.glowfill(s.rect(198, 39, 212, 41), hexc('fff8e0'), .7)
+    for x, c in ((210, '1a3a8a'), (226, 'c8202a'), (242, 'e8e8e8')): s.fill(s.rect(x, 46, x + 1, 62), hexc('3a3a3a')); s.fill(s.rect(x + 1, 46, x + 9, 51), hexc(c))
+    s.fill(s.rect(0, 90, W, H), hexc('d8bc88')); s.fill(s.rect(140, 88, 180, 96), hexc('6a6a4a')); s.fill(s.disc(148, 97, 3) | s.disc(172, 97, 3), hexc('2a2a2a'))  # 군용차
+    steam(s, 104, 60, 4, .3)
+    s.people([(70, 98, 1.3), (82, 99, 1.3), (230, 96, 1.2), (290, 98, 1.3)], col='4a4030')
+    return s
+
+@scene
+def desert_ring():
+    s = Scene('cairodusk', 413); s.sky(horizon=58, cloud_y=(16, 28))
+    dunes(s, 60, 7, 'c8925e', 5)
+    cx, cy = 230, 74
+    d = np.hypot((s.X - cx) / 3.2, s.Y - cy)
+    s.fill(d < 9, hexc('0a0806'), lit=False); s.fill((d < 11) & (d >= 9), hexc('3a2414'), lit=False)  # 모래 위 검은 고리
+    s.fill((d < 8) & (s.noise(4, 1, 2, seed=2) > .6), hexc('2a1a0a'), .8, lit=False)
+    s.rgb += (np.clip(1 - d / 22, 0, 1) ** 2)[..., None] * hexc('ffb060') * .12
+    for k in range(40):
+        x, y = s.rng.integers(cx - 50, cx + 50), s.rng.integers(cy - 14, cy - 2)
+        s.fill(s.rect(x, y, x + 1, y + 1), hexc('ffd890'), .6, lit=False)  # 떠오르는 모래알
+    for x in range(0, 140, 10): s.fill(s.rect(x, 78, x + 1, 92), hexc('3a2a20'))  # 철조망
+    s.fill(s.line([(0, 80), (140, 80)]) | s.line([(0, 86), (140, 86)]), hexc('5a4a3a'), .8)
+    s.fill(s.rect(40, 30, 44, 90) | s.rect(70, 30, 74, 90), hexc('4a3a2a')); s.fill(s.rect(34, 22, 80, 32), hexc('5a4a34')); s.fill(s.rect(38, 24, 76, 28), hexc('2a1e14'))  # 관측소 망루
+    s.glowfill(s.rect(46, 25, 66, 27), hexc('ffc070'), .7); s.lamps.append((56, 26, 40, hexc('ffc070'), .6))
+    for x in (100, 120): s.lamp(x, 70, r=20, k=.6)
+    s.people([(60, 22, .8), (130, 96, 1.2)], col='2a1a16')
+    return s
+
+@scene
+def giza_house():
+    s = Scene('cairodusk', 415); s.t = dict(s.t, wall='c89a6a', wall2='a87a52', floor='6a3a24', ceil='4a3022', trim='2a7a8a', amb=.7)
+    s.room(bx0=120, by0=14, bx1=290, by1=68, windows=0, floor_kind='carpet')
+    win = s.rect(176, 22, 236, 54); s.fill(win, s.vgrad([(22, hexc('8a5a6a')), (54, hexc('ffc070'))]), lit=False)
+    s.emis = np.where(win[..., None], hexc('ffb060') * .3, s.emis)
+    s.fill(win & s.poly([(184, 54), (204, 36), (224, 54)]), hexc('a86a40'), lit=False); s.fill(win & s.poly([(218, 54), (228, 45), (238, 54)]), hexc('9a603a'), lit=False)
+    s.fill(s.rect(204, 22, 207, 54), hexc('4a3022')); s.fill(s.rect(176, 37, 236, 39), hexc('4a3022'))
+    s.fill(s.rect(60, 84, 350, 90), hexc('8a2a2a')); s.fill(s.rect(60, 84, 350, 90) & (s.X.astype(int) % 6 < 3), hexc('d8a040'), .5)  # 낮은 방석 자리
+    s.fill(s.rect(160, 76, 250, 80), hexc('5a3a24')); s.fill(s.rect(168, 80, 172, 88) | s.rect(238, 80, 242, 88), hexc('3a2418'))
+    for x in (180, 205, 230): s.fill(s.disc(x, 74, 4), hexc('e8d8b8')); steam(s, x, 70, 2, .3)
+    for x in (140, 270): s.fill(s.rect(x - 6, 30, x + 6, 46), hexc('e8d8b8')); s.fill(s.rect(x - 5, 31, x + 5, 45), hexc('6a5a4a'), .7)  # 액자
+    s.pendant(205, 8, 4, 70, .8)
+    return s
+
+@scene
+def plane_cabin():
+    s = Scene('nov', 417); s.t = dict(s.t, wall='e4e4e8', wall2='c8c8d0', floor='4a4a5a', ceil='f0f0f4', trim='4d63ac', amb=.66)
+    s.room(bx0=170, by0=24, bx1=240, by1=66, windows=0, floor_kind='carpet')
+    for side in (-1, 1):
+        for k in range(5):
+            t = k / 5; x = 205 + side * (60 + 150 * (1 - t) ** 1.4); y = 66 + 34 * (1 - t) ** 1.2; sc = 1 - t * .7
+            s.fill(s.rect(x - 14 * sc, y - 26 * sc, x + 14 * sc, y), hexc('2a3a6a')); s.fill(s.rect(x - 14 * sc, y - 26 * sc, x + 14 * sc, y - 22 * sc), hexc('e8e8f0'))
+    for side in (-1, 1):
+        for k in range(4):
+            t = k / 4; x = 205 + side * (110 + 90 * (1 - t)); y = 30 + 8 * (1 - t)
+            w_ = 6 * (1 - t * .6) + 2; s.fill(((s.X - x) / w_) ** 2 + ((s.Y - y) / (w_ * 1.3)) ** 2 < 1, hexc('1a2040'), lit=False)
+            s.glowfill(((s.X - x) / (w_ * .4)) ** 2 + ((s.Y - y + 1) / (w_ * .4)) ** 2 < 1, hexc('ffc890'), .4)
+    for k in range(8): s.glowfill(s.rect(176 + k * 8, 26, 180 + k * 8, 27), hexc('fff0d0'), .6)
+    s.lamps += [(205, 30, 120, hexc('fff0d8'), .6)]
+    return s
+
+def sand_hall(seed, theme_extra=None):
+    s = Scene('sand', seed)
+    if theme_extra: s.t = dict(s.t, **theme_extra)
+    s.room(bx0=150, by0=20, bx1=260, by1=64, windows=0, floor_kind='tiles')
+    return s
+
+@scene
+def sand_corridor():
+    s = sand_hall(421)
+    for side in (-1, 1):  # 기둥 줄
+        for k in range(5):
+            t = k / 5; x = 205 + side * (55 + 150 * (1 - t) ** 1.3); top = 20 * t + 0 * (1 - t); bot = 64 * t + H * (1 - t); w_ = 4 + 12 * (1 - t)
+            s.fill(s.rect(x - w_, top, x + w_, bot), hexc('b8945a') * (.8 + .2 * t)); s.fill(s.rect(x - w_, top, x + w_, top + 3 + 3 * (1 - t)), hexc('d8b070'))
+            glyphs(s, x - w_ + 2, top + 8, x + w_ - 2, bot - 6, seed=k * 2 + (side > 0), k=.4)
+    glyphs(s, 155, 26, 255, 58, seed=9, k=.5)
+    s.fill(s.rect(0, 80, W, H) & (s.noise(20, 2, 2, seed=4) > .55), hexc('e8c88a'), .5)  # 흘러내린 모래
+    for x in (110, 300): s.glowfill(s.rect(x - 1, 40, x + 2, 44), hexc('ffb050'), 1.1); s.lamps.append((x, 42, 50, hexc('ffb050'), .8))
+    s.glowfill(s.rect(196, 30, 214, 64), hexc('ffd890'), .3)
+    return s
+
+@scene
+def mirror_corridor():
+    s = sand_hall(423, dict(wall='5a4a34', wall2='3a3022', floor='4a3820'))
+    for side in (-1, 1):  # 금테 거울
+        for k in range(4):
+            t = (k + .5) / 4.5; x0 = (1 - t) * 0 + t * 150 if side < 0 else W - ((1 - t) * 0 + t * (W - 260))
+            w_ = 26 * (1 - t) + 6; y0 = 4 * (1 - t) + 22 * t; y1 = H * (1 - t) * .85 + 62 * t
+            xa, xb = (x0, x0 + w_) if side < 0 else (x0 - w_, x0)
+            m = s.rect(xa, y0, xb, y1); s.fill(m, hexc('d8b060')); inner = s.rect(xa + 2, y0 + 2, xb - 2, y1 - 2)
+            s.fill(inner, s.vgrad([(y0, hexc('8a7a6a')), (y1, hexc('3a3028'))]), lit=False)
+            s.fill(inner & (np.abs(s.X - (xa + xb) / 2) < 2) & (s.Y > (y0 + y1) / 2 - 6), hexc('1a140c'), .7, lit=False)  # 비친 그림자
+            s.glowfill(inner & (s.X < xa + 4), hexc('fff0d0'), .25)
+    m = s.rect(185, 24, 225, 64); s.fill(m, hexc('d8b060')); s.fill(s.rect(188, 27, 222, 61), hexc('6a5a4a'), lit=False)
+    s.fill(s.rect(201, 38, 209, 61), hexc('1a140c'), .8, lit=False); s.fill(s.disc(205, 35, 4), hexc('1a140c'), .8, lit=False)
+    s.lamps += [(205, 30, 90, hexc('ffd890'), .7)]
+    return s
+
+@scene
+def scribe_library():
+    s = sand_hall(425, dict(wall='6a5030', wall2='4a3820', floor='5a4028'))
+    s.shelves(-1, '4a3420', books=False); s.shelves(1, '4a3420', books=False)
+    bx0, by0, bx1, by1 = s.box[:4]
+    for y in range(0, H, 5):  # 두루마리 칸
+        for x in list(range(0, int(bx0), 7)) + list(range(int(bx1) + 2, W, 7)):
+            if s.rng.random() < .7: s.fill(s.disc(x + 3, y + 2.5, 1.8), hexc(['e8d8b0', 'd8c498', 'c8b080'][x % 3]), .9)
+    s.fill(s.rect(170, 44, 240, 64), hexc('3a2818')); s.fill(s.rect(166, 42, 244, 44), hexc('8a6a3a'))  # 서기관의 책상
+    s.fill(s.rect(180, 36, 230, 42), hexc('f0e0b8')); glyphs(s, 182, 37, 228, 41, col='2a1a0a', seed=3, k=.8)
+    s.fill(s.line([(232, 30), (222, 40)]), hexc('e8e0d0'))  # 깃펜
+    for k in range(30):  # 떠다니는 글자 조각
+        x, y = s.rng.integers(130, 280), s.rng.integers(10, 40)
+        s.glowfill(s.rect(x, y, x + 2, y + 1), hexc('ffd890'), .6)
+    s.lamps += [(205, 40, 100, hexc('ffd080'), .8)]
+    return s
+
+@scene
+def ripening_room():
+    s = sand_hall(427, dict(wall='6a4a30', wall2='4a3420', floor='4a3424', ceil='1e140a'))
+    for row in range(4):  # 옹기 마흔여덟
+        t = row / 4; y = 64 + (H - 64) * (1 - t) ** 1.1; h = 6 + 16 * (1 - t); n = 6 + row * 2
+        span = 150 + 250 * (1 - t)
+        for i in range(n):
+            x = 205 + (i - (n - 1) / 2) * span / n
+            if abs(x - 205) < 12 + 20 * (1 - t): continue
+            jar(s, x, y, h, ['6a3a20', '7a4428', '5a3018'][(i + row) % 3])
+    for x in (60, 350):  # 천장에서 내려온 관
+        s.fill(s.rect(x - 2, 0, x + 2, 50), hexc('8a6a40')); s.fill(s.rect(x - 4, 50, x + 4, 54), hexc('6a5030'))
+    s.fill(s.line([(60, 20), (150, 30), (260, 30), (350, 20)], 2), hexc('8a6a40'))
+    s.glowfill(s.rect(196, 34, 214, 64), hexc('ffb050'), .25)
+    s.lamps += [(205, 50, 120, hexc('ffb060'), .8), (80, 70, 40, hexc('ff9040'), .5), (330, 70, 40, hexc('ff9040'), .5)]
+    return s
+
+@scene
+def tablet_room():
+    s = sand_hall(429, dict(wall='7a5a34', wall2='5a4026', floor='5a4026'))
+    bx0, by0, bx1, by1 = s.box[:4]
+    m = s.rect(160, 22, 250, 62); s.fill(m, hexc('a8885a')); s.fill(s.rect(158, 20, 252, 22), hexc('d8b060'))  # 큰 석판
+    glyphs(s, 164, 26, 246, 58, col='3a2410', seed=13, k=.75)
+    s.fill(s.rect(194, 40, 216, 48), hexc('d8b060'), .9); s.fill(s.rect(190, 38, 220, 40), hexc('d8b060'), .9)  # 솥과 뚜껑 그림
+    s.glowfill(s.rect(194, 40, 216, 48), hexc('ffd890'), .4)
+    for side in (-1, 1):
+        for k in range(3):
+            x = 205 + side * (90 + k * 55); h = 30 - k * 4
+            s.fill(s.rect(x - 12, 92 - h - k * 6, x + 12, 92 - k * 6), hexc('8a6a44')); glyphs(s, x - 10, 94 - h - k * 6, x + 10, 88 - k * 6, seed=k + 20 + side, k=.5)
+    s.lamps += [(205, 40, 100, hexc('ffd890'), .9)]
+    return s
+
+@scene
+def tasting_room():
+    s = sand_hall(431, dict(wall='3a2a1a', wall2='2a1e12', floor='3a2816', ceil='120a04', amb=.5))
+    s.fill(s.poly([(70, 100), (340, 100), (300, 76), (110, 76)]), hexc('5a2a1a'))  # 긴 식탁
+    s.fill(s.poly([(70, 100), (340, 100), (300, 76), (110, 76)]) & (np.abs(s.X - 205) < (s.Y - 60) * 1.6), hexc('e8d8b8'), .85)
+    for k in range(7):
+        t = k / 7; y = 78 + 20 * t; half = 90 + 110 * t
+        for sg in (-1, 1): s.fill(s.disc(205 + sg * half * .55, y, 2 + 2 * t), hexc('d8c8a8')); s.fill(s.disc(205 + sg * half * .55, y, 1 + t), hexc('6a2a1a'))
+    cx, cy = 205, 40
+    s.fill(((s.X - cx) / 26) ** 2 + ((s.Y - cy) / 22) ** 2 < 1, hexc('6a1a1a'))  # 벽에 박힌 숙성된 심장
+    s.fill((((s.X - cx) / 26) ** 2 + ((s.Y - cy) / 22) ** 2 < 1) & (s.noise(5, 5, 2, seed=9) > .55), hexc('a83a2a'), .8)
+    s.glowfill(((s.X - cx) / 10) ** 2 + ((s.Y - cy) / 8) ** 2 < 1, hexc('ffb040'), .6)
+    for a in np.linspace(0, 2 * np.pi, 9)[:-1]:
+        s.fill(s.line([(cx + np.cos(a) * 24, cy + np.sin(a) * 20), (cx + np.cos(a) * 90, cy + np.sin(a) * 50)], 2), hexc('5a2a14'), .9)  # 뻗은 관
+    for x in (80, 330): s.glowfill(s.rect(x - 1, 50, x + 2, 54), hexc('ffb050'), 1.0); s.lamps.append((x, 52, 40, hexc('ffb050'), .6))
+    s.lamps += [(205, 40, 90, hexc('ff9040'), .8)]
+    return s
+
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, f in S.items():
