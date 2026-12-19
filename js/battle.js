@@ -288,10 +288,12 @@ export class Battle {
     if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 2; }
     let notes = [];
     if (!pvp) {
+      // 17차(유림): 전투 전체 체력을 높이고 난이도를 조금 올렸다. 적 체력 ×1.3, 적 명중 +1
+      const HP_MUL = 1.2;
       const mk = (def, kind, id) => ({
         id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at),
-        hp: def.hpRaw ?? Math.round(def.hp * ENEMY_HP), maxHp: def.hpRaw ?? Math.round(def.hp * ENEMY_HP),
-        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT, agi: def.agi ?? 3,
+        hp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL), maxHp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL),
+        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT + 1, agi: def.agi ?? 3,
         range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
         weak: def.weak || [], status: {}, elite: Boolean(def.elite),
       });

@@ -410,10 +410,13 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   }
   if (st?.thinking) log.append(el('p', { class: 'typing' }, face(st.thinking, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, st.thinking), el('span', { class: 'dots' }, '···'))));
   if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
-  const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.food || npc.food);
+  const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.equip || !Object.values(s.players[me].equip || {}).flat().includes(id));
   // 열어 둔 상태를 기억한다 (채팅이 와서 다시 그려도 닫히지 않게)
-  const gifts = items.length ? el('details', { class: 'gift-row', open: ui.giftRowOpen || null, on: { toggle: (e) => { ui.giftRowOpen = e.target.open; } } }, el('summary', {}, '물건 꺼내기 (보여 주거나 건넨다)'),
-    el('div', {}, items.map(([id]) => el('button', { type: 'button', on: { click: () => act({ type: 'give', item: id }) } }, itemIcon(id, ch), ch.items[id]?.name || id)))) : null;
+  // 보여 주기: 물건은 내 손에 남는다 / 선물하기: NPC에게 아예 준다 (좋아하는 물건이면 신뢰가 오른다)
+  const gifts = items.length ? el('details', { class: 'gift-row', open: ui.giftRowOpen || null, on: { toggle: (e) => { ui.giftRowOpen = e.target.open; } } }, el('summary', {}, '물건 꺼내기 (보여 주기 · 선물하기)'),
+    el('div', { class: 'gift-items' }, items.map(([id, n]) => el('span', { class: 'gift-item' }, itemIcon(id, ch), el('span', { class: 'gi-name' }, `${ch.items[id]?.name || id}${n > 1 ? ` ×${n}` : ''}`),
+      el('button', { type: 'button', class: 'mini', on: { click: () => act({ type: 'give', item: id }) } }, '보여 주기'),
+      ch.items[id]?.noGift ? null : el('button', { type: 'button', class: 'mini primary', on: { click: () => act({ type: 'npc-gift', item: id }) } }, '선물하기'))))) : null;
   // 지능 판정에 성공하면 아직 꺼내지 않은 화제가 ‘떠오른 말’로 보인다
   const ctx = ctxFor(s, me);
   const hk = ctx.hintOk ? (npc.hintKeys || (npc.topics || []).filter((tp) => !st?.hit?.[tp.id] && meets(tp.if, ctx)).map((tp) => tp.keys[0])).slice(0, 4) : [];
@@ -500,6 +503,33 @@ function dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote) {
     o.desc ? el('span', { class: 'do-desc' }, fillText(o.desc, s, me)) : null))));
   }
   return out;
+}
+
+// ---------- 돈 보내기: 골드를 누르면 동료에게 이체하는 창 ----------
+function payModal(s, me) {
+  const modal = $('pay-modal');
+  if (!modal) return;
+  const p = s.players[me];
+  const q = s.players[other(me)];
+  if (!ui.pay) { if (!modal.hidden) { modal.hidden = true; put(modal); } return; }
+  const close = () => { ui.pay = false; modal.hidden = true; put(modal); };
+  const gold = p.gold || 0;
+  const amt = () => Math.floor(Number(String(ui.payAmt || '').replace(/[^0-9]/g, '')) || 0);
+  const can = () => q && !q.dead && amt() > 0 && amt() <= gold && !p.dead;
+  const send = () => { if (!can()) return; ui.act?.({ type: 'pay', amount: amt(), msg: (ui.payMsg || '').trim().slice(0, 100) }); ui.payMsg = ''; close(); };
+  const quick = (n) => el('button', { type: 'button', on: { click: () => { ui.payAmt = String(Math.min(gold, amt() + n)); payModal(s, me); } } }, `+${fmtG(n)}`);
+  const input = el('input', { type: 'text', inputmode: 'numeric', id: 'pay-amt', value: ui.payAmt || '', placeholder: '보낼 금액 (G)', on: { input: (e) => { ui.payAmt = e.target.value; const ok = can(); $('pay-go').disabled = !ok; $('pay-won').textContent = amt() ? `= ${(amt() * 10000).toLocaleString('ko-KR')}원` : ''; }, keydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } } } });
+  put(modal, el('div', { class: 'modal-back', on: { click: (ev) => { if (ev.target === ev.currentTarget) close(); } } },
+    el('div', { class: 'modal pay', role: 'dialog', 'aria-label': '돈 보내기' },
+      el('button', { type: 'button', class: 'modal-x', 'aria-label': '닫기', on: { click: close } }, '×'),
+      el('h3', {}, `${q?.char?.name || '동료'}에게 돈 보내기`),
+      el('p', { class: 'hint' }, `내 돈 ${fmtG(gold)} G (1 G = 1만 원). 보내면 바로 상대 지갑에 들어가고 기록에 남는다.${q?.dead ? ' 동료가 쓰러져 보낼 수 없다.' : ''}`),
+      el('div', { class: 'pay-row' }, input, el('span', { class: 'hint', id: 'pay-won' }, amt() ? `= ${(amt() * 10000).toLocaleString('ko-KR')}원` : '')),
+      el('div', { class: 'pay-quick' }, [1, 10, 100, 1000, 10000].map(quick), el('button', { type: 'button', on: { click: () => { ui.payAmt = String(gold); payModal(s, me); } } }, '전부')),
+      el('input', { type: 'text', maxlength: 100, placeholder: '메모 (안 써도 돼요)', value: ui.payMsg || '', on: { input: (e) => { ui.payMsg = e.target.value; }, keydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } } } }),
+      el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', id: 'pay-go', disabled: !can(), on: { click: send } }, '보내기'), el('button', { type: 'button', on: { click: close } }, '취소')))));
+  modal.hidden = false;
+  setTimeout(() => { const i = $('pay-amt'); if (i && document.activeElement?.tagName !== 'INPUT') i.focus(); }, 0);
 }
 
 // ---------- 이야기 화면 ----------
@@ -806,6 +836,7 @@ export function renderHud(s, me, ch) {
     put(modal, profileModal(s, me, ch, ui.act || (() => {}), close));
     modal.hidden = false;
   } else if (modal && !modal.hidden) { modal.hidden = true; put(modal); }
+  payModal(s, me);
   giftPing(s, me, ch);
   $('hud-sub').textContent = c.title?.startsWith(`${c.grade}급`) ? c.title : `${c.grade}급 ${POSITIONS[c.position].name} · ${c.title}`;
   const chap = chapOf(ch, node);
@@ -817,7 +848,7 @@ export function renderHud(s, me, ch) {
     STAT_KEYS.map((k) => chip(STATS[k].name[0], c.stats[k], `${STATS[k].name} ${c.stats[k]} / ${STAT_MAX}`)),
     chip('지', c.int ?? 5, `지능 ${c.int ?? 5} / ${STAT_MAX} (힌트 판정)`, 'int'),
     c.free ? chip(c.free.name[0], c.free.value, `${c.free.name} ${c.free.value} / ${STAT_MAX} (자유 스탯)`, 'free') : null,
-    el('div', { class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원)` }, el('b', {}, 'G'), fmtG(p.gold ?? 0)),
+    el('button', { type: 'button', class: 'stat-chip gold', title: `가진 돈 ${(p.gold ?? 0).toLocaleString('ko-KR')} G (1 G = 1만 원) · 눌러서 동료에게 보내기`, on: { click: () => { ui.pay = true; ui.payAmt = ''; renderHud(s, me, ch); } } }, el('b', {}, 'G'), fmtG(p.gold ?? 0)),
     // 음식 기운 등 버프·디버프 (누르면 프로필)
     buffList(p, ch, s, me).filter((b) => b.name !== '장비 효과').map((b) => el('button', { type: 'button', class: `stat-chip buff ${b.cond ? `cond ${b.cond}` : b.good ? 'good' : 'bad'}`, title: b.desc, on: { click: openProfile } }, b.cond ? { good: '▲ ', normal: '― ', bad: '▼ ' }[b.cond] : '', b.food ? (b.good ? '🍱 ' : '🤢 ') : '', b.name)));
   // 게임 속 날짜와 시각 (사람마다 따로 흐른다)
@@ -960,13 +991,16 @@ export function renderMenus(tab, s, me, ch, act) {
           el('dt', {}, '등급'), el('dd', {}, `${c.grade}급`),
           el('dt', {}, '포지션'), el('dd', {}, POSITIONS[c.position]?.name || c.position),
           el('dt', {}, '이능력'), el('dd', {}, `「${c.abilityName}」${SKILL_TYPES[c.skillType] ? ` · ${SKILL_TYPES[c.skillType].name}` : ''}`),
-          ...(c.kit ? c.kit.flatMap((k) => [el('dt', {}, k.tag), el('dd', {}, `「${k.name}」 MP ${k.mp} · 과부하 ${k.over > 0 ? `+${k.over}` : k.over}. ${k.desc}`)])
+          ...(c.kit ? [...c.kit.flatMap((k) => [el('dt', {}, k.tag), el('dd', {}, el('b', {}, `「${k.name}」`), ` ${k.kind ? `[${k.kind}] ` : ''}MP ${k.mp || 0}${k.range != null ? ` · 사거리 ${k.range}칸` : ''}. ${k.desc}`)]),
+              c.ult ? el('dt', {}, '필살기') : null, c.ult ? el('dd', {}, el('b', {}, `★ 「${c.ult.name}」`), ` ${c.ult.desc}`) : null,
+              c.passiveText ? el('dt', {}, '패시브') : null, c.passiveText ? el('dd', {}, c.passiveText) : null]
             : [el('dt', {}, '고유 스킬'), el('dd', {}, `「${c.skillName}」 ${sk.name}. ${sk.desc}`),
               c.ult ? el('dt', {}, '필살기') : null, c.ult ? el('dd', {}, `「${c.ult.name}」 전투마다 ${c.ult.uses}회. ${c.ult.desc}`) : null]),
           el('dt', {}, 'HP / MP'), el('dd', {}, `${p.hp}/${p.maxHp} · ${p.mp}/${p.maxMp}`)),
         el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name)),
           el('div', {}, el('b', {}, String(c.int ?? 5)), '지능'),
-          c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null),
+          c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null,
+          ...Object.entries(c.extra || {}).map(([k, v]) => el('div', {}, el('b', {}, String(v)), k === 'cook' ? '요리' : k))),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 보통 15 · 어려움 22 · 매우 어려움 28 · 극한 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
         el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
           p.meal ? el('dt', {}, '음식 기운') : null, p.meal ? el('dd', {}, `${MEALS[p.meal.kind]?.name || ''} (${p.meal.name}): ${MEALS[p.meal.kind]?.desc || ''}`) : null,
@@ -1010,7 +1044,7 @@ function itemRow(id, n, where, s, me, ch, act) {
     const msg = (ui.giftMsg || '').trim().slice(0, 200);
     act({ type: 'gift', item: id, msg }); ui.giftFor = null; ui.giftMsg = '';
   } } },
-    el('textarea', { id: 'gift-msg', rows: 2, maxlength: 200, placeholder: `${partner.char.name}에게 보낼 메시지 (안 써도 돼요)`, value: ui.giftMsg || '', on: { input: (e) => { ui.giftMsg = e.target.value; } } }),
+    el('textarea', { id: 'gift-msg', rows: 2, maxlength: 200, placeholder: `${partner.char.name}에게 보낼 메시지 (안 써도 돼요)`, value: ui.giftMsg || '', on: { input: (e) => { ui.giftMsg = e.target.value; }, keydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form?.requestSubmit(); } } } }),
     el('button', { type: 'submit', class: 'primary' }, `${partner.char.name}에게 보내기`)) : null;
   // 버리기: 실수로 버리지 않게 한 번 더 묻는다
   const dkey = `${where}:${id}`;
@@ -1314,7 +1348,7 @@ function battleView(s, me, ch, act) {
     const rangeWord = (r) => (r === 0 ? '같은 칸' : `${r}칸`);
     const mainRow = el('div', { class: 'battle-actions' },
       kb('attack', `기본 공격 (사거리 ${rangeWord(meU.range)})`),
-      kit ? kit.filter((k) => k.fx !== 'leap').map((k) => kb('skill', `「${k.name}」 (${k.target === 'self' ? '자신' : `사거리 ${rangeWord(k.range ?? 1)}`}) MP ${k.mp || 0}${meU.mp < (k.mp || 0) ? ' · 부족' : ''}`, { id: k.id, extra: { id: k.id }, title: `${k.desc}${meU.mp < (k.mp || 0) ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }))
+      kit ? kit.filter((k) => k.fx !== 'leap').map((k) => kb('skill', `${k.kind ? `[${k.kind}] ` : ''}「${k.name}」 (${k.target === 'self' ? '자신' : `사거리 ${rangeWord(k.range ?? 1)}`}) MP ${k.mp || 0}${meU.mp < (k.mp || 0) ? ' · 부족' : ''}`, { id: k.id, extra: { id: k.id }, title: `${k.desc}${meU.mp < (k.mp || 0) ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }))
         : kb('skill', `「${up.char.skillName}」 (사거리 ${sk.target === 'self' ? '자신' : rangeZ(sk.range)}) MP ${SKILL_MP}${meU.mp < SKILL_MP ? ' · 부족' : ''}`, { title: sk.desc }),
       ult ? (ult.kind === 'boon'
         ? [kb('ult', `★ ${ult.name} 강화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
@@ -1380,7 +1414,9 @@ function battleView(s, me, ch, act) {
     return el('div', { class: 'decl-form' }, el('b', {}, '② 동시 선언'),
       el('p', { class: 'hint' }, `한 턴에 이동 · 행동 · 보조를 하나씩. 내 자리: ${ZONES[meU.zone]}번 칸 · MP ${meU.mp}/${meU.maxMp}${meU.over ? ` · 과부하 ${OVER[meU.over].name}` : ''}${meU.dish?.rounds > 0 ? ` · 전식 「${meU.dish.name}」` : ''}`),
       el('p', { class: 'hint dh' }, '① 이동'), moveRow,
-      el('p', { class: 'hint dh' }, '② 행동'), mainRow, cardRow, tgtRow,
+      el('p', { class: 'hint dh' }, '② 행동'), mainRow,
+      (() => { const t = m.kind === 'skill' ? ksel?.desc : m.kind === 'ult' ? ult?.desc : m.kind === 'attack' ? '능력치 판정으로 명중하면 기본 위력만큼 피해. 보스에게 맞으면 장막 1칸이 깎인다.' : m.kind === 'focus' ? '이번 라운드 받는 피해 절반, MP +25, 과부하 한 단계 내림.' : null; return t ? el('p', { class: 'hint skill-desc' }, t) : null; })(),
+      cardRow, tgtRow,
       el('p', { class: 'hint dh' }, '③ 보조'), subRow, toggles, resRow,
       el('button', { type: 'button', class: 'primary decl-go', on: { click: () => act({ type: 'b-decl', decl: D }) } }, '선언'));
   }
@@ -1468,8 +1504,6 @@ function tokenIcon(u, s) {
     const c = s.players[u.id]?.char;
     return c ? el('img', { class: 'tk-face', src: `img/portraits/${c.id}.png`, alt: '' }) : el('i', { class: 'tk-mark' }, '●');
   }
-  // 보스는 그림으로 (전선 칸에서 한눈에 보이게)
-  if (u.kind === 'boss' && s.battle?.img && !u.disguised) return el('img', { class: 'tk-boss', src: `img/bosses/${s.battle.img}.png`, alt: '' });
   return el('i', { class: `tk-mark ${u.kind}` }, u.kind === 'boss' ? '◆' : u.kind === 'object' ? '▣' : '●');
 }
 

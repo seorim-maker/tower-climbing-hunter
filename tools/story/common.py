@@ -22,7 +22,7 @@ items = {
     "saltBread": {"name": "소금빵", "desc": "연남동에서 줄 서서 사는 소금빵. 버터 냄새가 미쳤다. 그래도 빵은 빵이다.", "food": {"tier": 3, "sat": 25}},
     # 아주 맛있음: 게이트·탑 재료로 만든 음식. 일반 재료로는 나오지 않는다
     "goldEelBox": {"name": "게이트산 황금장어 도시락", "desc": "B급 게이트 안쪽 늪에서만 잡히는 황금장어. 한 마리가 집 한 채 값이다. 먹으면 피가 뜨거워진다.", "food": {"tier": 4, "sat": 60}, "icon": "campStew"},
-    "starBeef": {"name": "A급 게이트 별소 등심", "desc": "A급 게이트 초원에서 사는 별무늬 소. 전 세계 유통량 한 해 이백 킬로그램.", "food": {"tier": 4, "sat": 70}, "icon": "pork"},
+    "starBeef": {"name": "A급 게이트 별소 등심", "desc": "A급 게이트 초원에서 사는 별무늬 소. 전 세계 유통량 한 해 이백 킬로그램. 요리 재료(주방에서 「별소 등심 스테이크」).", "ingredient": True, "rare": True, "icon": "steak"},
     "mysteryCan": {"name": "라벨 없는 통조림", "desc": "게이트 통제선 근처 노점에서 떨이로 판다. 흔들면 소리가 이상하다.", "food": {"bad": True, "tier": 1, "sat": 30}},
     # 선물용 (상점). 먹거나 쓸 수는 없고, 주고받는 물건
     "bouquet": {"name": "꽃다발", "desc": "동네 꽃집의 작은 꽃다발. 11월이라 장미에 유칼립투스와 소국이 섞였다.", "gift": True},
@@ -86,6 +86,12 @@ dish_recipes = {
     "wolfSoup": {"name": "빙결늑대 설렁탕", "needs": {"wolfBone": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
                  "dish": {"maxMp": 25, "mpRegen": 8, "rounds": 5, "coldRes": True}, "icon": "soup",
                  "desc": "빙결늑대 사골을 오래 곤 뽀얀 국물. 김이 서린 그릇을 쥐면 손끝의 냉기가 녹는다."},
+    "starSteak": {"name": "별소 등심 스테이크", "needs": {"starBeef": 1}, "dc": 22, "makes": 2, "sat": 65,
+                  "dish": {"atkPct": 0.15, "check": 2, "rounds": 4}, "icon": "steak",
+                  "desc": "A급 게이트 별소 등심을 센 불에 굽고 소금만 쳤다. 칼이 들어가는 소리부터 다르다."},
+    "salmonBowl": {"name": "빙하 연어 덮밥", "needs": {"glacierSalmon": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 55,
+                   "dish": {"maxMp": 15, "mpRegen": 5, "rounds": 4, "coldRes": True}, "icon": "salmon",
+                   "desc": "북부연합 빙하 연어를 두툼하게 썰어 밥 위에 얹었다. 입안이 서늘하게 맑아진다."},
     "lotusHotpot": {"name": "어비스 연근 전골", "needs": {"abyssLotus": 1, "beef": 1}, "dc": 22, "makes": 2, "sat": 55,
                     "dish": {"eroHalf": True, "noCramp": True, "rounds": 99}, "icon": "hotpot",
                     "desc": "검은 연근을 얇게 저며 양지 육수에 끓인 전골. 국물을 삼키면 머릿속이 조용해진다."},

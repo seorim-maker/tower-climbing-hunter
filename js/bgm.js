@@ -71,7 +71,7 @@ class Bgm {
 
   // 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있다.
   unlock() {
-    if (this.audio && this.audio.paused) this.audio.play().then(() => this.fade(this.audio, this.muted ? 0 : this.volume, 900)).catch(() => {});
+    if (this.audio && this.audio.paused) { const a = this.audio; a.play().then(() => { if (this.audio !== a) a.pause(); else this.fade(a, this.muted ? 0 : this.volume, 900); }).catch(() => {}); }
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
@@ -138,14 +138,18 @@ class Bgm {
       this.mood = null;
     }
     const old = this.audio;
-    if (old) this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); });
+    if (old) { old._dead = true; this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); }); }
     const a = new Audio(`bgm/${name}.wav`);
     a.loop = true;
     a.preload = 'auto';
     a.volume = 0;
     this.audio = a;
     this.fileName = name;
-    a.play().then(() => this.fade(a, this.muted ? 0 : this.volume, 900)).catch(() => { /* 클릭 전에는 못 튼다: unlock에서 다시 */ });
+    a.play().then(() => {
+      // 늦게 열린 곡: 그사이 다른 곡으로 바뀌었으면 틀지 않는다 (겹쳐 들리던 문제)
+      if (this.audio !== a) { a.pause(); return; }
+      this.fade(a, this.muted ? 0 : this.volume, 900);
+    }).catch(() => { /* 클릭 전에는 못 튼다: unlock에서 다시 */ });
   }
 
   fade(a, to, ms, done) {

@@ -19,6 +19,7 @@ export function statVal(c, key) {
   if (key in (c.stats || {})) return c.stats[key];
   if (key === 'int') return c.int ?? 0;
   if (c.free?.key === key) return c.free.value;
+  if (c.extra && key in c.extra) return c.extra[key];
   return 0;
 }
 // 판정: d20 + 능력치의 절반 (내림). 난이도 기준(제작 패키지): 보통 15 · 어려움 22 · 매우 어려움 28 · 극한 33

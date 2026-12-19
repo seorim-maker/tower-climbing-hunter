@@ -869,7 +869,7 @@ button.danger { background: #a14532; border-color: #a14532; color: var(--white);
 .zu .zu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-face { width: 20px; height: 20px; border-radius: 50%; image-rendering: pixelated; flex: none; background: var(--blue-soft); }
 .tk-mark { font-style: normal; width: 18px; text-align: center; flex: none; color: var(--ink); }
-.tk-mark.boss { color: #8a2d2d; font-size: 14px; }
+.tk-mark.boss { color: #d0262c; font-size: 16px; text-shadow: 0 0 3px rgba(208,38,44,.35); }
 .tk-mark.object { color: var(--quiet); }
 .zu.enemy, .zu.boss { border-color: var(--ink); }
 .zu.boss { background: #eef0f6; }
@@ -1005,3 +1005,14 @@ img { image-rendering: pixelated; image-rendering: crisp-edges; }
 .talk-log .tl-face, .chat-log .tl-face { object-fit: cover; }
 .decl-form .dh { margin: 6px 0 2px; font-weight: 700; color: var(--ink); }
 .battle-actions .ult { border-color: #c9a227; }
+.decl-form .skill-desc { background: #f3f5fc; border-left: 3px solid #4d63ac; padding: 6px 10px; margin: 6px 0; color: #2a3050; }
+details.gift-row > div.gift-items { flex-direction: column; flex-wrap: nowrap; gap: 4px; max-height: 220px; overflow-y: auto; }
+.gift-item { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.gift-item .gi-name { flex: 1; }
+.gift-item button.mini { padding: 2px 8px; font-size: 12px; }
+.modal.pay { width: min(420px, 100%); }
+.modal.pay input[type=text] { width: 100%; margin: 6px 0; padding: 8px; font-size: 15px; }
+.pay-row { display: flex; gap: 8px; align-items: center; }
+.pay-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.pay-quick button { padding: 3px 10px; font-size: 13px; }
+button.stat-chip.gold { cursor: pointer; font: inherit; }

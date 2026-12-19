@@ -547,6 +547,7 @@ export class GameHost {
       case 'read': return this.onRead(role, a.ts);
       case 'stow': return this.onStow(role, a.item, a.to);
       case 'gift': return this.onGift(role, a.item, a.msg);
+      case 'pay': return this.onPay(role, a.amount, a.msg);
       case 'buy': return this.onBuy(role, a.item);
       case 'cook': return this.onCook(role, a.recipe, a.rare);
       case 'memo': return this.onMemo(role, a.text, a.imp);
@@ -760,6 +761,14 @@ export class GameHost {
     else if (outcome === 'critFail') r = res.critFail ? { ...res.critFail } : { ...(res.fail || res.success || {}) };
     else r = { ...((outcome === 'success' ? res.success : res.fail) || res.success || {}) };
     r = r || {};
+    // 여러 결과 중 하나 (같은 일상을 다시 해도 보상이 달라진다)
+    if (Array.isArray(r.oneOf)) {
+      const ctx0 = this.ctx(role);
+      const pool = r.oneOf.filter((v) => !v.if || meets(v.if, ctx0));
+      const v = pool[Math.floor(Math.random() * pool.length)] || {};
+      const { if: _drop, ...rest } = v;
+      r = { ...rest };
+    }
     if (choice.narr) this.journal(role, { k: 'choice', t: fillText(choice.narr, this.s, role) });
     if (roll.stat) this.journal(role, { k: 'roll', t: `${statName(roll.stat)} 판정 d20(${roll.die}) + ${roll.bonus}${(roll.extra || []).filter((x) => x.n).map((x) => ` ${x.n > 0 ? '+' : ''}${x.n}(${x.why})`).join('')}${roll.help ? ` +${HELP_BONUS}(도움)` : ''}${roll.force ? ` -${FORCE_PENALTY}(강행)` : ''} = ${roll.total} / ${roll.dc} → ${{ crit: '대성공', success: '성공', fail: '실패', critFail: '대실패' }[outcome]}` });
     const lines = [...(r.lines || (r.text ? [r.text] : []))];
@@ -1136,13 +1145,15 @@ export class GameHost {
     if (pair) {
       // 일상에서 두 사람이 비슷한 때 같은 NPC를 만나면 대화를 함께 쓴다
       const o = this.s.players[pair];
-      if (p.talk[p.at] !== o.talk[p.at]) {
+      p.talk = p.talk || {}; o.talk = o.talk || {};
+      if (!p.talk[p.at] || p.talk[p.at] !== o.talk[p.at]) {
         const a = p.talk[p.at], b = o.talk[p.at];
         const st = (a?.log.length || 0) >= (b?.log.length || 0) ? (a || b) : b;
         p.talk[p.at] = o.talk[p.at] = st || this.newTalk(node);
       }
       return p.talk[p.at];
     }
+    p.talk = p.talk || {};
     if (!p.talk[p.at]) p.talk[p.at] = this.newTalk(node);
     return p.talk[p.at];
   }
@@ -1495,6 +1506,23 @@ export class GameHost {
     this.journal(role, { k: 'sys', t: `${q.char.name}에게 「${name}」을(를) 선물했다.${text ? ` 메시지: “${text}”` : ''}` });
     this.journal(o, { k: 'sys', t: `${p.char.name}에게서 「${name}」을(를) 선물받았다. (인벤토리)${text ? ` 메시지: “${text}”` : ''}` });
     this.toast(`${p.char.name}의 선물: ${name}${text ? ` · “${text.slice(0, 30)}”` : ''}`, o);
+    this.emit();
+  }
+
+  // 동료에게 돈 보내기
+  onPay(role, amount, msg) {
+    const p = this.s.players[role];
+    const o = other(role);
+    const q = this.s.players[o];
+    const n = Math.floor(Number(amount) || 0);
+    if (p.dead || !q || q.dead || n <= 0 || n > (p.gold || 0)) return;
+    p.gold -= n;
+    q.gold = (q.gold || 0) + n;
+    const text = String(msg || '').trim().slice(0, 100);
+    this.journal(role, { k: 'sys', t: `${q.char.name}에게 ${fmtG(n)} G를 보냈다. (남은 돈 ${fmtG(p.gold)} G)${text ? ` 메모: “${text}”` : ''}` });
+    this.journal(o, { k: 'sys', t: `${p.char.name}에게서 ${fmtG(n)} G가 들어왔다. (가진 돈 ${fmtG(q.gold)} G)${text ? ` 메모: “${text}”` : ''}` });
+    this.toast(`${p.char.name}이(가) ${fmtG(n)} G를 보냈어요${text ? ` · “${text.slice(0, 30)}”` : ''}`, o);
+    this.toast(`${q.char.name}에게 ${fmtG(n)} G를 보냈어요`, role);
     this.emit();
   }
 

@@ -351,6 +351,14 @@ async function loadGame(save, requester) {
     state.link?.send({ t: 'chat', sys: true, text: '이전 데모의 저장이라 이어할 수 없어요. 새 이야기로 시작해 주세요.' });
     return;
   }
+  // 예전 저장에도 지금의 스킬 설명·필살기·추가 능력치(요리 등)·전투 체력을 입힌다
+  if (!state.chars) state.chars = await loadJson('data/characters.json');
+  for (const r of ['host', 'guest']) {
+    const p = s.players[r];
+    const fresh = state.chars.list.find((c) => c.id === p?.charId);
+    if (!fresh || !p.char) continue;
+    for (const k of ['kit', 'ult', 'extra', 'combat', 'passiveText', 'passive']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+  }
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
     state.game.npcAI = hostAI;

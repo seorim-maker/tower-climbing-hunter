@@ -386,11 +386,31 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
     // 일상 속 고를 거리: 결과를 본 뒤 한 번 더 고른다 (모든 일상에 있는 건 아니다)
     // opt.ask = { q, chance?, if?, opts: [{ id, label, if?, stat?, dc?, results | lines + fx }] }
     askFor(role, opt) {
-      const a = opt.ask;
-      if (!a || !meets(a.if, this.ctx(role)) || Math.random() > (a.chance ?? 1)) return null;
+      // opt.asks: 여러 장면 중 하나 (아직 안 본 것부터). 예전 opt.ask 하나도 된다
+      const pool = opt.asks || (opt.ask ? [opt.ask] : []);
+      const ctx = this.ctx(role);
+      const p = this.s.players[role];
+      const ok = pool.map((a, i) => [a, i]).filter(([a]) => meets(a.if, ctx));
+      if (!ok.length) return null;
+      const seen = ((p.vars.askSeen ||= {})[opt.id] ||= []);
+      let fresh = ok.filter(([, i]) => !seen.includes(i));
+      if (!fresh.length) { seen.length = 0; fresh = ok; }
+      const [a, idx] = fresh[Math.floor(Math.random() * fresh.length)];
+      if (Math.random() > (a.chance ?? 1)) return null;
+      seen.push(idx);
+      return this.askView(role, opt.id, idx, [], a);
+    },
+
+    askView(role, optId, idx, path, a) {
       const ctx = this.ctx(role);
       const opts = a.opts.filter((o) => meets(o.if, ctx)).map((o) => ({ id: o.id, label: fillText(o.label, this.s, role), hint: o.stat ? `${o.stat}` : null }));
-      return opts.length ? { opt: opt.id, q: fillText(a.q, this.s, role), opts } : null;
+      return opts.length ? { opt: optId, idx, path, q: fillText(a.q, this.s, role), opts } : null;
+    },
+
+    askOf(opt, ask) {
+      let a = (opt?.asks || (opt?.ask ? [opt.ask] : []))[ask.idx ?? 0];
+      for (const id of ask.path || []) { const c = a?.opts.find((o) => o.id === id); a = c?.next || c?.nextOk || c?.nextFail; }
+      return a;
     },
 
     async onDailyAsk(role, pickId) {
@@ -398,7 +418,8 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const ask = p.hub?.res?.ask;
       if (!ask || p.hub.busy) return;
       const opt = (this.ch.daily?.options || []).find((o) => o.id === ask.opt) || (this.hubNodeOf(role)?.extra || []).find((o) => o.id === ask.opt);
-      const c = opt?.ask?.opts.find((o) => o.id === pickId);
+      const a = this.askOf(opt, ask);
+      const c = a?.opts.find((o) => o.id === pickId);
       if (!c) return;
       p.hub.busy = true;
       this.emit();
@@ -416,8 +437,15 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         fx = c.fx ? { hp: c.fx.hp || 0, mp: c.fx.mp || 0, gold: c.fx.gold || 0, food: c.fx.food || 0, item: c.fx.item || null } : null;
       }
       if (c.hours) this.hubAdvance(role, { h: c.hours });
-      p.hub.res = { ...p.hub.res, ask: null, picked: fillText(c.label, this.s, role), after: { lines, roll, fx } };
+      const picked = fillText(c.label, this.s, role);
+      const good = !roll || roll.outcome === 'success' || roll.outcome === 'crit';
+      // 이어지는 고를 거리: next(늘), nextOk(성공했을 때), nextFail(실패했을 때)
+      const nx = c.next || (good ? c.nextOk : c.nextFail);
+      const trail = [...(p.hub.res.trail || []), { picked, lines, roll, fx }];
+      const nextAsk = nx ? this.askView(role, ask.opt, ask.idx, [...(ask.path || []), c.id], nx) : null;
+      p.hub.res = { ...p.hub.res, ask: nextAsk, picked, after: { lines, roll, fx }, trail };
       p.hub.busy = false;
+      if (nextAsk) { this.emit(); return; }
       this.hubCheck(role);
       if (p.hub) this.hubTurnEnd(role);
       this.hubTryGo();

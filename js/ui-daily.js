@@ -122,7 +122,7 @@ function whyNot(o, s, me, ch) {
 
 function optBtn(o, s, me, ch, act, { today = false } = {}) {
   const why = whyNot(o, s, me, ch);
-  const tags = [today ? '오늘만' : null, o.talk ? '자유 대화' : null, o.ask ? '고를 거리 있음' : null, o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && o.sleep == null ? openText(o) : null].filter(Boolean);
+  const tags = [today ? '오늘만' : null, o.talk ? '자유 대화' : null, (o.ask || o.asks) ? '고를 거리 있음' : null, o.invite ? '상대가 받아야 함' : hoursText(o), o.cost ? `${fmtG(o.cost)} G` : null, o.stat ? checkLabel(o) : null, o.open && o.sleep == null ? openText(o) : null].filter(Boolean);
   return el('button', { type: 'button', class: `day-opt${today ? ' today' : ''}`, disabled: Boolean(why), on: { click: () => { act({ type: 'daily', id: o.id }); if (o.talk) setTimeout(() => goTab('story'), 150); } } },
     el('span', { class: 'do-label' }, fillText(o.label, s, me)),
     el('span', { class: 'do-tags' }, tags.map((t, i) => el('span', { class: `ck${today && i === 0 ? ' today' : ''}` }, t))),
@@ -368,13 +368,15 @@ function resultBox(res, s, me, act, { urgent = false, keep = false } = {}) {
   const ask = res.ask ? el('div', { class: 'day-ask' },
     el('p', { class: 'ask-q' }, res.ask.q),
     el('div', { class: 'ask-opts' }, res.ask.opts.map((o) => el('button', { type: 'button', class: 'choice', disabled: Boolean(p.hub?.busy), on: { click: () => act({ type: 'daily-ask', pick: o.id }) } }, o.label)))) : null;
-  const after = res.after ? el('div', { class: 'day-after' },
-    el('p', { class: 'ask-picked' }, `▶ ${res.picked || ''}`),
-    el('div', { class: 'roll-box' }, rollView({ roll: res.after.roll, lines: res.after.lines, fx: res.after.fx }, s, me))) : null;
+  // 고른 것이 여러 번 이어지면 (고를 거리 → 다음 고를 거리) 지나온 걸음을 차례로 보여 준다
+  const steps = res.trail?.length ? res.trail : res.after ? [{ picked: res.picked, ...res.after }] : [];
+  const after = steps.map((st) => el('div', { class: 'day-after' },
+    el('p', { class: 'ask-picked' }, `▶ ${st.picked || ''}`),
+    el('div', { class: 'roll-box' }, rollView({ roll: st.roll, lines: st.lines, fx: st.fx }, s, me))));
   return el('div', { class: `day-res${urgent ? ' urgent' : ''}` },
     el('div', { class: 'ic-head' }, res.label || ''),
     el('div', { class: 'roll-box' }, rollView({ roll: res.roll, lines: res.lines, fx: res.fx }, s, me)),
-    ask, after,
+    ...after, ask,
     urgent || keep || res.ask ? null : el('button', { type: 'button', on: { click: () => act({ type: 'res-close' }) } }, '확인'));
 }
 

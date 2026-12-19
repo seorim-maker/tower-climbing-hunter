@@ -140,8 +140,19 @@ for k, n in nodes.items():
         cond(o.get('if'), k)
         for r in (o.get('results') or {}).values():
             eff(r, k)
-        for a in (o.get('ask') or {}).get('opts') or []:
-            eff(a.get('fx'), k)
+        def _ask(a):
+            if not a: return
+            cond(a.get('if'), k)
+            for op in a.get('opts') or []:
+                cond(op.get('if'), k)
+                eff(op.get('fx'), k)
+                for r in (op.get('results') or {}).values():
+                    eff(r, k)
+                for nk in ('next', 'nextOk', 'nextFail'):
+                    _ask(op.get(nk))
+        _ask(o.get('ask'))
+        for a in o.get('asks') or []:
+            _ask(a)
     for key in ('next', 'win', 'lose', 'ok', 'fail'):
         link(k, n.get(key), key)
     eff(n.get('effects'), k)

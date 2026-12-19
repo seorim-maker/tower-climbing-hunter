@@ -26,6 +26,7 @@ equipment = {
     "dawn5": eq("명장 작 「새벽」", "weapon", 5, "송만석이 젊은 시절 벼린 칼. 칼날에 새벽빛이 고여 있다. 본인은 그 이야기를 꺼내면 화를 낸다.", "dawn", hit=6, dmg=0.35, range=1, move=1),
     # 방어구
     "vest1": eq("관리국 방검 조끼", "armor", 1, "보급품. 칼은 막는데 몬스터 이빨은 장담 못 한다.", "vest", defense=1, hp=5),
+    "blackSuit2": eq("흑야 드레스 코드 정장", "armor", 2, "아크 타워 3층 정장형 방호구. 겉은 검은 이브닝 정장, 안감은 방검 섬유. 흑야 옥션 드레스 코드에 맞춘 한 벌.", "suit", defense=2, mdef=1, hp=8),
     "coat2": eq("헌터용 전술 코트", "armor", 2, "방탄 섬유를 넣은 코트. 백화점 3층 스테디셀러.", "coat", defense=2, hp=10),
     "boots2": eq("게이트 지형용 전투화", "armor", 2, "모래, 이끼, 물웅덩이, 거꾸로 선 계단. 어디서도 미끄러지지 않는 밑창.", "boots", defense=1, move=1),
     "riftLeather3": eq("몬스터 가죽 갑옷", "armor", 3, "C급 게이트 몬스터의 가죽을 겹겹이 무두질했다. 장비관리센터 인증 각인.", "leather", defense=3, hp=20),
@@ -52,6 +53,7 @@ materials = {
 # 천상의 맛: 드랍·대성공 요리·경매로만
 divine_foods = {
     "towerHoney": {"name": "탑꿀 한 숟갈", "desc": "탑 상층 꽃에서만 모이는 꿀. 혀에 닿으면 하루가 다시 시작된다.", "food": {"tier": 5, "sat": 30}, "icon": "honey"},
+    "glacierSalmon": {"name": "북부연합 빙하 연어", "desc": "북극해 빙하 아래 게이트에서 잡은 연어. 살이 투명할 만큼 맑다. 알렉산드르가 상자째 들고 왔다.", "ingredient": True, "rare": True, "icon": "salmon"},
     "starTartare": {"name": "별소 육회", "desc": "A급 게이트 초원의 별소를 그날 잡아 그날 낸 육회. 먹는 동안 별이 보인다.", "food": {"tier": 5, "sat": 50}, "icon": "pork"},
 }
 
