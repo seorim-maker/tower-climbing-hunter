@@ -648,7 +648,7 @@ button.title-tag.more:hover { background: var(--blue-soft); }
 @keyframes ucface { 0%, 10% { transform: skewY(6deg) translateX(-40px); opacity: 0; } 24% { transform: skewY(6deg); opacity: 1; } 100% { transform: skewY(6deg) translateX(10px); } }
 @keyframes ucspeed { from { background-position: 0 0; } to { background-position: 40px 0; } }
 @media (max-width: 700px) { .ult-cutin .uc-face { width: 90px; height: 90px; } .ult-cutin .uc-name { font-size: 28px; } .ult-cutin .uc-band { height: 140px; margin-top: -70px; gap: 14px; padding: 0 10%; } }
-@media (prefers-reduced-motion: reduce) { .ult-cutin.go .uc-band, .ult-cutin.go .uc-name, .ult-cutin.go .uc-face { animation-duration: 0.01s; } .ult-cutin.go .uc-band { transform: skewY(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .ult-cutin.go .uc-band, .ult-cutin.go .uc-name, .ult-cutin.go .uc-face, .ult-cutin.go .uc-lines { animation: none; } .ult-cutin.go .uc-band { transform: skewY(-6deg); } .ult-cutin.go .uc-face { transform: skewY(6deg); } .ult-cutin.go { animation: none; background: rgba(10, 14, 32, 0.55); } }
 .battle-banner { background: #f4f6fc; color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--blue-mid); }
 .battle-banner .bn-who { background: var(--blue-soft); color: var(--blue-dark); }
 .battle-banner.narr .bn-text { color: var(--sub); }
@@ -864,7 +864,8 @@ button.danger { background: #a14532; border-color: #a14532; color: var(--white);
 .zone.mine { box-shadow: inset 0 0 0 2px var(--blue-mid); }
 .zone.danger { background: repeating-linear-gradient(45deg, rgba(77,99,172,0.16) 0 6px, transparent 6px 12px), var(--panel-2); border-color: var(--blue); }
 .zone-name { text-align: center; font-size: 15px; font-weight: 700; color: var(--blue-dark); }
-.zu { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; padding: 2px 7px 2px 3px; font-size: 12px; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.zu { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 50%; width: 30px; height: 30px; padding: 0; font-size: 12px; display: flex; align-items: center; justify-content: center; align-self: center; }
+.zu .zu-name, .zu .over-tag { display: none; }
 .zu .zu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tk-face { width: 20px; height: 20px; border-radius: 50%; image-rendering: pixelated; flex: none; background: var(--blue-soft); }
 .tk-mark { font-style: normal; width: 18px; text-align: center; flex: none; color: var(--ink); }

@@ -1263,17 +1263,17 @@ function battleView(s, me, ch, act) {
     const mpShort = meU.mp < SKILL_MP;
     const mainRow = el('div', { class: 'battle-actions' },
       kb('attack', `공격 (사거리 ${meU.range})`),
-      kb('skill', `「${up.char.skillName}」 MP ${SKILL_MP}${mpShort ? ' · 부족' : ''}`, { title: `${sk.name}: ${sk.desc}${mpShort ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }),
+      kb('skill', `「${up.char.skillName}」 (사거리 ${sk.target === 'self' ? '자신' : rangeZ(sk.range)}) MP ${SKILL_MP}${mpShort ? ' · 부족' : ''}`, { title: `${sk.name}: ${sk.desc}${mpShort ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }),
       ult ? (ult.kind === 'boon'
-        ? [kb('ult', `★ ${ult.name} 강화 (${meU.ultLeft})`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (${meU.ultLeft})`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
-        : kb('ult', `★ ${ult.name} (${meU.ultLeft})`, { disabled: !meU.ultLeft, title: ult.desc })) : null,
-      kb('focus', '방어 집중', { title: `받는 피해 절반, MP +${25}, 과부하 한 단계 내림${b.erosion ? ', 침식 -15' : ''}` }),
-      kb('wait', '대기'),
-      meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);
+        ? [kb('ult', `★ ${ult.name} 강화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
+        : kb('ult', `★ ${ult.name} (사거리 ${rangeZ(ult.range ?? 5)} · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, title: ult.desc })) : null,
+      kb('focus', '방어 집중 (자신)', { title: `받는 피해 절반, MP +${25}, 과부하 한 단계 내림${b.erosion ? ', 침식 -15' : ''}` }),
+      kb('wait', '대기 (자신)'),
+      meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다 (사거리 0)', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);
     const cardRow = cards.length ? el('div', { class: 'battle-actions specials' }, cards.map((c) => el('button', {
       type: 'button', class: `special${m.kind === 'card' && m.id === c.id ? ' on' : ''}`, title: c.desc,
       on: { click: () => pick('card', { id: c.id }) },
-    }, `✦ ${c.label}`, c.desc ? el('small', {}, ` ${c.desc}`) : null))) : null;
+    }, `✦ ${c.label} (사거리 ${c.range})`, c.desc ? el('small', {}, ` ${c.desc}`) : null))) : null;
     // 대상 고르기
     let tgtRow = null;
     const needTarget = m.kind === 'attack' || m.kind === 'ult' || (m.kind === 'skill' && sk.target !== 'self');
@@ -1295,12 +1295,12 @@ function battleView(s, me, ch, act) {
     const pots = pouchPotions(up, ch);
     const subRow = el('div', { class: 'battle-actions sub' },
       sb('none', '보조 없음'),
-      sb('move', '← 앞으로', { dir: -1 }, { disabled: meU.zone === 0 }),
-      sb('move', '뒤로 →', { dir: 1 }, { disabled: meU.zone === 2 }),
-      pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n}`, { item: id, target: me })),
-      !b.pvp ? sb('lure', '시선 끌기', {}, { title: '이번 라운드 적의 단일 공격을 내게로 (공명: 유인)' }) : null,
-      partnerU && !partnerU.dead && !b.pvp ? sb('cover', '엄호', { target: partnerU.id }, { title: '동료가 이번 라운드 받는 피해 0.7배 (공명: 보호)' }) : null,
-      up.char.position === 'supporter' && partnerU && !partnerU.dead && !b.pvp ? [sb('tune', '동료 과부하 ↓', { dir: -1 }, { disabled: !partnerU.over }), sb('tune', '동료 과부하 ↑', { dir: 1 }, { disabled: partnerU.over >= 3 })] : null);
+      sb('move', '← 앞으로 1칸 (자신)', { dir: -1 }, { disabled: meU.zone === 0 }),
+      sb('move', '뒤로 1칸 → (자신)', { dir: 1 }, { disabled: meU.zone >= ZONES.length - 1 }),
+      pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} (자신)`, { item: id, target: me })),
+      !b.pvp ? sb('lure', '시선 끌기 (자신)', {}, { title: '이번 라운드 적의 단일 공격을 내게로 (공명: 유인)' }) : null,
+      partnerU && !partnerU.dead && !b.pvp ? sb('cover', '엄호 (동료 · 거리 무관)', { target: partnerU.id }, { title: '동료가 이번 라운드 받는 피해 0.7배 (공명: 보호)' }) : null,
+      up.char.position === 'supporter' && partnerU && !partnerU.dead && !b.pvp ? [sb('tune', '동료 과부하 ↓ (거리 무관)', { dir: -1 }, { disabled: !partnerU.over }), sb('tune', '동료 과부하 ↑ (거리 무관)', { dir: 1 }, { disabled: partnerU.over >= 3 })] : null);
     const next = OVER[Math.min(3, (meU.over || 0) + 1)];
     const toggles = el('div', { class: 'battle-actions toggles' },
       el('label', { class: `tog${D.over ? ' on' : ''}${meU.over >= 3 ? ' off' : ''}` }, el('input', { type: 'checkbox', checked: D.over, disabled: meU.over >= 3, on: { change: (e) => { D.over = e.target.checked; redraw(); } } }),
