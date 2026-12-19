@@ -12,6 +12,7 @@ export async function loadCampaign(loadJson) {
     title: camp.title,
     start: camp.start,
     calendar: camp.calendar || null,
+    part2: camp.part2 || null, part1End: camp.part1End || null, preset2: camp.preset2 || null,
     chapters: {},
     order: camp.chapters,
     nodes: {},

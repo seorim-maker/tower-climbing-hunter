@@ -1,1 +1,94 @@
-{"id": "demo", "title": "탑을 등반하는 헌터", "common": "common", "chapters": ["p", "q", "f74a", "m", "f74b", "z"], "start": {"dohee": "d01", "eungyeol": "e01"}, "calendar": {"m": 11, "d": 2, "wd": 0}, "demo": "판결이 나지 않는 도시"}
+{
+ "id": "demo15",
+ "title": "탑을 등반하는 헌터",
+ "common": "common",
+ "chapters": [
+  "c1",
+  "c2",
+  "c3",
+  "c4",
+  "c5",
+  "c6"
+ ],
+ "start": {
+  "siheon": "1-1",
+  "doyeon": "1-1"
+ },
+ "part2": "4-1",
+ "calendar": {
+  "m": 11,
+  "d": 9,
+  "wd": 0
+ },
+ "demo": "지워진 증인의 서울 — 74층: 반송되는 편지의 역",
+ "part1End": "3-5",
+ "preset2": {
+  "note": "Part 1 기본 프리셋: 3장 승리, 개찰구 규칙 해석, 강재호 약속·신호탄 예약, 고은별 장부, 오태경 민지후 언급. 비밀은 아무것도 공유하지 않은 상태.",
+  "flags": [
+   "stamp74",
+   "gateRule",
+   "keeperDown",
+   "clue_stampPiece",
+   "kangPromise",
+   "flareReserve",
+   "clue_mapoLog",
+   "ohJihoo",
+   "clue_ledger",
+   "jihooTrust1"
+  ],
+  "rel": {
+   "kang": 3,
+   "oh": 1,
+   "cha": 1,
+   "jihoo": 2
+  },
+  "secretsFrom": [
+   "1-3",
+   "3-2"
+  ],
+  "clock": {
+   "day": 3,
+   "h": 18
+  },
+  "by": {
+   "siheon": {
+    "gold": 450,
+    "items": {
+     "firstAid": 2,
+     "sedative": 2,
+     "manaAmp": 2,
+     "hiStab": 1,
+     "stampShard": 1
+    },
+    "know": [
+     "receipt2y",
+     "waveLog",
+     "stampTable",
+     "keeperHint"
+    ],
+    "ero": 10
+   },
+   "doyeon": {
+    "gold": 350,
+    "items": {
+     "firstAid": 2,
+     "sedative": 2,
+     "manaAmp": 2,
+     "ledger": 1
+    },
+    "know": [
+     "rollCopy",
+     "stampTable",
+     "keeperHint"
+    ],
+    "ero": 10,
+    "memos": [
+     {
+      "t": "핵심 단서 「검은 봉투 장부」: 경매장에서 날짜 지워진 검은 봉투만 싹쓸이한 무리의 거래 장부 사본.",
+      "imp": true
+     }
+    ]
+   }
+  }
+ }
+}

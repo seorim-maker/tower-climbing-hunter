@@ -13,6 +13,9 @@ export const el = (tag, props = {}, ...children) => {
   for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) n.append(typeof c === 'string' ? koFix(c) : c);
   return n;
 };
+// 두상 그림 경로. 제작 패키지의 초상화(./portraits/*.png)는 이름표로 찾고, 나머지는 img/portraits
+export const PKG_FACES = { siheon: 'pc_baek_siheon', doyeon: 'pc_han_doyeon', cha: 'npc_cha_yoonseo', oh: 'npc_oh_taegyeong', ryu: 'npc_ryu_harin', kang: 'npc_kang_jaeho', minjihoo: 'npc_min_jihoo', seo: 'npc_seo_nayoon', go: 'npc_go_eunbyeol' };
+export const faceSrc = (id) => (PKG_FACES[id] ? `portraits/${PKG_FACES[id]}.png` : `img/portraits/${id}.png`);
 export const $ = (id) => document.getElementById(id);
 export const put = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
 

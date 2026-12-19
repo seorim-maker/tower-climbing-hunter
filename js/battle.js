@@ -1,164 +1,55 @@
-// 전투 (제미나이 설계: 3전선 · 동시 공명 · 과부하 브레이크)
-// 전장: 1~5번 전선 칸. 거리 = 칸 번호 차이 (0~4).
-// 라운드: ① 관측·예고 → ② 동시 선언 → ③ 교차 해결(선제·지원 → 공명·공격 → 적 행동) → ④ 긴급 개입 → ⑤ 여파·페이즈
-import { GRADES, SKILL_TYPES, COND } from './rules.js';
-import { skillOf } from './skills.js';
+// 전투 (제미나이 제작 패키지 01 「3전선 · 동시 공명 · 과부하 브레이크」)
+// 전장은 숫자 1~5번 칸 (유림 결정 12-19). 문서의 3전선은 칸을 묶어 쓴다:
+//   근접 전선 = 1·2번 칸, 중거리 전선 = 3번 칸, 원거리 전선 = 4·5번 칸
+// 라운드: ① 비대칭 예고 (두 사람 중 한 명의 예고는 위조) → ② 이동 + 행동 1개 동시 확정
+//        → ③ 실행 (민첩 높은 순, 동률이면 한도연 먼저) · 공명 연쇄 · 과부하 브레이크 → ④ 보스 반격 · 침식/페이즈 정산
 import { koFix } from './ko.js';
-import { eqFx } from './daily.js';
 
 export const ZONES = ['1', '2', '3', '4', '5'];
 export const ZMAX = ZONES.length - 1;
-export const zdist = (a, b) => Math.abs((a?.zone ?? 0) - (b?.zone ?? 0));
-// 예전 칸 사거리(1~9)를 전선 사거리(0~4)로
-export const rangeZ = (r) => (r == null ? 2 : r <= 1 ? 0 : r <= 3 ? 1 : r <= 5 ? 2 : r <= 7 ? 3 : 4);
-// 예전 좌표의 줄(1~9)을 전선 칸으로: 1·2 → 1번, 3·4 → 2번, 5 → 3번, 6·7 → 4번, 8·9 → 5번
-export const zoneOfCell = (cell) => {
-  const m = /^[A-I]([1-9])$/i.exec(String(cell || ''));
-  const row = m ? Number(m[1]) : 2;
-  return Math.min(ZMAX, Math.floor(((row - 1) * 5) / 9));
-};
+export const LANES = ['near', 'mid', 'far'];
+export const LANE_NAME = { near: '근접 전선 (1·2번)', mid: '중거리 전선 (3번)', far: '원거리 전선 (4·5번)' };
+export const LANE_SHORT = { near: '근접', mid: '중거리', far: '원거리' };
+export const laneOf = (z) => (z <= 1 ? 'near' : z === 2 ? 'mid' : 'far');
+export const laneZones = (l) => (l === 'near' ? [0, 1] : l === 'mid' ? [2] : [3, 4]);
+const LANE_EDGE = { near: 0, mid: 2, far: 4 };
 
-// 수치
-export const SKILL_MP = 30; // 스킬 한 번
-export const MP_TURN = 10; // 라운드마다 회복
-export const MP_FOCUS = 25; // 방어 집중이면 이만큼
-export const BARRIER_MP = 20; // 긴급 개입 · 결계
+// 과부하 0~5단계 (01 표 그대로)
 export const OVER = [
-  { name: '없음', check: 0, dmg: 1, self: 0 },
-  { name: '1단계', check: 4, dmg: 1.4, self: 10 },
-  { name: '2단계', check: 7, dmg: 1.8, self: 22, veil: 1, dc: 22, fail: 'cramp' },
-  { name: '3단계', check: 7, dmg: 2.5, self: 35, pierce: true, dc: 28, fail: 'faint', after: true },
+  { name: '안정', power: 1, drain: 0, sign: '이상 없음' },
+  { name: '미열', power: 1.05, drain: 0, sign: '손끝 떨림, 목 뒤 열감' },
+  { name: '가속', power: 1.15, drain: 4, chainVeil: 1, sign: '가벼운 이명, 맥박 가속' },
+  { name: '임계', power: 1.3, drain: 9, pierce: 0.2, check: -2, sign: '코피·안구 충혈, 시야 가장자리 백화/암전' },
+  { name: '붕괴 직전', power: 1.45, drain: 16, overcharge: true, sign: '손 떨림으로 호흡 곤란, 청력 저하, 출혈' },
+  { name: '과부하 폭주', power: 1.45, drain: 0, sign: '쓰러짐/경련 (치유·진정제 없으면 사망 위험!)' },
 ];
-const ENEMY_HP = 20; // 예전 보스 체력 → 새 체력 배율
-const ENEMY_DMG = 5; // 예전 피해 주사위 → 새 피해 배율
-const ENEMY_DC = 12; // 적 방어도 = 예전 방어도 + 이것
-const ENEMY_HIT = 9; // 적 명중 = 예전 명중 + 이것
-const DEFAULT_VEIL = 5;
+export const VEIL_MUL = 0.35; // 장막이 1칸 이상 남으면 HP 피해 ×0.35
+export const BREAK_MUL = 1.55; // 브레이크(무방비) ×1.55
+export const CHAIN_PER_MARK = 0.18; // 표식 1개당 +18%
+export const CHAIN_VEIL_CAP = 2; // 공명 장막 추가 감소는 라운드당 2회까지
+export const GAUGE_CHAIN = 25;
+export const FREE_DC = 22; // 자유 행동: 어려움
+export const FORE_DC = 22; // 위조 예고 간파
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const statOf = (c, k) => Number(c.stats?.[k]) || 0;
 
-// 플레이어 전투 수치 (능력치 0~40 그대로)
-export function playerCombat(c) {
-  const g = GRADES[c.grade];
-  const str = statOf(c, 'str'), agi = statOf(c, 'agi'), mind = statOf(c, 'mind');
-  const mainKey = SKILL_TYPES[c.skillType]?.stat || 'str';
-  const main = statOf(c, mainKey);
-  const rangeOld = c.combat?.range ?? { tank: 1, dealer: 1, healer: 3, supporter: 4 }[c.position];
-  const range = rangeZ(rangeOld);
-  return {
-    maxHp: 50 + str * 2 + Math.floor(mind * 1.5) + ({ tank: 30, dealer: 10 }[c.position] || 0),
-    maxMp: 60 + mind * 2,
-    def: 10 + Math.floor(agi / 2),
-    mdef: 10 + Math.floor(mind / 2),
-    checkB: Math.floor(main / 2),
-    mindB: Math.floor(mind / 2),
-    base: Math.floor(main * g.power / 2), // 주력 (여기에 d10)
-    power: g.power,
-    range,
-    zone: c.position === 'tank' ? 1 : c.position === 'dealer' ? 1 : 2,
-    agi,
-    sense: statOf(c, 'sense'),
-    mind,
-  };
-}
+export function kitOf(char) { return char?.kit || []; }
+export function mainStatOf(char) { return Number(char?.stats?.[char?.combat?.main || 'mind']) || 0; }
+const statOf = (char, k) => Number(char?.stats?.[k] ?? (char?.free?.key === k ? char.free.value : 0)) || 0;
 
-// 행동 분류: 지원(먼저 처리) / 공격(나중)
-const SUPPORT_FX = new Set(['guard', 'guardArea', 'aura', 'heal', 'healArea', 'empower', 'haste', 'evade', 'mark', 'shield', 'seal']);
-const DAMAGE_FX = new Set(['strike', 'multi', 'charge', 'drain', 'blast']);
-const PROTECT_FX = new Set(['guard', 'guardArea', 'heal', 'healArea', 'shield', 'empower']);
-const TAUNT_FX = new Set(['guard', 'evade', 'charge', 'guardArea']);
-
-// 카드: 이야기에서 얻은 단서·물건 → 전용 액션 카드
-export function cardsOf(def) {
-  const out = [];
-  for (const sp of def?.specials || []) out.push({ id: sp.id, label: sp.label, if: sp.if || null, range: rangeZ(sp.range ?? 9), desc: sp.desc || '', fx: sp.fx || {}, text: sp.text || [], narr: sp.narr || null });
-  (def?.mods || []).forEach((m, i) => {
-    const fx = {};
-    const parts = [];
-    if (m.def) { fx.veil = -2; parts.push('장막 -2'); }
-    if (m.hit) { fx.weaken = true; parts.push('이번 라운드 보스 공격 피해 절반·명중 -3'); }
-    if (m.hpPct) { fx.dmgPct = Math.abs(m.hpPct); parts.push(`보스 체력 ${Math.abs(m.hpPct)}% 피해`); }
-    const head = String(m.note || '단서').split(/[:(]/)[0].trim();
-    out.push({ id: `clue${i}`, label: `단서 · ${head}`, if: m.if || null, range: 2, desc: parts.join(', '), fx, text: [`¶{me}이(가) 알아낸 것을 들이민다. ${m.note || ''}`], clue: true });
-  });
-  return out;
-}
-
-const isDamagingCard = (c) => Boolean(c?.fx?.dmgPct);
-const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
-
-// 선언에서 공명 꼬리표를 뽑는다
-function tagsOf(bt, u, d) {
-  const t = { id: u.id, markT: null, strikeT: null, protectT: null, over: false, lure: false, snipe: false, dismantle: false, execute: false };
-  if (!d) return t;
-  t.over = Boolean(d.over) || (u.over || 0) > 0;
-  if (d.sub?.kind === 'lure') t.lure = true;
-  if (d.sub?.kind === 'cover') t.protectT = d.sub.target || bt.partnerOf(u)?.id || null;
-  const m = d.main || {};
-  const tgt = m.target ? bt.unit(m.target) : null;
-  const hitEnemy = tgt && bt.foe(u, tgt);
-  const damaging = (kind) => {
-    if (!hitEnemy) return;
-    t.strikeT = tgt.id;
-    if (zdist(bt.unitZone(u, d), tgt) >= 2) t.snipe = true;
-    if (tgt.kind === 'object') t.dismantle = true;
-    if (tgt.kind === 'boss') t.execute = true;
-    void kind;
-  };
-  if (m.kind === 'attack') damaging('attack');
-  if (m.kind === 'skill') {
-    const sk = skillOf(bt.host.s.players[u.id].char);
-    if (DAMAGE_FX.has(sk.fx)) damaging('skill');
-    if (sk.fx === 'mark' || sk.fx === 'seal') t.markT = tgt?.id || null;
-    if (PROTECT_FX.has(sk.fx) && tgt && !bt.foe(u, tgt) && tgt.id !== u.id) t.protectT = tgt.id;
-    if (sk.fx === 'guardArea') t.protectT = bt.partnerOf(u)?.id || null;
-    if (TAUNT_FX.has(sk.fx) || sk.taunt) t.lure = true;
-  }
-  if (m.kind === 'ult') {
-    const ult = bt.host.s.players[u.id].char.ult;
-    if (ult?.kind === 'blast') damaging('ult');
-    if (ult?.kind === 'boon' && m.mode === 'debuff') t.markT = tgt?.id || null;
-    if (ult?.kind === 'boon' && m.mode !== 'debuff' && tgt && tgt.id !== u.id && !bt.foe(u, tgt)) t.protectT = tgt.id;
-  }
-  if (m.kind === 'card') {
-    const c = bt.cards().find((x) => x.id === m.id);
-    if (isDismantleCard(c)) t.dismantle = true;
-    if (isDamagingCard(c)) t.execute = true;
-  }
-  if (m.kind === 'impulse') { const boss = bt.unit('boss'); if (boss) { t.strikeT = 'boss'; t.execute = true; } }
-  return t;
-}
-
-export const RESONANCE = {
-  mark: { name: '표적 + 강타', desc: '표시한 적을 동료가 친다: 피해 1.5배, 장막 하나 더 깎음' },
-  guard: { name: '보호 + 과부하', desc: '과부하한 동료를 지킨다: 과부하 반동 절반, 판정 +5, 피해 1.3배' },
-  lure: { name: '유인 + 저격', desc: '한쪽이 시선을 끄는 사이 원거리에서 저격: 무조건 대성공' },
-  break: { name: '해체 + 처형', desc: '한쪽이 장막을 해체하는 사이 보스를 친다: 장막 무시' },
-};
-
-// 두 선언에서 공명을 찾는다 (은밀 선언이 하나라도 있으면 없음)
-export function resonanceOf(bt, decl) {
-  const out = [];
-  const ps = bt.livingPlayers();
-  if (ps.length < 2 || bt.b.pvp) return out;
-  const [a, c] = ps;
-  const da = decl[a.id], dc = decl[c.id];
-  if (!da || !dc || da.secret || dc.secret) return out;
-  const ta = tagsOf(bt, a, da), tc = tagsOf(bt, c, dc);
-  for (const [x, y] of [[ta, tc], [tc, ta]]) {
-    if (x.markT && y.strikeT === x.markT) out.push({ type: 'mark', from: x.id, to: y.id });
-    if (x.protectT === y.id && y.over) out.push({ type: 'guard', from: x.id, to: y.id });
-    if (x.lure && y.snipe) out.push({ type: 'lure', from: x.id, to: y.id });
-    if (x.dismantle && y.execute) out.push({ type: 'break', from: x.id, to: y.id });
-  }
-  return out;
+// 스킬의 사거리 문구 (화면용)
+export function rangeText(sk, char) {
+  if (!sk) return '';
+  if (sk.target === 'all') return '사거리: 전 전선 전체';
+  if (sk.target === 'lane') return '사거리: 고른 전선 하나 (적 + 받치는 물체)';
+  if (sk.target === 'ally') return '사거리: 아군 1명 (거리 무관)';
+  if (sk.target === 'self' || sk.guard) return '사거리: 자신';
+  if (sk.target === 'none') return '사거리: 전장 전체 (예고)';
+  if (char?.id === 'doyeon') return '사거리: 보스 어디서나 · 물체는 근접 전선에서만 피해 (중·원거리에선 표식만)';
+  return '사거리: 보스 어디서나 · 물체는 같은 전선이나 바로 옆 전선';
 }
 
 export class Battle {
-  constructor(host) {
-    this.host = host;
-  }
-
+  constructor(host) { this.host = host; }
   get b() { return this.host.s.battle; }
   roll(n) { return this.host.roll(n); }
 
@@ -167,76 +58,46 @@ export class Battle {
     if (typeof t === 'string') t = koFix(t);
     else if (t && typeof t.t === 'string' && !t.k) t = { ...t, t: koFix(t.t) };
     this.b.lines.push(t);
-    if (this.b.lines.length > 500) this.b.lines.shift();
+    if (this.b.lines.length > 600) this.b.lines.shift();
   }
   mark(t) { this.line(`§${t}`); }
-  desc(t) { const x = String(t ?? ''); if (x) this.line(x.startsWith('¶') ? x : `¶${x.replace(/^→\s*/, '')}`); }
+  desc(t) { const x = String(t ?? ''); if (x) this.line(x.startsWith('¶') ? x : `¶${x}`); }
+  lineTo(role, t) { this.line({ k: 'priv', to: role, t: koFix(t) }); }
   pop(u, text, kind = 'dmg', to = null) {
     const b = this.b;
     if (!b || !u) return;
     b.fxN = (b.fxN || 0) + 1;
     b.fx = (b.fx || []).concat({ id: b.fxN, unit: u.id, text: String(text), kind, to }).slice(-30);
   }
-  narrate(text) {
+  narrate(text, who = '', side = 'narr') {
     const b = this.b;
     const t = [].concat(text).filter(Boolean).map((x) => String(x).replace(/^[→¶§]\s*/, '')).join(' ');
     if (!t) return;
     b.fxN = (b.fxN || 0) + 1;
-    b.feed = { id: b.fxN, who: '', side: 'narr', kind: 'narr', text: koFix(t) };
-  }
-  announce(u, text) {
-    const b = this.b;
-    b.fxN = (b.fxN || 0) + 1;
-    b.feed = { id: b.fxN, who: this.nm(u), side: u.side, kind: u.kind, text: koFix(text) };
+    b.feed = { id: b.fxN, who, side, kind: 'narr', text: koFix(t) };
   }
 
   // ---------- 조회 ----------
-  nm(u) { return u?.disguised ? '???' : (u?.label || u?.name); }
   unit(id) { return this.b.units.find((u) => u.id === id); }
-  living(side) { return this.b.units.filter((u) => !u.dead && (!side || u.side === side)); }
   players() { return this.b.units.filter((x) => x.kind === 'player'); }
-  livingPlayers() { return this.players().filter((x) => !x.dead); }
-  partnerOf(u) { return this.players().find((x) => x.id !== u.id && !x.dead && !this.foe(u, x)); }
-  foe(u, x) { return x.side !== u.side; }
-  enemiesOf(u) { return this.living().filter((x) => this.foe(u, x) && (x.kind !== 'object' || x.seen)); }
-  cards() { return this.b.cardDefs || []; }
-  // 이동을 선언했으면 공명 계산 때는 옮긴 뒤 자리로 본다
-  unitZone(u, d) {
-    let z = u.zone;
-    if (d?.sub?.kind === 'move') z = Math.max(0, Math.min(ZMAX, z + (d.sub.dir || 0)));
-    return { zone: z };
-  }
+  able() { return this.players().filter((x) => !x.dead && !x.down); } // 움직일 수 있는 사람
+  standing() { return this.players().filter((x) => !x.dead); } // 쓰러졌어도(빈사) 아직 살아 있는 사람
+  foes() { return this.b.units.filter((x) => x.side === 'enemy' && !x.dead); }
+  boss() { return this.b.units.find((x) => x.kind === 'boss'); }
+  actor() { return this.foes().find((x) => x.kind === 'boss') || this.foes().find((x) => x.kind === 'minion') || null; }
+  partnerOf(u) { return this.players().find((x) => x.id !== u.id && !x.dead) || null; }
+  pl(u) { return this.host.s.players[u.id]; }
+  skill(u, id) { return kitOf(this.pl(u).char).find((k) => k.id === id) || null; }
+  lethal() { return !this.b.nonLethal && !this.host.s.test; }
 
-  // ---------- 보정 ----------
-  hitMod(u) {
-    const s = u.status;
-    return (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.feast ? 3 : 0) + (s.divine ? 5 : 0) - (s.sick ? 3 : 0) + (u.cond?.hit || 0) + (s.inherit ? 3 : 0) + (u.eqHit || 0);
-  }
-  defMod(u) {
-    const s = u.status;
-    return (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.divine ? 3 : 0) - (s.sick ? 2 : 0) + (u.cond?.def || 0) + (u.eqDef || 0);
-  }
-  dmgMod(u) {
-    const s = u.status;
-    return (s.boon ? 2 : 1) * (s.bane ? 0.5 : 1) * (s.feast ? 1.2 : 1) * (s.divine ? 1.5 : 1) * (u.eqDmg || 1) * (u.cond?.dmg || 1) * (s.inherit ? 1.3 : 1);
-  }
-
-  // 판정: d20 + floor(능력치/2) + 보정. 자연 20이나 8 이상 넘기면 대성공, 자연 1이나 8 이상 모자라면 대실패
   async d20(bonus, dc) {
     const die = await this.roll(20);
     const total = die + bonus;
-    const res = die === 20 || total >= dc + 8 ? 'crit' : die === 1 || total <= dc - 8 ? 'fumble' : total >= dc ? 'hit' : 'miss';
-    return { die, total, res, ok: res === 'crit' || res === 'hit' };
+    return { die, total, ok: die === 20 || (die !== 1 && total >= dc), crit: die === 20 || total >= dc + 8 };
   }
 
   // ---------- 시작 ----------
-  resume(bossDef, { check, checkFor }) {
-    this.check = check;
-    this.checkFor = checkFor;
-    this.def = bossDef;
-  }
-
-  // 저장에서 이어 갈 때: 해결 도중이었으면 그 라운드 선언부터 다시
+  resume(def, { check, checkFor }) { this.check = check; this.checkFor = checkFor; this.def = def; }
   resumeRun() {
     const b = this.b;
     if (!b || b.over) return;
@@ -245,994 +106,750 @@ export class Battle {
     this.host.emit();
   }
 
-  async setup(bossDef, { check, checkFor }) {
+  async setup(def, { check, checkFor }) {
     this.check = check;
     this.checkFor = checkFor;
-    this.def = bossDef;
+    this.def = def;
     const s = this.host.s;
-    const roles = ['host', 'guest'].filter((r) => s.players[r].hp > 0 && !s.players[r].dead);
-    const pvp = Boolean(bossDef.pvp);
     const units = [];
-    for (const r of roles) units.push(this.makePlayerUnit(r, pvp));
-    if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 2; }
-    let notes = [];
-    if (!pvp) {
-      const mk = (def, kind, id) => ({
-        id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at),
-        hp: Math.round(def.hp * ENEMY_HP), maxHp: Math.round(def.hp * ENEMY_HP),
-        dc: (def.def ?? 10) + ENEMY_DC, hit: (def.hit ?? 4) + ENEMY_HIT, agi: def.agi ?? 3,
-        range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
-        weak: def.weak || [], status: {}, elite: Boolean(def.elite),
-      });
-      const boss = mk(bossDef, 'boss', 'boss');
-      if (bossDef.disguise) boss.disguised = true;
-      units.push(boss);
-      (bossDef.minions || []).forEach((m, i) => {
-        if (m.unless && check(m.unless)) { if (m.goneNote) notes.push(m.goneNote); return; }
-        units.push(mk(m, 'minion', `m${i}`));
-      });
-      (bossDef.objects || []).forEach((o, i) => {
-        if (o.unless && check(o.unless)) { if (o.goneNote) notes.push(o.goneNote); return; }
-        units.push({
-          id: `o${i}`, side: 'enemy', kind: 'object', name: o.name, zone: zoneOfCell(o.at),
-          hp: Math.round(o.hp * ENEMY_HP), maxHp: Math.round(o.hp * ENEMY_HP), dc: (o.def || 8) + ENEMY_DC, hit: 0, agi: -99,
-          range: 0, move: 0, dmgN: 0, dmgPlus: 0, status: {}, anchor: Boolean(o.anchor), see: o.see || null, seen: !o.see,
-          onBreak: o.onBreak || null, decoy: Boolean(o.decoy), label: o.label || null,
-        });
-      });
+    for (const r of ['host', 'guest']) {
+      const p = s.players[r];
+      if (p.dead || p.hp <= 0) continue;
+      units.push(this.makePlayer(r));
     }
-    const veil = pvp ? 0 : (bossDef.veil ?? DEFAULT_VEIL);
+    // 적: 보스 하나 또는 잡몹 여럿 + 받치는 물체
+    const mods = (def.mods || []).filter((m) => check(m.if));
+    const notes = mods.map((m) => m.note).filter(Boolean);
+    const sum = (k) => mods.reduce((a, m) => a + (m[k] || 0), 0);
+    const atkMul = 1 + sum('atkPct') / 100;
+    if (def.hp) {
+      const veil = Math.max(0, (def.veil ?? 5) + sum('startVeil'));
+      const hp = Math.round(def.hp * (1 + sum('hpPct') / 100));
+      units.push({ id: 'boss', side: 'enemy', kind: 'boss', name: def.short || def.name, hp, maxHp: hp, veil, veilMax: def.veil ?? 5, marks: 0, broken: 0, agi: def.agi || 0, atkMul, dead: false });
+    }
+    (def.minions || []).forEach((m, i) => {
+      if (m.unless && check(m.unless)) { if (m.goneNote) notes.push(m.goneNote); return; }
+      units.push({ id: `m${i}`, side: 'enemy', kind: 'minion', name: m.name, hp: m.hp, maxHp: m.hp, veil: m.veil || 0, veilMax: m.veil || 0, marks: 0, broken: 0, agi: m.agi || 0, atkMul, lane: m.lane || null, zone: m.lane ? LANE_EDGE[m.lane] : null, dead: false });
+    });
+    (def.objects || []).forEach((o) => {
+      units.push({ id: `o:${o.id}`, side: 'enemy', kind: 'object', name: o.name, hp: o.hp, maxHp: o.hp, lane: o.lane, zone: LANE_EDGE[o.lane], marks: 0, dead: false, core: Boolean(o.core) });
+    });
     s.battle = {
-      name: bossDef.name || '대련', pvp, round: 1, units, lines: [], mods: notes.concat(bossDef.note ? [].concat(bossDef.note) : []),
-      step: 'declare', decl: {}, res: [], pending: [], cut: null,
-      pattern: pvp ? [] : (bossDef.pattern || [{ type: 'attack', tell: '공격해 온다', text: '공격!' }]), patternIdx: 0, intent: null,
-      veil, veilMax: veil, broken: 0, phaseDone: {}, phaseHold: null,
-      erosion: pvp ? null : (bossDef.erosion || null),
-      used: {}, cardDefs: pvp ? [] : cardsOf(bossDef),
-      survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
-      immortal: Boolean(bossDef.immortal),
-      disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
-      bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null,
+      name: def.name, short: def.short || def.name, round: 1, units, lines: [], mods: notes,
+      step: 'declare', decl: {}, gauge: Math.min(100, sum('gauge')), od: false,
+      intent: null, fore: {}, fakeFor: null, shared: {}, charging: null, patIdx: 0,
+      blocks: {}, cont: {}, phase: 1, chainVeil: 0, dmgCut: 1, noEro: false,
+      warnLeft: sum('warn'), foreBonus: sum('foreBonus'), objDmg: sum('objDmg'),
+      p2Hp: sum('p2Hp'), p2Veil: sum('p2Veil'), stopEro: {},
+      nonLethal: Boolean(def.nonLethal), bgm: def.bgm || 'bgm_04_battle_normal', art: def.art || null,
+      assist: {}, ink: {}, fx: [], fxN: 0, feed: null, over: null,
     };
-    this.foodLines(units);
-    if (pvp) {
-      for (const t of [].concat(bossDef.intro || '두 사람이 마주 선다. 목숨을 걸지 않는 싸움이다. 한쪽이 쓰러지면 끝난다.')) this.desc(t);
-      this.narrate(bossDef.intro || '두 사람이 마주 선다.');
-      this.mark('대련: 서로의 선언은 보이지 않는다 (은밀 선언).');
-    } else {
-      if (bossDef.intro) { for (const t of [].concat(bossDef.intro)) this.desc(t); this.narrate(bossDef.intro); }
-      this.mark(`${bossDef.name}의 장막 ${veil}칸. 장막이 남아 있으면 받는 피해가 절반이다. 장막을 다 깎으면 BREAK.`);
-      if (s.battle.erosion) this.mark('이 적은 정신을 갉아먹는다. 침식이 쌓이면 헛것이 보이고, 가득 차면 공황에 빠질 수 있다.');
-    }
-    this.line(`── 라운드 1 ──`);
-    this.observe();
-    this.host.s.phase = 'battle';
+    for (const t of [].concat(def.intro || [])) this.desc(t);
+    this.narrate(def.intro || `${def.name}이(가) 앞을 막아선다.`);
+    const bs = this.boss();
+    if (bs) this.mark(`${bs.name} · HP ${bs.hp} · 장막 ${bs.veil}칸. 장막이 남아 있으면 HP 피해 ×0.35, 장막을 0으로 만들면 BREAK (강공격 취소 + 무방비 ×1.55 + 두 사람 MP +15).`);
+    for (const n of notes) this.mark(`단서: ${n}`);
+    if (s.battle.gauge) this.line(`공명 게이지 ${s.battle.gauge}%에서 시작.`);
+    this.line('── 라운드 1 ──');
+    await this.forecast();
+    s.phase = 'battle';
     this.host.emit();
   }
 
-  makePlayerUnit(r, pvp) {
-    const s = this.host.s;
-    const p = s.players[r];
-    const cb = playerCombat(p.char);
-    const fx = eqFx(p, this.host.ch);
-    const status = {};
-    if (p.meal?.kind === 'divine') status.divine = 5;
-    if (p.meal?.kind === 'good') status.feast = 3;
-    if (p.meal?.kind === 'bad') status.sick = 3;
-    p.meal = null;
-    const hpRatio = p.maxHp ? Math.max(0, Math.min(1, p.hp / p.maxHp)) : 1;
-    const mpRatio = p.maxMp ? Math.max(0, Math.min(1, (p.mp ?? p.maxMp) / p.maxMp)) : 1;
+  makePlayer(r) {
+    const p = this.host.s.players[r];
+    const c = p.char;
     return {
-      id: r, side: pvp && r === 'guest' ? 'rival' : 'party', kind: 'player', name: p.char.name,
-      zone: cb.zone, hp: Math.max(1, Math.round(cb.maxHp * hpRatio)), maxHp: cb.maxHp,
-      mp: Math.round(cb.maxMp * mpRatio), maxMp: cb.maxMp,
-      def: cb.def + (fx.defense || 0), mdef: cb.mdef + (fx.mdef || 0), checkB: cb.checkB, mindB: cb.mindB,
-      base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
-      status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0,
-      eqDmg: 1 + (fx.dmg || 0), eqHit: fx.hit || 0, eqDef: 0,
-      cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
+      id: r, side: 'party', kind: 'player', name: c.name, charId: c.id,
+      zone: c.id === 'siheon' ? 1 : 3,
+      hp: Math.max(1, p.hp), maxHp: p.maxHp, mp: p.mp, maxMp: p.maxMp,
+      over: p.vars.over || 0, ero: p.vars.ero || 0, wpn: p.vars.wpn || 0,
+      agi: statOf(c, 'agi'), main: mainStatOf(c),
+      ultUsed: 0, freeOc: 0, guard: false, evade: false, shield: 0, stun: 0, down: 0, dead: false,
     };
   }
 
-  foodLines(units) {
-    for (const u of units) {
-      if (u.cond?.key === 'good') this.mark(`${u.name}: 컨디션 좋음${u.cond.why ? ` (${u.cond.why})` : ''}. 판정 +2, 방어 +1, 주는 피해 1.1배.`);
-      else if (u.cond?.key === 'bad') this.mark(`${u.name}: 컨디션 나쁨${u.cond.why ? ` (${u.cond.why})` : ''}. 판정 -2, 방어 -2, 주는 피해 0.9배.`);
-      if (u.status?.divine) this.mark(`${u.name}: 천상의 맛 기운. 5라운드 동안 판정 +5, 방어 +3, 피해 1.5배.`);
-      else if (u.status?.feast) this.mark(`${u.name}: 든든하게 먹었다. 3라운드 동안 판정 +3, 피해 1.2배.`);
-      else if (u.status?.sick) this.mark(`${u.name}: 먹은 것이 탈이 났다. 3라운드 동안 판정 -3, 방어 -2.`);
-    }
-  }
-
-  // ---------- ① 관측·예고 ----------
-  // 보스가 다음에 할 일을 정하고, 사람마다 다르게 보이는 예고 문장을 만든다
-  observe() {
+  // ---------- ① 비대칭 예고 ----------
+  patterns() {
     const b = this.b;
-    const boss = this.unit('boss');
-    b.obs = {};
-    b.intent = null;
-    if (!b.pvp && boss && !boss.dead) {
-      if (b.broken > 0) {
-        b.intent = { type: 'none', tell: '장막이 무너졌다. 아무것도 하지 못한다.', text: '' };
-      } else {
-        const pat = b.pattern[b.patternIdx % b.pattern.length];
-        b.patternIdx += 1;
-        const target = this.aggroTarget(boss);
-        const it = { ...pat, target: target?.id || null };
-        if (pat.type === 'area') it.zone = pat.shape === 'all' ? null : (pat.from === 'self' ? boss.zone : target?.zone ?? 0);
-        if (boss.status.stun) it.stunned = true;
-        b.intent = it;
-      }
-    }
-    for (const u of this.livingPlayers()) {
-      const lines = [];
-      const it = b.intent;
-      if (it) {
-        lines.push({ t: it.tell || it.text || '…', kind: 'tell' });
-        if (it.type === 'area') lines.push({ t: it.zone == null ? '전장 전체가 범위다. 피할 곳이 없다.' : `범위: ${ZONES[it.zone]}번 칸`, kind: 'zone' });
-        const tgt = it.target ? this.unit(it.target) : null;
-        if (tgt && it.type !== 'area' && it.type !== 'none' && it.type !== 'charge') {
-          // 감각이 날카롭거나 감지형이면 누구를 노리는지 보인다
-          const sharp = u.sense >= 30 || this.host.s.players[u.id].char.skillType === 'sensing';
-          if (sharp) lines.push({ t: `노리는 쪽: ${tgt.id === u.id ? '나' : tgt.name}`, kind: 'aim' });
-          else if (tgt.id === u.id && u.mind >= 30) lines.push({ t: '등줄기가 서늘하다. 나를 노린다.', kind: 'aim' });
-        }
-        // 침식 50% 이상: 헛것 예고가 섞인다
-        if (u.ero >= 50 && b.pattern.length > 1 && it.type !== 'none') {
-          const fake = b.pattern.find((x) => x.tell !== it.tell);
-          if (fake) {
-            const f = { t: fake.tell, kind: 'tell' };
-            if ((b.round + u.id.length) % 2) lines.unshift(f); else lines.push(f);
-          }
-        }
-      }
-      b.obs[u.id] = lines;
-    }
+    const base = this.def.pattern || [];
+    return b.phase >= 2 ? base.concat(this.def.phase2?.addPattern || []) : base;
   }
 
-  aggroTarget(e, lured = []) {
-    const party = this.living().filter((x) => x.kind === 'player' && x.side === 'party');
-    const pick = lured.find((x) => party.includes(x)) || party.find((x) => x.status.taunt);
-    if (pick) return pick;
-    return party.slice().sort((a, c) => zdist(e, a) - zdist(e, c) || a.hp - c.hp)[0];
+  laneTargets(kind) {
+    const lanes = [...new Set(this.able().map((u) => laneOf(u.zone)))];
+    const pickOne = () => (lanes.length ? lanes[(this.b.round + this.b.patIdx) % lanes.length] : 'near');
+    if (kind === 'single') return [pickOne()];
+    if (kind === 'lanes2') {
+      const out = lanes.slice(0, 2);
+      for (const l of LANES) if (out.length < 2 && !out.includes(l)) out.push(l);
+      return out;
+    }
+    if (kind === 'lanesNF') return ['near', 'far'];
+    if (kind === 'all' || kind === 'release') return [...LANES];
+    return [];
   }
 
-  // ---------- ② 동시 선언 ----------
+  forecast() {
+    const b = this.b;
+    b.fore = {};
+    b.shared = {};
+    b.fakeFor = null;
+    b.chainVeil = 0;
+    b.dmgCut = 1;
+    b.noEro = false;
+    const actor = this.actor();
+    let it = null;
+    if (!actor) it = null;
+    else if (actor.broken > 0) it = { kind: 'none', name: '무방비', tell: '장막이 무너졌다. 아무것도 하지 못한다.', lanes: [] };
+    else if (b.charging) {
+      const c = b.charging;
+      it = { ...c, kind: 'release', lanes: [...LANES], tell: `${c.tell} — 모아 둔 힘이 터진다! 전 전선.` };
+    } else {
+      const pats = this.patterns();
+      const pat = pats[b.patIdx % pats.length];
+      b.patIdx += 1;
+      if (pat.kind === 'charge') it = { ...pat, kind: 'gather', lanes: [], tell: `${pat.tell} (힘을 모은다 · 다음 라운드 전 전선)` };
+      else it = { ...pat, lanes: this.laneTargets(pat.kind) };
+    }
+    b.intent = it;
+    const alive = this.able();
+    for (const u of this.standing()) b.fore[u.id] = it ? { tell: it.tell, lanes: it.lanes, name: it.name, fake: false } : null;
+    // 매 라운드 두 사람 중 한 명의 예고는 위조 (둘 다 서 있을 때만)
+    if (it && it.kind !== 'none' && alive.length === 2) {
+      const fakeU = alive[(b.round + b.patIdx) % 2];
+      b.fakeFor = fakeU.id;
+      const pats = this.patterns().filter((x) => x.id !== it.id && x.kind !== 'charge');
+      const other = pats.length ? pats[b.round % pats.length] : it;
+      const shift = { near: 'far', mid: 'near', far: 'mid' };
+      let lanes = it.lanes.length ? it.lanes.map((l) => shift[l]) : [laneOf(this.partnerOf(fakeU)?.zone ?? 0)];
+      if (it.kind === 'release') lanes = [laneOf(fakeU.zone) === 'near' ? 'far' : 'near'];
+      lanes = [...new Set(lanes)];
+      b.fore[fakeU.id] = { tell: other.tell, lanes, name: other.name, fake: true };
+    }
+    this.host.emit();
+    return this.spotFake();
+  }
+
+  // 위조 예고 간파: 위조를 받은 사람이 d20 + 감각/2 (+나침반 3) vs 22. 민지후의 경고가 남아 있으면 자동
+  async spotFake() {
+    const b = this.b;
+    if (!b.fakeFor) return;
+    const u = this.unit(b.fakeFor);
+    const f = b.fore[u.id];
+    if (b.warnLeft > 0) {
+      b.warnLeft -= 1;
+      f.warned = 'auto';
+      this.lineTo(u.id, '민지후의 경고가 떠오른다: 이 예고는 어딘가 어긋나 있다. (위조 경고)');
+      return;
+    }
+    const sense = statOf(this.pl(u).char, 'sense');
+    const r = await this.d20(Math.floor(sense / 2) + b.foreBonus + (OVER[u.over]?.check || 0), FORE_DC);
+    if (r.ok) { f.warned = true; this.lineTo(u.id, `예고 간파 판정 ${r.total}/${FORE_DC} 성공: 이 예고는 어딘가 어긋나 보인다. (위조 의심)`); }
+  }
+
+  // ---------- ② 동시 확정 ----------
   async playerAct(role, a) {
     const b = this.b;
     if (!b || b.over) return;
     const u = this.unit(role);
     if (!u || u.dead) return;
+    if (a.type === 'b-share' && b.step === 'declare') {
+      if (b.shared[role] || !b.fore[role]) return;
+      b.shared[role] = true;
+      const f = b.fore[role];
+      this.line(`[${u.name} 화면의 예고] ${f.tell} · 위험: ${f.lanes.length ? f.lanes.map((l) => LANE_NAME[l]).join(', ') : '없음'}${f.warned ? ' · (위조 의심)' : ''}${f.fixed ? ' · (교정됨)' : ''}`);
+      return this.host.emit();
+    }
     if (a.type === 'b-decl' && b.step === 'declare') {
-      b.decl[role] = this.cleanDecl(u, a.decl || {});
-      this.host.emit();
-      const need = this.livingPlayers().map((x) => x.id);
-      if (need.every((id) => b.decl[id])) {
-        this.host.busy = true;
-        try { await this.resolveRound(); } catch (err) { console.error(err); this.line('전투 처리 중 오류가 났다. 다음 라운드로 넘어간다.'); await this.finishRound(); } finally { this.host.busy = false; }
+      if (u.down || u.stun) return;
+      const d = this.cleanDecl(u, a.decl || {});
+      if (!d) return;
+      b.decl[role] = d;
+      // 오탈자 색출: 확정하는 순간 위조 예고가 양쪽 화면에서 지워진다 (그래서 그 뒤로는 고칠 수 없다)
+      if (d.kind === 'skill' && this.skill(u, d.id)?.typo && b.fakeFor) {
+        this.fixFake(`${u.name}의 「오탈자 색출」`);
+        d.locked = true;
       }
-      return;
+      this.host.emit();
+      return this.tryResolve();
     }
     if (a.type === 'b-undo' && b.step === 'declare') {
+      if (b.decl[role]?.locked) return;
       delete b.decl[role];
       return this.host.emit();
     }
-    if (a.type === 'b-cut' && b.step === 'cut' && b.cut?.by === role) {
-      this.host.busy = true;
-      try { await this.applyCut(role, a.choice); } catch (err) { console.error(err); } finally { this.host.busy = false; }
-    }
+  }
+
+  fixFake(by) {
+    const b = this.b;
+    if (!b.fakeFor) return;
+    const it = b.intent;
+    b.fore[b.fakeFor] = { tell: it.tell, lanes: it.lanes, name: it.name, fake: false, fixed: true };
+    this.mark(`${by}: 위조 예고가 두 사람의 화면에서 지워졌다. 진짜 예고 · ${it.tell}`);
+    b.fakeFor = null;
+  }
+
+  async tryResolve() {
+    const b = this.b;
+    const need = this.able().filter((x) => !x.stun).map((x) => x.id);
+    if (!need.every((id) => b.decl[id])) return;
+    this.host.busy = true;
+    try { await this.resolveRound(); } catch (err) { console.error(err); this.line('전투 처리 중 오류가 났다. 다음 라운드로 넘어간다.'); await this.endRound(); } finally { this.host.busy = false; }
   }
 
   cleanDecl(u, d) {
-    const main = d.main && typeof d.main === 'object' ? { kind: String(d.main.kind || 'wait'), target: d.main.target || null, id: d.main.id || null, mode: d.main.mode === 'debuff' ? 'debuff' : 'buff' } : { kind: 'wait' };
-    const sub = d.sub && typeof d.sub === 'object' ? { kind: String(d.sub.kind || 'none'), dir: Number(d.sub.dir) || 0, item: d.sub.item || null, target: d.sub.target || null } : { kind: 'none' };
-    return { main, sub, over: Boolean(d.over) && (u.over || 0) < 3, secret: this.b.pvp ? true : Boolean(d.secret) };
+    const kind = ['skill', 'item', 'free', 'wait'].includes(d.kind) ? d.kind : 'wait';
+    const out = { kind, id: d.id || null, target: d.target || null, lane: LANES.includes(d.lane) ? d.lane : null, move: Math.max(-2, Math.min(2, Number(d.move) || 0)), od: Boolean(d.od) && this.b.gauge >= 100 };
+    if (kind === 'skill') {
+      const sk = this.skill(u, d.id);
+      if (!sk) return null;
+      if (!this.canUse(u, sk).ok) return null;
+      if (Math.abs(out.move) > (sk.guard ? 2 : 1)) out.move = Math.sign(out.move) * (sk.guard ? 2 : 1);
+    } else if (Math.abs(out.move) > 1) out.move = Math.sign(out.move);
+    if (kind === 'free') { out.text = String(d.text || '').slice(0, 160); out.stat = d.stat || 'mind'; out.effect = ['dmg', 'veil', 'evade'].includes(d.effect) ? d.effect : 'dmg'; }
+    if (kind === 'item') { const p = this.pl(u); if (!((p.pouch?.[out.id] || 0) + (p.items?.[out.id] || 0) > 0)) return null; }
+    return out;
   }
 
-  // ---------- ③ 교차 해결 ----------
+  // 스킬을 쓸 수 있는지 (MP·필살기 횟수·오버차지 조건)
+  canUse(u, sk) {
+    if (sk.ult) {
+      if (u.ultUsed === 0) return { ok: u.mp >= sk.mp, why: u.mp >= sk.mp ? '' : 'MP 부족' };
+      if (u.ultUsed >= 3) return { ok: false, why: '오버차지까지 다 썼다' };
+      if (u.over < 4) return { ok: false, why: '오버차지는 과부하 4단계(붕괴 직전)에서만' };
+      const free = u.freeOc > 0;
+      return { ok: free || u.mp >= sk.mp, why: free ? '' : u.mp >= sk.mp ? '' : 'MP 부족', overcharge: true, free };
+    }
+    return { ok: u.mp >= (sk.mp || 0), why: u.mp >= (sk.mp || 0) ? '' : 'MP 부족' };
+  }
+
+  // ---------- ③ 실행 ----------
   async resolveRound() {
     const b = this.b;
     b.step = 'resolve';
     this.host.s.phase = 'battle-enemy';
-    const decl = b.decl;
-    const order = this.livingPlayers().slice().sort((x, y) => y.agi - x.agi);
-    // 선언 공개
-    for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
-    b.res = resonanceOf(this, decl);
-    for (const r of b.res) this.mark(`공명! ${RESONANCE[r.type].name} · ${this.unit(r.from).name} → ${this.unit(r.to).name}`);
-    if (b.res.length) this.pop(this.unit(b.res[0].to), '공명!', 'buff');
-    this.host.emit();
-    await sleep(450);
-    const resFor = (id, type) => b.res.some((r) => r.to === id && r.type === type);
-
-    // (가) 선제·지원: 과부하 단계 올리기 → 보조 행동 → 지원 행동
-    for (const u of order) await this.stepOver(u, decl[u.id], resFor(u.id, 'guard'));
-    for (const u of order) if (!u.dead) await this.doSub(u, decl[u.id]);
-    for (const u of order) if (!u.dead && this.isSupportMain(u, decl[u.id])) await this.doMain(u, decl[u.id], resFor);
+    const order = this.able().slice().sort((x, y) => y.agi - x.agi || (x.charId === 'doyeon' ? -1 : y.charId === 'doyeon' ? 1 : 0));
+    for (const u of order) { u.guard = false; u.evade = false; }
+    // 합동 오버드라이브
+    if (b.gauge >= 100 && order.some((u) => b.decl[u.id]?.od)) {
+      b.od = true;
+      b.gauge = 0;
+      this.mark('합동 오버드라이브! 두 사람의 스킬이 한꺼번에 터진다. 장막 2칸 선제 파쇄 · 백시헌 스킬 피해 ×1.6 · 과부하 상승 -1.');
+      this.narrate('합동 오버드라이브!', '', 'party');
+      const t = this.actor();
+      if (t) await this.cutVeil(t, 2, '오버드라이브');
+    }
     this.host.emit();
     await sleep(350);
-    // (나) 공명 체크 & 공격
     for (const u of order) {
-      if (u.dead || this.isSupportMain(u, decl[u.id])) continue;
-      await this.doMain(u, decl[u.id], resFor);
-      if (this.isOver()) return this.endNow();
-      if (u.status.haste && !u.dead) {
-        const d = decl[u.id];
-        const t = d?.main?.target ? this.unit(d.main.target) : null;
-        if (t && !t.dead && this.foe(u, t)) { this.line(`${u.name}: 가속! 한 번 더 친다.`); await this.hitWith(u, t, { mult: 1, label: '추가 공격' }); }
-        delete u.status.haste;
-      }
+      if (u.dead || u.down) continue;
+      if (u.stun) { this.line(`${u.name}: 과부하 폭주로 움직이지 못한다.`); continue; }
+      const d = b.decl[u.id] || { kind: 'wait', move: 0 };
+      this.doMove(u, d.move);
+      await this.doAction(u, d);
       this.host.emit();
+      if (this.checkOver()) return this.endNow();
       await sleep(300);
     }
-    if (this.isOver()) return this.endNow();
-    // 대련: 적 행동 없음
-    if (b.pvp) return this.finishRound();
-    // (다) 보스·잡몹 행동 → 맞을 피해는 미뤄 둔다 (긴급 개입 뒤에 들어간다)
-    b.pending = [];
-    const lured = order.filter((u) => decl[u.id]?.sub?.kind === 'lure' && !u.dead);
-    await this.bossAct(lured);
-    for (const m of this.living().filter((x) => x.kind === 'minion')) await this.minionAct(m, lured);
+    await this.enemyTurn();
+    if (this.checkOver()) return this.endNow();
+    await this.endRound();
+  }
+
+  doMove(u, dir) {
+    if (!dir) return;
+    const b = this.b;
+    const to = Math.max(0, Math.min(ZMAX, u.zone + dir));
+    if (to === u.zone) return;
+    const from = laneOf(u.zone);
+    const dest = laneOf(to);
+    if (from !== dest && (b.blocks[from] > 0 || b.blocks[dest] > 0)) {
+      this.line(`${u.name}: ${LANE_SHORT[b.blocks[from] > 0 ? from : dest]} 전선이 봉쇄돼 움직이지 못했다.`);
+      return;
+    }
+    u.zone = to;
+    this.line(`${u.name}: ${ZONES[to]}번 칸으로 이동 (${LANE_SHORT[dest]}).`);
+  }
+
+  overCost(u, n) {
+    if (n > 0 && this.b.od) n = Math.max(0, n - 1);
+    return n;
+  }
+
+  async raiseOver(u, n) {
+    if (!n) return;
+    const before = u.over;
+    u.over = Math.max(0, Math.min(5, u.over + n));
+    if (u.over === before) return;
+    this.line(`${u.name}: 과부하 ${before} → ${u.over}단계 (${OVER[u.over].name}${u.over >= 2 ? ` · ${OVER[u.over].sign}` : ''})`);
+    if (u.over === 5 && before < 5) {
+      u.stun = 2; // 이번 라운드 끝 → 다음 라운드 행동 불능 → 그 라운드 끝에 과부하가 그대로면 빈사
+      const lost = Math.ceil(u.maxHp * 0.25);
+      u.hp = Math.max(1, u.hp - lost);
+      this.mark(`${u.name}: 과부하 폭주! 다음 라운드 행동 불능, HP -${lost}. 그 라운드가 끝날 때까지 과부하가 내려가지 않으면 쓰러진다 (회로 교정·진정제).`);
+      this.pop(u, '폭주!', 'bad');
+    }
+  }
+
+  async doAction(u, d) {
+    const p = this.pl(u);
+    if (d.kind === 'wait') { this.line(`${u.name}: 대기.`); return; }
+    if (d.kind === 'item') return this.useItem(u, d.id);
+    if (d.kind === 'free') return this.freeAction(u, d);
+    const sk = this.skill(u, d.id);
+    if (!sk) return;
+    const can = this.canUse(u, sk);
+    if (!can.ok) { this.line(`${u.name}: 「${sk.name}」 — ${can.why}. 아무것도 하지 못했다.`); return; }
+    // 비용
+    if (sk.ult && can.overcharge && can.free) { u.freeOc -= 1; this.line(`비상 인가증: 오버차지 MP 소모 0.`); } else u.mp -= sk.mp || 0;
+    if (sk.ult) u.ultUsed += 1;
+    this.narrate(`「${sk.name}」${sk.ult && can.overcharge ? ' (오버차지)' : ''}`, u.name, 'party');
+    this.mark(`${u.name}: 「${sk.name}」${sk.ult && can.overcharge ? ' · 오버차지' : ''}`);
+    this.pop(u, sk.name, 'skill');
+    if (sk.ult) this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: u.charId, name: sk.name, kind: 'blast', at: this.b.round };
+    const overBefore = u.over;
+    if (sk.guard) {
+      u.guard = true;
+      if (sk.assist) { const q = this.partnerOf(u); if (q) { this.b.nextAssist = this.b.nextAssist || {}; this.b.nextAssist[q.id] = sk.assist; this.line(`→ 다음 라운드 ${q.name}의 판정 +${sk.assist}.`); } }
+      this.line(`→ 이번 라운드 받는 피해 50% 감소.`);
+    }
+    if (sk.mpGain) u.mp = Math.min(u.maxMp, u.mp + sk.mpGain);
+    const foe = d.target ? this.unit(d.target) : null;
+    const isDoyeon = u.charId === 'doyeon';
+    const farInk = isDoyeon && laneOf(u.zone) !== 'near';
+    // 피해
+    if (sk.mult) {
+      if (sk.target === 'all') {
+        for (const t of this.foes()) await this.hit(u, t, sk, { ult: Boolean(sk.ult), overBefore });
+      } else if (sk.target === 'lane') {
+        const lane = d.lane || laneOf(u.zone);
+        const act = this.actor();
+        if (act) await this.hit(u, act, sk, { overBefore });
+        for (const o of this.foes().filter((x) => x.kind === 'object' && x.lane === lane)) await this.hit(u, o, sk, { overBefore, objVeil: sk.objVeil });
+      } else if (foe && !foe.dead && foe.side === 'enemy') {
+        if (foe.kind === 'object' && !this.canHitObject(u, foe)) {
+          if (isDoyeon) this.line(`→ ${foe.name}: 중·원거리에서는 직접 피해를 줄 수 없다. 표식만 남긴다.`);
+          else this.line(`→ ${foe.name}: 너무 멀다 (같은 전선이나 바로 옆 전선까지).`);
+        } else await this.hit(u, foe, sk, { overBefore });
+      }
+    }
+    // 장막 해체 (한도연)
+    if (sk.redact) {
+      const t = foe && foe.veil != null && !foe.dead ? foe : this.actor();
+      if (t && t.veil > 0) await this.cutVeil(t, this.ink(u, sk.redact, farInk), `「${sk.name}」`);
+    }
+    // 교정 표식
+    if (sk.mark && foe && !foe.dead) this.addMarks(u, foe, this.ink(u, sk.mark, farInk));
+    if (sk.gauge) this.addGauge(sk.gauge);
+    // 오염 제거
+    if (sk.cleanse) { const l = laneOf(u.zone); if (this.b.cont[l] > 0) { this.b.cont[l] -= 1; this.line(`→ ${LANE_SHORT[l]} 전선 오염 1개 제거.`); } }
+    if (sk.cleanseAll) {
+      this.b.cont = {};
+      if (this.b.fakeFor) this.fixFake(`「${sk.name}」`);
+      this.line('→ 모든 전선의 오염·허상 태그를 지웠다.');
+    }
+    // 경계 절단: 봉쇄된 전선이 있으면 강제 개방, 없으면 이번 보스 강공격 -40%
+    if (sk.border) {
+      const blocked = LANES.filter((l) => this.b.blocks[l] > 0);
+      if (blocked.length) { for (const l of blocked) this.b.blocks[l] = 0; this.line(`→ 봉쇄된 전선(${blocked.map((l) => LANE_SHORT[l]).join(', ')})을 강제로 열었다.`); }
+      else { this.b.dmgCut = 0.6; this.line('→ 보스의 다음 강공격 위력 -40%.'); }
+    }
+    // 아군 지원
+    if (sk.heal || sk.overDown || sk.mpGive) {
+      const ally = sk.target === 'ally' ? (foe && foe.kind === 'player' ? foe : u) : (d.target ? this.unit(d.target) : null) || u;
+      if (ally && ally.kind === 'player' && !ally.dead) {
+        if (sk.heal) {
+          const was = ally.down;
+          ally.hp = Math.min(ally.maxHp, ally.hp + sk.heal);
+          if (was) { ally.down = 0; this.mark(`${ally.name}이(가) 빈사에서 깨어났다!`); }
+          this.pop(ally, `+${sk.heal}`, 'heal');
+        }
+        if (sk.overDown) ally.over = Math.max(0, ally.over - sk.overDown);
+        if (sk.mpGive) ally.mp = Math.min(ally.maxMp, ally.mp + sk.mpGive);
+        this.line(`→ ${ally.name}: ${[sk.heal ? `HP +${sk.heal}` : '', sk.overDown ? `과부하 -${sk.overDown} (지금 ${ally.over})` : '', sk.mpGive ? `MP +${sk.mpGive}` : ''].filter(Boolean).join(', ')}.`);
+      }
+    }
+    // 과부하
+    let oc = sk.over || 0;
+    if (sk.guard) oc = -1;
+    if (oc > 0) await this.raiseOver(u, this.overCost(u, oc));
+    else if (oc < 0) { const bf = u.over; u.over = Math.max(0, u.over + oc); if (u.over !== bf) this.line(`${u.name}: 과부하 ${bf} → ${u.over}단계 (호흡 정리).`); }
+  }
+
+  ink(u, n, far) {
+    if (!far) return n;
+    const b = this.b;
+    b.ink[u.id] = (b.ink[u.id] || 0) + n * 0.2;
+    let extra = 0;
+    while (b.ink[u.id] >= 1) { b.ink[u.id] -= 1; extra += 1; }
+    if (extra) this.line(`→ 중·원거리 교정 효율 +20%: 1 더.`);
+    return n + extra;
+  }
+
+  canHitObject(u, o) {
+    const ul = LANES.indexOf(laneOf(u.zone));
+    const ol = LANES.indexOf(o.lane);
+    if (u.charId === 'doyeon') return ul === 0 && ol === 0 ? true : laneOf(u.zone) === 'near';
+    return Math.abs(ul - ol) <= 1;
+  }
+
+  addMarks(u, t, n) {
+    t.marks = Math.min(3, (t.marks || 0) + n);
+    this.line(`→ ${t.name}에 교정 표식 ${n}개 (지금 ${t.marks}/3).`);
+    this.pop(t, `표식 ${t.marks}`, 'buff');
+  }
+
+  addGauge(n) {
+    const b = this.b;
+    const before = b.gauge;
+    b.gauge = Math.min(100, b.gauge + n);
+    if (b.gauge !== before) this.line(`공명 게이지 ${before}% → ${b.gauge}%${b.gauge >= 100 ? ' · 합동 오버드라이브 가능!' : ''}`);
+  }
+
+  // 한 대상에게 피해
+  async hit(u, t, sk, { ult = false, overBefore = 0, objVeil = 0 } = {}) {
+    if (!t || t.dead) return;
+    const b = this.b;
+    const isSi = u.charId === 'siheon';
+    let mult = sk.mult;
+    const parts = [];
+    // 공명 연쇄: 백시헌이 표식 찍힌 대상을 치면 표식이 터진다
+    let chain = 0;
+    if (isSi && t.marks > 0) {
+      chain = t.marks;
+      t.marks = 0;
+      this.mark(`공명 연쇄! 표식 ${chain}개 폭발 · 피해 +${Math.round(chain * CHAIN_PER_MARK * 100)}%`);
+      this.narrate('공명 연쇄!', '', 'party');
+      this.pop(t, '공명!', 'buff');
+      this.addGauge(GAUGE_CHAIN);
+    }
+    let dmg = u.main * mult;
+    if (chain) dmg *= 1 + chain * CHAIN_PER_MARK;
+    dmg *= OVER[u.over]?.power || 1;
+    if (u.over) parts.push(`과부하 ×${OVER[u.over].power}`);
+    if (isSi && !ult && laneOf(u.zone) !== 'far') { dmg *= 1.15; parts.push('근·중거리 +15%'); }
+    if (u.wpn) { dmg *= 1 + 0.1 * u.wpn; parts.push(`무기 +${u.wpn * 10}%`); }
+    if (isSi && b.od) { dmg *= 1.6; parts.push('오버드라이브 ×1.6'); }
+    if (t.kind === 'object' && b.objDmg) { dmg *= 1 + b.objDmg; parts.push(`나침반 물체 +${Math.round(b.objDmg * 100)}%`); }
+    if (t.veil != null && t.kind !== 'object') {
+      if (t.veil > 0) {
+        let vm = VEIL_MUL;
+        if (ult && overBefore >= 3) vm = VEIL_MUL + (1 - VEIL_MUL) * 0.5;
+        else if (u.over >= 3) vm = VEIL_MUL + (1 - VEIL_MUL) * (OVER[3].pierce || 0);
+        dmg *= vm;
+        parts.push(`장막 ×${Math.round(vm * 100) / 100}`);
+      } else if (t.broken > 0) { dmg *= BREAK_MUL; parts.push('무방비 ×1.55'); }
+    }
+    dmg = Math.max(1, Math.floor(dmg));
+    const dealt = this.damage(t, dmg);
+    this.line(`→ ${t.name}: ${dealt} 피해${parts.length ? ` (${parts.join(' · ')})` : ''}. ${t.dead ? (t.kind === 'object' ? '부서졌다!' : '쓰러졌다!') : `HP ${t.hp}/${t.maxHp}`}`);
+    this.pop(t, `-${dealt}`, 'dmg');
+    // 이중 단절: 표식 보유 대상 추가 타격
+    if (sk.markExtra && chain && !t.dead) {
+      const ex = Math.max(1, Math.floor(u.main * sk.markExtra * (OVER[u.over]?.power || 1) * (t.veil > 0 && t.kind !== 'object' ? VEIL_MUL : t.broken > 0 ? BREAK_MUL : 1)));
+      const d2 = this.damage(t, ex);
+      this.line(`→ 추가 타격 ${d2}.`);
+    }
+    // 장막 깎기
+    if (t.kind !== 'object' && !t.dead) {
+      let v = sk.veil || 0;
+      if (chain) {
+        const room = Math.max(0, CHAIN_VEIL_CAP - b.chainVeil);
+        const add = Math.min(room, chain) + (OVER[u.over]?.chainVeil || 0);
+        b.chainVeil += Math.min(room, chain);
+        v += add;
+      }
+      if (v) await this.cutVeil(t, v, `「${sk.name}」`);
+    }
+    if (t.dead && t.kind === 'object') await this.breakObject(t, objVeil);
+    if (t.kind !== 'object' && !t.dead) await this.checkPhase(t);
+  }
+
+  damage(t, dmg) {
+    // 2페이즈 컷선: 페이즈 전환선 아래로는 한 번에 내려가지 않는다
+    const b = this.b;
+    if (t.kind === 'boss' && b.phase === 1 && this.def.phase2) {
+      const line = Math.floor(t.maxHp * (this.def.phase2.at ?? 0.5));
+      if (t.hp > line && t.hp - dmg < line) dmg = t.hp - line;
+    }
+    const d = Math.min(t.hp, dmg);
+    t.hp -= d;
+    if (t.hp <= 0) { t.hp = 0; t.dead = true; }
+    return d;
+  }
+
+  async cutVeil(t, n, by) {
+    if (!t || t.dead || t.veil == null || t.veil <= 0 || n <= 0) return;
+    const before = t.veil;
+    t.veil = Math.max(0, t.veil - n);
+    this.line(`→ ${t.name}의 장막 ${before} → ${t.veil}칸 (${by}).`);
+    if (t.veil === 0) await this.triggerBreak(t);
+  }
+
+  async triggerBreak(t) {
+    const b = this.b;
+    t.broken = 2; // 이번 라운드 + 다음 라운드 끝까지 무방비
+    this.mark(`BREAK! ${t.name}의 장막이 무너졌다. 이번 라운드 강공격 취소 · 다음 라운드 끝까지 무방비 (받는 피해 ×1.55) · 두 사람 MP +15.`);
+    this.narrate('BREAK!', '', 'party');
+    this.pop(t, 'BREAK', 'bad');
+    if (this.actor() === t || t.kind === 'boss') {
+      if (b.intent && b.intent.kind !== 'none') this.line('→ 보스의 강공격이 취소됐다.');
+      b.intent = { kind: 'none', name: 'BREAK', tell: '장막이 무너졌다.', lanes: [] };
+      if (b.charging) { b.charging = null; this.line('→ 모으던 힘이 흩어졌다.'); }
+    }
+    for (const u of this.able()) u.mp = Math.min(u.maxMp, u.mp + 15);
+  }
+
+  async breakObject(o, objVeil) {
+    const b = this.b;
+    const def = (this.def.objects || []).find((x) => `o:${x.id}` === o.id) || {};
+    const fx = def.onBreak || {};
+    this.mark(def.breakText || `${o.name}이(가) 부서졌다.`);
+    const act = this.boss() && !this.boss().dead ? this.boss() : this.actor();
+    const veil = -(fx.veil || 0) + (objVeil || 0);
+    if (veil > 0 && act) await this.cutVeil(act, veil, o.name);
+    if (fx.unblock) { b.blocks[fx.unblock] = 0; }
+    if (fx.stopEro) b.stopEro[o.id] = true;
+    if (fx.clearCont) { b.cont = {}; this.line('→ 오염 장판 해제.'); }
+    if (fx.atkPct && act) act.atkMul *= 1 + fx.atkPct / 100;
+    if (fx.stopP2Ero) b.stopP2Ero = true;
+  }
+
+  async checkPhase(t) {
+    const b = this.b;
+    const p2 = this.def.phase2;
+    if (!p2 || t.kind !== 'boss' || b.phase >= 2) return;
+    if (t.hp > Math.floor(t.maxHp * (p2.at ?? 0.5))) return;
+    b.phase = 2;
+    this.mark('2페이즈!');
+    for (const x of [].concat(p2.text || [])) this.desc(x);
+    this.narrate(p2.text || '2페이즈!');
+    if (b.p2Hp) { t.maxHp = Math.max(1, t.maxHp + b.p2Hp); t.hp = Math.max(1, t.hp + b.p2Hp); this.line(`→ 단서: 보스 최대 HP ${b.p2Hp} (지금 ${t.hp}/${t.maxHp}).`); }
+    const v = Math.max(0, (p2.veil ?? t.veilMax) + b.p2Veil);
+    t.veil = v;
+    t.broken = 0;
+    t.marks = 0;
+    this.line(`→ 장막 ${v}칸 재전개${b.p2Veil ? ` (단서 ${b.p2Veil})` : ''}.`);
+    if (p2.contaminate) {
+      const lanes = [...new Set(this.able().map((u) => laneOf(u.zone)))].concat(LANES);
+      const picked = [...new Set(lanes)].slice(0, p2.contaminate);
+      for (const l of picked) b.cont[l] = (b.cont[l] || 0) + 1;
+      this.line(`→ 오염 재배치: ${picked.map((l) => LANE_SHORT[l]).join(', ')} 전선.`);
+    }
+    if (p2.absorb) this.line(`→ 분실물 흡수: 남은 물체 1개당 매 라운드 보스 HP +${p2.absorb}.`);
+    // 진행 중이던 예고는 그대로, 다음 라운드부터 새 패턴이 섞인다
+    if (b.intent?.kind === 'none' && t.broken === 0 && !b.over) b.intent = null;
+  }
+
+  async useItem(u, id) {
+    const p = this.pl(u);
+    const it = this.host.ch.items?.[id];
+    if (!it) return;
+    if ((p.pouch?.[id] || 0) > 0) { p.pouch[id] -= 1; if (!p.pouch[id]) delete p.pouch[id]; } else if ((p.items?.[id] || 0) > 0) { p.items[id] -= 1; if (!p.items[id]) delete p.items[id]; } else return;
+    this.mark(`${u.name}: 「${it.name}」 사용.`);
+    const use = it.use || {};
+    if (use.hp) { u.hp = Math.min(u.maxHp, u.hp + use.hp); this.pop(u, `+${use.hp}`, 'heal'); }
+    if (use.mp) u.mp = Math.min(u.maxMp, u.mp + use.mp);
+    if (use.over) { if (use.over > 0) await this.raiseOver(u, use.over); else { const bf = u.over; u.over = Math.max(0, u.over + use.over); this.line(`→ 과부하 ${bf} → ${u.over}단계.`); } }
+    if (it.card === 'flare') {
+      for (const x of this.able()) x.shield = (x.shield || 0) + 35;
+      this.b.noEro = true;
+      this.line('→ 아군 전체 보호막 35 · 이번 라운드 침식 증가 0.');
+    }
+    if (it.card === 'permit') {
+      this.addGauge(40);
+      u.freeOc += 1;
+      this.line('→ 이번 전투 필살기 오버차지 1회 MP 소모 0.');
+    }
+    if (use.hp || use.mp) this.line(`→ ${u.name}: HP ${u.hp}/${u.maxHp} · MP ${u.mp}/${u.maxMp}.`);
+  }
+
+  // 자유 행동: 플레이어가 직접 쓴 전략 → d20 + 능력치/2 vs 어려움 22 → 피해 / 장막 / 회피
+  async freeAction(u, d) {
+    const b = this.b;
+    const c = this.pl(u).char;
+    const stat = d.stat;
+    const sv = statOf(c, stat);
+    const bonus = Math.floor(sv / 2) + (b.assist[u.id] || 0) + (OVER[u.over]?.check || 0);
+    const r = await this.d20(bonus, FREE_DC);
+    this.line({ k: 'say', who: u.name, role: u.id, t: `(자유 행동) ${d.text || '…'}` });
+    this.line(`${u.name}의 자유 행동 판정: d20(${r.die}) + ${bonus} = ${r.total} / ${FREE_DC} → ${r.crit && r.ok ? '대성공' : r.ok ? '성공' : '실패'}`);
+    if (!r.ok) { this.line('→ 효과 없음.'); return; }
+    const t = this.actor();
+    if (d.effect === 'dmg' && t) await this.hit(u, t, { mult: r.crit ? 1.6 : 1, name: '자유 행동' }, {});
+    if (d.effect === 'veil' && t) await this.cutVeil(t, r.crit ? 2 : 1, '자유 행동');
+    if (d.effect === 'evade') { u.evade = true; this.line(`→ ${u.name}: 이번 라운드 보스 공격을 피한다.`); }
+  }
+
+  // ---------- ④ 보스 반격 ----------
+  async enemyTurn() {
+    const b = this.b;
+    const actor = this.actor();
+    const it = b.intent;
+    if (!actor || !it) return;
+    if (it.kind === 'none') { this.line(`${actor.name}: ${it.tell}`); return; }
+    if (it.kind === 'gather') {
+      b.charging = { ...this.patterns().find((x) => x.id === it.id) };
+      this.desc(`${actor.name}: ${it.tell}`);
+      this.narrate(it.tell, actor.name, 'enemy');
+      return;
+    }
+    if (it.kind === 'release') b.charging = null;
+    this.desc(`${actor.name}의 「${it.name}」: ${it.tell}`);
+    this.narrate(`「${it.name}」`, actor.name, 'enemy');
+    this.mark(`${actor.name}의 「${it.name}」 → ${it.lanes.map((l) => LANE_SHORT[l]).join(' · ')} 전선`);
+    let hitAny = false;
+    for (const u of this.standing()) {
+      const lane = laneOf(u.zone);
+      if (!it.lanes.includes(lane)) { if (b.fore[u.id]?.fake) this.line(`${u.name}: 위조 예고 쪽은 비었다. 공격이 비껴 간다.`); continue; }
+      if (u.evade) { this.line(`${u.name}: 피했다!`); this.pop(u, '회피', 'buff'); continue; }
+      hitAny = true;
+      let dmg = it.dmg * (actor.atkMul || 1) * b.dmgCut;
+      const why = [];
+      if (b.dmgCut < 1) why.push('경계 절단 -40%');
+      if (u.guard) { dmg *= 0.5; why.push('수비 ½'); }
+      if (u.charId === 'siheon' && lane === 'far') { dmg *= 0.8; why.push('원거리 -20%'); }
+      if (it.save && !u.down) {
+        const sv = statOf(this.pl(u).char, it.save.stat);
+        const r = await this.d20(Math.floor(sv / 2) + (b.assist[u.id] || 0) + (OVER[u.over]?.check || 0), it.save.dc);
+        this.line(`${u.name}: 정신 판정 ${r.total}/${it.save.dc} ${r.ok ? '성공 · 피해 절반' : '실패'}`);
+        if (r.ok) { dmg *= 0.5; why.push('판정 ½'); }
+      }
+      dmg = Math.round(dmg);
+      if (u.shield) { const ab = Math.min(u.shield, dmg); u.shield -= ab; dmg -= ab; if (ab) why.push(`보호막 ${ab} 흡수`); }
+      u.hp = Math.max(0, u.hp - dmg);
+      this.line(`→ ${u.name}: ${dmg} 피해${why.length ? ` (${why.join(' · ')})` : ''}. HP ${u.hp}/${u.maxHp}`);
+      this.pop(u, `-${dmg}`, 'dmg');
+      if (it.mp) { u.mp = Math.max(0, u.mp + it.mp); this.line(`→ ${u.name}: MP ${it.mp}.`); }
+      if (it.ero && !b.noEro) this.addEro(u, it.ero);
+      if (it.over) await this.raiseOver(u, it.over);
+      if (u.hp <= 0 && !u.down) this.goDown(u);
+      if (it.block) b.blocks[lane] = 2;
+    }
+    if (it.block && hitAny) this.line(`→ 다음 라운드 ${it.lanes.map((l) => LANE_SHORT[l]).join(', ')} 전선 봉쇄 (해제 전 이동 불가).`);
     this.host.emit();
     await sleep(350);
-    // ④ 긴급 개입
-    for (const u of this.livingPlayers()) u.cutUsed = false;
-    b.cutQueue = this.livingPlayers().filter((y) => {
-      const x = this.partnerOf(y);
-      return x && b.pending.some((h) => h.to === x.id);
-    }).map((y) => y.id);
-    return this.nextCut();
   }
 
-  isSupportMain(u, d) {
-    const m = d?.main || {};
-    if (['focus', 'wait'].includes(m.kind)) return true;
-    if (m.kind === 'skill') return SUPPORT_FX.has(skillOf(this.host.s.players[u.id].char).fx);
-    if (m.kind === 'ult') return this.host.s.players[u.id].char.ult?.kind === 'boon';
-    if (m.kind === 'card') return !isDamagingCard(this.cards().find((c) => c.id === m.id));
-    return false;
-  }
-
-  declText(u, d) {
-    if (!d) return '아무것도 하지 않는다';
-    const p = this.host.s.players[u.id];
-    const tn = (id) => { const t = id ? this.unit(id) : null; return t ? (t.id === u.id ? '자신' : this.nm(t)) : ''; };
-    const m = d.main || {};
-    const main = {
-      attack: `공격 → ${tn(m.target)}`,
-      skill: `「${p.char.skillName}」 → ${tn(m.target) || '자신'}`,
-      ult: `★ 「${p.char.ult?.name}」${p.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`,
-      card: `✦ ${this.cards().find((c) => c.id === m.id)?.label || '카드'}`,
-      focus: '방어 집중',
-      impulse: '충동',
-      wait: '대기',
-    }[m.kind] || '대기';
-    const sub = { move: d.sub.dir < 0 ? '앞으로 이동' : '뒤로 이동', item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기' }[d.sub?.kind];
-    return `${main}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret && !this.b.pvp ? ' · 은밀' : ''}`;
-  }
-
-  // 과부하: 단계를 올리는 순간 반동을 받고, 2·3단계는 판정
-  async stepOver(u, d, guarded) {
-    if (!d || u.dead) return;
-    const p = this.host.s.players[u.id];
-    let up = d.over ? 1 : 0;
-    // MP가 모자란데 스킬을 밀어붙이면 저절로 한 단계
-    if (d.main?.kind === 'skill' && u.mp < SKILL_MP && !up && u.over < 3) { up = 1; this.line(`${u.name}: 마력이 모자라 몸을 태워 스킬을 밀어붙인다. (과부하 자동 +1)`); }
-    void p;
-    if (!up || u.over >= 3) return;
-    await this.raiseOver(u, guarded);
-  }
-
-  async raiseOver(u, guarded = false) {
-    u.over = Math.min(3, (u.over || 0) + 1);
-    const o = OVER[u.over];
-    let self = o.self;
-    if (guarded) self = Math.ceil(self / 2);
-    u.hp = Math.max(1, u.hp - self);
-    this.pop(u, `과부하 ${u.over}`, 'hurt');
-    this.mark(`${u.name}: 과부하 ${o.name}! 판정 +${o.check}, 피해 ${o.dmg}배${o.veil ? ', 장막 하나 더' : ''}${o.pierce ? ', 장막 무시' : ''}. 반동 ${self}. HP ${u.hp}/${u.maxHp}`);
-    if (o.dc) {
-      const r = await this.d20(u.mindB + (guarded ? 5 : 0), o.dc);
-      if (!r.ok) {
-        u.status[o.fail] = 2;
-        this.line(`→ 정신 판정 ${r.total} / ${o.dc} 실패. ${o.fail === 'cramp' ? '근육이 경련한다. 다음 라운드 보조 행동 불가.' : '시야가 하얘진다. 다음 라운드 기절 (주 행동 불가).'}`);
-      } else this.line(`→ 정신 판정 ${r.total} / ${o.dc} 성공. 버텨 낸다.`);
-    }
-    if (o.after) u.after = true;
-    if (this.b.erosion) this.addEro(u, 5);
-  }
-
-  lowerOver(u, n = 1) {
-    if (!u.over) return;
-    u.over = Math.max(0, u.over - n);
-    this.line(`→ ${u.name}의 과부하가 ${OVER[u.over].name}(으)로 내려간다.`);
-  }
-
-  async doSub(u, d) {
-    const s = d?.sub;
-    if (!s || s.kind === 'none') return;
-    if (u.status.cramp === 1) return this.line(`${u.name}: 경련 때문에 보조 행동을 하지 못한다.`);
-    const p = this.host.s.players[u.id];
-    if (s.kind === 'move') {
-      if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
-      const z = Math.max(0, Math.min(ZMAX, u.zone + (s.dir < 0 ? -1 : 1)));
-      if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸`); u.zone = z; }
-      return;
-    }
-    if (s.kind === 'lure') {
-      u.status.taunt = 1;
-      this.line(`${u.name}: 적의 시선을 끈다.`);
-      this.pop(u, '시선 끌기', 'buff');
-      return;
-    }
-    if (s.kind === 'cover') {
-      const x = this.partnerOf(u);
-      if (!x) return;
-      x.status.cover = 1;
-      this.line(`${u.name}: ${x.name}을(를) 엄호한다. (이번 라운드 받는 피해 0.7배)`);
-      return;
-    }
-    if (s.kind === 'tune') {
-      if (p.char.position !== 'supporter') return this.line(`${u.name}: 과부하 조율은 서포터만 할 수 있다.`);
-      const x = this.partnerOf(u);
-      if (!x) return;
-      if (s.dir < 0) { if (x.over) { this.line(`${u.name}: ${x.name}의 이능력 흐름을 눌러 가라앉힌다.`); this.lowerOver(x); } }
-      else if (x.over < 3) { this.line(`${u.name}: ${x.name}의 이능력을 한계 너머로 끌어올린다.`); await this.raiseOver(x); }
-      return;
-    }
-    if (s.kind === 'item') return this.useItem(u, p, s);
-  }
-
-  useItem(u, p, s) {
-    const items = this.host.ch.items || {};
-    const pid = s.item && items[s.item]?.use ? s.item : Object.keys(p.pouch || {}).find((k) => items[k]?.use?.hp && p.pouch[k] > 0);
-    const it = items[pid];
-    if (!pid || !it || !(p.pouch?.[pid] > 0)) return this.line(`${u.name}: 주머니에 쓸 약이 없다.`);
-    const ally = s.target && s.target !== u.id ? this.unit(s.target) : u;
-    if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 칸의 동료에게만 쓸 수 있다. 무효.`);
-    p.pouch[pid] -= 1;
-    if (!p.pouch[pid]) delete p.pouch[pid];
-    const use = it.use || {};
-    const ap = this.host.s.players[ally.id];
-    const parts = [];
-    // 바깥 체력 눈금을 전투 눈금으로
-    const scale = ap?.maxHp ? ally.maxHp / ap.maxHp : 2;
-    if (use.full || use.hp) {
-      const heal = use.full ? ally.maxHp - ally.hp : Math.round(use.hp * scale);
-      ally.hp = Math.min(ally.maxHp, ally.hp + heal);
-      this.pop(ally, `+${heal}`, 'heal');
-      parts.push(`HP +${heal}`);
-    }
-    if (use.full || use.mpFull || use.mp) {
-      const before = ally.mp;
-      ally.mp = use.full || use.mpFull ? ally.maxMp : Math.min(ally.maxMp, ally.mp + Math.round(use.mp * 10));
-      parts.push(`MP +${ally.mp - before}`);
-    }
-    if (use.full && ally.status.sick) delete ally.status.sick;
-    this.line(`${u.name}: ${ally.id === u.id ? `「${it.name}」을(를) 들이켰다` : `${ally.name}에게 「${it.name}」을(를) 먹였다`}. ${parts.join(', ')}.`);
-  }
-
-  async doMain(u, d, resFor) {
-    const b = this.b;
-    const m = d?.main || { kind: 'wait' };
-    const p = this.host.s.players[u.id];
-    if (u.status.faint === 1) return this.line(`${u.name}: 기절해 있다. 아무것도 하지 못한다.`);
-    if (u.status.panic === 1) { this.line(`${u.name}: 공황에 빠져 손이 말을 듣지 않는다.`); return; }
-    const tgt = m.target ? this.unit(m.target) : null;
-    const bonus = {
-      mark: resFor(u.id, 'mark'), guard: resFor(u.id, 'guard'), lure: resFor(u.id, 'lure'), pierce: resFor(u.id, 'break'),
-    };
-    if (m.kind === 'wait') return this.line(`${u.name}: 숨을 고르며 기다린다.`);
-    if (m.kind === 'focus') {
-      u.status.guard = 1;
-      u.status.focus = 1;
-      this.line(`${u.name}: 방어 집중. 이번 라운드 받는 피해 절반, 마력 회복 +${MP_FOCUS}.`);
-      if (u.over) this.lowerOver(u);
-      if (b.erosion && u.ero) this.addEro(u, -15);
-      this.pop(u, '방어 집중', 'buff');
-      return;
-    }
-    if (m.kind === 'attack') {
-      if (!tgt || tgt.dead || !this.foe(u, tgt)) return this.line(`${u.name}: 공격할 대상이 없다. 무효.`);
-      if (tgt.kind === 'object' && !tgt.seen) { if (!this.checkFor(u.id, tgt.see)) return this.line(`${u.name}: 그곳엔 아무것도 보이지 않는다. 무효.`); tgt.seen = true; }
-      if (zdist(u, tgt) > u.range) return this.line(`${u.name}: ${this.nm(tgt)}까지 ${zdist(u, tgt)}칸. 사거리 ${u.range} 밖이라 무효.`);
-      return this.hitWith(u, tgt, { mult: 1, label: '공격', bonus });
-    }
-    if (m.kind === 'skill') return this.useSkill(u, p, tgt, bonus);
-    if (m.kind === 'ult') return this.useUlt(u, p, tgt, m.mode, bonus);
-    if (m.kind === 'card') return this.useCard(u, m.id);
-    if (m.kind === 'impulse') {
-      const boss = this.unit('boss');
-      if (!boss || boss.dead) return;
-      this.desc(`${u.name}이(가) 무언가에 이끌리듯 맨몸으로 ${this.nm(boss)}에게 파고든다.`);
-      u.zone = boss.zone;
-      await this.hitWith(u, boss, { mult: 1.5, label: '충동', bonus });
-      u.hp = Math.max(1, u.hp - 15);
-      this.addEro(u, 10);
-      this.line(`→ ${u.name}: 반동 15. 침식 +10.`);
-    }
-  }
-
-  // PC가 적 하나를 친다. 최종 피해 = floor(주력 × 스킬 × 장막 × 공명 × 과부하 × 치명)
-  async hitWith(u, t, { mult = 1, label = '공격', bonus = {}, sure = false, ignoreVeil = false } = {}) {
-    const b = this.b;
-    if (!t || t.dead) return 0;
-    const o = OVER[u.over || 0];
-    const emp = u.status.empower;
-    if (emp) { mult *= emp.mult; delete u.status.empower; }
-    const markB = t.status.mark ? 4 : 0;
-    const dc = (t.kind === 'player' ? t.def + this.defMod(t) : (t.dc ?? 20) - (t.status.bane ? 6 : 0));
-    const chkB = u.checkB + o.check + this.hitMod(u) + markB + (bonus.guard ? 5 : 0);
-    let r;
-    if (sure || bonus.lure) {
-      const die = await this.roll(20);
-      r = { die, total: die + chkB, res: bonus.lure ? 'crit' : 'hit', ok: true };
-    } else r = await this.d20(chkB, dc);
-    if (!r.ok) {
-      this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${r.res === 'fumble' ? '대실패!' : '빗나감'}`);
-      this.pop(t, r.res === 'fumble' ? '대실패' : 'MISS', 'miss');
-      return 0;
-    }
-    const roll = await this.roll(10);
-    const main = u.base + roll;
-    const crit = r.res === 'crit' ? 1.5 : 1;
-    const isBoss = t.kind === 'boss';
-    const pierce = ignoreVeil || o.pierce || bonus.pierce;
-    const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? 0.5 : 1)) : 1;
-    const resF = bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1;
-    let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1));
-    if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
-    const dealt = this.damage(t, dmg, false, true);
-    const held = isBoss && dealt < dmg && b.phaseHold != null;
-    const tags = [r.res === 'crit' ? '대성공!' : '', veilF === 0.5 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
-    this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
-    this.checkDown(t);
-    if (r.res === 'crit') { this.pop(t, '대성공!', 'crit'); if (r.die === 20) this.host.grantTitle(u.id, '일격필살'); }
-    // 장막 깎기
-    if (isBoss && b.veil > 0 && b.broken <= 0) {
-      let cut = 1 + (r.res === 'crit' ? 1 : 0) + (o.veil || 0) + (bonus.mark ? 1 : 0);
-      this.cutVeil(cut, u);
-    }
-    if (b.pvp && t.kind === 'player') this.checkDown(t);
-    return dealt;
-  }
-
-  cutVeil(n, by) {
-    const b = this.b;
-    if (b.veil <= 0 || b.broken > 0 || n <= 0) return;
-    b.veil = Math.max(0, b.veil - n);
-    this.line(`→ 장막 -${n}. 남은 장막 ${b.veil}/${b.veilMax}`);
-    if (b.veil === 0) this.triggerBreak(by);
-  }
-
-  triggerBreak() {
-    const b = this.b;
-    const boss = this.unit('boss');
-    b.broken = 2; // 이번 라운드와 다음 라운드
-    if (b.intent) b.intent = { ...b.intent, canceled: true };
-    this.pop(boss, 'BREAK!', 'crit');
-    this.mark(`BREAK! ${this.nm(boss)}의 장막이 무너졌다. 예고가 취소되고, 다음 라운드까지 아무것도 하지 못하며 받는 피해 2배.`);
-    this.narrate(this.def.breakText || `${this.nm(boss)}의 장막이 찢어진다!`);
-  }
-
-  // 실제로 들어간 피해
-  damage(t, dmg, pure = false, defer = false) {
-    const b = this.b;
-    dmg = Math.max(0, Math.round(dmg));
-    if (b.pvp && t.kind === 'player' && !pure) dmg = Math.max(1, Math.round(dmg * 0.35));
-    // 페이즈 컷 보호: 한 번에 전환선을 뚫고 내려가지 않는다
-    if (t.kind === 'boss' && !this.def.immortal) {
-      (this.def.phases || []).forEach((ph, i) => {
-        if (b.phaseDone[i]) return;
-        const line = Math.floor(t.maxHp * ph.at);
-        if (t.hp - dmg < line) { dmg = Math.max(0, t.hp - line); b.phaseHold = i; }
-      });
-    }
-    t.hp = Math.max(0, t.hp - dmg);
-    this.pop(t, `-${dmg}`, t.kind === 'player' ? 'hurt' : 'dmg');
-    if (t.kind === 'boss' && t.disguised) {
-      t.disguised = false;
-      const um = this.def.disguise?.unmask || `${t.name}의 정체가 드러났다!`;
-      for (const x of [].concat(um)) this.desc(x);
-      this.narrate(um);
-    }
-    if (t.kind === 'boss' && this.def.immortal && t.hp === 0) {
-      const im = this.def.immortal;
-      t.hp = Math.round(t.maxHp * (im.heal ?? 1));
-      b.revived = (b.revived || 0) + 1;
-      const said = b.revived === 1 ? (im.text || '쓰러졌던 적이 다시 일어난다.') : (im.again || im.text || '다시 일어난다.');
-      for (const x of [].concat(said)) this.desc(x);
-      this.narrate(said);
-      return dmg;
-    }
-    if (t.hp === 0 && !t.dead && !defer) this.kill(t);
-    return dmg;
-  }
-
-  checkDown(t) {
-    if (t.hp === 0 && !t.dead) this.kill(t);
-  }
-
-  kill(t) {
-    const b = this.b;
-    t.dead = true;
-    this.pop(t, t.kind === 'player' ? '쓰러짐' : t.kind === 'object' ? '파괴!' : '격파!', 'ko');
-    if (t.kind === 'player' && (b.pvp || this.def.nonLethal)) {
-      t.down = true;
-      this.line(b.pvp ? `${t.name}이(가) 쓰러져 정신을 잃었다.` : (this.def.downText ? this.def.downText.replaceAll('{name}', t.name) : `${t.name}이(가) 쓰러졌다. 결계가 마지막 일격을 막는다.`));
-    } else if (t.kind === 'player') {
-      if (this.host.s.test) {
-        t.down = true; // 시험 전투: 실제로 죽지는 않는다
-        this.line(`${t.name}이(가) 숨을 거뒀다. (시험 전투라 실제로 죽지는 않는다)`);
-      } else {
-        this.line(`${t.name}이(가) 숨을 거뒀다.`);
-        this.host.playerDied(t.id);
-      }
-      const x = this.players().find((y) => !y.dead);
-      if (x && !b.pvp) {
-        x.status.inherit = 999;
-        this.mark(`계승: ${x.name}이(가) ${t.name}의 몫까지 짊어진다. 판정 +3, 주는 피해 1.3배.`);
-      }
-    } else if (t.kind === 'object') {
-      t.seen = true;
-      this.desc(`${t.label || t.name}이(가) 부서졌다.`);
-      const ob = t.onBreak || {};
-      for (const x of [].concat(ob.text || [])) this.desc(x);
-      if (ob.text) this.narrate(ob.text);
-      if (t.anchor) {
-        this.cutVeil(2);
-        if (!b.units.some((o) => o.anchor && !o.dead)) {
-          this.desc(this.def.anchorBroken || '보스를 지키던 힘이 사라졌다!');
-          b.veilMax = Math.max(1, b.veilMax - 2);
-          this.mark(`받치던 것이 모두 부서져 장막이 얇아졌다. 장막 최대 ${b.veilMax}칸.`);
-        }
-      }
-    } else this.line(`${t.name}이(가) 쓰러졌다.`);
-  }
-
-  // ---------- 스킬 ----------
-  async useSkill(u, p, tgt, bonus) {
-    const sk = skillOf(p.char);
-    const tag = `${u.name}의 「${p.char.skillName}」(${sk.name})`;
-    if (u.mp >= SKILL_MP) u.mp -= SKILL_MP;
-    else u.mp = 0; // 모자라면 과부하로 이미 밀어붙였다
-    this.pop(u, `「${p.char.skillName}」`, 'skill');
-    const range = rangeZ(sk.range);
-    const needT = sk.target === 'enemy' || sk.target === 'ally' || sk.target === 'cell';
-    let t = sk.target === 'self' ? u : tgt;
-    if (needT && (!t || t.dead)) return this.line(`${tag}: 대상이 없다. 무효.`);
-    if (sk.target === 'enemy' && !this.foe(u, t)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
-    if (sk.target === 'ally' && this.foe(u, t)) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
-    if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}칸. 사거리 ${range} 밖이라 무효.`);
-    const healAmt = async (base) => Math.round((base * 3 + (await this.roll(10))) * u.power);
-    switch (sk.fx) {
-      case 'strike': {
-        this.line(`${tag}!`);
-        await this.hitWith(u, t, { mult: sk.mult || 1.5, label: sk.name, bonus, sure: sk.sure });
-        if (sk.root && !t.dead) { t.status.root = 2; this.line(`→ ${this.nm(t)}이(가) 묶였다. 다음 공격 명중 -4.`); }
-        break;
-      }
-      case 'multi':
-        this.line(`${tag}!`);
-        for (let i = 0; i < (sk.hits || 2) && !t.dead; i++) await this.hitWith(u, t, { mult: 0.8, label: `${i + 1}연격`, bonus });
-        break;
-      case 'charge':
-        u.zone = t.zone;
-        this.line(`${tag}! ${ZONES[u.zone]}번 칸까지 돌진.`);
-        await this.hitWith(u, t, { mult: sk.mult || 1.2, label: sk.name, bonus });
-        u.status.taunt = 1;
-        break;
-      case 'drain': {
-        this.line(`${tag}!`);
-        const d = await this.hitWith(u, t, { mult: sk.mult || 1.2, label: sk.name, bonus });
-        if (d) { const h = Math.round(d / 2); u.hp = Math.min(u.maxHp, u.hp + h); this.pop(u, `+${h}`, 'heal'); this.line(`→ ${u.name} HP +${h}`); }
-        break;
-      }
-      case 'blast': {
-        const z = t.zone;
-        const hit = this.enemiesOf(u).filter((e) => e.zone === z);
-        this.line(`${tag}! ${ZONES[z]}번 칸 폭발.`);
-        for (const e of hit) await this.hitWith(u, e, { mult: sk.mult || 1.5, label: sk.name, bonus: e.kind === 'boss' ? bonus : {} });
-        break;
-      }
-      case 'aura': u.status.guard = 2; u.status.aura = 2; this.line(`${tag}! 받는 피해 절반, 붙은 적에게 반격.`); break;
-      case 'guard': u.status.guard = sk.turns || 1; if (sk.taunt) u.status.taunt = sk.turns || 1; this.line(`${tag}! 받는 피해 절반.${sk.taunt ? ' 적의 시선이 쏠린다.' : ''}`); break;
-      case 'guardArea':
-        for (const x of this.livingPlayers()) if (!this.foe(u, x) && x.zone === u.zone) x.status.guard = 1;
-        u.status.taunt = 1;
-        this.line(`${tag}! 같은 칸 아군이 받는 피해 절반.`);
-        break;
-      case 'heal': {
-        const h = await healAmt(sk.base || 6);
-        t.hp = Math.min(t.maxHp, t.hp + h);
-        this.pop(t, `+${h}`, 'heal');
-        this.line(`${tag}! ${t.name} HP +${h}.`);
-        if (sk.extra === 'guard') t.status.guard = 1;
-        if (sk.extra === 'reveal') this.revealAim();
-        break;
-      }
-      case 'healArea': {
-        const z = sk.target === 'self' ? u.zone : t.zone;
-        this.line(`${tag}!`);
-        for (const x of this.livingPlayers().filter((y) => !this.foe(u, y) && Math.abs(y.zone - z) <= (sk.area >= 2 ? 1 : 0))) {
-          const h = await healAmt(sk.base || 5);
-          x.hp = Math.min(x.maxHp, x.hp + h);
-          this.pop(x, `+${h}`, 'heal');
-          this.line(`→ ${x.name} HP +${h}`);
-        }
-        break;
-      }
-      case 'empower': t.status.empower = { mult: sk.mult || 1.5 }; this.line(`${tag}! ${t.name}의 다음 공격 피해 ${sk.mult}배.`); break;
-      case 'haste': t.status.haste = 1; this.pop(t, '가속', 'buff'); this.line(`${tag}! ${t.name}이(가) 이번 라운드에 한 번 더 친다.`); break;
-      case 'evade': u.status.evade = 1; u.status.taunt = 1; this.line(`${tag}! 다음 공격을 미리 읽는다.`); break;
-      case 'mark': t.status.mark = (sk.turns || 2); this.pop(t, '표적', 'buff'); this.line(`${tag}! ${this.nm(t)}을(를) 표적으로. 명중 +4, 피해 1.5배.`); break;
-      case 'shield': {
-        const amt = Math.round((sk.base || 6) * 6 * u.power / 2);
-        t.status.shield = (t.status.shield || 0) + amt;
-        this.pop(t, `보호막 ${amt}`, 'buff');
-        this.line(`${tag}! ${t.name}에게 보호막 ${amt}.`);
-        break;
-      }
-      case 'seal': t.status.seal = (sk.turns || 2); this.pop(t, '봉쇄', 'buff'); this.line(`${tag}! ${this.nm(t)}이(가) 묶였다. 명중 -4.`); break;
-      default: this.line(`${tag}!`);
-    }
-  }
-
-  revealAim() {
-    const b = this.b;
-    const tg = b.intent?.target ? this.unit(b.intent.target) : null;
-    for (const x of this.livingPlayers()) {
-      b.obs[x.id] = (b.obs[x.id] || []).filter((l) => l.kind !== 'tell' || l.t === b.intent?.tell);
-      if (tg) b.obs[x.id].push({ t: `노리는 쪽: ${tg.id === x.id ? '나' : tg.name}`, kind: 'aim' });
-    }
-    this.line('→ 적의 다음 움직임이 정확히 보인다.');
-  }
-
-  // ---------- 필살기 ----------
-  async useUlt(u, p, tgt, mode, bonus) {
-    const ult = p.char.ult;
-    if (!ult || !(u.ultLeft > 0)) return this.line(`${u.name}: 필살기를 더 쓸 수 없다.`);
-    const tag = `${u.name}의 필살기 「${ult.name}」`;
-    if (!tgt || tgt.dead) return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
-    const countUse = () => {
-      u.ultLeft -= 1;
-      const v = this.host.s.players[u.id].vars; v.ultUsed = (v.ultUsed || 0) + 1;
-      this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: p.charId, name: ult.name, kind: ult.kind === 'blast' ? 'blast' : mode === 'debuff' ? 'debuff' : 'buff', line: ult.cut || ult.line || '', at: Date.now() };
-      this.pop(u, `「${ult.name}」`, 'skill');
-    };
-    if (ult.kind === 'blast') {
-      if (!this.foe(u, tgt)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
-      if (zdist(u, tgt) > rangeZ(ult.range ?? 5)) return this.line(`${tag}: 사거리 밖이라 무효 (횟수는 남는다).`);
-      countUse();
-      const before = tgt.hp;
-      const dealt = await this.hitWith(u, tgt, { mult: (ult.mult ?? 1.8) * 2, label: `★ ${ult.name}`, bonus, sure: true });
-      this.mark(`${tag}! ${this.nm(tgt)}에게 ${dealt} 피해 (필중).`);
-      const back = Math.max(1, Math.min(Math.floor(u.maxHp / 2), Math.round(Math.min(dealt, before) * (ult.recoil ?? 1 / 3))));
-      const hb = u.hp;
-      u.hp = Math.max(1, u.hp - back);
-      this.pop(u, `-${hb - u.hp}`, 'hurt');
-      this.line(`→ 반동. ${u.name} HP -${hb - u.hp} → ${u.hp}/${u.maxHp}`);
-      return;
-    }
-    if (ult.kind === 'boon') {
-      countUse();
-      const who = tgt.id === u.id ? '자신' : this.nm(tgt);
-      if (mode === 'debuff') {
-        delete tgt.status.boon;
-        tgt.status.bane = 1;
-        this.pop(tgt, '약화!', 'buff');
-        this.mark(`${tag} · 약화! ${who}: 이번 라운드 명중 -6, 방어 -6, 주는 피해 절반, 움직일 수 없다.`);
-      } else {
-        delete tgt.status.bane;
-        tgt.status.boon = 1;
-        this.pop(tgt, '강화!', 'buff');
-        this.mark(`${tag} · 강화! ${who}: 이번 라운드 판정 +6, 방어 +6, 주는 피해 2배.`);
-      }
-    }
-  }
-
-  // ---------- 카드 (단서·물건) ----------
-  async useCard(u, id) {
-    const b = this.b;
-    const c = this.cards().find((x) => x.id === id);
-    if (!c || b.used[id] || !this.checkFor(u.id, c.if)) return this.line(`${u.name}: 지금은 그 카드를 쓸 수 없다.`);
-    const boss = this.unit('boss');
-    if (!boss || boss.dead) return;
-    if (zdist(u, boss) > c.range) return this.line(`${u.name}: 「${c.label}」 거리가 멀다 (${c.range}칸 이내). 무효.`);
-    b.used[id] = true;
-    this.pop(u, `✦ ${c.label}`, 'skill');
-    for (const t of [].concat(c.text || [])) this.desc(String(t).replaceAll('{me}', u.name));
-    this.narrate([].concat(c.narr || c.text || []).map((t) => String(t).replaceAll('{me}', u.name)));
-    const fx = c.fx || {};
-    if (fx.stun) { boss.status.stun = 1; if (b.intent) b.intent = { ...b.intent, canceled: true }; this.line(`→ ${this.nm(boss)}이(가) 멈춘다. 이번 라운드 행동 취소.`); }
-    if (fx.def) this.cutVeil(Math.abs(fx.def), u);
-    if (fx.veil) this.cutVeil(Math.abs(fx.veil), u);
-    if (fx.hit || fx.weaken) { boss.status.weak = 1; this.line(`→ ${this.nm(boss)}의 이번 공격이 무뎌진다 (명중 -3, 피해 절반).`); }
-    if (fx.dmgPct) { const d = this.damage(boss, Math.round(boss.maxHp * fx.dmgPct / 100), true); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
-    if (fx.healParty) for (const x of this.livingPlayers()) { const h = Math.round(fx.healParty * 4 * u.power); x.hp = Math.min(x.maxHp, x.hp + h); this.pop(x, `+${h}`, 'heal'); }
-    if (fx.revealAll) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
-    if (fx.unmask && boss.disguised) { boss.disguised = false; this.desc(this.def.disguise?.unmask || `${boss.name}의 정체가 드러났다!`); }
-    if (fx.note) b.mods.push(fx.note);
-  }
-
-  // ---------- 적 행동 (피해는 미뤄 둔다) ----------
-  async bossAct(lured) {
-    const b = this.b;
-    const boss = this.unit('boss');
-    if (!boss || boss.dead) return;
-    const it = b.intent;
-    if (!it || it.type === 'none' || it.canceled || b.broken > 0) {
-      this.line(`${this.nm(boss)}: ${b.broken > 0 ? '장막이 무너져 움직이지 못한다.' : '행동이 취소됐다.'}`);
-      return;
-    }
-    if (boss.status.stun) { this.line(`${this.nm(boss)}: 움직이지 못한다.`); return; }
-    this.announce(boss, it.text || '공격');
-    const mult = boss.status.charged ? 2 : 1;
-    if (it.type === 'charge') { boss.status.charged = 1; this.line(`${this.nm(boss)}: ${it.text || '힘을 모은다'}`); return; }
-    if (it.type === 'area') {
-      delete boss.status.charged;
-      const victims = this.livingPlayers().filter((x) => x.side === 'party' && (it.zone == null || x.zone === it.zone));
-      this.line(`${this.nm(boss)}: ${it.text}${it.zone == null ? '' : ` (${ZONES[it.zone]}번 칸)`}`);
-      if (!victims.length) this.line('→ 범위 안에 아무도 없었다. 모두 피했다!');
-      for (const v of victims) await this.enemyHit(boss, v, mult, it.save || 'def', true);
-      return;
-    }
-    // 단일 공격: 시선을 끈 사람이 있으면 그쪽으로
-    let t = it.target ? this.unit(it.target) : null;
-    const lureT = this.aggroTarget(boss, lured);
-    if (lured.length && lureT) t = lureT;
-    if (!t || t.dead) t = this.aggroTarget(boss);
-    if (!t) return;
-    if (zdist(boss, t) > boss.range && boss.move && !boss.status.root && !boss.status.seal) {
-      const z = boss.zone + (t.zone > boss.zone ? 1 : -1);
-      this.line(`${this.nm(boss)}: ${ZONES[boss.zone]}번 → ${ZONES[z]}번 칸`);
-      boss.zone = z;
-    }
-    if (zdist(boss, t) > boss.range) { this.line(`${this.nm(boss)}: 공격이 닿지 않았다.`); return; }
-    this.line(`${this.nm(boss)}: ${it.text || '공격'} → ${t.name}`);
-    delete boss.status.charged;
-    await this.enemyHit(boss, t, mult, 'def');
-  }
-
-  async minionAct(m, lured) {
-    const t = this.aggroTarget(m, lured);
-    if (!t) return;
-    if (m.status.stun) { delete m.status.stun; return this.line(`${m.name}: 움직이지 못한다.`); }
-    if (zdist(m, t) > m.range && m.move !== 0 && !m.status.seal && !m.status.root) {
-      const z = m.zone + (t.zone > m.zone ? 1 : -1);
-      this.line(`${m.name}: ${ZONES[m.zone]}번 → ${ZONES[z]}번 칸`);
-      m.zone = z;
-    }
-    if (zdist(m, t) > m.range) return this.line(`${m.name}: 아직 닿지 않는다.`);
-    await this.enemyHit(m, t, 1, 'def');
-  }
-
-  async enemyHit(e, v, mult, save, area = false) {
-    const b = this.b;
-    if (v.status.evade) {
-      delete v.status.evade;
-      this.pop(v, '회피', 'miss');
-      return this.line(`→ ${v.name}: 예측대로 피했다.`);
-    }
-    const die = await this.roll(20);
-    const hitB = e.hit - (e.status.seal ? 4 : 0) - (e.status.root ? 4 : 0) - (e.status.weak ? 3 : 0) - (e.status.bane ? 6 : 0);
-    const total = die + hitB;
-    const defense = (save === 'mdef' ? v.mdef : v.def) + this.defMod(v);
-    if (die === 1 || (die !== 20 && total < defense)) {
-      this.pop(v, '회피', 'miss');
-      return this.line(`→ ${v.name}: ${this.nm(e)}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense} → 피했다`);
-    }
-    let raw = 0;
-    for (let i = 0; i < e.dmgN; i++) raw += await this.roll(6);
-    let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1));
-    if (die === 20) dmg = Math.round(dmg * 1.5);
-    b.pending.push({ from: e.id, to: v.id, dmg, save, area, text: `${this.nm(e)}의 공격 ${total} vs ${save === 'mdef' ? '정신 ' : ''}방어 ${defense}${die === 20 ? ' (치명)' : ''}` });
-    this.line(`→ ${v.name}: ${this.nm(e)}의 공격이 들어온다 (${total} vs ${defense}). 피해 ${dmg} 예정.`);
-  }
-
-  // ---------- ④ 긴급 개입 ----------
-  nextCut() {
-    const b = this.b;
-    while (b.cutQueue?.length) {
-      const by = b.cutQueue.shift();
-      const y = this.unit(by);
-      const x = y && this.partnerOf(y);
-      if (!y || y.dead || y.cutUsed || !x || y.status.faint === 1) continue;
-      const hits = b.pending.filter((h) => h.to === x.id && !h.took);
-      if (!hits.length) continue;
-      b.step = 'cut';
-      b.cut = { by, to: x.id, total: hits.reduce((n, h) => n + h.dmg, 0), canBarrier: y.mp >= BARRIER_MP };
-      this.host.s.phase = 'battle';
-      this.line(`④ 긴급 개입: ${y.name}, ${x.name}에게 ${b.cut.total} 피해가 들어온다.`);
-      this.host.emit();
-      return;
-    }
-    b.cut = null;
-    return this.finishRound();
-  }
-
-  async applyCut(role, choice) {
-    const b = this.b;
-    const y = this.unit(role);
-    const x = this.unit(b.cut.to);
-    y.cutUsed = true;
-    if (choice === 'take') {
-      for (const h of b.pending) if (h.to === x.id && !h.took) { h.to = y.id; h.took = true; }
-      this.line(`${y.name}: ${x.name}의 앞을 막아선다. 대신 맞는다!`);
-      this.pop(y, '대신 맞기', 'buff');
-      this.narrate(`${y.name}이(가) ${x.name}의 앞을 막아선다.`);
-    } else if (choice === 'barrier' && y.mp >= BARRIER_MP) {
-      y.mp -= BARRIER_MP;
-      for (const h of b.pending) if (h.to === x.id) h.dmg = Math.ceil(h.dmg / 2);
-      this.line(`${y.name}: ${x.name}의 앞에 결계를 친다. 들어오는 피해 절반. (MP -${BARRIER_MP})`);
-      this.pop(x, '결계', 'buff');
-    } else {
-      this.line(`${y.name}: 외면한다.`);
-    }
-    b.cut = null;
-    b.step = 'resolve';
-    this.host.s.phase = 'battle-enemy';
-    this.host.emit();
-    return this.nextCut();
-  }
-
-  // ---------- ⑤ 여파·페이즈 ----------
-  async finishRound() {
-    const b = this.b;
-    b.step = 'resolve';
-    this.host.s.phase = 'battle-enemy';
-    // 미뤄 둔 피해
-    for (const h of b.pending || []) {
-      const v = this.unit(h.to);
-      if (!v || v.dead) continue;
-      let dmg = h.dmg;
-      if (v.status.guard) dmg = Math.ceil(dmg / 2);
-      if (v.status.cover) dmg = Math.ceil(dmg * 0.7);
-      if (v.status.shield) {
-        const ab = Math.min(v.status.shield, dmg);
-        v.status.shield -= ab;
-        dmg -= ab;
-        if (v.status.shield <= 0) delete v.status.shield;
-        if (ab) this.line(`→ 보호막이 ${ab} 흡수.`);
-      }
-      const dealt = this.damage(v, dmg, false, true);
-      this.line(`→ ${v.name}: ${dealt} 피해${h.took ? ' (대신 맞음)' : ''}. HP ${v.hp}/${v.maxHp}`);
-      this.checkDown(v);
-      if (b.erosion && h.save === 'mdef' && !v.dead) this.addEro(v, 10);
-      // 원소 갑주 반격
-      const e = this.unit(h.from);
-      if (v.status.aura && e && !e.dead && zdist(v, e) === 0) {
-        const d = this.damage(e, Math.round((v.base + (await this.roll(10))) * 0.6));
-        this.line(`→ ${v.name}의 갑주가 ${this.nm(e)}에게 ${d} 반격.`);
-      }
-    }
-    b.pending = [];
-    this.host.emit();
-    if (this.isOver()) return this.endNow();
-    // 침식
-    if (b.erosion) {
-      for (const u of this.livingPlayers()) {
-        this.addEro(u, b.erosion.perRound ?? 8);
-        if (u.ero >= 100) {
-          const r = await this.d20(u.mindB, 28);
-          if (!r.ok) { u.status.panic = 2; u.ero = 70; this.mark(`${u.name}: 침식 100%. 정신 판정 ${r.total}/28 실패. 공황! 다음 라운드 주 행동 불가.`); }
-          else { u.ero = 85; this.line(`${u.name}: 침식 100%. 정신 판정 ${r.total}/28 성공. 간신히 정신을 붙든다.`); }
-        }
-      }
-    }
-    // 마력 회복
-    for (const u of this.livingPlayers()) {
-      const add = u.status.focus ? MP_FOCUS : MP_TURN;
-      u.mp = Math.min(u.maxMp, u.mp + add);
-    }
-    // 페이즈
-    const boss = this.unit('boss');
-    if (boss && !boss.dead) this.checkPhase(boss);
-    // BREAK
-    if (b.broken > 0) {
-      b.broken -= 1;
-      if (b.broken === 0) {
-        b.veil = b.veilMax;
-        this.mark(`${this.nm(boss)}의 장막이 다시 덮인다. 장막 ${b.veil}칸.`);
-      }
-    }
-    // 상태 줄이기
-    for (const u of this.living()) this.tickStatus(u);
-    this.syncPlayers();
-    if (this.isOver()) return this.endNow();
-    // 다음 라운드
-    b.round += 1;
-    if (b.survive && b.round > b.survive && this.livingPlayers().length) {
-      b.over = 'win';
-      for (const t of [].concat(this.def.surviveText || '버텨 냈다.')) this.desc(t);
-      this.narrate(this.def.surviveText || '버텨 냈다.');
-      return this.endNow();
-    }
-    this.line(`── 라운드 ${b.round} ──`);
-    if (this.def.reveal && b.round === this.def.reveal.round) {
-      let any = false;
-      for (const o of b.units) if (o.kind === 'object' && !o.dead && !o.seen) { o.seen = true; any = true; }
-      if (any) { this.desc(this.def.reveal.text); this.narrate(this.def.reveal.text); }
-    }
-    b.decl = {};
-    b.res = [];
-    b.step = 'declare';
-    this.observe();
-    this.host.s.phase = 'battle';
-    this.host.emit();
+  goDown(u) {
+    u.down = 2;
+    u.hp = 0;
+    this.mark(`${u.name}: 빈사! 다음 라운드가 끝날 때까지 회복하지 못하면 ${this.lethal() ? '숨을 거둔다' : '전투에서 물러난다'}.`);
+    this.pop(u, '빈사', 'bad');
   }
 
   addEro(u, n) {
-    u.ero = Math.max(0, Math.min(100, (u.ero || 0) + n));
+    const before = u.ero;
+    u.ero = Math.max(0, Math.min(100, u.ero + n));
+    if (u.ero !== before) this.line(`→ ${u.name}: 침식 ${before}% → ${u.ero}%`);
   }
 
-  checkPhase(boss) {
+  // ---------- 라운드 끝 정산 ----------
+  async endRound() {
     const b = this.b;
-    (this.def.phases || []).forEach((ph, i) => {
-      if (b.phaseDone[i] || boss.hp / boss.maxHp > ph.at) return;
-      b.phaseDone[i] = true;
-      b.phaseHold = null;
-      this.mark(`페이즈 전환! ${this.nm(boss)}의 모습이 바뀐다.`);
-      for (const t of [].concat(ph.text || [])) this.desc(t);
-      if (ph.text) this.narrate(ph.text);
-      if (ph.pattern) { b.pattern = ph.pattern; b.patternIdx = 0; }
-      if (ph.hit) boss.hit += ph.hit;
-      if (ph.def) boss.dc += ph.def;
-      if (ph.range) boss.range = rangeZ(ph.range);
-      if (ph.veil != null) { b.veilMax = ph.veil; b.veil = ph.veil; }
-      else if (b.broken <= 0) { b.veil = b.veilMax; this.line(`→ 장막이 다시 ${b.veil}칸으로.`); }
-    });
-  }
-
-  tickStatus(u) {
-    const st = u.status;
-    for (const k of ['guard', 'mark', 'root', 'seal', 'taunt', 'aura', 'boon', 'bane', 'feast', 'divine', 'sick', 'cover', 'focus', 'weak', 'cramp', 'faint', 'panic', 'stun']) {
-      if (st[k]) { st[k] -= 1; if (st[k] <= 0) delete st[k]; }
+    const actor = this.boss() && !this.boss().dead ? this.boss() : this.actor();
+    // 물체의 침식 (오염된 수취함 등)
+    if (!b.noEro) {
+      for (const o of b.units.filter((x) => x.kind === 'object' && !x.dead)) {
+        const def = (this.def.objects || []).find((x) => `o:${x.id}` === o.id);
+        if (def?.ero && !b.stopEro[o.id]) { this.line(`${o.name}: 침식 +${def.ero}%`); for (const u of this.standing()) this.addEro(u, def.ero); }
+      }
+      // 2페이즈 침식 폭증 (붉은 소인의 종이 서 있으면)
+      if (b.phase >= 2 && this.def.phase2?.eroSurge && !b.stopP2Ero) {
+        this.line(`침식 폭증 +${this.def.phase2.eroSurge}%`);
+        for (const u of this.standing()) this.addEro(u, this.def.phase2.eroSurge);
+      }
+      // 전선 오염
+      for (const u of this.standing()) {
+        const n = b.cont[laneOf(u.zone)] || 0;
+        if (n) { this.line(`${u.name}: ${LANE_SHORT[laneOf(u.zone)]} 전선 오염 위에 서 있다.`); this.addEro(u, 3 * n); }
+      }
     }
+    // 분실물 흡수
+    if (b.phase >= 2 && this.def.phase2?.absorb && actor && !actor.dead) {
+      const n = b.units.filter((x) => x.kind === 'object' && !x.dead).length;
+      if (n) { const heal = n * this.def.phase2.absorb; actor.hp = Math.min(actor.maxHp, actor.hp + heal); this.line(`분실물 흡수: ${actor.name} HP +${heal} (남은 물체 ${n}개).`); }
+    }
+    // 과부하: 매 턴 HP 감소, 폭주 뒤 정산
+    for (const u of this.standing()) {
+      if (u.down) continue;
+      const dr = OVER[u.over]?.drain || 0;
+      if (dr) { u.hp = Math.max(1, u.hp - dr); this.line(`${u.name}: 과부하 ${u.over}단계 · HP -${dr} (${OVER[u.over].sign}).`); }
+      if (u.stun) {
+        u.stun -= 1;
+        if (!u.stun && u.over >= 5) { u.over = 4; u.hp = 0; this.goDown(u); }
+      }
+    }
+    // 빈사 → 사망 (또는 물러남)
+    for (const u of this.players()) {
+      if (!u.down || u.dead) continue;
+      u.down -= 1;
+      if (u.down <= 0) {
+        if (u.hp > 0) continue;
+        if (this.lethal()) {
+          u.dead = true;
+          this.mark(`${u.name}이(가) 숨을 거뒀다. 탑 안도 현실이다.`);
+          this.syncOne(u);
+          this.host.playerDied(u.id);
+        } else { u.down = 99; this.line(`${u.name}: 쓰러진 채 일어나지 못한다.`); }
+      }
+    }
+    if (this.checkOver()) return this.endNow();
+    // 무방비·봉쇄 시간
+    for (const f of this.foes()) if (f.broken > 0) { f.broken -= 1; if (f.broken === 0) this.line(`${f.name}: 무방비가 끝났다.`); }
+    for (const l of LANES) if (b.blocks[l] > 0) b.blocks[l] -= 1;
+    b.assist = Object.fromEntries(Object.entries(b.nextAssist || {}));
+    b.nextAssist = {};
+    for (const [k, v] of Object.entries(b.assist)) if (!v) delete b.assist[k];
+    b.od = false;
+    for (const u of this.players()) { u.shield = 0; u.guard = false; u.evade = false; }
+    this.syncPlayers();
+    b.round += 1;
+    b.decl = {};
+    b.step = 'declare';
+    this.line(`── 라운드 ${b.round} ──`);
+    await this.forecast();
+    this.host.s.phase = 'battle';
+    this.host.emit();
+    // 두 사람 다 과부하 폭주로 움직이지 못하면 그냥 다음 실행으로
+    if (this.able().length && !this.able().some((x) => !x.stun)) return this.tryResolve();
   }
 
-  isOver() {
+  checkOver() {
     const b = this.b;
     if (b.over) return true;
-    if (b.pvp) {
-      const down = this.players().find((x) => x.dead);
-      if (!down) return false;
-      const win = this.players().find((x) => !x.dead);
-      b.over = 'pvp';
-      b.winner = win?.id || null;
-      this.narrate(`${down.name}이(가) 쓰러졌다. 대련 끝.`);
-      return true;
-    }
-    const boss = this.unit('boss');
-    if (boss?.dead) {
+    const def = this.def;
+    const coreDown = b.units.some((x) => x.kind === 'object' && x.core && x.dead);
+    const bossDown = this.boss() ? this.boss().dead : !b.units.some((x) => x.kind === 'minion' && !x.dead);
+    if (bossDown || coreDown) {
       b.over = 'win';
-      for (const m of this.living('enemy')) m.dead = true;
-      this.desc(this.def.winText || `${boss.name} 토벌 완료.`);
-      this.narrate(this.def.winText || `${boss.name} 토벌 완료.`);
+      for (const f of this.foes()) f.dead = true;
+      this.desc(def.winText || `${def.name} 격파.`);
+      this.narrate(def.winText || `${def.name} 격파.`);
       return true;
     }
-    if (!this.living('party').length) { b.over = 'lose'; return true; }
+    if (!this.able().length) { b.over = 'lose'; this.mark('두 사람 모두 쓰러졌다.'); return true; }
     return false;
   }
 
   endNow() {
     const b = this.b;
-    if (!b.over) this.isOver();
+    if (!b.over) this.checkOver();
     b.step = 'over';
     this.syncPlayers();
-    this.host.battleOver(b.over === 'pvp' ? 'pvp' : b.over);
+    this.host.battleOver(b.over);
   }
 
-  // 전투 눈금 → 바깥 체력·마력 눈금
-  syncPlayers() {
-    for (const u of this.players()) {
-      const p = this.host.s.players[u.id];
-      if (!p) continue;
-      if (u.down) p.hp = 1;
-      else if (u.dead) p.hp = 0;
-      else p.hp = Math.max(1, Math.round(p.maxHp * u.hp / u.maxHp));
-      if (p.maxMp) p.mp = Math.max(0, Math.round(p.maxMp * u.mp / u.maxMp));
-      if (u.after) p.vars.overAfter = true;
-    }
+  syncOne(u) {
+    const p = this.host.s.players[u.id];
+    if (!p) return;
+    p.hp = u.dead ? 0 : Math.max(u.down ? 1 : 0, u.hp);
+    if (!u.dead && p.hp < 1) p.hp = 1;
+    p.mp = Math.max(0, Math.min(p.maxMp, u.mp));
+    p.vars.over = u.over;
+    p.vars.ero = u.ero;
   }
+
+  syncPlayers() { for (const u of this.players()) this.syncOne(u); }
 }

@@ -8,6 +8,7 @@ import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 import { koFix } from './ko.js';
+import { faceSrc } from './dom.js';
 
 const PROTOCOL_VERSION = 6;
 const SAVE_KEY = 'tower-hunter.saves.v2'; // 7차 새 데모부터 v2 (옛 이야기 저장은 쓰지 않는다)
@@ -246,6 +247,14 @@ function renderRoom() {
     : state.myReady ? '동료를 기다리는 중…' : state.partnerReady ? '동료는 준비를 마쳤어요.' : !state.partnerPick ? '동료가 고르는 중…' : '';
   if (ok && state.myReady && state.partnerReady && state.link?.role === 'host' && !state.game) startGame();
   const rt = $('btn-room-test');
+  const p2 = $('btn-p2-preset');
+  if (p2) {
+    const can = ok && state.link?.role === 'host' && state.link?.isOpen && !state.game;
+    p2.disabled = !can;
+    $('p2-file-label').classList.toggle('off', !can);
+    $('p2-file').disabled = !can;
+    $('p2-note').textContent = state.link?.role !== 'host' ? '방장이 시작할 수 있어요.' : ok ? '' : '두 사람이 캐릭터를 다 고르면 눌러져요.';
+  }
   if (rt) { rt.disabled = !ok || state.link?.role !== 'host' || !state.link?.isOpen || Boolean(state.game); $('room-test-note').textContent = state.link?.role !== 'host' ? '방장이 시작할 수 있어요.' : ok ? '' : '두 사람이 캐릭터를 다 고르면 눌러져요.'; }
   renderResume();
 }
@@ -566,7 +575,7 @@ function phoneRooms(s, me) {
 function avatar(r) {
   const d = document.createElement('div');
   d.className = 'ph-avatar';
-  if (r.face) { const i = document.createElement('img'); i.src = `img/portraits/${r.face}.png`; i.alt = ''; d.append(i); } else d.textContent = r.name[0];
+  if (r.face) { const i = document.createElement('img'); i.src = faceSrc(r.face); i.alt = ''; d.append(i); } else d.textContent = r.name[0];
   return d;
 }
 function renderPhone() {
@@ -654,7 +663,7 @@ $('phone-form').addEventListener('submit', (e) => {
 
 // ---------- 게임 ----------
 
-async function startGame(test = null) {
+async function startGame(test = null, part2 = undefined) {
   const chapter = await getCampaign();
   state.chapter = chapter;
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
@@ -665,6 +674,7 @@ async function startGame(test = null) {
   state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
   state.introShown = Boolean(test);
   if (test) return state.game.startTest(test.boss, test.all).catch((err) => phoneLine({ sys: true, text: err.message }));
+  if (part2 !== undefined) { state.introShown = true; return state.game.startPart2(part2).catch((err) => phoneLine({ sys: true, text: err.message })); }
   state.game.start().catch((err) => phoneLine({ sys: true, text: err.message }));
 }
 
@@ -683,10 +693,6 @@ async function testBossOptions(sel) {
     o.textContent = b.name;
     sel.append(o);
   }
-  const o = document.createElement('option');
-  o.value = 'spar';
-  o.textContent = '대련 (두 사람끼리)';
-  sel.append(o);
   if (keep && [...sel.options].some((x) => x.value === keep)) sel.value = keep;
 }
 
@@ -696,7 +702,7 @@ async function startSolo(boss, all) {
   state.soloAs = state.soloAs || 'host';
   state.link = { role: 'host', isOpen: true, send() {}, close() {}, on() {} };
   state.dice = localDice;
-  state.myPick = state.myPick && charById(state.myPick) ? state.myPick : 'dohee';
+  state.myPick = state.myPick && charById(state.myPick) ? state.myPick : 'siheon';
   state.partnerPick = state.chars.list.find((c) => c.id !== state.myPick)?.id;
   state.game = null;
   state.gameState = null;
@@ -704,8 +710,60 @@ async function startSolo(boss, all) {
   await startGame({ boss, all });
 }
 
+// 혼자 이야기: 두 사람 화면 전환 바 + 가림막 (상대 전용 비밀·따로 장면·위조 예고를 바로 보지 않게)
+function renderSoloBar(s) {
+  let bar = $('test-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'test-bar';
+    bar.className = 'test-bar';
+    $('main').prepend(bar);
+  }
+  bar.hidden = false;
+  if (bar.dataset.built !== 'story') {
+    bar.dataset.built = 'story';
+    bar.replaceChildren();
+    const title = document.createElement('b');
+    title.textContent = '혼자 이야기';
+    const who = document.createElement('span');
+    who.className = 'test-who';
+    who.id = 'test-who';
+    bar.append(title, who, btn('나가기', () => location.reload()));
+  }
+  const who = $('test-who');
+  who.replaceChildren();
+  for (const r of ['host', 'guest']) {
+    const p = s.players[r];
+    const b = btn(`${p.char.name} 화면 보기${p.dead ? ' (사망)' : ''}`, () => { if (r !== state.soloAs) { state.cover = r; renderGameScreen(true); } }, false, state.soloAs === r ? 'primary' : '');
+    who.append(b);
+  }
+}
+function renderCover(s) {
+  let box = $('solo-cover');
+  if (!state.cover) { if (box) box.hidden = true; return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'solo-cover';
+    box.className = 'solo-cover';
+    document.body.append(box);
+  }
+  const to = s.players[state.cover];
+  const from = s.players[other(state.cover)];
+  box.replaceChildren();
+  const inner = document.createElement('div');
+  inner.className = 'sc-inner';
+  const h = document.createElement('h2');
+  h.textContent = `${to.char.name} 화면으로 넘어갑니다`;
+  const p1 = document.createElement('p');
+  p1.textContent = `${from.char.name} 플레이어는 화면에서 눈을 떼 주세요. ${to.char.name} 전용 비밀·따로 장면·예고가 보입니다.`;
+  inner.append(h, p1, btn(`${to.char.name} 화면 열기`, () => { state.soloAs = state.cover; state.cover = null; state.lastSig = null; renderGameScreen(true); }, false, 'primary'));
+  box.append(inner);
+  box.hidden = false;
+}
+
 function renderTestBar(s) {
   let bar = $('test-bar');
+  if (state.soloStory && !s.test) { renderSoloBar(s); return; }
   if (!s.test) { if (bar) bar.hidden = true; return; }
   if (!bar) {
     bar = document.createElement('div');
@@ -754,6 +812,60 @@ function renderTestBar(s) {
 }
 
 $('btn-solo-test')?.addEventListener('click', () => startSolo($('solo-boss').value, $('solo-all').checked));
+
+// ---------- 혼자 이야기 · Part 2 ----------
+async function startSoloStory(part2) {
+  if (!state.chars) state.chars = await loadJson('data/characters.json');
+  state.solo = true;
+  state.soloStory = true;
+  state.soloAs = 'host';
+  state.cover = null;
+  state.link = { role: 'host', isOpen: true, send() {}, close() {}, on() {} };
+  state.dice = localDice;
+  state.myPick = 'siheon';
+  state.partnerPick = 'doyeon';
+  state.game = null;
+  state.gameState = null;
+  state.lastSig = null;
+  await startGame(null, part2);
+}
+// Part 1 세이브 파일 읽기 (내보낸 JSON)
+function readPart1File(input, then) {
+  const f = input.files?.[0];
+  input.value = '';
+  if (!f) return;
+  f.text().then((t) => {
+    let j = null;
+    try { j = JSON.parse(t); } catch { /* 아래에서 알림 */ }
+    if (!j?.s?.players) { lobbyError('Part 1 세이브 파일이 아니에요.'); return; }
+    then(j.s);
+  });
+}
+$('btn-solo-story')?.addEventListener('click', () => startSoloStory(undefined));
+$('btn-solo-p2')?.addEventListener('click', () => startSoloStory(null));
+$('solo-p2-file')?.addEventListener('change', (e) => readPart1File(e.target, (s) => startSoloStory(s)));
+$('btn-p2-preset')?.addEventListener('click', () => {
+  if (state.link?.role !== 'host' || !state.myPick || !state.partnerPick || state.game) return;
+  startGame(null, null);
+});
+$('p2-file')?.addEventListener('change', (e) => readPart1File(e.target, (s) => {
+  if (state.link?.role !== 'host' || !state.myPick || !state.partnerPick || state.game) return;
+  startGame(null, s);
+}));
+
+// Part 1 마감 장면: 상태를 파일로 받는다
+export function exportPart1() {
+  const data = state.game ? state.game.part1Export() : { kind: 'tower-hunter-part1', at: Date.now(), s: state.gameState };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  a.download = `탑을등반하는헌터_Part1_${d.getMonth() + 1}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+window.__exportPart1 = exportPart1;
 $('btn-room-test')?.addEventListener('click', () => {
   if (state.link?.role !== 'host' || !state.myPick || !state.partnerPick || state.game) return;
   startGame({ boss: $('room-boss').value, all: $('room-all').checked });
@@ -811,16 +923,20 @@ async function renderGameScreen(force = false) {
   if (s.test && !state.chapter.nodes['test-battle']) addTestNodes(state.chapter, s.test.boss);
   show('game');
   if (state.solo) {
-    // 혼자 시험: 개입할 차례인 사람, 아직 선언하지 않은 사람으로 저절로 넘어간다
+    // 혼자: 아직 확정하지 않은 사람, 전투 종료를 누르지 않은 사람으로 넘어간다 (이야기 모드는 가림막을 거쳐서)
     const b = s.battle;
     const alive = ['host', 'guest'].filter((r) => !s.players[r].dead);
-    if (b?.step === 'cut' && b.cut?.by) state.soloAs = b.cut.by;
-    else if (s.phase === 'battle-over' && b?.closed?.[state.soloAs]) { const o = ['host', 'guest'].find((r) => !b.closed[r]); if (o) state.soloAs = o; }
-    else if (b?.step === 'declare' && b.decl?.[state.soloAs]) { const o = alive.find((r) => !b.decl[r]); if (o) state.soloAs = o; }
-    if (!alive.includes(state.soloAs) && alive[0]) state.soloAs = alive[0];
+    let want = state.soloAs;
+    if (s.phase === 'battle-over' && b?.closed?.[state.soloAs]) want = ['host', 'guest'].find((r) => !b.closed[r] && !s.players[r].dead) || want;
+    else if (b?.step === 'declare' && b.decl?.[state.soloAs]) want = alive.find((r) => !b.decl[r] && !b.units?.find((u) => u.id === r)?.stun && !b.units?.find((u) => u.id === r)?.down) || want;
+    if (!alive.includes(want) && alive[0]) want = alive[0];
+    if (want !== state.soloAs) {
+      if (state.soloStory && alive.includes(state.soloAs)) { if (!state.cover) state.cover = want; } else state.soloAs = want;
+    }
   }
   const me = myRole();
   renderTestBar(s);
+  renderCover(s);
   autosave(s);
   if (!state.introShown) {
     state.introShown = true;
