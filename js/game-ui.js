@@ -2,7 +2,7 @@
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf } from './game.js';
-import { COLS, SIZE, cellName } from './battle.js';
+import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
@@ -581,7 +581,9 @@ export function renderGame(root, s, me, ch, act) {
     const doneMe = j?.done?.[me];
     const waitNote = (txt) => el('p', { class: 'status-line' }, txt);
     const goBtn = (label = '계속') => continueBtn(doneMe ? '동료를 기다리는 중…' : label, () => act({ type: 'jgo' }), doneMe);
-    if (p.stage === 'battle-intro') {
+    if (p.at === 'test-end') {
+      bottom.append(el('p', { class: 'note' }, '위쪽 막대에서 보스를 고르고 ‘다시 시작’을 누르면 한 번 더 붙어 볼 수 있어요.'));
+    } else if (p.stage === 'battle-intro') {
       bottom.append(goBtn('전투 시작'));
     } else if (node.type === 'talk') {
       const npc = npcOf(node, ch);
@@ -798,10 +800,13 @@ export function renderHud(s, me, ch) {
   if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
   const mv = meter ? (p.vars?.[meter.var] ?? 0) : 0;
   const food = Math.round(p.food ?? FOOD_MAX);
+  // 전투 중에는 전투 수치(새 공식)를 보여 준다
+  const bu = s.phase && s.battle?.units?.find((u) => u.id === me);
+  const hv = bu ? [bu.hp, bu.maxHp, bu.mp, bu.maxMp] : [p.hp, p.maxHp, p.mp, p.maxMp];
   put($('hotbar'),
     el('div', { class: 'bars' },
-      el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(p.hp, p.maxHp, '', `${p.hp} / ${p.maxHp}`)),
-      el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(p.mp, p.maxMp, 'mp', `${p.mp} / ${p.maxMp}`)),
+      el('div', { class: 'bar-row' }, el('span', {}, 'HP'), bar(hv[0], hv[1], '', `${hv[0]} / ${hv[1]}`)),
+      el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(hv[2], hv[3], 'mp', `${hv[2]} / ${hv[3]}`)),
       el('div', { class: 'bar-row food-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '포만도'),
         bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
       meter ? el('div', { class: 'bar-row meter-row', title: meter.desc || '' }, el('span', {}, meter.short || '◇'),
@@ -1145,148 +1150,177 @@ function recBody(entries, mineView) {
 const STATUS_WORD = {
   guard: '방어', evade: '예측', mark: '표적', root: '묶임', seal: '봉쇄', taunt: '도발', aura: '갑주',
   empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지', boon: '버프', bane: '디버프',
-  feast: '든든함', divine: '천상의 기운', sick: '배탈',
+  feast: '든든함', divine: '천상의 기운', sick: '배탈', cover: '엄호', focus: '집중', weak: '무뎌짐', cramp: '경련', faint: '기절', panic: '공황', inherit: '계승',
 };
 
 function battleView(s, me, ch, act) {
   const b = s.battle;
-  const t = b.turn;
-  const myTurn = s.phase === 'battle' && t?.unitId === me;
-  const actor = b.units.find((u) => u.id === t?.unitId);
-  const meU = b.units.find((u) => u.id === me);
   const p = s.players[me];
+  const meU = b.units.find((u) => u.id === me);
   const ctx = ctxFor(s, me);
-  if (!myTurn) ui.mode = null;
+  const bt = new Battle({ s, ch });
   const visible = (u) => u.kind !== 'object' || u.seen || meets(u.see, ctx);
-  // 정체를 숨긴 보스: 단서를 아는 사람에게는 진짜가 보인다
   const knowsBoss = !b.disguise || meets(b.disguise.see, ctx);
   const masked = (u) => u.kind === 'boss' && u.disguised;
-  const tokName = (u) => (masked(u) ? (knowsBoss ? `${b.disguise.as}?` : b.disguise.as) : u.kind === 'object' ? (u.label || u.name) : u.name);
-  const tokClass = (u) => (masked(u) ? `enemy object${knowsBoss ? ' marked' : ''}` : `${u.side} ${u.kind}`);
-
-  const pick = (name) => {
-    if (!myTurn || !ui.mode) return;
-    const m = ui.mode;
-    ui.mode = null;
-    if (m === 'move') act({ type: 'b-move', cell: name });
-    else if (m.startsWith('ult')) act({ type: 'b-act', kind: 'ult', cell: name, mode: m === 'ult-debuff' ? 'debuff' : 'buff' });
-    else if (m.startsWith('item:')) act({ type: 'b-act', kind: 'item', item: m.slice(5), cell: name });
-    else act({ type: 'b-act', kind: m, cell: name });
-  };
-
-  const intentCells = new Set(b.intent?.cells || []);
-  const grid = el('div', { class: `grid${myTurn && ui.mode ? ' picking' : ''}` });
-  grid.append(el('div', { class: 'gh' }));
-  for (let x = 0; x < SIZE; x++) grid.append(el('div', { class: 'gh' }, COLS[x]));
-  for (let y = 0; y < SIZE; y++) {
-    grid.append(el('div', { class: 'gh' }, String(y + 1)));
-    for (let x = 0; x < SIZE; x++) {
-      const name = cellName(x, y);
-      const here = b.units.filter((u) => !u.dead && u.x === x && u.y === y && visible(u));
-      const cls = ['cell'];
-      if (intentCells.has(name) && b.intent?.shape !== 'all') cls.push('danger');
-      if (here.some((u) => u.id === t?.unitId)) cls.push('active');
-      grid.append(el('button', { class: cls.join(' '), type: 'button', title: name, 'aria-label': name, 'data-cell': name, on: { click: () => pick(name) } },
-        here.map((u) => el('span', { class: `tok ${tokClass(u)}${u.id === me ? ' me' : ''}${u.elite ? ' elite' : ''}`, title: tokName(u) }, tokName(u)))));
-    }
-  }
+  const nm = (u) => (masked(u) ? (knowsBoss ? `${b.disguise.as}?` : b.disguise.as) : u.label || u.name);
   const boss = b.units.find((u) => u.kind === 'boss');
   const bossShown = boss && !masked(boss);
-  const units = el('div', { class: 'units' }, b.units.filter((u) => u.kind !== 'boss' && visible(u)).map((u) => el('div', { class: `unit-row${u.dead ? ' dead' : ''}${u.id === t?.unitId ? ' active' : ''}` },
-    el('div', {}, el('b', {}, u.name), el('span', { class: 'calc' }, ` ${u.dead ? (u.side === 'party' && !u.down ? '사망' : '쓰러짐') : cellName(u.x, u.y)}`)),
-    bar(u.hp, u.maxHp),
-    el('div', { class: 'calc' }, `HP ${u.hp}/${u.maxHp}${u.side === 'party' ? ` · 이동 ${u.move} · 사거리 ${u.range}` : ''}${Object.keys(u.status).length ? ` · ${Object.keys(u.status).map((k) => STATUS_WORD[k] || k).join(', ')}` : ''}`))));
+  const partnerU = b.units.find((u) => u.kind === 'player' && u.id !== me);
 
-  const order = el('div', { class: 'order' }, el('span', { class: 'hint' }, '순서 '), b.order.map((id) => {
-    const u = b.units.find((x) => x.id === id);
-    return el('span', { class: `tag${id === t?.unitId ? ' now' : ''}${u.dead ? ' gone' : ''}` }, masked(u) ? '???' : u.name);
-  }));
-
-  const panel = [];
-  let overBox = null;
-  if (myTurn && meU) {
-    const sk = skillOf(p.char);
-    const canSkill = p.uniqueLeft > 0 || p.mp >= 2;
-    const modeBtn = (m, label, disabled) => el('button', {
-      class: ui.mode === m ? 'on' : '', type: 'button', disabled, 'data-mode': m,
-      on: { click: () => { ui.mode = ui.mode === m ? null : m; ui.rerender?.(); } },
-    }, label);
-    const skillBtn = sk.target === 'self'
-      ? el('button', { type: 'button', 'data-mode': 'skill-self', disabled: t.actions <= 0 || !canSkill, on: { click: () => act({ type: 'b-act', kind: 'skill', cell: cellName(meU.x, meU.y) }) } }, `「${p.char.skillName}」`)
-      : modeBtn('skill', `「${p.char.skillName}」 ${sk.range}칸`, t.actions <= 0 || !canSkill);
-    const specials = (b.specials || []).filter((x) => !b.used[x.id] && meets(x.if, ctx));
-    panel.push(el('p', { class: 'intent-line mine' }, `▶ 내 차례 · ${cellName(meU.x, meU.y)} · 행동 ${t.actions}회${t.moved ? ' · 이동 끝' : ''}`));
-    panel.push(el('div', { class: 'battle-actions' },
-      modeBtn('move', `이동 ${meU.move + (t.bonusMove || 0)}칸`, t.moved),
-      modeBtn('attack', `공격 ${meU.range + (meU.status.empower?.reach || 0)}칸`, t.actions <= 0),
-      skillBtn,
-      el('button', { type: 'button', 'data-mode': 'defend', disabled: t.actions <= 0, on: { click: () => act({ type: 'b-act', kind: 'defend' }) } }, '방어'),
-      el('button', { type: 'button', 'data-mode': 'end', on: { click: () => act({ type: 'b-end' }) } }, '턴 종료')));
-    // 주머니의 회복약: 등급마다 따로 고른다
-    const pots = pouchPotions(p, ch);
-    panel.push(el('div', { class: 'battle-actions pots' }, pots.length
-      ? pots.map(([id, n, it]) => modeBtn(`item:${id}`, `${potShort(it)} ×${n}`, t.actions <= 0))
-      : el('span', { class: 'hint' }, '주머니에 회복약이 없다.')));
-    const ult = p.char.ult;
-    if (ult) {
-      const left = meU.ultLeft || 0;
-      const off = t.actions <= 0 || left <= 0;
-      panel.push(el('div', { class: 'battle-actions ults' },
-        ult.kind === 'boon'
-          ? [modeBtn('ult-buff', `★ 「${ult.name}」 버프 (${left}/${ult.uses})`, off), modeBtn('ult-debuff', `★ 「${ult.name}」 디버프 (${left}/${ult.uses})`, off)]
-          : modeBtn('ult', `★ 필살기 「${ult.name}」 ${ult.range ?? 5}칸 (${left}/${ult.uses})`, off)));
-    }
-    if (specials.length) {
-      panel.push(el('div', { class: 'battle-actions specials' }, specials.map((x) => el('button', {
-        class: 'special', type: 'button', disabled: t.actions <= 0, title: x.desc, 'data-special': x.id,
-        on: { click: () => act({ type: 'b-act', kind: 'special', id: x.id }) },
-      }, `✦ ${x.label}`, x.desc ? el('small', {}, ` ${x.desc}`) : null))));
-    }
-    panel.push(el('p', { class: 'mode-note' }, ui.mode
-      ? (ui.mode.startsWith('ult')
-        ? `필살기 「${ult.name}」: ${ult.desc} 대상이 있는 칸을 맵에서 고르세요.`
-        : ui.mode.startsWith('item:')
-          ? `「${ch.items[ui.mode.slice(5)]?.name || '회복약'}」: ${ch.items[ui.mode.slice(5)]?.desc || ''} 나 자신이나 바로 옆 동료의 칸을 고르세요.`
-          : `${{ move: '이동할', attack: '공격할', skill: '스킬을 쓸' }[ui.mode]} 칸을 맵에서 고르세요. 사거리를 벗어나면 번복 없이 무효입니다.`)
-      : `「${p.char.skillName}」 ${sk.name}: ${sk.desc} (남은 ${p.uniqueLeft}회, 다 쓰면 MP 2)${specials.length ? ' · ✦ 는 이야기에서 알아낸 것으로만 할 수 있는 행동입니다. 전투마다 한 번.' : ''}`));
-  } else if (s.phase === 'battle-over') {
-    const closed = b.closed?.[me];
-    const partner = s.players[other(me)];
-    const word = b.over === 'pvp'
-      ? (b.winner ? `${b.units.find((u) => u.id === b.winner)?.name}의 승리. 아무도 죽지 않았다.` : '무승부.')
-      : b.over === 'win' ? '전투에서 이겼다.' : '전투가 끝났다.';
-    overBox = (el('div', { class: 'battle-over' },
-      el('p', { class: 'bo-word' }, word),
-      el('p', { class: 'hint' }, '숨을 고르고, 하고 싶은 말이 있으면 대사칸에 남기세요. 두 사람이 모두 ‘전투 종료’를 눌러야 이야기가 이어집니다.'),
-      el('button', { type: 'button', class: 'primary b-close', disabled: closed, on: { click: () => act({ type: 'b-close' }) } }, closed ? `${partner.char.name}을(를) 기다리는 중…` : '전투 종료')));
-    panel.push(el('p', { class: 'intent-line' }, '전투 끝'));
-  } else {
-    const an = actor && masked(actor) ? '???' : actor?.name;
-    panel.push(el('p', { class: 'intent-line' }, actor ? (s.phase === 'battle' ? `${an}의 차례. 기다리는 중…` : `${an}이(가) 움직인다…`) : ''));
+  // 선언 초안 (라운드가 바뀌면 새로)
+  const key = `${b.round}:${me}`;
+  if (ui.declKey !== key) {
+    ui.declKey = key;
+    const tgt = bossShown && boss && !boss.dead ? boss.id : (b.units.find((u) => !u.dead && u.side !== meU?.side && u.kind !== 'object')?.id || null);
+    ui.decl = { main: { kind: 'attack', target: tgt, mode: 'buff' }, sub: { kind: 'none' }, over: false, secret: false };
   }
+  const D = ui.decl;
+  const redraw = () => ui.rerender?.();
 
-  // 방금 누가 무엇을 했는지 (두 사람 화면에 똑같이)
+  // ----- 위쪽: 보스 · 장막 · 예고 -----
+  const veilPips = boss && !b.pvp ? el('span', { class: 'veil-pips', title: '장막' }, '장막 ', ...Array.from({ length: b.veilMax }, (_, i) => el('i', { class: i < b.veil ? 'on' : '' })), b.broken > 0 ? el('b', { class: 'break-tag' }, 'BREAK') : null) : null;
+  const head = [
+    el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, b.pvp ? '대련' : '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}${b.survive ? ` · ${b.surviveLabel || '버티기'} ${Math.min(b.round, b.survive)}/${b.survive}` : ''}`)),
+    boss ? el('div', { class: 'boss-bar' }, bar(bossShown ? boss.hp : boss.maxHp, boss.maxHp, 'boss', bossShown
+      ? `${boss.name} ${boss.hp}/${boss.maxHp}${Object.values(b.phaseDone || {}).some(Boolean) ? ' · 2페이즈' : ''}${b.immortal && b.revived ? ' · 죽지 않는다' : ''}`
+      : `??? · ${knowsBoss ? `단서를 아는 당신에게는 ‘${b.disguise.as}?’ 하나가 다르게 보인다` : '어딘가에 숨어 있다'}`), veilPips) : null,
+  ];
   const feed = b.feed;
   const isNew = feed && feed.id !== ui.lastFeed;
   if (feed) ui.lastFeed = feed.id;
-  const banner = el('div', { class: `battle-banner ${feed?.side || 'narr'}${isNew ? ' new' : ''}` },
-    feed ? [feed.who ? el('span', { class: 'bn-who' }, feed.who) : null, el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, `${b.name}이(가) 앞을 막아선다.`));
+  head.push(el('div', { class: `battle-banner ${feed?.side || 'narr'}${isNew ? ' new' : ''}` },
+    feed ? [feed.who ? el('span', { class: 'bn-who' }, feed.who) : null, el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, `${b.name}이(가) 앞을 막아선다.`)));
+  const obs = b.obs?.[me] || [];
+  if (obs.length) head.push(el('div', { class: 'obs-box' }, el('b', {}, '① 관측 · 예고'), obs.map((o) => el('p', { class: `obs o-${o.kind}` }, o.kind === 'tell' ? `${bossShown ? boss.name : '???'}: ${o.t}` : o.t))));
+  if (b.mods?.length) head.push(el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))));
 
-  return [
-    el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}`)),
-    boss ? el('div', { class: 'boss-bar' }, bar(bossShown ? boss.hp : boss.maxHp, boss.maxHp, 'boss', bossShown
-      ? `${boss.name} ${boss.hp}/${boss.maxHp}${boss.status.stun ? ' · 정지' : ''}${b.immortal && b.revived ? ' · 죽지 않는다' : ''}`
-      : `??? · ${knowsBoss ? `단서를 아는 당신에게는 ‘${b.disguise.as}?’ 하나가 다르게 보인다` : '어딘가에 숨어 있다'}`)) : null,
-    b.survive ? el('p', { class: 'survive-line' }, `${b.surviveLabel || '버텨야 할 라운드'}: ${Math.min(b.round, b.survive)} / ${b.survive}`) : null,
-    banner,
-    b.intent ? el('p', { class: 'warn' }, `${bossShown ? boss.name : '???'}의 예고: ${b.intent.tell}${b.intent.shape === 'all' ? ' (피할 수 없음)' : ''}`) : null,
-    b.mods?.length ? el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))) : null,
-    overBox,
-    order,
-    el('div', { class: 'battle-board' },
-      el('div', {}, grid),
-      el('div', {}, ...panel, units)),
-  ];
+  // ----- 구역판 -----
+  const unitCard = (u) => {
+    const st = Object.keys(u.status || {}).filter((k) => STATUS_WORD[k]).map((k) => STATUS_WORD[k]);
+    const isP = u.kind === 'player';
+    return el('div', { class: `zu ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}`, 'data-unit': u.id },
+      el('div', { class: 'zu-name' }, nm(u), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, `과부하 ${u.over}`) : null),
+      bar(u.hp, u.maxHp, isP ? '' : 'boss', `${u.dead ? (u.down ? '쓰러짐' : u.kind === 'object' ? '부서짐' : isP ? '사망' : '격파') : `HP ${u.hp}/${u.maxHp}`}`),
+      isP ? bar(u.mp, u.maxMp, 'mp', `MP ${u.mp}/${u.maxMp}`) : null,
+      isP && b.erosion ? el('div', { class: `ero${u.ero >= 80 ? ' hi' : u.ero >= 50 ? ' mid' : ''}` }, `침식 ${u.ero}%`) : null,
+      st.length ? el('div', { class: 'zu-st' }, st.join(' · ')) : null);
+  };
+  const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
+  const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
+    el('div', { class: 'zone-name' }, zn),
+    b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
+
+  // ----- 아래: 선언 / 개입 / 결과 -----
+  const panel = [];
+  const alive = meU && !meU.dead;
+  const pDecl = partnerU ? b.decl?.[partnerU.id] : null;
+  const declLine = (u, d) => {
+    if (!d) return '';
+    if (d.secret && u.id !== me) return '[???] (은밀 선언)';
+    const up = s.players[u.id];
+    const tn = (id) => { const t = b.units.find((x) => x.id === id); return t ? (t.id === u.id ? '자신' : nm(t)) : ''; };
+    const m = d.main || {};
+    const mm = { attack: `공격 → ${tn(m.target)}`, skill: `「${up.char.skillName}」 → ${tn(m.target) || '자신'}`, ult: `★ 「${up.char.ult?.name}」${up.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`, card: `✦ ${(b.cardDefs || []).find((c) => c.id === m.id)?.label || ''}`, focus: '방어 집중', wait: '대기', impulse: '충동' }[m.kind] || '대기';
+    const sub = { move: d.sub?.dir < 0 ? '앞으로' : '뒤로', item: '회복약', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑' }[d.sub?.kind];
+    return `${mm}${sub ? ` · ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret ? ' · 은밀' : ''}`;
+  };
+
+  if (s.phase === 'battle-over' || b.over) {
+    const closed = b.closed?.[me];
+    const partner = s.players[other(me)];
+    const word = b.over === 'pvp' ? (b.winner ? `${b.units.find((u) => u.id === b.winner)?.name}의 승리. 아무도 죽지 않았다.` : '무승부.') : b.over === 'win' ? '전투에서 이겼다.' : '전투가 끝났다.';
+    panel.push(el('div', { class: 'battle-over' }, el('p', { class: 'bo-word' }, word),
+      el('p', { class: 'hint' }, '숨을 고르고, 하고 싶은 말이 있으면 대사칸에 남기세요. 두 사람이 모두 ‘전투 종료’를 눌러야 이야기가 이어집니다.'),
+      el('button', { type: 'button', class: 'primary b-close', disabled: closed, on: { click: () => act({ type: 'b-close' }) } }, closed ? `${partner.char.name}을(를) 기다리는 중…` : '전투 종료')));
+  } else if (b.step === 'cut') {
+    const c = b.cut;
+    const x = b.units.find((u) => u.id === c.to);
+    if (c.by === me) {
+      panel.push(el('div', { class: 'cut-box' }, el('b', {}, '④ 긴급 개입'),
+        el('p', {}, `${x.name}에게 ${c.total} 피해가 들어온다. 이번 라운드 대응권 한 번.`),
+        el('div', { class: 'battle-actions' },
+          el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'b-cut', choice: 'take' }) } }, `대신 맞기 (내가 ${c.total})`),
+          el('button', { type: 'button', disabled: !c.canBarrier, on: { click: () => act({ type: 'b-cut', choice: 'barrier' }) } }, `결계 · 피해 절반 (MP ${BARRIER_MP})`),
+          el('button', { type: 'button', on: { click: () => act({ type: 'b-cut', choice: 'ignore' }) } }, '외면'))));
+    } else panel.push(el('p', { class: 'intent-line' }, `④ 긴급 개입: ${s.players[c.by].char.name}이(가) 고르는 중…`));
+  } else if (b.step === 'declare' && alive) {
+    const mine = b.decl?.[me];
+    if (mine) {
+      panel.push(el('div', { class: 'decl-done' }, el('p', { class: 'intent-line mine' }, `② 선언함: ${declLine(meU, mine)}`),
+        el('button', { type: 'button', on: { click: () => act({ type: 'b-undo' }) } }, '선언 고치기')));
+    } else panel.push(declForm());
+    if (partnerU && !partnerU.dead) panel.push(el('p', { class: 'hint partner-decl' }, `${partnerU.name}: ${pDecl ? `선언 완료 · ${b.pvp ? '[???]' : declLine(partnerU, pDecl)}` : '고르는 중…'}`));
+  } else if (!alive) {
+    panel.push(el('p', { class: 'intent-line' }, '쓰러져 있다.'));
+  } else panel.push(el('p', { class: 'intent-line' }, '③ 해결 중…'));
+  if (b.res?.length && b.step !== 'declare') panel.push(el('div', { class: 'res-line' }, b.res.map((r) => el('span', { class: 'tag res' }, `공명 ${RESONANCE[r.type].name}`))));
+
+  function declForm() {
+    const up = p;
+    const sk = skillOf(up.char);
+    const ult = up.char.ult;
+    const cards = (b.cardDefs || []).filter((c) => !b.used?.[c.id] && meets(c.if, ctx));
+    const m = D.main;
+    const pick = (kind, extra = {}) => { D.main = { ...D.main, kind, ...extra }; redraw(); };
+    const kb = (kind, label, opts = {}) => el('button', { type: 'button', class: m.kind === kind && (!opts.id || m.id === opts.id) && (!opts.mode || m.mode === opts.mode) ? 'on' : '', disabled: opts.disabled, title: opts.title || '', on: { click: () => pick(kind, opts.extra || {}) } }, label);
+    const mpShort = meU.mp < SKILL_MP;
+    const mainRow = el('div', { class: 'battle-actions' },
+      kb('attack', `공격 (사거리 ${meU.range})`),
+      kb('skill', `「${up.char.skillName}」 MP ${SKILL_MP}${mpShort ? ' · 부족' : ''}`, { title: `${sk.name}: ${sk.desc}${mpShort ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }),
+      ult ? (ult.kind === 'boon'
+        ? [kb('ult', `★ ${ult.name} 강화 (${meU.ultLeft})`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (${meU.ultLeft})`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
+        : kb('ult', `★ ${ult.name} (${meU.ultLeft})`, { disabled: !meU.ultLeft, title: ult.desc })) : null,
+      kb('focus', '방어 집중', { title: `받는 피해 절반, MP +${25}, 과부하 한 단계 내림${b.erosion ? ', 침식 -15' : ''}` }),
+      kb('wait', '대기'),
+      meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);
+    const cardRow = cards.length ? el('div', { class: 'battle-actions specials' }, cards.map((c) => el('button', {
+      type: 'button', class: `special${m.kind === 'card' && m.id === c.id ? ' on' : ''}`, title: c.desc,
+      on: { click: () => pick('card', { id: c.id }) },
+    }, `✦ ${c.label}`, c.desc ? el('small', {}, ` ${c.desc}`) : null))) : null;
+    // 대상 고르기
+    let tgtRow = null;
+    const needTarget = m.kind === 'attack' || m.kind === 'ult' || (m.kind === 'skill' && sk.target !== 'self');
+    if (needTarget) {
+      let range = meU.range;
+      let pool = b.units.filter((u) => !u.dead && visible(u));
+      if (m.kind === 'attack') pool = pool.filter((u) => u.side !== meU.side);
+      if (m.kind === 'skill') { range = rangeZ(sk.range); pool = pool.filter((u) => (sk.target === 'ally' ? u.side === meU.side && u.kind === 'player' : sk.target === 'enemy' || sk.target === 'cell' ? u.side !== meU.side : true)); }
+      if (m.kind === 'ult') { range = ult.kind === 'blast' ? rangeZ(ult.range ?? 5) : 2; pool = pool.filter((u) => (ult.kind === 'blast' || m.mode === 'debuff' ? u.side !== meU.side : u.side === meU.side && u.kind === 'player')); }
+      const myZ = bt.unitZone(meU, D).zone;
+      tgtRow = el('div', { class: 'tgt-row' }, el('span', { class: 'hint' }, '대상 '), pool.length ? pool.map((u) => {
+        const d = Math.abs(u.zone - myZ);
+        const off = d > range && u.id !== me;
+        return el('button', { type: 'button', class: `chip${m.target === u.id ? ' on' : ''}${off ? ' off' : ''}`, title: off ? `${d}구역 떨어짐 (사거리 ${range}). 무효가 된다` : '', on: { click: () => { D.main = { ...D.main, target: u.id }; redraw(); } } }, `${u.id === me ? '자신' : nm(u)} · ${ZONES[u.zone]}${off ? ' ✕' : ''}`);
+      }) : el('span', { class: 'hint' }, '고를 대상이 없다'));
+    }
+    // 보조
+    const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
+    const pots = pouchPotions(up, ch);
+    const subRow = el('div', { class: 'battle-actions sub' },
+      sb('none', '보조 없음'),
+      sb('move', '← 앞으로', { dir: -1 }, { disabled: meU.zone === 0 }),
+      sb('move', '뒤로 →', { dir: 1 }, { disabled: meU.zone === 2 }),
+      pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n}`, { item: id, target: me })),
+      !b.pvp ? sb('lure', '시선 끌기', {}, { title: '이번 라운드 적의 단일 공격을 내게로 (공명: 유인)' }) : null,
+      partnerU && !partnerU.dead && !b.pvp ? sb('cover', '엄호', { target: partnerU.id }, { title: '동료가 이번 라운드 받는 피해 0.7배 (공명: 보호)' }) : null,
+      up.char.position === 'supporter' && partnerU && !partnerU.dead && !b.pvp ? [sb('tune', '동료 과부하 ↓', { dir: -1 }, { disabled: !partnerU.over }), sb('tune', '동료 과부하 ↑', { dir: 1 }, { disabled: partnerU.over >= 3 })] : null);
+    const next = OVER[Math.min(3, (meU.over || 0) + 1)];
+    const toggles = el('div', { class: 'battle-actions toggles' },
+      el('label', { class: `tog${D.over ? ' on' : ''}${meU.over >= 3 ? ' off' : ''}` }, el('input', { type: 'checkbox', checked: D.over, disabled: meU.over >= 3, on: { change: (e) => { D.over = e.target.checked; redraw(); } } }),
+        ` 과부하 +1 → ${next.name} (판정 +${next.check}, 피해 ×${next.dmg}${next.veil ? ', 장막 +1' : ''}${next.pierce ? ', 장막 무시' : ''} · 반동 ${next.self}${next.dc ? `, 정신 판정 ${next.dc}` : ''})`),
+      b.pvp ? el('span', { class: 'hint' }, '대련: 선언은 늘 은밀') : el('label', { class: `tog${D.secret ? ' on' : ''}` }, el('input', { type: 'checkbox', checked: D.secret, on: { change: (e) => { D.secret = e.target.checked; redraw(); } } }), ' 은밀 선언 (동료에게 [???], 공명 없음)'));
+    // 공명 미리보기
+    const pv = resonanceOf(bt, { ...(b.decl || {}), [me]: D });
+    const resRow = b.pvp ? null : el('div', { class: 'res-preview' }, pv.length
+      ? pv.map((r) => el('span', { class: 'tag res' }, `공명 예상: ${RESONANCE[r.type].name}`))
+      : el('span', { class: 'hint' }, pDecl ? '공명 없음' : '동료 선언을 기다리는 중 · 공명: 표적+강타, 보호+과부하, 유인+저격, 해체+처형'));
+    return el('div', { class: 'decl-form' }, el('b', {}, '② 동시 선언'),
+      el('p', { class: 'hint' }, `메인 행동 하나 + 보조 행동 하나. 내 자리: ${ZONES[meU.zone]} · MP ${meU.mp}/${meU.maxMp}${meU.over ? ` · 과부하 ${OVER[meU.over].name}` : ''}`),
+      mainRow, cardRow, tgtRow, el('p', { class: 'hint' }, '보조'), subRow, toggles, resRow,
+      el('button', { type: 'button', class: 'primary decl-go', on: { click: () => act({ type: 'b-decl', decl: D }) } }, '선언'));
+  }
+
+  return [...head, el('div', { class: 'battle-board z3' }, board, el('div', { class: 'decl-side' }, ...panel))];
 }
 
 // 전투 기록과 전투 중 나눈 말: 왼쪽 전투 전용 창. 대화창처럼 말은 말풍선으로, 내 말은 오른쪽에.
@@ -1341,10 +1375,10 @@ function spawnPops(b, me) {
   ui.lastFx = maxId;
   const stack = {};
   for (const f of fresh) {
-    const cell = document.querySelector(`#story .grid [data-cell="${cellName(f.x, f.y)}"]`);
+    const cell = document.querySelector(`#story .zones [data-unit="${f.unit}"]`);
     if (!cell) continue;
     const r = cell.getBoundingClientRect();
-    const k = `${f.x},${f.y}`;
+    const k = f.unit;
     const n = stack[k] = (stack[k] || 0) + 1;
     const pop = el('div', { class: `pop ${f.kind}`, style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2 - (n - 1) * 22}px;animation-delay:${(n - 1) * 0.18}s` }, f.text);
     layer.append(pop);

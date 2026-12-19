@@ -505,9 +505,9 @@ export class GameHost {
       case 'unequip': return this.onUnequip(role, a.slot, a.idx);
       case 'drop': return this.onDrop(role, a.item, a.from);
       case 'title': return this.onMainTitle(role, a.t);
-      case 'b-move':
-      case 'b-act':
-      case 'b-end':
+      case 'b-decl':
+      case 'b-undo':
+      case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
       default:
@@ -1818,7 +1818,12 @@ export class GameHost {
           this.journal(r, { k: 'sys', t: `전력을 쓴 만큼 몸 안쪽이 상했다. (과부하 누적 ${p.vars.strain})` });
         }
       }
-      if (p.hp < p.maxHp * 0.35) this.setCond(r, 'bad', '큰 부상');
+      if (p.vars.overAfter) {
+        delete p.vars.overAfter;
+        p.vars.strain = (p.vars.strain || 0) + 1;
+        this.journal(r, { k: 'sys', t: `과부하 3단계의 후유증이 남았다. (과부하 누적 ${p.vars.strain})` });
+        this.setCond(r, 'bad', '과부하 후유증');
+      } else if (p.hp < p.maxHp * 0.35) this.setCond(r, 'bad', '큰 부상');
     }
   }
 
@@ -1962,32 +1967,42 @@ export class GameHost {
       this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[this.node(s.battleNode)?.boss], this.battleChecks());
     }
     if (fighting) {
-      // 전투 도중 저장: 그 턴부터 그대로 이어 간다
+      // 전투 도중 저장: 그 라운드부터 이어 간다
       const node = this.node(s.battleNode);
       this.battle = new Battle(this);
-      this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[node.boss], this.battleChecks());
-      const b = s.battle;
-      const cur = b.units.find((u) => u.id === b.turn?.unitId);
-      if (cur && cur.kind === 'player' && !cur.dead) {
-        s.phase = 'battle';
-        this.emit();
-      } else {
-        b.turnIdx = Math.max(-1, b.turnIdx - 1);
-        if (b.turnIdx < 0) { b.turnIdx = b.order.length - 1; b.round -= 1; }
-        s.phase = 'battle-enemy';
-        this.emit();
-        this.queue = this.queue.then(() => this.battle?.nextTurn()).catch((err) => console.error(err));
-      }
+      this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[node?.boss], this.battleChecks());
+      this.battle.resumeRun();
       return;
     }
     this.emit();
   }
 
   battleChecks() {
+    // 시험 전투에서 '단서를 다 안다'를 고르면 모든 조건이 참
+    if (this.s.test?.all) return { check: () => true, checkFor: () => true };
     return {
       check: (c) => meets(c, ctxUnion(this.s)),
       checkFor: (r, c) => meets(c, ctxFor(this.s, r)),
     };
+  }
+
+  // 시험 전투: 이야기 없이 보스 하나와 바로 붙는다 (저장하지 않는다)
+  async startTest(bossKey, all = false) {
+    const bosses = this.ch.bosses || {};
+    const boss = bossKey === 'spar' ? (bosses.spar || { pvp: true, name: '대련' }) : bosses[bossKey];
+    if (!boss) throw new Error(`보스 ${bossKey}를 찾지 못했어요.`);
+    this.s.test = { boss: bossKey, all };
+    addTestNodes(this.ch, bossKey);
+    for (const r of ROLES) { const p = this.s.players[r]; p.at = 'test-battle'; p.stage = 'battle'; p.know = p.know || {}; }
+    if (all) for (const r of ROLES) { const p = this.s.players[r]; for (const it of this.testItems(boss)) p.pouch[it] = (p.pouch[it] || 0) + 1; }
+    await this.startBattle('test-battle', bossKey === 'spar' ? boss : null);
+  }
+
+  testItems(boss) {
+    const out = [];
+    const walk = (c) => { if (!c || typeof c !== 'object') return; if (c.item) out.push(c.item); for (const k of ['any', 'all']) for (const x of c[k] || []) walk(x); };
+    for (const sp of boss.specials || []) walk(sp.if);
+    return out;
   }
 
   playerDied(role) {
@@ -2000,6 +2015,12 @@ export class GameHost {
     this.compileRecord(role, `${this.recordTitle(this.node(p.at)?.chap)} · 마지막 장`);
     this.log(`${p.char.name} 사망.`);
   }
+}
+
+// 시험 전투용 가짜 장면. 참가자 쪽 캠페인에도 같은 장면을 넣어야 화면이 그려진다
+export function addTestNodes(ch, bossKey) {
+  ch.nodes['test-battle'] = { type: 'battle', joint: true, boss: bossKey, win: 'test-end', lose: 'test-end', title: '시험 전투', place: '전투 시험장', text: [] };
+  ch.nodes['test-end'] = { joint: true, title: '시험 끝', place: '전투 시험장', text: ['시험 전투가 끝났다. 화면 위의 ‘다시 시작’으로 다른 보스와 붙어 볼 수 있다.'] };
 }
 
 // 일상·장비·대장간·백화점·경매·행운 줍기 (js/daily.js)

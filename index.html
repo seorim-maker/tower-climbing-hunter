@@ -96,6 +96,15 @@
             </div>
           </details>
         </div>
+        <div class="panel test-panel">
+          <h3>전투 시험장 (혼자)</h3>
+          <p class="hint">연결 없이 혼자 두 캐릭터를 번갈아 조작해 전투만 해 볼 수 있어요. 시험 전투는 저장되지 않아요.</p>
+          <div class="row">
+            <select id="solo-boss"></select>
+            <label><input type="checkbox" id="solo-all"> 이야기 단서·물건을 다 가진 상태</label>
+            <button id="btn-solo-test" class="primary" type="button">시험 전투 시작</button>
+          </div>
+        </div>
       </section>
 
       <!-- 2. 캐릭터 고르기 -->
@@ -107,6 +116,13 @@
           <div class="room-actions">
             <button id="btn-ready" class="primary" type="button" disabled>준비 완료</button>
             <span id="ready-state" class="hint"></span>
+          </div>
+          <div class="room-actions test-panel">
+            <span class="hint">이야기 없이 전투만:</span>
+            <select id="room-boss"></select>
+            <label><input type="checkbox" id="room-all"> 단서·물건 다 가진 상태</label>
+            <button id="btn-room-test" type="button" disabled>둘이 시험 전투</button>
+            <span id="room-test-note" class="hint"></span>
           </div>
         </div>
         <div id="resume-box" class="panel" hidden>
