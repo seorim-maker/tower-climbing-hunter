@@ -467,11 +467,99 @@ def false_table():
     return s
 
 
+def zero_hunger():
+    """10장 가슴 안쪽 부엌: 제0의 허기. 바닥에 고인 검은 국물이 일어선 입, 이빨 일곱 줄"""
+    s = SC.S['heart_table'](); s.t = dict(s.t, amb=.55)
+    cx = 205
+    n = s.noise(6, 4, 2, seed=11)
+    blob = (((s.X - cx) / 70) ** 2 + ((s.Y - 70) / 30) ** 2 + (n - .5) * .5 < 1) & (s.Y < 99)
+    s.fill(blob, hexc('0c0a10')); s.fill(blob & (n > .62), hexc('2a1e2a'), .8)
+    mouth = ((s.X - cx) / 46) ** 2 + ((s.Y - 66) / 14) ** 2 < 1
+    s.fill(mouth, hexc('3a0e16'))
+    for row in range(7):  # 이빨 일곱 줄
+        y0 = 53 + row * 3.6; w = 44 - abs(row - 3) * 5
+        for x in range(int(cx - w), int(cx + w), 5):
+            up = row < 4
+            tri = s.poly([(x, y0), (x + 4, y0), (x + 2, y0 + (3 if up else -3))])
+            s.fill(tri & mouth, hexc('f0e8dc'))
+    s.glowfill(s.disc(cx, 66, 4), hexc('ff4060'), .4)
+    for k in range(5): s.fill(s.line([(cx - 60 + k * 30, 96), (cx - 50 + k * 26, 84)], 2), hexc('0c0a10'), .9)  # 흘러내린 국물 발
+    s.lamps += [(cx, 66, 60, hexc('ff6070'), .4)]
+    return s
+
+
+def stair_maitre():
+    """11장 여섯 번째 층참: 흰 장갑의 급사장. 검은 연미복, 냅킨 얼굴, 칼날 같은 은 쟁반, 시종 둘"""
+    s = SC.S['stair_marble'](); s.t = dict(s.t, amb=.8)
+    cx = 205
+    body = s.poly([(cx - 14, 98), (cx - 12, 40), (cx - 18, 34), (cx + 18, 34), (cx + 12, 40), (cx + 14, 98)])
+    s.fill(body, hexc('121216')); s.fill(s.poly([(cx - 3, 34), (cx + 3, 34), (cx, 60)]), hexc('f4f4f8'))  # 셔츠
+    s.fill(s.poly([(cx - 12, 70), (cx - 18, 99), (cx - 8, 99)]) | s.poly([(cx + 12, 70), (cx + 18, 99), (cx + 8, 99)]), hexc('121216'))  # 연미복 꼬리
+    s.fill(s.rect(cx - 2, 36, cx + 2, 38), hexc('121216'))  # 나비넥타이
+    s.fill(s.rect(cx - 8, 14, cx + 8, 32), hexc('f4f4f8')); s.fill(s.poly([(cx - 9, 14), (cx + 9, 14), (cx, 8)]), hexc('ffffff'))  # 접힌 냅킨 얼굴
+    s.fill(s.line([(cx - 6, 20), (cx + 6, 26)]), hexc('c8c8d4'), .7)
+    s.fill(s.line([(cx - 16, 40), (cx - 30, 54), (cx - 24, 66)], 3), hexc('121216')); s.fill(s.disc(cx - 24, 68, 3), hexc('ffffff'))  # 흰 장갑
+    s.fill(s.line([(cx + 16, 40), (cx + 34, 48)], 3), hexc('121216')); s.fill(s.disc(cx + 36, 48, 3), hexc('ffffff'))
+    tray = ((s.X - (cx + 52)) / 22) ** 2 + ((s.Y - 44) / 4) ** 2 < 1
+    s.fill(tray, hexc('c8ccd8')); s.glowfill(tray & (s.Y > 45), hexc('ffffff'), .9)
+    for x in (130, 290): s.people([(x, 98, 1.8)], col='16161a'); s.fill(s.disc(x, 83, 2.6), hexc('f4f4f8')); s.fill(s.rect(x + 3, 88, x + 12, 89), hexc('d8dce8'))
+    s.lamps += [(cx + 52, 44, 70, hexc('f0f4ff'), .6)]
+    return s
+
+
+def sommelier():
+    """12장 연회장: 소믈리에 마르셀 오베르. 검은 조끼, 은 포도송이 배지, 공중에 선 포도주 칼날"""
+    s = SC.S['banquet_hall'](); s.t = dict(s.t, amb=.55)
+    cx = 205
+    body = s.poly([(cx - 14, 98), (cx - 12, 44), (cx - 16, 38), (cx + 16, 38), (cx + 12, 44), (cx + 14, 98)])
+    s.fill(body, hexc('f0ece4')); s.fill(s.poly([(cx - 12, 44), (cx + 12, 44), (cx + 11, 80), (cx - 11, 80)]), hexc('1a1418'))  # 검은 조끼
+    s.fill(s.rect(cx - 14, 80, cx + 14, 98), hexc('1a1418'))  # 긴 앞치마
+    s.fill(s.disc(cx - 6, 52, 1.6) | s.disc(cx - 4, 54, 1.4) | s.disc(cx - 8, 54, 1.4), hexc('d8dce8'))  # 은 포도송이
+    s.fill(s.disc(cx, 28, 8), hexc('e4c4a4')); s.fill(s.poly([(cx - 9, 24), (cx + 9, 24), (cx + 8, 18), (cx, 16), (cx - 8, 18)]), hexc('3a2a20'))  # 얼굴, 넘긴 머리
+    s.fill(s.rect(cx - 5, 27, cx - 2, 28) | s.rect(cx + 2, 27, cx + 5, 28), hexc('1a1418')); s.fill(s.line([(cx - 3, 32), (cx + 3, 31)]), hexc('8a3a3a'))
+    s.fill(s.line([(cx - 14, 44), (cx - 28, 56), (cx - 26, 40)], 3), hexc('f0ece4')); s.fill(s.disc(cx - 26, 38, 2.6), hexc('ffffff'))  # 흰 장갑
+    s.fill(s.rect(cx - 28, 24, cx - 24, 38), hexc('2a4a2a')); s.fill(s.rect(cx - 27, 20, cx - 25, 24), hexc('2a4a2a'))  # 병
+    s.fill(s.line([(cx + 14, 44), (cx + 30, 52)], 3), hexc('f0ece4')); s.fill(s.disc(cx + 31, 52, 2.4), hexc('e4c4a4'))  # 맨손
+    blade = s.poly([(cx + 34, 50), (cx + 40, 46), (cx + 92, 14), (cx + 86, 22)])
+    s.fill(blade, hexc('8a0e1e')); s.glowfill(blade & (s.noise(20, 20, 1, seed=3) > .6), hexc('ff4050'), .6)  # 포도주 칼날
+    for k in range(9): s.fill(s.disc(cx + 40 + k * 6, 60 + (k % 3) * 3, 1), hexc('a8101e'), .9)
+    s.lamps += [(cx + 60, 32, 80, hexc('ff5060'), .5)]
+    return s
+
+
+def rian():
+    """13장 최종전: 만찬의 설계자 리안 드 발루아. 은백발, 순백 연미복, 진홍 크라바트, 가느다란 은 검. 등 뒤로 검은 입이 피어오른다"""
+    s = SC.S['banquet_hall'](); s.t = dict(s.t, amb=.5)
+    cx = 205
+    n = s.noise(5, 5, 2, seed=21)
+    void = (((s.X - cx) / 120) ** 2 + ((s.Y - 30) / 40) ** 2 + (n - .5) * .6 < 1) & (s.Y < 70)
+    s.fill(void, hexc('08060c'), .9, lit=False)
+    vm = ((s.X - cx) / 80) ** 2 + ((s.Y - 22) / 10) ** 2 < 1
+    s.fill(vm, hexc('2a0a14'), .9)
+    for x in range(int(cx - 74), int(cx + 74), 6):
+        s.fill(s.poly([(x, 13), (x + 5, 13), (x + 2.5, 19)]) & vm, hexc('e8e0d4'), .8); s.fill(s.poly([(x + 2, 31), (x + 7, 31), (x + 4.5, 25)]) & vm, hexc('e8e0d4'), .8)
+    body = s.poly([(cx - 13, 98), (cx - 11, 46), (cx - 16, 40), (cx + 16, 40), (cx + 11, 46), (cx + 13, 98)])
+    s.fill(body, hexc('f8f6f2')); s.fill(body & (s.X > cx + 4), hexc('dcd8d2'))
+    s.fill(s.poly([(cx - 11, 72), (cx - 20, 99), (cx - 8, 99)]) | s.poly([(cx + 11, 72), (cx + 20, 99), (cx + 8, 99)]), hexc('f0ece6'))  # 연미복 꼬리
+    s.fill(s.poly([(cx - 4, 40), (cx + 4, 40), (cx + 2, 50), (cx - 2, 50)]), hexc('b01828'))  # 진홍 크라바트
+    s.fill(s.disc(cx + 6, 46, 1.4), hexc('ffd060'))  # 금 문장
+    s.fill(s.disc(cx, 30, 8), hexc('f0dcc8'))
+    hair = s.poly([(cx - 10, 26), (cx - 9, 20), (cx, 17), (cx + 9, 20), (cx + 10, 26), (cx + 12, 42), (cx + 8, 40), (cx + 7, 28), (cx - 7, 28), (cx - 8, 40), (cx - 12, 42)])
+    s.fill(hair, hexc('e8e8f0')); s.glowfill(hair & (s.X < cx), hexc('ffffff'), .3)
+    s.fill(s.rect(cx - 5, 29, cx - 2, 30) | s.rect(cx + 2, 29, cx + 5, 30), hexc('c01020')); s.glowfill(s.rect(cx - 5, 29, cx - 2, 30) | s.rect(cx + 2, 29, cx + 5, 30), hexc('ff2030'), .6)  # 적안
+    s.fill(s.line([(cx + 3, 34), (cx + 1, 35)]), hexc('a85858'))
+    s.fill(s.line([(cx + 15, 44), (cx + 30, 56)], 3), hexc('f8f6f2')); s.fill(s.disc(cx + 31, 57, 2.4), hexc('ffffff'))
+    s.fill(s.line([(cx + 32, 57), (cx + 86, 54)], 1), hexc('e8ecf4')); s.glowfill(s.line([(cx + 40, 57), (cx + 86, 54)]), hexc('ffffff'), .7)  # 은 검
+    s.fill(s.line([(cx - 15, 44), (cx - 24, 62), (cx - 18, 74)], 3), hexc('f8f6f2')); s.fill(s.rect(cx - 20, 74, cx - 16, 96), hexc('c8ccd8'))  # 은 칼집
+    s.lamps += [(cx, 40, 60, hexc('ffe8d0'), .25), (cx, 22, 90, hexc('ff3040'), .35)]
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart, sous_chef, spilled_course, false_table):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart, sous_chef, spilled_course, false_table, zero_hunger, stair_maitre, sommelier, rian):
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

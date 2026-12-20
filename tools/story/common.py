@@ -144,6 +144,21 @@ shop = [
 from daily import daily, MAP, GATE_EVENTS, GATE_BOSSES  # noqa: E402
 from daily_npc import TALK_NPCS, TALK_NODES  # noqa: E402
 TALK_NPCS = {**TALK_NPCS, **cairo.TALK_NPCS}
+# 19차: NPC가 대화 중에 공짜로 건넬 수 있는 물건 (캐릭터마다 max개까지, 하루 한 번). 건넨다고 말하면 실제로 아이템 창에 들어온다
+HANDS = {
+    "d_baek": {"riftSteel": {"max": 2}, "potion3": {"max": 2}, "coffee": {"max": 3}},
+    "d_song": {"riftSteel": {"max": 1}},
+    "d_haneul": {"mp3": {"max": 2}, "coffee": {"max": 3}},
+    "d_jaemin": {"potion3": {"max": 1}, "coffee": {"max": 3}},
+    "d_woojin": {"potion3": {"max": 1}},
+    "d_alex": {"potion3": {"max": 1}},
+    "d_charin": {"candy": {"max": 3}},
+    "d_karim": {"sunDate": {"max": 3}},
+    "d_layla": {"coffee": {"max": 2}},
+}
+for _k, _v in HANDS.items():
+    if _k in TALK_NPCS:
+        TALK_NPCS[_k]["hands"] = _v
 TALK_NODES = {**TALK_NODES, **cairo.TALK_NODES}
 import economy as eco  # noqa: E402
 

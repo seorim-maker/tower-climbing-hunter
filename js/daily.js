@@ -1052,6 +1052,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const p = this.s.players[role];
       const d = derive(p.char);
       const fx = eqFx(p, this.ch);
+      // 장비의 '최대 체력 +N'은 적힌 그대로 (바깥·전투 같은 눈금)
       const hp = d.maxHp + (fx.hp || 0);
       const mp = d.maxMp + (fx.mp || 0);
       const dh = hp - p.maxHp;

@@ -1,7 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES } from './game.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc } from './dom.js';
@@ -79,7 +79,7 @@ const ARTS = {
 };
 
 // 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
-const PX_ART = new Set([]);
+const PX_ART = new Set(['banquet_hall', 'ending_dawn']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
 // 날씨별 하늘 아이콘 (낮 / 저녁 / 밤)
 const WEATHER = {
@@ -114,9 +114,15 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table']);
+const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
+  // 19차 Part 4 (10~13장)
+  [/가슴 안쪽/, 'heart_table', 'c10'], [/대합실|지휘소/, 'tower_lobby', 'c10'], [/의료원/, 'hospital', 'c10'], [/한 숟가락/, 'hansukgarak', 'c10'], [/적철의 모루/, 'forge', 'c10'],
+  [/대합실 지붕/, 'snow_stairs', 'c11'], [/여섯 번째 층참/, 'stair_marble', 'c11'], [/일곱 번째 층참|74층 문 앞/, 'stair_top', 'c11'], [/층참|계단 중턱/, 'stair_landing', 'c11'],
+  ...['c12', 'c13'].flatMap((c) => [
+    [/상석 아래/, 'under_table', c], [/상석/, 'false_kings', c], [/주방/, 'banquet_kitchen', c], [/연회장/, 'banquet_hall', c], [/한 숟가락/, 'hansukgarak', c], [/대합실/, 'tower_lobby', c],
+  ]),
   // 18차 Part 3 서울 12월 (7~9장에서만)
   ...['c7', 'c8', 'c9'].flatMap((c) => [
     [/국장실/, 'jaemin_office', c], [/대회의실/, 'conf_room', c], [/백색실|지하 6층/, 'white_room', c], [/대합실/, 'tower_lobby', c],
@@ -1017,6 +1023,7 @@ export function renderMenus(tab, s, me, ch, act) {
           ...Object.entries(c.extra || {}).map(([k, v]) => el('div', {}, el('b', {}, String(v)), k === 'cook' ? '요리' : k))),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 보통 15 · 어려움 22 · 매우 어려움 28 · 극한 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
         el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
+          p.vars?.afterOver ? el('dt', {}, '과부하 후유증') : null, p.vars?.afterOver ? el('dd', { class: 'warn' }, `「${AFTER_NAMES[p.vars.afterOver.lv]}」 · 다음 전투 ${p.vars.afterOver.left}번까지 · ${AFTER_DESC[p.vars.afterOver.lv].split('. ').slice(1).join('. ')}`) : null,
           p.meal ? el('dt', {}, '음식 기운') : null, p.meal ? el('dd', {}, `${MEALS[p.meal.kind]?.name || ''} (${p.meal.name}): ${MEALS[p.meal.kind]?.desc || ''}`) : null,
           el('dt', {}, '장비'), el('dd', {}, equippedIds(p).length ? `${equippedIds(p).map((id) => ch.items[id]?.name || id).join(', ')} · ${fxText(eqFxOf(p, ch))}` : '없음 (얼굴이나 이름을 누르면 프로필 창에서 장착)')),
         Object.keys(p.rel || {}).length ? el('h3', {}, `NPC 신뢰도 (${p.char.name})`) : null,
@@ -1101,9 +1108,21 @@ function itemsTab(s, me, ch, act) {
   out.push(el('h3', {}, `주머니 ${pouchCount(p)} / ${POUCH_MAX}`),
     el('p', { class: 'hint' }, '몸에 지니는 물건. 전투 중이나 열악한 곳에서도 쓸 수 있다.'),
     pouch.length ? el('div', { class: 'inv-list' }, pouch.map(([id, n]) => itemRow(id, n, 'pouch', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+  // 인벤토리는 상점처럼 종류별로 본다 (주머니는 그대로)
+  const icat = ui.invCat || 'all';
+  const icount = (k) => (k === 'all' ? bag.length : bag.filter(([id]) => invCat(ch.items[id]) === k).length);
+  if (icat !== 'all' && !icount(icat)) ui.invCat = 'all';
+  const icat2 = ui.invCat || 'all';
+  const itabs = el('div', { class: 'shop-cats', role: 'tablist' }, INV_CATS.map(([k, name]) => el('button', {
+    type: 'button', role: 'tab', class: icat2 === k ? 'on' : '', 'aria-selected': icat2 === k ? 'true' : 'false', disabled: !icount(k),
+    on: { click: () => { ui.invCat = k; ui.rerenderMenus?.(); } },
+  }, name, el('span', { class: 'ct' }, ` ${icount(k)}`))));
+  const ishown = bag.filter(([id]) => icat2 === 'all' || invCat(ch.items[id]) === icat2)
+    .sort(([a], [b]) => INV_CATS.findIndex(([k]) => k === invCat(ch.items[a])) - INV_CATS.findIndex(([k]) => k === invCat(ch.items[b])));
   out.push(el('h3', {}, '인벤토리'),
     el('p', { class: 'hint' }, '얼마든지 넣어 둘 수 있는 짐. 주머니가 차면 새로 얻은 물건은 여기로 간다.'),
-    bag.length ? el('div', { class: 'inv-list' }, bag.map(([id, n]) => itemRow(id, n, 'bag', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+    bag.length ? itabs : null,
+    bag.length ? el('div', { class: 'inv-list' }, ishown.map(([id, n]) => itemRow(id, n, 'bag', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
   // 부엌이 있는 곳에서는 요리할 수 있다
   if (node?.kitchen && !harsh) {
     const ids = node.kitchen.recipes || Object.keys(ch.recipes || {});
@@ -1173,6 +1192,13 @@ export function shopCat(it) {
   if (it?.food) return 'food';
   if (it?.equip) return 'equip';
   return 'etc';
+}
+
+// 인벤토리 분류: 회복 / 음식 / 장비 / 재료 / 단서·기념품
+export const INV_CATS = [['all', '전체'], ['heal', '회복'], ['food', '음식'], ['equip', '장비'], ['mat', '재료'], ['etc', '단서·기타']];
+export function invCat(it) {
+  if (it?.material || it?.rare) return it?.food ? 'food' : 'mat';
+  return shopCat(it);
 }
 
 function shopTab(s, me, ch, act) {
@@ -1315,7 +1341,7 @@ function battleView(s, me, ch, act) {
     const tn = (id) => { const t = b.units.find((x) => x.id === id); return t ? (t.id === u.id ? '자신' : nm(t)) : ''; };
     const m = d.main || {};
     const mm = { attack: `공격 → ${tn(m.target)}`, skill: `「${kitSkill(up.char, m.id)?.name || up.char.skillName}」 → ${tn(m.target) || '자신'}`, ult: `★ 「${up.char.ult?.name}」${up.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`, card: `✦ ${(b.cardDefs || []).find((c) => c.id === m.id)?.label || ''}`, focus: '방어 집중', wait: '대기', impulse: '충동' }[m.kind] || '대기';
-    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `틈새 도약 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}` }[d.sub?.kind];
+    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `틈새 도약 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서' }[d.sub?.kind];
     const mv = d.move ? `이동 ${d.move < 0 ? '←' : '→'} · ` : '';
     return `${mv}${mm}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret ? ' · 은밀' : ''}`;
   };
@@ -1399,7 +1425,7 @@ function battleView(s, me, ch, act) {
       mvb(-1, `← ${meU.zone > 0 ? `${ZONES[meU.zone - 1]}번 칸으로` : '앞으로'} (1칸)`, meU.zone === 0),
       mvb(1, `${meU.zone < ZONES.length - 1 ? `${ZONES[meU.zone + 1]}번 칸으로` : '뒤로'} → (1칸)`, meU.zone >= ZONES.length - 1));
     // 보조
-    const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) && (extra.recipe == null || D.sub.recipe === extra.recipe) && (extra.target == null || D.sub.target === extra.target) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
+    const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) && (extra.recipe == null || D.sub.recipe === extra.recipe) && (extra.target == null || D.sub.target === extra.target) && (extra.id == null || D.sub.id === extra.id) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
     const pots = pouchPotions(up, ch);
     const dishes = Object.entries(up.pouch || {}).filter(([id, n]) => n > 0 && ch.items[id]?.dish);
     const leap = (kit || []).find((k) => k.fx === 'leap');
@@ -1410,6 +1436,7 @@ function battleView(s, me, ch, act) {
       pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} (자신)`, { item: id, target: me })),
       dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 ×${n} (자신)`, { item: id, target: me }, { title: dishText(ch.items[id].dish) })),
       partnerU && !partnerU.dead ? dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 → ${partnerU.name} (같은 칸)`, { item: `${id}`, target: partnerU.id }, { disabled: partnerU.zone !== meU.zone, title: dishText(ch.items[id].dish) })) : null,
+      cards.filter((c) => c.clue && !b.used?.[c.id]).map((c) => sb('clue', `✦ ${c.label} (보조 · 사거리 ${rangeWord(c.range)})`, { id: c.id }, { title: c.desc })),
       cookable.map(([rid, rc]) => sb('cook', `즉석 조리 「${rc.name}」 → ${partnerU && !partnerU.dead ? partnerU.name : '자신'} (옆 칸까지 · 전투마다 1번)`, { recipe: rid, target: partnerU && !partnerU.dead ? partnerU.id : me }, { title: `요리 판정. ${dishText(rc.dish)}` })),
       !b.pvp ? sb('lure', '시선 끌기 (자신)', {}, { title: '이번 라운드 적의 단일 공격을 내게로 (공명: 유인)' }) : null,
       partnerU && !partnerU.dead && !b.pvp ? sb('cover', '엄호 (동료 · 거리 무관)', { target: partnerU.id }, { title: '동료가 이번 라운드 받는 피해 0.7배 (공명: 보호)' }) : null,

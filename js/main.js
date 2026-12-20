@@ -2,7 +2,7 @@
 import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL, MODELS } from './npc-ai.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
-import { GameHost, other, swapRoles, addTestNodes } from './game.js';
+import { GameHost, other, swapRoles, addTestNodes, clockLabel } from './game.js';
 import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
@@ -565,7 +565,7 @@ function phoneRooms(s, me) {
   const seen = s.chatRead?.[other(me)] || 0;
   for (const m of s.chat || []) {
     if (m.to && m.to !== me) continue;
-    const msg = { ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
+    const msg = { ts: m.ts, day: m.day ?? null, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
     // 단체방: 이야기 속에서 생긴 방. 보낸 사람 이름을 말풍선 위에
     if (m.room) {
       const g = s.groups?.[m.room];
@@ -590,7 +590,9 @@ function phoneRooms(s, me) {
   }
   for (const m of phoneMsgs) if (m.sys && m.ts > (state.gameStartTs || 0)) rooms.get('partner').msgs.push(m);
   for (const r of rooms.values()) r.msgs.sort((a, b) => a.ts - b.ts);
-  return [...rooms.values()];
+  // 카톡처럼 최근에 말이 오간 방이 위로
+  const lastTs = (r) => r.msgs.filter((m) => !m.sys).at(-1)?.ts || 0;
+  return [...rooms.values()].sort((a, b) => lastTs(b) - lastTs(a));
 }
 function avatar(r) {
   const d = document.createElement('div');
@@ -649,7 +651,17 @@ function renderPhone() {
   const log = $('phone-log');
   const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
   const top = log.scrollTop;
-  log.replaceChildren(...room.msgs.map(phoneEl));
+  // 날짜가 바뀌는 곳마다 구분선 (게임 속 날짜. 예전 메시지는 실제 날짜)
+  const dayKey = (m) => (m.day != null ? `d${m.day}` : new Date(m.ts || 0).toDateString());
+  const dayName = (m) => (m.day != null ? clockLabel({ day: m.day, hour: 9 }).date : new Date(m.ts || 0).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }));
+  const nodes = [];
+  let lastKey = null;
+  for (const m of room.msgs) {
+    const k = dayKey(m);
+    if (k !== lastKey) { const d = document.createElement('div'); d.className = 'msg-day'; d.textContent = dayName(m); nodes.push(d); lastKey = k; }
+    nodes.push(phoneEl(m));
+  }
+  log.replaceChildren(...nodes);
   if (!room.msgs.length) { const e = document.createElement('div'); e.className = 'msg sys'; e.textContent = room.readOnly ? '받은 문자가 없어요.' : '메시지를 보내 보세요.'; log.append(e); }
   log.scrollTop = atBottom || room.msgs.at(-1)?.me ? log.scrollHeight : top;
 }

@@ -350,7 +350,14 @@ function mapView(s, me, ch, node, act) {
   // 옆 칸: 고른 곳에서 할 일
   let side;
   if (dui.spot === 'gate' && evOk) side = gateCard(ev, s, me, ch, act);
-  else if (dui.spot && spots[dui.spot]?.cat === 'story') side = el('div', { class: 'map-side' }, el('h3', {}, spots[dui.spot].name), el('p', { class: 'hint' }, spots[dui.spot].desc || ''), hubGoCard(s, me, ch, act, { compact: true, bare: true }));
+  else if (dui.spot && spots[dui.spot]?.cat === 'story') {
+    // 이야기 장소(대합실 등)에도 그날 할 일이 있으면 먼저 보여 주고, 이야기 진행은 그 아래에
+    const list = (bySpot[dui.spot] || []).slice().sort((a, b) => (extraIds.has(b.id) ? 1 : 0) - (extraIds.has(a.id) ? 1 : 0));
+    side = el('div', { class: 'map-side' }, el('h3', {}, spots[dui.spot].name), el('p', { class: 'hint' }, spots[dui.spot].desc || ''),
+      list.length ? el('div', { class: 'day-opts one' }, list.map((o) => optBtn(o, s, me, ch, act, { today: extraIds.has(o.id) }))) : null,
+      list.length ? el('p', { class: 'hint dh' }, '할 일을 마쳤으면 이야기를 이어 간다') : null,
+      hubGoCard(s, me, ch, act, { compact: true, bare: true }));
+  }
   else if (dui.spot) {
     const sp = spots[dui.spot] || { name: dui.spot };
     const list = (bySpot[dui.spot] || []).slice().sort((a, b) => (extraIds.has(b.id) ? 1 : 0) - (extraIds.has(a.id) ? 1 : 0));

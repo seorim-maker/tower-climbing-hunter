@@ -1025,3 +1025,6 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .bgm-wrap:hover .bgm-pop, .bgm-wrap:focus-within .bgm-pop { display: inline-flex; }
 .bgm-pop input { width: 120px; }
 .bgm-pop output { font-size: 12px; color: #5a6480; min-width: 2em; text-align: right; }
+
+/* 채팅 날짜 구분선 (카톡식) */
+.msg-day { align-self: center; margin: 10px 0 4px; padding: 2px 12px; border-radius: 999px; background: rgba(40, 50, 90, 0.10); color: var(--quiet); font-size: 11.5px; }

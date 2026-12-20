@@ -152,6 +152,23 @@ TH = {
  'snownight': dict(sky=[(0, '1a1a2e'), (40, '2e2c44'), (70, '4a4660'), (90, '5c5872')], glow=(205, 40, 'f0e8ff', .2), moon=None, stars=0,
                    cloud=('2a2840', '6a6684'), haze='4e4a66', amb=.66, ambc=(.92, .9, 1.08), lamp='ffd080', win='ffe0a0', snow=True,
                    b1='2e2c42', b2='242236', b3='161626', ground='e4e6f0', wall='5a5868', wall2='484656', floor='4a4448', ceil='22202e', trim='8a84b0'),
+ # ===== 19차 Part 4 =====
+ # 가슴 안쪽 식탁: 작은 부엌, 창밖이 하얀 막
+ 'heart': dict(sky=[(0, 'f4f2ee'), (90, 'ffffff')], glow=(205, 40, 'fff4e0', .2), moon=None, stars=0,
+               cloud=('f0eee8', 'ffffff'), haze='f4f0e8', amb=.82, ambc=(1.06, .98, .9), lamp='ffcc80', win='fff8e8',
+               b1='5a4a40', b2='4a3c34', b3='2a2220', ground='6a5040', wall='c8a888', wall2='a88a6c', floor='6a4c36', ceil='4a3a30', trim='8a5a3a'),
+ # 눈 계단: 구름 위 높은 하늘. 새벽은 분홍·금, 그림자는 청회색
+ 'stairsky': dict(sky=[(0, '3a5084'), (30, '6a84b4'), (58, 'c8b4c8'), (76, 'f4d4bc'), (90, 'fff0dc')], glow=(70, 70, 'ffe0b0', .4), moon=None, stars=0,
+                  cloud=('c8c8dc', 'fff4ec'), haze='e0d8e4', amb=1.0, ambc=(1.0, .98, 1.04), lamp='ffd890', win='fff0d8',
+                  b1='2a2a36', b2='20202c', b3='14141c', ground='f2f2f8', wall='1c1c26', wall2='14141c', floor='e8e8f0', ceil='2a2a36', trim='9aa4c8'),
+ # 계단 끝 저녁·밤: 별이 많은 남보라
+ 'stairdusk': dict(sky=[(0, '141634'), (34, '2e2e5a'), (60, '6a5a84'), (78, 'd89a8a'), (90, 'f4c0a0')], glow=(330, 74, 'ffb090', .35), moon=None, stars=40,
+                   cloud=('4a4a72', 'e8b0a0'), haze='7a6a8a', amb=.78, ambc=(.96, .9, 1.06), lamp='ffd080', win='ffe0b0',
+                   b1='24243a', b2='1c1c30', b3='101020', ground='d8d8ec', wall='1c1c2a', wall2='14141e', floor='c8c8dc', ceil='1a1a28', trim='b8c0e0'),
+ # 74층 거짓된 왕의 연회장: 끝없는 흰 대리석, 촛불 금빛, 천장은 어둠과 눈송이 샹들리에
+ 'feast74': dict(sky=[(0, '0c0a10'), (40, '18141c'), (75, '2a2228'), (90, '3a2e30')], glow=(205, 40, 'ffe0a0', .25), moon=None, stars=0,
+                 cloud=('18141c', '3a2e30'), haze='2a2228', amb=.62, ambc=(1.08, .98, .86), lamp='ffd070', win='ffe8b0',
+                 b1='3a3034', b2='2a2226', b3='161214', ground='e8e4e0', wall='d8d2cc', wall2='b8b0a8', floor='e4e0dc', ceil='0c0a10', trim='c8a050'),
 }
 
 class Scene(Canvas):

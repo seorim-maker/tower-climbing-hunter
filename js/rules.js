@@ -91,12 +91,29 @@ export function fitStatsToGrade(stats, gradeKey) {
   return out;
 }
 
+// 예전 바깥 체력·마력 눈금 (이야기 효과·물약 수치가 이 눈금으로 적혀 있다)
+export function legacyMax(c) {
+  const g = GRADES[c.grade];
+  return { hp: c.maxHp ?? 14 + combatStat(c.stats.str) * 2 + g.hp, mp: c.maxMp ?? 3 + combatStat(c.stats.mind) + g.mp };
+}
+// 전투 체력·마력 (19차부터 바깥에서도 이 눈금 하나만 쓴다)
+export function combatMax(c) {
+  const st = (k) => Number(c.stats?.[k]) || 0;
+  return {
+    hp: c.combat?.maxHp ?? 50 + st('str') * 2 + Math.floor(st('mind') * 1.5) + ({ tank: 30, dealer: 10 }[c.position] || 0),
+    mp: c.combat?.maxMp ?? 60 + st('mind') * 2,
+  };
+}
+// 예전 눈금 수치 → 지금 눈금 (이야기의 hp -20 같은 수치에 곱한다)
+export function hpScale(c) { const a = combatMax(c), b = legacyMax(c); return { hp: a.hp / b.hp, mp: a.mp / b.mp }; }
+
 export function derive(c) {
   const g = GRADES[c.grade];
+  const cm = combatMax(c);
   return {
-    // 제작 패키지 캐릭터는 최대 HP·MP가 정해져 있다 (50 + 근력×2 + 정신×1.5 + 보정 / 60 + 정신×2)
-    maxHp: c.maxHp ?? 14 + combatStat(c.stats.str) * 2 + g.hp,
-    maxMp: c.maxMp ?? 3 + combatStat(c.stats.mind) + g.mp,
+    // 바깥 HP·MP = 전투 HP·MP (같은 눈금)
+    maxHp: cm.hp,
+    maxMp: cm.mp,
     checkBonus: g.bonus,
     uniqueUses: g.unique,
     mainStat: SKILL_TYPES[c.skillType].stat,

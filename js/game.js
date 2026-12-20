@@ -9,7 +9,7 @@
 // - 기록: 각자 본 장면, 고른 행동, 직접 쓴 대사가 일지에 쌓이고, 층(챕터)이 끝날 때 한 장으로 묶인다.
 import { koFix, fmtG } from './ko.js';
 export { koFix };
-import { GRADES, derive, statVal, statName, checkBonus, dcName, COND } from './rules.js';
+import { GRADES, derive, statVal, statName, checkBonus, dcName, COND, hpScale } from './rules.js';
 import { Battle } from './battle.js';
 import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
 
@@ -30,6 +30,12 @@ export const other = (role) => (role === 'host' ? 'guest' : 'host');
 
 const FORCE_PENALTY = 4;
 export const OVER_NAMES = ['안정', '미열', '가속', '임계', '붕괴 직전', '과부하 폭주'];
+// 과부하 후유증 (전투가 과부하 상태로 끝나면 남는다)
+export const AFTER_NAMES = ['', '회로 열감', '경련', '회로 손상'];
+export const AFTER_DESC = ['',
+  '마력 40% 잃음. 다음 전투 명중 −2, 최대 MP −15%, 과부하 반동 1.5배',
+  '마력 70%·체력 12% 잃음, 컨디션 나쁨. 다음 전투 2번 명중 −4, 최대 MP −30%, 반동 2배',
+  '마력 전부·체력 25% 잃음, 컨디션 나쁨. 다음 전투 3번 명중 −6, 최대 MP −45%, 반동 2.5배, 과부하 3단계 못 씀'];
 export const NPC_NAMES = { baek: '백도현', alex: '알렉산드르', song: '송만석', charin: '차린', jaemin: '도재민', haneul: '강하늘', woojin: '권우진', rian: '리안 드 발루아', karim: '카림', layla: '라일라' };
 // 선물: NPC 이름 → 신뢰도(p.rel, 캐릭터마다) 열쇠
 const NPC_REL_KEY = { '백도현': 'baek', '알렉산드르 코르네예프': 'alex', '송만석': 'song', '차린': 'charin', '도재민': 'jaemin', '강하늘': 'haneul', '권우진': 'woojin', '카림 엘사예드': 'karim', '라일라 하산': 'layla' };
@@ -337,7 +343,7 @@ export class GameHost {
     const d = derive(char);
     return {
       charId: char.id, char,
-      hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp,
+      hp: d.maxHp, maxHp: d.maxHp, mp: d.maxMp, maxMp: d.maxMp, hpScale: 2,
       uniqueLeft: d.uniqueUses, forceLeft: 2, dead: false, titles: [],
       items: { ...(char.bag || {}) }, pouch: { ...(char.items || {}) }, know: {},
       gold: char.gold ?? 0, food: 80, memos: [], meal: null,
@@ -405,7 +411,9 @@ export class GameHost {
   // ---------- 폰 메시지 ----------
 
   pushChat(m) {
-    this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), ...m });
+    // 게임 속 날짜도 적어 둔다 (채팅창에서 날짜별로 나눠 보여 준다)
+    const day = m.day ?? this.s.players[m.from]?.clock?.day ?? this.s.players.host?.clock?.day ?? null;
+    this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), day, ...m });
     if (this.s.chat.length > 1000) this.s.chat.shift();
   }
 
@@ -482,10 +490,11 @@ export class GameHost {
   }
 
   // Part 2(4장)부터 시작: Part 1 세이브(내보낸 JSON의 s)를 그대로 잇거나, 없으면 캠페인의 기본 프리셋
-  // Part 2 세이브(6장 끝에서 받은 파일)면 Part 3(7장)부터
+  // Part 2 세이브(6장 끝에서 받은 파일)면 Part 3(7장)부터, Part 3 세이브(9장 끝)면 Part 4(10장)부터
   async startPart2(saved = null) {
-    const p3 = saved?.partDone >= 2 && this.ch.part3 && this.node(this.ch.part3);
-    const to = p3 ? this.ch.part3 : this.ch.part2;
+    const p4 = saved?.partDone >= 3 && this.ch.part4 && this.node(this.ch.part4);
+    const p3 = p4 || (saved?.partDone >= 2 && this.ch.part3 && this.node(this.ch.part3));
+    const to = p4 ? this.ch.part4 : p3 ? this.ch.part3 : this.ch.part2;
     if (!to || !this.node(to)) throw new Error('Part 2 시작 장면이 없어요.');
     if (saved?.players) {
       const s = structuredClone(saved);
@@ -521,6 +530,7 @@ export class GameHost {
     }
     this.s.part2 = true;
     if (p3) this.s.part3 = true;
+    if (p4) this.s.part4 = true;
     for (const r of ROLES) {
       const p = this.s.players[r];
       if (p.dead) continue;
@@ -762,6 +772,7 @@ export class GameHost {
         if (n) extra.push({ n: n * choice.sharedBonus, why: `공유된 비밀 ${n}장` });
       }
       if ((p.vars.over || 0) >= 3) extra.push({ n: -2, why: '과부하 임계' });
+      if (p.vars.afterOver?.lv) extra.push({ n: -p.vars.afterOver.lv, why: `과부하 후유증 「${AFTER_NAMES[p.vars.afterOver.lv]}」` });
       if (p.vars.nextCheck) { extra.push({ n: p.vars.nextCheck, why: p.vars.nextCheckWhy || '준비' }); delete p.vars.nextCheck; delete p.vars.nextCheckWhy; }
       let dc = choice.dc;
       for (const d of choice.dcIf || []) if (meets(d.if, ctx)) { dc += d.n; extra.push({ n: 0, why: `${d.why || '조건'}: 난이도 ${d.n > 0 ? '+' : ''}${d.n}` }); }
@@ -840,14 +851,17 @@ export class GameHost {
       }
     }
     // 이야기 속 부상으로는 죽지 않는다 (1은 남긴다). 목숨이 걸린 결과만 lethal로 표시한다.
-    if (r.hp) p.hp = Math.min(p.maxHp, Math.max(r.lethal ? 0 : Math.min(1, p.hp), p.hp + r.hp));
-    if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + r.mp));
+    // 이야기의 hp·mp 수치는 예전 눈금으로 적혀 있다 → 지금 눈금(전투와 같은)으로 늘려서 적용
+    const K = hpScale(p.char);
+    if (r.hp) p.hp = Math.min(p.maxHp, Math.max(r.lethal ? 0 : Math.min(1, p.hp), p.hp + Math.round(r.hp * K.hp)));
+    if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + Math.round(r.mp * K.mp)));
     if (r.hpTo != null) p.hp = Math.max(0, Math.min(p.maxHp, r.hpTo));
-    if (r.maxHp) { p.maxHp += r.maxHp; p.hp += r.maxHp; }
+    if (r.maxHp) { const d = Math.round(r.maxHp * K.hp); p.maxHp += d; p.hp += d; }
     if (r.hpFull) p.hp = p.maxHp;
     if (r.mpPct) p.mp = Math.max(0, Math.min(p.maxMp, Math.max(p.mp, Math.round(p.maxMp * r.mpPct))));
     // 과부하 0~5단계 · 침식 0~100% (전투 밖에서도 남는다)
     if (r.over) this.addOver(role, r.over);
+    if (r.easeAfter) this.easeAftermath(role, '의료원 진료');
     if (r.overTo != null) p.vars.over = Math.max(0, Math.min(5, r.overTo));
     if (r.ero) this.addEro(role, r.ero);
     // NPC 신뢰도 (캐릭터마다 따로 쌓인다)
@@ -970,6 +984,40 @@ export class GameHost {
       this.toast(`${p.char.name}이(가) 비밀을 털어놓았다: ${sec.title}`, o);
     }
     this.emit();
+  }
+
+  // 전투가 과부하 상태로 끝났을 때. 1단계 열감, 2단계 경련, 3단계 회로 손상
+  overAftermath(role, lv) {
+    const p = this.s.players[role];
+    const cur = p.vars.afterOver;
+    const nlv = Math.min(3, Math.max(cur?.lv || 0, lv) + (cur ? 1 : 0));
+    const left = { 1: 1, 2: 2, 3: 3 }[nlv];
+    p.vars.afterOver = { lv: nlv, left: Math.max(left, cur?.left || 0) };
+    const name = AFTER_NAMES[nlv];
+    if (nlv === 1) {
+      p.mp = Math.round(p.mp * 0.6);
+    } else if (nlv === 2) {
+      p.mp = Math.round(p.mp * 0.3);
+      p.hp = Math.max(1, p.hp - Math.round(p.maxHp * 0.12));
+      this.setCond(role, 'bad', '과부하 후유증 (경련)');
+    } else {
+      p.mp = 0;
+      p.hp = Math.max(1, p.hp - Math.round(p.maxHp * 0.25));
+      p.vars.strain = (p.vars.strain || 0) + 1;
+      this.setCond(role, 'bad', '과부하 후유증 (회로 손상)');
+    }
+    this.journal(role, { k: 'sys', t: `과부하 ${lv}단계로 전투가 끝났다. 후유증 「${name}」: ${AFTER_DESC[nlv]} (다음 전투 ${p.vars.afterOver.left}번까지. 「백야」 회복제나 의료원 진료로 한 단계 낫는다)` });
+    this.toast(`후유증 「${name}」`, role);
+  }
+
+  // 후유증 한 단계 낫기 (백야 회복제·의료원)
+  easeAftermath(role, why) {
+    const p = this.s.players[role];
+    const a = p.vars.afterOver;
+    if (!a) return;
+    a.lv -= 1;
+    if (a.lv <= 0) { delete p.vars.afterOver; this.journal(role, { k: 'sys', t: `${why}: 과부하 후유증이 나았다.` }); }
+    else this.journal(role, { k: 'sys', t: `${why}: 과부하 후유증이 「${AFTER_NAMES[a.lv]}」(으)로 가벼워졌다.` });
   }
 
   addOver(role, n) {
@@ -1295,7 +1343,8 @@ export class GameHost {
     const shop = Object.entries(npc.sells || {}).map(([id, price]) => ({ id, name: this.ch.items?.[id]?.name || id, price }));
     const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
     const memory = this.npcMemory(npc.name, this.s.players[role].at);
-    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
+    const hands = this.npcHands(role, npc);
+    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop, hands })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
       this.queue = this.queue.then(() => {
         if (!this.talkStillHere(role, st, node)) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
         // 잠깐 끊긴 것이면 한 번 더 묻는다 (키가 없거나 거부된 건 다시 물어도 같다)
@@ -1313,13 +1362,14 @@ export class GameHost {
         // 돈은 실제로 건넨 것(물건·새 정보)이 있을 때만 받는다. 건넬 게 없으면 돈이 오가지 않는다
         const after = () => {
           if (ai?.show) this.talkShow(role, npc, ai.show);
+          if (ai?.hand) this.talkHand(role, st, npc, ai.hand);
           if (ai?.give && npc.sells?.[ai.give] != null) this.talkSell(role, st, npc, ai.give, npc.sells[ai.give]);
           else if (ai?.charge > 0) {
             if (tp && fresh) this.talkCharge(role, st, npc, tp.price || ai.charge);
             else if (ai?.show) this.talkCharge(role, st, npc, ai.charge);
             else this.talkPush(role, { kind: 'act', who: '', t: `(${npc.name}에게 건네받을 물건이나 새 정보가 없어서 돈은 오가지 않았다)` });
           }
-          if (ai?.show || ai?.charge > 0 || ai?.give) this.emit();
+          if (ai?.show || ai?.charge > 0 || ai?.give || ai?.hand) this.emit();
         };
         // AI가 주제를 알아챘으면 AI 자신의 말로 털어놓는다. 주제의 효과(메모·신뢰 등)만 게임이 붙인다.
         // AI가 말을 비워 두었을 때만 정해진 대사를 쓴다
@@ -1362,6 +1412,29 @@ export class GameHost {
     }
     p.gold -= g;
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) ${npc.name}에게 ${g} G를 건넸다. (남은 돈 ${p.gold} G)` });
+  }
+
+  // NPC가 공짜로 건넬 수 있는 물건과 이 캐릭터에게 남은 개수
+  npcHands(role, npc) {
+    const p = this.s.players[role];
+    const got = p.vars?.npcHand?.[npc.name] || {};
+    return Object.entries(npc.hands || {}).filter(([id]) => this.ch.items?.[id]).map(([id, h]) => ({ id, name: this.ch.items[id].name, left: Math.max(0, (h.max ?? 1) - (got[id] || 0)) }));
+  }
+
+  // NPC가 건넨 물건: 말만이 아니라 실제로 아이템 창에 넣는다 (캐릭터마다 개수 제한)
+  talkHand(role, st, npc, itemId) {
+    const taker = [...(st.log || [])].reverse().find((e) => e.kind === 'player')?.role || role;
+    const p = this.s.players[taker];
+    const it = this.ch.items?.[itemId];
+    const h = npc.hands?.[itemId];
+    if (!p || !it || !h) return;
+    p.vars ||= {};
+    const got = ((p.vars.npcHand ||= {})[npc.name] ||= {});
+    if ((got[itemId] || 0) >= (h.max ?? 1)) return;
+    got[itemId] = (got[itemId] || 0) + 1;
+    p.items[itemId] = (p.items[itemId] || 0) + 1;
+    this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) ${npc.name}에게서 「${it.name}」을(를) 받았다. (아이템 창에 들어갔다)` });
+    this.toast(`「${it.name}」 받음`, taker);
   }
 
   // NPC가 파는 물건: 목록의 값을 받고 물건을 건넨다 (값은 게임이 정한다)
@@ -1655,17 +1728,18 @@ export class GameHost {
     this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
     if (it.use.abs) {
       // 적힌 수치 그대로 (제작 패키지 소모품)
-      if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + it.use.hp);
-      if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + it.use.mp);
+      if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * hpScale(p.char).hp));
+      if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + Math.round(it.use.mp * hpScale(p.char).mp));
       if (it.use.over) this.addOver(role, it.use.over);
       if (it.use.ero) this.addEro(role, it.use.ero);
       this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 썼다. (${it.desc})` });
       return this.emit();
     }
-    if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * GRADES[p.char.grade].power));
-    if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + Math.round(it.use.mp * GRADES[p.char.grade].power / 2));
+    const K = hpScale(p.char);
+    if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * GRADES[p.char.grade].power * K.hp));
+    if (it.use.mp) p.mp = Math.min(p.maxMp, p.mp + Math.round(it.use.mp * GRADES[p.char.grade].power / 2 * K.mp));
     // 최상급: 몸을 통째로 되돌린다 (컨디션까지)
-    if (it.use.full) { p.hp = p.maxHp; p.mp = p.maxMp; if (p.cond === 'bad') this.setCond(role, 'normal', `「${it.name}」`); }
+    if (it.use.full) { p.hp = p.maxHp; p.mp = p.maxMp; if (p.cond === 'bad') this.setCond(role, 'normal', `「${it.name}」`); this.easeAftermath(role, `「${it.name}」`); }
     if (it.use.mpFull) p.mp = p.maxMp;
     if (it.use.food) p.food = Math.min(FOOD_MAX, (p.food || 0) + it.use.food);
     this.journal(role, { k: 'sys', t: `「${it.name}」을(를) 썼다.` });
@@ -1692,11 +1766,11 @@ export class GameHost {
     this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
     p.food = Math.min(FOOD_MAX, (p.food || 0) + (f.sat || 20));
     const tier = f.tier || 3;
-    const pw = GRADES[p.char.grade].power;
+    const pw = GRADES[p.char.grade].power * hpScale(p.char).hp;
     const notes = [];
     const heal = { 5: 20, 4: 8, 3: 3 }[tier];
     if (heal) { const h = Math.round(heal * pw); p.hp = Math.min(p.maxHp, p.hp + h); notes.push(`체력 +${h}`); }
-    if (tier === 5) { const m = Math.round(4 * pw); p.mp = Math.min(p.maxMp, p.mp + m); notes.push(`MP +${m}`); }
+    if (tier === 5) { const m = Math.round(4 * GRADES[p.char.grade].power * hpScale(p.char).mp); p.mp = Math.min(p.maxMp, p.mp + m); notes.push(`MP +${m}`); }
     if (f.bad) { const h = Math.round(3 * pw); p.hp = Math.max(1, p.hp - h); notes.push(`체력 -${h}`); }
     const kind = tier === 5 ? 'divine' : tier === 4 ? 'good' : f.bad ? 'bad' : null;
     if (it.dish) {
@@ -2220,12 +2294,13 @@ export class GameHost {
           this.journal(r, { k: 'sys', t: `전력을 쓴 만큼 몸 안쪽이 상했다. (과부하 누적 ${p.vars.strain})` });
         }
       }
-      if (p.vars.overAfter) {
-        delete p.vars.overAfter;
-        p.vars.strain = (p.vars.strain || 0) + 1;
-        this.journal(r, { k: 'sys', t: `과부하 3단계의 후유증이 남았다. (과부하 누적 ${p.vars.strain})` });
-        this.setCond(r, 'bad', '과부하 후유증');
-      } else if (p.hp < p.maxHp * 0.35) this.setCond(r, 'bad', '큰 부상');
+      // 과부하 후유증: 전투가 끝난 순간의 과부하 단계만큼 몸에 남는다. 다음 전투들까지 이어진다
+      const endOver = Math.max(u?.over || 0, p.vars.overAfter ? 3 : 0);
+      delete p.vars.overAfter;
+      const prev = p.vars.afterOver;
+      if (prev) { prev.left -= 1; if (prev.left <= 0) { delete p.vars.afterOver; this.journal(r, { k: 'sys', t: '과부하 후유증이 가라앉았다.' }); } }
+      if (endOver > 0) this.overAftermath(r, endOver);
+      else if (p.hp < p.maxHp * 0.35) this.setCond(r, 'bad', '큰 부상');
     }
   }
 
@@ -2338,6 +2413,11 @@ export class GameHost {
     for (const r of ROLES) {
       const p = s.players[r];
       p.vars = p.vars || {};
+      // 예전 저장: 바깥 HP·MP가 전투와 다른 눈금이었다 → 같은 비율로 전투 눈금에 맞춘다
+      if (p.hpScale !== 2 && p.char) {
+        p.rescale = { hp: p.maxHp ? (p.hp ?? 0) / p.maxHp : 1, mp: p.maxMp ? (p.mp ?? 0) / p.maxMp : 1 };
+        p.hpScale = 2;
+      }
       // 예전 저장: NPC 신뢰도를 둘이 함께 썼다 → 캐릭터마다 같은 값에서 출발
       p.rel = p.rel || { ...(s.rel || {}) };
       p.codeTries = p.codeTries || {};
@@ -2395,6 +2475,17 @@ export class GameHost {
       j.done = {};
     }
     this.s = s;
+    // 눈금을 바꾼 예전 저장: 최대치를 새로 계산하고 남은 비율은 그대로
+    for (const r of ROLES) {
+      const p = s.players[r];
+      if (!p.rescale) continue;
+      const k = p.rescale;
+      delete p.rescale;
+      p.maxHp = p.maxHp || 1; p.maxMp = p.maxMp || 1;
+      this.refreshMax?.(r);
+      p.hp = p.dead ? 0 : Math.max(1, Math.round(p.maxHp * k.hp));
+      p.mp = Math.round(p.maxMp * k.mp);
+    }
     if (closing) {
       this.battle = new Battle(this);
       this.battle.resume(s.battle.pvp ? s.duelDef : s.battleDef || this.ch.bosses[this.node(s.battleNode)?.boss], this.battleChecks());
