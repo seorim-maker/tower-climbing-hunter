@@ -101,7 +101,7 @@ nodes['c9_01b'] = {
 
 # ================================================================ 9-2 일상: 첫눈까지 여섯 시간
 nodes['h9'] = {
-    "type": "hub", "weather": "cloud",
+    "type": "hub", "weather": "cloud", "noGates": True,
     "hubArt": {"day": "tower_lobby", "eve": "tower_lobby", "night": "tower_lobby"},
     "title": "첫눈까지 여섯 시간", "place": "서울 · 12월 12일 토요일 오후", "bgm": B21,
     "clock": {"day": 27, "h": 13}, "kitchen": {"max": 4},

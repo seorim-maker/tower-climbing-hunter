@@ -298,7 +298,7 @@ function mapView(s, me, ch, node, act) {
   const map = mapOf(ch, node);
   const spots = map.spots || {};
   const day = p.clock.day;
-  const ev = node.map ? null : gateEventOf(ch, day, s.gatesClosed);
+  const ev = node.map || node.noGates ? null : gateEventOf(ch, day, s.gatesClosed);
   const evOk = ev && canFloor(p.char.grade, ev.minGrade || 'B');
   // 활동을 자리별로 모은다
   const bySpot = {};

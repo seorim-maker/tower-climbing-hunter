@@ -104,7 +104,10 @@ export function gateEventOf(ch, day, closed = null) {
   // 오늘 닫힌 게이트는 그날 안에서는 '닫힘'으로 보이게 남겨 둔다
   const today = all.find((x) => shut[x.id] === day);
   if (today) return today;
-  const list = all.filter((x) => !shut[x.id]);
+  // 날짜가 정해진 게이트(S급 국가 재난 등)는 그 기간에만, 무작위 목록에는 안 들어간다
+  const fixed = all.find((x) => x.days && !shut[x.id] && day >= x.days[0] && day <= x.days[1]);
+  if (fixed) return fixed;
+  const list = all.filter((x) => !shut[x.id] && !x.days);
   if (!list.length || seeded(day, 991) > (ge.chance ?? 0.5)) return null;
   return list[Math.floor(seeded(day, 313) * list.length)];
 }
@@ -830,7 +833,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
     async onGateEvent(role, mode) {
       const p = this.s.players[role];
       const node = this.hubNodeOf(role);
-      const ev = node?.map ? null : gateEventOf(this.ch, p.clock.day, this.s.gatesClosed);
+      const ev = node?.map || node?.noGates ? null : gateEventOf(this.ch, p.clock.day, this.s.gatesClosed);
       if (!node || !ev || p.dead || p.hub.forced || p.hub.place || p.hub.busy || this.busyInvite(role) || this.hubWaiting(role)) return;
       if (!canFloor(p.char.grade, ev.minGrade || 'B') || p.gateDone?.[p.clock.day] || this.s.gatesClosed?.[ev.id] || !isOpen(ev, p.clock.hour)) return;
       if (mode === 'call') return this.onInvite(role, 'gate', { gate: ev.id });

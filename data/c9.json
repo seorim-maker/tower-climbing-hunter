@@ -620,6 +620,7 @@
   "h9": {
    "type": "hub",
    "weather": "cloud",
+   "noGates": true,
    "hubArt": {
     "day": "tower_lobby",
     "eve": "tower_lobby",

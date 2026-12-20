@@ -31,7 +31,7 @@ export const other = (role) => (role === 'host' ? 'guest' : 'host');
 const FORCE_PENALTY = 4;
 export const OVER_NAMES = ['안정', '미열', '가속', '임계', '붕괴 직전', '과부하 폭주'];
 export const NPC_NAMES = { baek: '백도현', alex: '알렉산드르', song: '송만석', charin: '차린', jaemin: '도재민', haneul: '강하늘', woojin: '권우진', rian: '리안 드 발루아', karim: '카림', layla: '라일라' };
-// 선물: NPC 이름 → 신뢰도(s.rel) 열쇠
+// 선물: NPC 이름 → 신뢰도(p.rel, 캐릭터마다) 열쇠
 const NPC_REL_KEY = { '백도현': 'baek', '알렉산드르 코르네예프': 'alex', '송만석': 'song', '차린': 'charin', '도재민': 'jaemin', '강하늘': 'haneul', '권우진': 'woojin', '카림 엘사예드': 'karim', '라일라 하산': 'layla' };
 // 선물: 그 NPC가 특히 좋아하는 물건 (이름에 이 낱말이 들어가면)
 const NPC_LIKE_RE = { baek: /국밥|고기|소주|양지|beef/i, alex: /설렁탕|연어|얼음|soup|salmon/i, song: /고구마|소주|설철|광석/i, charin: /마카롱|향수|목걸이|반지|케이크/i, jaemin: /만년필|커피|시계/i, haneul: /커피|에너지 바|케이크|사탕/i, woojin: /계란말이|케이크|마카롱|사진/i, karim: /쿠샤리|대추야자|민트/i, layla: /향신료|표지판|꽃|빵/i };
@@ -81,7 +81,7 @@ export function meets(cond, ctx) {
 export function ctxFor(s, role) {
   const p = s.players[role];
   return {
-    flags: s.flags, rel: s.rel || {}, know: p.know, items: allItems(p), vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead,
+    flags: s.flags, rel: p.rel || {}, know: p.know, items: allItems(p), vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead,
     titles: p.titles || [], gold: p.gold ?? 0, food: p.food ?? 100, hintOk: Boolean(p.hints?.[p.at]?.ok), day: p.clock?.day ?? s.clock?.day ?? 1,
     eroMax: Math.max(...ROLES.map((r) => s.players[r].vars?.ero || 0)),
   };
@@ -137,12 +137,14 @@ export function ctxUnion(s) {
   const know = {};
   const items = {};
   const vars = {};
+  const rel = {};
   for (const r of alive) {
     Object.assign(know, s.players[r].know);
     for (const [k, v] of Object.entries(allItems(s.players[r]))) items[k] = (items[k] || 0) + v;
     for (const [k, v] of Object.entries(s.players[r].vars || {})) vars[k] = Math.max(vars[k] ?? -Infinity, v);
+    for (const [k, v] of Object.entries(s.players[r].rel || {})) rel[k] = Math.max(rel[k] ?? -Infinity, v);
   }
-  return { flags: s.flags, rel: s.rel || {}, know, items, vars, eroMax: vars.ero || 0 };
+  return { flags: s.flags, rel, know, items, vars, eroMax: vars.ero || 0 };
 }
 
 export function checkLabel(choice) {
@@ -341,7 +343,7 @@ export class GameHost {
       gold: char.gold ?? 0, food: 80, memos: [], meal: null,
       at: null, stage: 'read', result: null,
       journal: [], records: [], secrets: [],
-      talk: {}, said: 0, vars: {}, codeTries: {}, codeMsg: null, hints: {},
+      talk: {}, said: 0, vars: {}, rel: {}, codeTries: {}, codeMsg: null, hints: {},
       clock: { day: 1, hour: 7 }, weather: 'clear', clockDone: {}, dayFlash: null,
       equip: emptyEquip(), mainTitle: null, orders: [], auctions: {}, hub: null,
       cond: 'normal', condWhy: '', condUntil: null, // 컨디션: good / normal / bad
@@ -494,9 +496,9 @@ export class GameHost {
     } else {
       const pre = this.ch.preset2 || {};
       for (const f of pre.flags || []) this.s.flags[f] = true;
-      this.s.rel = { ...(this.s.rel || {}), ...(pre.rel || {}) };
       for (const r of ROLES) {
         const p = this.s.players[r];
+        p.rel = { ...(p.rel || this.s.rel || {}), ...(pre.rel || {}) };
         const by = pre.by?.[p.charId] || {};
         p.gold = by.gold ?? p.gold;
         for (const [k, v] of Object.entries(by.items || {})) p.items[k] = (p.items[k] || 0) + v;
@@ -653,10 +655,10 @@ export class GameHost {
       this.s.onceDone ||= {};
       if (this.s.onceDone[key] || !meets(e.if, ctxUnion(this.s))) return;
       this.s.onceDone[key] = true;
-      const { if: _c, memo, know, lines, ...rest } = e;
+      const { if: _c, memo, know, lines, rel, ...rest } = e;
       this.applyEffects(role, rest);
       for (const rr of this.alive()) {
-        if (memo || know) this.applyEffects(rr, { memo, know });
+        if (memo || know || rel) this.applyEffects(rr, { memo, know, rel });
         if (lines) this.journalLines(rr, lines);
       }
     });
@@ -848,13 +850,14 @@ export class GameHost {
     if (r.over) this.addOver(role, r.over);
     if (r.overTo != null) p.vars.over = Math.max(0, Math.min(5, r.overTo));
     if (r.ero) this.addEro(role, r.ero);
-    // NPC 신뢰도 (두 사람이 함께 쌓는다)
+    // NPC 신뢰도 (캐릭터마다 따로 쌓인다)
     if (r.rel) {
-      this.s.rel ||= {};
+      const me = this.s.players[role];
+      me.rel ||= {};
       for (const [k, v] of Object.entries(r.rel)) {
-        this.s.rel[k] = (this.s.rel[k] || 0) + v;
+        me.rel[k] = (me.rel[k] || 0) + v;
         const nm = NPC_NAMES[k] || k;
-        for (const rr of this.alive()) this.journal(rr, { k: 'sys', t: `${nm} 신뢰도 ${v > 0 ? '+' : ''}${v} (지금 ${this.s.rel[k]})` });
+        this.journal(role, { k: 'sys', t: `${me.char.name}에 대한 ${nm} 신뢰도 ${v > 0 ? '+' : ''}${v} (지금 ${me.rel[k]})` });
       }
     }
     // 두 사람 모두에게 (예: '두 PC 모두 침식 +20%')
@@ -1506,8 +1509,8 @@ export class GameHost {
     p.vars.giftDay = p.vars.giftDay || {};
     if (key && p.vars.giftDay[key] !== day) {
       p.vars.giftDay[key] = day;
-      this.s.rel = this.s.rel || {};
-      this.s.rel[key] = (this.s.rel[key] || 0) + (likes ? 2 : 1);
+      p.rel ||= {};
+      p.rel[key] = (p.rel[key] || 0) + (likes ? 2 : 1);
       this.toast(`${NPC_NAMES[key] || npc.name} 신뢰도 +${likes ? 2 : 1}`, role);
     }
     this.checkPersuade(role);
@@ -1920,7 +1923,7 @@ export class GameHost {
       if (choice.narr) this.journal(o, { k: 'choice', t: fillText(choice.narr, this.s, o) });
       this.journalLines(o, r.lines);
       const sharedFx = choice.results?.[r.roll.outcome === 'fail' || r.roll.outcome === 'critFail' ? 'fail' : 'success'] || {};
-      if (sharedFx.flag || sharedFx.know) this.applyEffects(o, { know: sharedFx.know });
+      if (sharedFx.flag || sharedFx.know || sharedFx.rel) this.applyEffects(o, { know: sharedFx.know, rel: sharedFx.rel });
     }
     r.actor = plan.role;
     j.shared = r;
@@ -2335,6 +2338,8 @@ export class GameHost {
     for (const r of ROLES) {
       const p = s.players[r];
       p.vars = p.vars || {};
+      // 예전 저장: NPC 신뢰도를 둘이 함께 썼다 → 캐릭터마다 같은 값에서 출발
+      p.rel = p.rel || { ...(s.rel || {}) };
       p.codeTries = p.codeTries || {};
       p.pouch = p.pouch || {};
       p.memos = p.memos || [];
