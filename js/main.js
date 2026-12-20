@@ -842,10 +842,18 @@ function readPart1File(input, then) {
   const f = input.files?.[0];
   input.value = '';
   if (!f) return;
-  f.text().then((t) => {
+  f.text().then(async (t) => {
     let j = null;
     try { j = JSON.parse(t); } catch { /* 아래에서 알림 */ }
     if (!j?.s?.players) { lobbyError('Part 1 세이브 파일이 아니에요.'); return; }
+    // 예전에 받은 파일에도 지금의 스킬 설명·필살기·추가 능력치·전투 체력을 입힌다
+    if (!state.chars) state.chars = await loadJson('data/characters.json');
+    for (const r of ['host', 'guest']) {
+      const p = j.s.players[r];
+      const fresh = state.chars.list.find((c) => c.id === p?.charId);
+      if (!fresh || !p.char) continue;
+      for (const k of ['kit', 'ult', 'extra', 'combat', 'passiveText', 'passive']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+    }
     then(j.s);
   });
 }
