@@ -448,7 +448,7 @@
    "joint": true,
    "title": "나일 강변 호텔",
    "place": "카이로 · 나일 강변 호텔 객실",
-   "bgm": "bgm_05_foreign_srank",
+   "bgm": "bgm_11_cairo_day",
    "clock": {
     "day": 16,
     "h": 1
@@ -864,7 +864,7 @@
    "joint": true,
    "title": "이틀",
    "place": "카이로 · 나일 강변 호텔 로비",
-   "bgm": "bgm_01_seoul_daylight",
+   "bgm": "bgm_11_cairo_day",
    "clock": {
     "day": 16,
     "h": 14
@@ -897,7 +897,7 @@
    "weather": "clear",
    "title": "카이로의 이틀",
    "place": "카이로 · 12월 1일 화요일",
-   "bgm": "bgm_05_foreign_srank",
+   "bgm": "bgm_11_cairo_day",
    "clock": {
     "day": 16,
     "h": 15
@@ -1976,7 +1976,7 @@
    "joint": true,
    "title": "모래 회랑",
    "place": "〈망각의 모래미궁〉 1층 · 모래 회랑",
-   "bgm": "bgm_06_gate_break_alert",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 18,
     "h": 5
@@ -2053,7 +2053,7 @@
    "mode": "each",
    "title": "거울 회랑",
    "place": "〈망각의 모래미궁〉 2층 · 거울 회랑",
-   "bgm": "bgm_08_secret_truth",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 18,
     "h": 9
@@ -2459,7 +2459,7 @@
    "mode": "each",
    "title": "서기관의 장부",
    "place": "〈망각의 모래미궁〉 2층 · 서고",
-   "bgm": "bgm_08_secret_truth",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 18,
     "h": 18
@@ -2569,7 +2569,7 @@
    "joint": true,
    "title": "5장 끝",
    "place": "〈망각의 모래미궁〉 2층 · 둥근 쉼터",
-   "bgm": "bgm_08_secret_truth",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 18,
     "h": 20

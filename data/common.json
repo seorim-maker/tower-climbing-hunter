@@ -5567,7 +5567,7 @@
    "npc": "d_layla",
    "title": "합동 지휘소 · 라일라",
    "place": "카이로 · 기자 서쪽 국제 합동 지휘소 연락관 천막",
-   "bgm": "bgm_05_foreign_srank",
+   "bgm": "bgm_11_cairo_day",
    "here": [
     "라일라 하산"
    ],
@@ -5582,7 +5582,7 @@
    "npc": "d_karim",
    "title": "합동 지휘소 · 카림",
    "place": "카이로 · 기자 서쪽 국제 합동 지휘소 훈련장",
-   "bgm": "bgm_05_foreign_srank",
+   "bgm": "bgm_11_cairo_day",
    "here": [
     "카림 엘사예드"
    ],
@@ -6920,7 +6920,7 @@
      "x": 52,
      "y": 33,
      "desc": "강 동쪽 강변의 호텔. 18층 객실 두 개가 마주 본다. 창밖으로 강과 탑.",
-     "bgm": "bgm_05_foreign_srank"
+     "bgm": "bgm_11_cairo_day"
     },
     "corniche": {
      "name": "나일 강변 코르니쉬",
@@ -6929,7 +6929,7 @@
      "x": 47,
      "y": 46,
      "desc": "강을 따라 난 산책로. 펠루카 돛단배와 옥수수 굽는 노점.",
-     "bgm": "bgm_05_foreign_srank"
+     "bgm": "bgm_11_cairo_day"
     },
     "khan": {
      "name": "칸 엘칼릴리 시장",
@@ -6938,7 +6938,7 @@
      "x": 72,
      "y": 24,
      "desc": "600년 된 시장. 구리 등불, 향신료 산, 유리 물담배. 골목이 갈라질 때마다 냄새가 바뀐다.",
-     "bgm": "bgm_05_foreign_srank"
+     "bgm": "bgm_11_cairo_day"
     },
     "citadel": {
      "name": "살라딘 성채 전망대",
@@ -6947,7 +6947,7 @@
      "x": 84,
      "y": 40,
      "desc": "언덕 위 옛 성채. 카이로 전체와 강 한가운데 탑이 내려다보인다.",
-     "bgm": "bgm_05_foreign_srank"
+     "bgm": "bgm_11_cairo_day"
     },
     "towerPlaza": {
      "name": "카이로 탑 광장",
@@ -6956,7 +6956,7 @@
      "x": 40,
      "y": 27,
      "desc": "나일 강 섬 위의 흰 탑. 1층 입구 아치에 개탑일 밤에 생긴 벽화 ‘공양도’가 있다.",
-     "bgm": "bgm_05_foreign_srank"
+     "bgm": "bgm_11_cairo_day"
     },
     "authority": {
      "name": "이집트 탑관리청 본청",
@@ -6983,7 +6983,7 @@
      "x": 28,
      "y": 50,
      "desc": "피라미드가 창밖으로 보이는 오래된 이층집.",
-     "bgm": "bgm_01_seoul_daylight"
+     "bgm": "bgm_11_cairo_day"
     },
     "desertLine": {
      "name": "서쪽 사막 · 미궁 통제선",

@@ -230,7 +230,7 @@
    "mode": "each",
    "title": "철수 명령",
    "place": "〈망각의 모래미궁〉 2층 · 둥근 쉼터",
-   "bgm": "bgm_08_secret_truth",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 18,
     "h": 21
@@ -427,7 +427,7 @@
    "weather": "clear",
    "title": "시식 전날",
    "place": "카이로 · 12월 4일 금요일",
-   "bgm": "bgm_05_foreign_srank",
+   "bgm": "bgm_11_cairo_day",
    "clock": {
     "day": 19,
     "h": 9
@@ -909,7 +909,7 @@
    "mode": "each",
    "title": "숙성실",
    "place": "〈망각의 모래미궁〉 3층 · 숙성실",
-   "bgm": "bgm_06_gate_break_alert",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 20,
     "h": 4
@@ -1073,7 +1073,7 @@
    "joint": true,
    "title": "석판의 방",
    "place": "〈망각의 모래미궁〉 4층 · 석판의 방",
-   "bgm": "bgm_08_secret_truth",
+   "bgm": "bgm_12_sand_labyrinth",
    "clock": {
     "day": 20,
     "h": 5
@@ -1324,7 +1324,7 @@
    "joint": true,
    "title": "시식실",
    "place": "〈망각의 모래미궁〉 최심부 · 시식실",
-   "bgm": "bgm_09_boss_feast_of_king",
+   "bgm": "bgm_13_part2_climax",
    "clock": {
     "day": 20,
     "h": 6
@@ -1402,7 +1402,7 @@
    "lose": "c6_07L",
    "title": "숙성된 미궁의 심장",
    "place": "〈망각의 모래미궁〉 최심부 · 시식실",
-   "bgm": "bgm_09_boss_feast_of_king",
+   "bgm": "bgm_13_part2_climax",
    "text": [
     "갈라진 금빛 열매 속에서 그것이 내려온다. 식탁 위에 선다. 은 식기와 크리스털 잔이 그 발아래서 녹는다.",
     "※ Part 2의 마지막 보스전입니다. 식탁 양쪽 끝의 ‘숙성 관’ 두 개가 심장에 육수를 계속 붓고 있습니다. 관을 끊으면 장막이 크게 깎이고 심장이 굶주립니다.",
@@ -1414,7 +1414,7 @@
    "joint": true,
    "title": "사막의 성벽",
    "place": "〈망각의 모래미궁〉 최심부 · 시식실",
-   "bgm": "bgm_09_boss_feast_of_king",
+   "bgm": "bgm_13_part2_climax",
    "text": [
     "심장의 금빛 손이 두 사람을 덮친다. 그 사이에 벽이 선다. 모래가 아니다. 카림 자신이다. 두 팔을 벌리고 선 카림의 등 뒤로 모래 성벽이 솟는다. 카림의 손등에서 피가 흐른다. 손등의 이름 글씨가 피에 번진다.",
     {
@@ -1729,7 +1729,7 @@
    "joint": true,
    "title": "Part 2 · 끝",
    "place": "서울 · 연남동 「한 숟가락」",
-   "bgm": "bgm_10_epilogue_dawn",
+   "bgm": "bgm_14_farewell_table",
    "clock": {
     "day": 22,
     "h": 22

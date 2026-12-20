@@ -877,4 +877,6 @@ data = {
                "망각의 서기관": "미궁 2층 서고의 괴물", "강하늘": "게이트연구원 수석 분석관"},
     "items": items, "npcs": {}, "bosses": bosses, "nodes": nodes,
 }
+# 17차 새 브금 (유림 12-20 패키지)
+for _k, _b in {'c5_02': 'bgm_11_cairo_day', 'c5_05': 'bgm_11_cairo_day', 'h5a': 'bgm_11_cairo_day', 'c5_09': 'bgm_12_sand_labyrinth', 'c5_11': 'bgm_12_sand_labyrinth', 'c5_15': 'bgm_12_sand_labyrinth', 'c5_16': 'bgm_12_sand_labyrinth'}.items(): nodes[_k]['bgm'] = _b
 dump('c5', data)

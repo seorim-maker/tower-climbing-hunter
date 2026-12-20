@@ -632,4 +632,6 @@ data = {
                RIAN: "더 베일 수장", "흰 가면": "더 베일 조리 인원", "강하늘": "게이트연구원 수석 분석관", "백도현": "태산 길드장", "도재민": "대한헌터관리국장"},
     "items": items, "npcs": {}, "bosses": bosses, "nodes": nodes,
 }
+# 17차 새 브금 (유림 12-20 패키지)
+for _k, _b in {'h6': 'bgm_11_cairo_day', 'c6_01': 'bgm_12_sand_labyrinth', 'c6_04': 'bgm_12_sand_labyrinth', 'c6_05': 'bgm_12_sand_labyrinth', 'c6_06': 'bgm_13_part2_climax', 'c6_07': 'bgm_13_part2_climax', 'c6_07L': 'bgm_13_part2_climax', 'c6_11': 'bgm_14_farewell_table'}.items(): nodes[_k]['bgm'] = _b
 dump('c6', data)

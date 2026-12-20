@@ -651,4 +651,6 @@ data = {
                "권우진": "황금사자 길드 에이스", "우은서": "각성자 전문의료원 담당의"},
     "items": items, "npcs": {}, "bosses": {}, "nodes": nodes,
 }
+# 17차 새 브금 (유림 12-20 패키지)
+for _k, _b in {'c4_07': 'bgm_14_farewell_table'}.items(): nodes[_k]['bgm'] = _b
 dump('c4', data)

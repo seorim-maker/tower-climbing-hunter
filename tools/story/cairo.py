@@ -12,14 +12,14 @@ TALKNOTE = "(대사칸의 ‘말하기’로 자유롭게 말을 걸어 보세�
 CAIRO_MAP = {
     "homes": {"taeo": "hotel", "yujin": "hotel"},
     "spots": {
-        "hotel": {"name": "나일 강변 호텔", "cat": "home", "bg": "img/scenes/cairo_hotel", "x": 52, "y": 33, "desc": "강 동쪽 강변의 호텔. 18층 객실 두 개가 마주 본다. 창밖으로 강과 탑.", "bgm": "bgm_05_foreign_srank"},
-        "corniche": {"name": "나일 강변 코르니쉬", "cat": "out", "bg": "img/scenes/nile_corniche", "x": 47, "y": 46, "desc": "강을 따라 난 산책로. 펠루카 돛단배와 옥수수 굽는 노점.", "bgm": "bgm_05_foreign_srank"},
-        "khan": {"name": "칸 엘칼릴리 시장", "cat": "out", "bg": "img/scenes/khan_market", "x": 72, "y": 24, "desc": "600년 된 시장. 구리 등불, 향신료 산, 유리 물담배. 골목이 갈라질 때마다 냄새가 바뀐다.", "bgm": "bgm_05_foreign_srank"},
-        "citadel": {"name": "살라딘 성채 전망대", "cat": "out", "bg": "img/scenes/citadel_view", "x": 84, "y": 40, "desc": "언덕 위 옛 성채. 카이로 전체와 강 한가운데 탑이 내려다보인다.", "bgm": "bgm_05_foreign_srank"},
-        "towerPlaza": {"name": "카이로 탑 광장", "cat": "out", "bg": "img/scenes/cairo_tower", "x": 40, "y": 27, "desc": "나일 강 섬 위의 흰 탑. 1층 입구 아치에 개탑일 밤에 생긴 벽화 ‘공양도’가 있다.", "bgm": "bgm_05_foreign_srank"},
+        "hotel": {"name": "나일 강변 호텔", "cat": "home", "bg": "img/scenes/cairo_hotel", "x": 52, "y": 33, "desc": "강 동쪽 강변의 호텔. 18층 객실 두 개가 마주 본다. 창밖으로 강과 탑.", "bgm": "bgm_11_cairo_day"},
+        "corniche": {"name": "나일 강변 코르니쉬", "cat": "out", "bg": "img/scenes/nile_corniche", "x": 47, "y": 46, "desc": "강을 따라 난 산책로. 펠루카 돛단배와 옥수수 굽는 노점.", "bgm": "bgm_11_cairo_day"},
+        "khan": {"name": "칸 엘칼릴리 시장", "cat": "out", "bg": "img/scenes/khan_market", "x": 72, "y": 24, "desc": "600년 된 시장. 구리 등불, 향신료 산, 유리 물담배. 골목이 갈라질 때마다 냄새가 바뀐다.", "bgm": "bgm_11_cairo_day"},
+        "citadel": {"name": "살라딘 성채 전망대", "cat": "out", "bg": "img/scenes/citadel_view", "x": 84, "y": 40, "desc": "언덕 위 옛 성채. 카이로 전체와 강 한가운데 탑이 내려다보인다.", "bgm": "bgm_11_cairo_day"},
+        "towerPlaza": {"name": "카이로 탑 광장", "cat": "out", "bg": "img/scenes/cairo_tower", "x": 40, "y": 27, "desc": "나일 강 섬 위의 흰 탑. 1층 입구 아치에 개탑일 밤에 생긴 벽화 ‘공양도’가 있다.", "bgm": "bgm_11_cairo_day"},
         "authority": {"name": "이집트 탑관리청 본청", "cat": "work", "bg": "img/scenes/bureau_room", "x": 58, "y": 18, "desc": "강 동쪽 행정 구역의 사암색 건물. 9층에 국제 공조 고문실.", "bgm": "bgm_05_foreign_srank"},
         "command": {"name": "국제 합동 지휘소", "cat": "work", "bg": "img/scenes/desert_camp", "x": 20, "y": 36, "desc": "기자 고원 서쪽 끝의 군용 천막 열두 동. 훈련장과 취사 천막.", "bgm": "bgm_05_foreign_srank"},
-        "karimHome": {"name": "기자의 카림 집", "cat": "out", "bg": "img/scenes/giza_house", "x": 28, "y": 50, "desc": "피라미드가 창밖으로 보이는 오래된 이층집.", "bgm": "bgm_01_seoul_daylight"},
+        "karimHome": {"name": "기자의 카림 집", "cat": "out", "bg": "img/scenes/giza_house", "x": 28, "y": 50, "desc": "피라미드가 창밖으로 보이는 오래된 이층집.", "bgm": "bgm_11_cairo_day"},
         "desertLine": {"name": "서쪽 사막 · 미궁 통제선", "cat": "story", "x": 7, "y": 22, "desc": "철조망과 초소, 관측소 망루. 그 너머 모래 위의 검은 고리.", "bgm": "bgm_08_secret_truth"},
     },
 }
@@ -149,14 +149,14 @@ TALK_NPCS = {
 
 TALK_NODES = {
     "dt_layla": {
-        "type": "talk", "npc": "d_layla", "title": "합동 지휘소 · 라일라", "place": "카이로 · 기자 서쪽 국제 합동 지휘소 연락관 천막", "bgm": "bgm_05_foreign_srank",
+        "type": "talk", "npc": "d_layla", "title": "합동 지휘소 · 라일라", "place": "카이로 · 기자 서쪽 국제 합동 지휘소 연락관 천막", "bgm": "bgm_11_cairo_day",
         "here": ["라일라 하산"],
         "text": ["연락관 천막. 접이식 책상 위에 태블릿 셋, 위성전화, 아랍어와 한국어가 섞인 메모 더미.",
                  "라일라가 일어선다. ‘오셨습니까. 앉으십시오. 물 드릴까요. 사막에서는 물이 먼저입니다.’",
                  TALKNOTE],
     },
     "dt_karim": {
-        "type": "talk", "npc": "d_karim", "title": "합동 지휘소 · 카림", "place": "카이로 · 기자 서쪽 국제 합동 지휘소 훈련장", "bgm": "bgm_05_foreign_srank",
+        "type": "talk", "npc": "d_karim", "title": "합동 지휘소 · 카림", "place": "카이로 · 기자 서쪽 국제 합동 지휘소 훈련장", "bgm": "bgm_11_cairo_day",
         "here": ["카림 엘사예드"],
         "text": ["훈련장 가장자리. 카림이 접이식 의자에 앉아 모래를 손바닥에 쥐었다 폈다 한다. 손바닥 위 모래가 작은 성벽 모양으로 섰다 무너진다.",
                  "카림이 턱짓으로 옆 의자를 가리킨다. 라일라가 없어서 통역기를 켠다. 기계음 한국어. ‘앉게.’",

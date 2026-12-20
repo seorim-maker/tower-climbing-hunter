@@ -1457,7 +1457,7 @@
    "mode": "each",
    "title": "송별 저녁",
    "place": "서울 · 연남동 「한 숟가락」",
-   "bgm": "bgm_02_kitchen_alchemy",
+   "bgm": "bgm_14_farewell_table",
    "clock": {
     "day": 14,
     "h": 19
