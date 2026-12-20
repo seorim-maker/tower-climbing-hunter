@@ -480,8 +480,10 @@ export class GameHost {
   }
 
   // Part 2(4장)부터 시작: Part 1 세이브(내보낸 JSON의 s)를 그대로 잇거나, 없으면 캠페인의 기본 프리셋
+  // Part 2 세이브(6장 끝에서 받은 파일)면 Part 3(7장)부터
   async startPart2(saved = null) {
-    const to = this.ch.part2;
+    const p3 = saved?.partDone >= 2 && this.ch.part3 && this.node(this.ch.part3);
+    const to = p3 ? this.ch.part3 : this.ch.part2;
     if (!to || !this.node(to)) throw new Error('Part 2 시작 장면이 없어요.');
     if (saved?.players) {
       const s = structuredClone(saved);
@@ -516,6 +518,7 @@ export class GameHost {
       }
     }
     this.s.part2 = true;
+    if (p3) this.s.part3 = true;
     for (const r of ROLES) {
       const p = this.s.players[r];
       if (p.dead) continue;
@@ -529,7 +532,10 @@ export class GameHost {
   part1Export() {
     const s = structuredClone(this.s);
     s.battle = null; s.phase = null; s.joint = null;
-    return { kind: 'tower-hunter-part1', camp: this.ch.id, at: Date.now(), s };
+    // 몇 부 마감에서 받은 파일인지 (Part 2 파일이면 불러올 때 7장부터)
+    const part = Math.max(0, ...ROLES.map((r) => this.node(s.players[r]?.at)?.partSave || 0));
+    s.partDone = part;
+    return { kind: 'tower-hunter-part1', camp: this.ch.id, at: Date.now(), part, s };
   }
 
   act(role, a) {

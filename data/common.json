@@ -7120,6 +7120,22 @@
     "desc": "여의도. 서울 방어선을 지켜 온 길드. 지하에 훈련장이 있다. 길드장 백도현.",
     "bgm": "bgm_01_seoul_daylight"
    },
+   "yeouido": {
+    "name": "여의도 한강공원",
+    "cat": "out",
+    "x": 42,
+    "y": 37,
+    "desc": "여의도 둔치. 봄엔 벚꽃, 가을엔 불꽃놀이, 겨울엔 첫눈 축제가 열린다.",
+    "bgm": "bgm_01_seoul_daylight"
+   },
+   "incheon": {
+    "name": "인천국제공항",
+    "cat": "out",
+    "x": 3,
+    "y": 46,
+    "desc": "서해 바다 위 공항. 외국 S급들이 내리는 곳.",
+    "bgm": "bgm_05_foreign_srank"
+   },
    "towerHall": {
     "name": "한강 탑 대합실",
     "cat": "story",

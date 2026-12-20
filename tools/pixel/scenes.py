@@ -1678,6 +1678,186 @@ def tasting_room():
     return s
 
 
+# ===== 18차 Part 3: 서울 12월 · 첫눈 (dec / decdusk / decnight / snownight) =====
+def bungeo_cart(s, x, base, lit=False):
+    # 붕어빵 노점: 빨간 천막, 김
+    s.fill(s.rect(x - 12, base - 14, x + 12, base), hexc('8a8a90')); s.fill(s.rect(x - 12, base - 14, x + 12, base - 11), hexc('5a5a62'))
+    s.fill(s.poly([(x - 15, base - 15), (x + 15, base - 15), (x + 12, base - 22), (x - 12, base - 22)]), hexc('c83a32'))
+    s.fill(s.poly([(x - 15, base - 15), (x + 15, base - 15), (x + 12, base - 22), (x - 12, base - 22)]) & (s.X.astype(int) % 6 < 3), hexc('f0e8dc'), .9)
+    for k in range(4): s.fill(s.disc(x - 7 + k * 4.5, base - 12, 1.6), hexc('c8843a'))
+    steam(s, x - 2, base - 24, 4, .4)
+    if lit: s.glowfill(s.rect(x - 10, base - 11, x + 10, base - 9), hexc('ffd080'), .7); s.lamps.append((x, base - 12, 34, hexc('ffc070'), .8))
+
+def low_cloud(s, y0, y1, k=.8, seed=5):
+    n = s.noise(40, 4, 3, seed=seed)
+    band = np.exp(-((s.Y - (y0 + y1) / 2) / ((y1 - y0) / 2 + .1)) ** 2)
+    s.fill((n * band) > .3, s.C(s.t['cloud'][1]) * .9 + s.C(s.t['cloud'][0]) * .1, np.clip(band * k, 0, .95), lit=False)
+
+@scene
+def dec_street():
+    s = Scene('dec', 401); s.street(wins=.25, signs=['c83a3a', '4d63ac', 'e8a040', '3a8a5a'], awnings=['5a5a6a', '8a3a3a', '4a5a7a', '6a6a5a'])
+    low_cloud(s, 0, 14, .9, 41)
+    for x, h in ((30, 40), (380, 44), (70, 30), (340, 30)): bare_tree(s, x, 98, h, seed=x, col='4a4440', blossom=False)
+    bungeo_cart(s, 120, 96)
+    s.people([(160, 98, 1.5), (176, 97, 1.4), (250, 96, 1.3), (200, 84, .9), (222, 86, 1.0), (290, 99, 1.6)], col='2a2a36')
+    for x, y in ((160, 84), (176, 84), (290, 84)): s.fill(s.rect(x - 2, y, x + 2, y + 2), hexc('c84a3a'), .9)  # 목도리
+    return s
+
+@scene
+def dec_dusk():
+    s = Scene('decdusk', 403); s.sky(horizon=54, cloud_y=(14, 28))
+    s.skyline(54, 34, 403, .5, 'b1', .1, wins=30, roofs=False)
+    white_tower(s, 205, w=14, top=-4, base=56, glow=.2)
+    low_cloud(s, 0, 16, 1.0, 43)  # 74층 높이를 덮은 구름
+    s.fill((((s.X - 205) / 60) ** 2 + ((s.Y - 8) / 9) ** 2 < 1) & (s.noise(8, 3, 2, seed=44) > .35), hexc('8a7a86'), .95, lit=False)
+    s.fill((((s.X - 205) / 44) ** 2 + ((s.Y - 12) / 5) ** 2 < 1) & (s.noise(8, 3, 2, seed=45) > .4), hexc('b89a92'), .7, lit=False)
+    s.fill(s.rect(0, 54, W, 70), s.vgrad([(54, hexc('9a7a7a')), (70, hexc('3a3a4c'))]), lit=False)
+    s.fill(s.rect(0, 54, W, 70) & (s.noise(14, 1, 2, seed=8) > .64) & (s.Y.astype(int) % 2 == 0), hexc('e8b090'), .45, lit=False)
+    s.fill(s.rect(0, 50, W, 52), hexc('3a3848')); s.fill(s.rect(0, 50, W, 52) & (s.X.astype(int) % 11 == 0), hexc('ffd090'), .9, lit=False)  # 다리
+    s.ground(70, 'ground')
+    for x in (60, 150, 260, 350): s.lamp(x, 66, 40, .8)
+    s.people([(110, 96, 1.4), (124, 97, 1.3), (300, 98, 1.5)], col='1e1c28')
+    return s
+
+@scene
+def dec_night():
+    s = Scene('decnight', 405); s.sky(clouds=True, cloud_y=(4, 14))
+    alley_walls(s, 405, hansuk=True)
+    bungeo_cart(s, 92, 92, lit=True)
+    s.people([(300, 98, 1.5), (316, 97, 1.4)], col='12121c')
+    return s
+
+@scene
+def jaemin_office():
+    s = Scene('dec', 407); s.t = dict(s.t, wall='d6d2ca', wall2='bab4aa', floor='6a5a4a', trim='3a4a6a'); s.indoor = True
+    s.room(windows=3, win_kind='rect', win_y=(16, 50), floor_kind='carpet')
+    white_tower(s, 205, w=6, top=16, base=50, glow=.15)  # 창 너머 흰 탑 (윗부분은 구름)
+    s.fill(s.rect(120, 16, 290, 24), hexc('c8ccd2'), .85, lit=False)
+    s.fill(s.rect(140, 62, 270, 72), hexc('4a3426')); s.fill(s.rect(140, 60, 270, 62), hexc('6a4a36'))  # 책상
+    s.fill(s.rect(176, 56, 206, 60), hexc('d8c890')); s.fill(s.rect(178, 57, 204, 58), hexc('b8a870'))  # 누런 서류철
+    for x in (226, 238): s.fill(s.rect(x, 55, x + 6, 60), hexc('f4f0e8')); s.fill(s.rect(x + 1, 55, x + 5, 56), hexc('4a3020'))  # 커피 두 잔
+    s.fill(s.rect(214, 57, 222, 58), hexc('1a1a22'))  # 만년필
+    shelves = s.rect(20, 20, 100, 80); s.fill(shelves, hexc('5a4030'))
+    for y in range(24, 78, 9): s.fill(s.rect(22, y, 98, y + 6) & (s.noise(3, 1, 1, seed=y) > .3), hexc(['8a3a2a', '3a4a6a', 'd8c8a0', '4a6a4a'][y % 4]), .9)
+    s.fill(s.rect(330, 30, 332, 80), hexc('8a8a8a')); s.fill(s.rect(332, 30, 350, 42), hexc('2a3a6a')); s.fill(s.poly([(337, 33), (345, 33), (345, 37), (341, 40), (337, 37)]), hexc('d8b050'))  # 관리국 깃발 (남색 바탕 금 방패)
+    return s
+
+@scene
+def conf_room():
+    s = Scene('dec', 409); s.t = dict(s.t, wall='c8ccd4', wall2='aab0bc', floor='5a6070', ceil='e8eaee', trim='3a4a6a'); s.indoor = True
+    s.room(windows=0, floor_kind='carpet')
+    s.fill(s.rect(150, 16, 260, 46), hexc('1a1e2a')); s.glowfill(s.rect(152, 18, 258, 44), hexc('2a3a5a'), .5)  # 화면
+    for cx, k in ((192, 1), (214, .7)): s.fill(((s.X - cx) / 9) ** 2 + ((s.Y - 30) / 8) ** 2 < 1, hexc('c84a4a') * k)  # 심장 둘
+    s.fill((((s.X - 214) / 12) ** 2 + ((s.Y - 30) / 11) ** 2 < 1) & (((s.X - 214) / 10) ** 2 + ((s.Y - 30) / 9) ** 2 >= 1), hexc('f4f4f8'), .8, lit=False)
+    tab = s.poly([(160, 60), (250, 60), (330, H), (80, H)]); s.fill(tab, hexc('6a4a36')); s.fill(tab & (s.Y < 62), hexc('8a6a4a'))
+    for k in range(5):
+        t = k / 5; y = 64 + 34 * t; hx = 45 + 80 * t
+        for sg in (-1, 1):
+            x = 205 + sg * hx * .95
+            s.fill(s.rect(x - 2 - 3 * t, y - 4 - 4 * t, x + 2 + 3 * t, y), hexc('1e222e'))  # 의자
+            s.fill(s.rect(x - sg * (12 + 10 * t) - 3, y - 2, x - sg * (12 + 10 * t) + 3, y), hexc('f4f4f0'))  # 이름표
+    s.pendant(150, 4, r=60, k=.7); s.pendant(260, 4, r=60, k=.7)
+    return s
+
+@scene
+def white_room():
+    s = Scene('dec', 411); s.indoor = True; s.t = dict(s.t, amb=1.0)
+    s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('f2f2f4')), (60, hexc('e6e6ea')), (H, hexc('d8d8de'))]), lit=False)
+    back = s.rect(130, 14, 280, 70); s.fill(back, hexc('f8f8fa'), lit=False)
+    for x0, x1 in ((130, 0), (280, W)):  # 둥근 모서리 그림자
+        s.fill(s.line([(x0, 14), (x1, -10)], 2) | s.line([(x0, 70), (x1, H + 10)], 2), hexc('d0d0d8'), .5, lit=False)
+    s.fill(s.rect(130, 13, 280, 15) | s.rect(130, 69, 280, 71), hexc('dcdce2'), .6, lit=False)
+    veins = (s.noise(12, 4, 3, seed=11) > .62) & (s.noise(40, 40, 1, seed=3) > .5)
+    s.fill(veins & (s.Y < 90), hexc('3a3a44'), .09, lit=False)  # 흰 도료 아래 검은 결
+    s.fill(s.rect(230, 54, 276, 62), hexc('ffffff'), lit=False); s.fill(s.rect(230, 62, 276, 66), hexc('c8c8d0'), lit=False)  # 침대
+    s.fill(s.rect(40, 20, 80, 88), hexc('e0e0e6'), lit=False); s.fill(s.rect(42, 22, 78, 86), hexc('ececf0'), lit=False)  # 문
+    s.fill(s.rect(72, 52, 75, 56), hexc('a8a8b0'), lit=False)
+    s.glowfill(s.rect(170, 12, 240, 14), hexc('ffffff'), .6)
+    return s
+
+@scene
+def tower_lobby():
+    s = Scene('dec', 413); s.t = dict(s.t, wall='d8d6d2', wall2='bcb8b2', floor='9a968e', ceil='e8e6e2', trim='4a5a7e'); s.indoor = True
+    s.room(bx0=70, by0=4, bx1=340, by1=70, windows=0, floor_kind='tiles')
+    sky = s.rect(110, 4, 300, 20); s.fill(sky, hexc('a8aeb8'), lit=False)  # 유리 천장
+    s.fill(sky & (s.X.astype(int) % 16 == 0), hexc('5a5e6a'), lit=False)
+    s.fill(s.rect(90, 24, 170, 46), hexc('14161e')); s.glowfill(s.rect(92, 26, 168, 44), hexc('1e2230'), .3)  # 세계 랭킹 전광판
+    for k, (w, c) in enumerate(((58, 'ffa040'), (54, 'ffa040'), (40, 'e8e8f0'), (34, 'e8e8f0'))):
+        s.glowfill(s.rect(96, 28 + k * 4, 96 + w, 30 + k * 4) & (s.X.astype(int) % 3 < 2), hexc(c), .8)
+    s.glowfill(s.rect(150, 32, 166, 34), hexc('ff4040'), .9)  # 74F 경계
+    gate = s.poly([(250, 70), (250, 34), (262, 24), (296, 24), (308, 34), (308, 70)]); s.fill(gate, hexc('3a3e52'))  # 74층 진입 게이트
+    s.glowfill(s.poly([(256, 70), (256, 36), (265, 29), (293, 29), (302, 36), (302, 70)]), hexc('f0f0ff'), .6); s.lamps.append((279, 50, 70, hexc('e8ecff'), .7))
+    s.glowfill(s.rect(270, 20, 288, 22), hexc('ffd040'), 1.0)
+    cx, by = 205, 92  # 청동 솥과 유리 난간
+    s.fill(((s.X - cx) / 34) ** 2 + ((s.Y - (by - 12)) / 14) ** 2 < 1, hexc('3e5a48'))
+    s.fill(s.rect(cx - 34, by - 26, cx + 34, by - 12), hexc('3e5a48')); s.fill(((s.X - cx) / 34) ** 2 + ((s.Y - (by - 26)) / 4) ** 2 < 1, hexc('2a3a30'))
+    s.fill(((s.X - cx) / 32) ** 2 + ((s.Y - (by - 26)) / 3) ** 2 < 1, hexc('5a4a2a'))
+    for k in range(14): s.glowfill(s.disc(cx - 26 + k * 4, by - 26 + (k % 3 - 1) * .6, .6), hexc('ffe090'), .9)  # 동전
+    s.fill(s.rect(cx - 34, by - 20, cx + 34, by - 18) & (s.noise(4, 1, 1, seed=2) > .5), hexc('7a9a80'), .8)
+    s.fill(s.rect(cx - 44, by - 30, cx + 44, by - 29) | s.rect(cx - 44, by - 30, cx - 43, by) | s.rect(cx + 43, by - 30, cx + 44, by), hexc('c8d8e8'), .7, lit=False)
+    s.fill(s.rect(cx - 44, by - 30, cx + 44, by), hexc('d8e8f4'), .12, lit=False)
+    s.fill(s.rect(cx + 50, by - 16, cx + 64, by - 6), hexc('3a3a44')); s.fill(s.rect(cx + 52, by - 14, cx + 62, by - 8), hexc('e8e4d8'))  # 안내판
+    s.pendant(150, 2, len_=4, r=60, k=.6); s.pendant(260, 2, len_=4, r=60, k=.6)
+    return s
+
+@scene
+def warehouse():
+    s = Scene('decnight', 415); s.indoor = True; s.t = dict(s.t, wall='3a3c46', wall2='2c2e38', floor='3a3a40', ceil='14141c', amb=.35)
+    s.room(bx0=100, by0=10, bx1=310, by1=72, windows=0, floor_kind='tiles')
+    s.fill(s.rect(0, 0, W, 72) & (s.X.astype(int) % 6 == 0), hexc('24262e'), .6)  # 골함석 벽
+    for x0, y0 in ((20, 56), (36, 64), (330, 60), (350, 52)):  # 상자
+        s.fill(s.rect(x0, y0, x0 + 26, y0 + 20), hexc('5a4a34')); s.fill(s.rect(x0, y0, x0 + 26, y0 + 2) | s.rect(x0 + 12, y0, x0 + 14, y0 + 20), hexc('3a3022'))
+    jar(s, 205, 92, 54, '3a2418', lid=False)  # 49번 옹기 (사람 키보다 큰)
+    s.fill(s.disc(205, 66, 4), hexc('b02a22')); s.fill(s.rect(194, 50, 216, 52), hexc('e8e0d0'), .3, lit=False)
+    s.fill(s.rect(196, 46, 214, 48) & (s.X.astype(int) % 4 < 2), hexc('f0f0f0'), .7, lit=False)  # 분필 숫자
+    for k in range(9): s.fill(s.disc(170 + k * 8, 96 + (k % 2), 1.6), hexc('6a6a74'))  # 풀린 쇠사슬
+    for x in (140, 268, 290): s.fill(((s.X - x) / 9) ** 2 + ((s.Y - 92) / 5) ** 2 < 1, hexc('7a6a4a'))  # 빈 마대
+    s.fill((s.noise(20, 2, 2, seed=5) > .66) & (s.Y > 88), hexc('0a0a0e'), .8)  # 검은 가루
+    s.fill(s.rect(60, 80, 100, 86), hexc('5a5e66')); s.fill(s.rect(62, 86, 64, 98) | s.rect(96, 86, 98, 98), hexc('3a3e46'))  # 사무 책상
+    s.fill(s.rect(190, 8, 220, 10), hexc('e8f0f0')); s.glowfill(s.rect(192, 9, 218, 10), hexc('f0fff8'), 1.2)
+    s.lamps.append((205, 12, 90, hexc('e0f4f0'), 1.0))
+    return s
+
+@scene
+def festival():
+    s = Scene('decnight', 417); s.sky(horizon=50, cloud_y=(4, 12))
+    s.skyline(50, 34, 417, .55, 'b1', .1, wins=40, roofs=False)
+    white_tower(s, 330, w=10, top=-4, base=52, glow=.2)
+    cloth = s.poly([(60, -2), (360, -2), (352, 40), (68, 40)])  # 강 위에 드리운 흰 식탁보
+    s.fill(cloth, s.vgrad([(0, hexc('8a8aa0')), (40, hexc('d8d8e4'))]), .85, lit=False); s.fill(cloth & (s.X.astype(int) % 22 < 3), hexc('6a6a84'), .5, lit=False)
+    for x in range(68, 352, 6): s.fill(s.disc(x + 3, 40, 2.4) & (s.Y > 40), hexc('ecebf2'), .9, lit=False)  # 레이스 끝
+    s.glowfill(cloth & (s.Y > 30), hexc('ffffff'), .12); s.lamps.append((205, 30, 120, hexc('f0f0ff'), .3))
+    s.fill(s.rect(0, 50, W, 62), s.vgrad([(50, hexc('3a3a54')), (62, hexc('14162a'))]), lit=False)
+    s.ground(62, 'ground')
+    for i, x in enumerate(range(20, W, 56)):  # 흰 천막 줄
+        s.fill(s.poly([(x - 20, 80), (x + 20, 80), (x, 64)]), hexc('e8e8ee')); s.fill(s.rect(x - 18, 80, x + 18, 92), hexc('d4d4dc'))
+        s.glowfill(s.rect(x - 14, 82, x + 14, 90), hexc('ffd890'), .5); s.lamps.append((x, 86, 30, hexc('ffc878'), .6))
+    s.fill(s.line([(0, 62), (W, 60)]), hexc('2a2a34'), .8)
+    for x in range(0, W, 9): s.glowfill(s.disc(x, 61 - x / W * 2 + (x % 18) / 9, .8), hexc(['ffd060', 'ff8a6a', 'a8d0ff'][x % 3]), 1.0)  # 줄 전구
+    s.people([(x, 100 - (x % 7) * .4, 1.2 + (x % 5) * .08) for x in range(8, W, 13)], col='14141e')
+    return s
+
+@scene
+def false_table_river():
+    s = Scene('snownight', 419); s.sky(horizon=46, cloud_y=(4, 14))
+    s.skyline(46, 30, 419, .6, 'b1', .1, wins=50, roofs=False)
+    white_tower(s, 350, w=10, top=-4, base=48, glow=.3)
+    for k in range(10): s.fill(s.rect(345 - k * 3, 2 + k * 4, 352 - k * 3, 4 + k * 4), hexc('f4f4ff'), .8, lit=False)  # 눈 계단
+    s.fill(s.rect(0, 46, W, H), s.vgrad([(46, hexc('2a2a40')), (H, hexc('0c0c18'))]), lit=False)  # 한강
+    s.fill(s.rect(0, 42, W, 44), hexc('3a3850')); s.fill(s.rect(0, 42, W, 44) & (s.X.astype(int) % 10 == 0), hexc('ffd090'), .8, lit=False)  # 마포대교
+    top = s.poly([(150, 56), (260, 56), (390, 86), (20, 86)])  # 강폭만 한 식탁
+    s.fill(top, hexc('e8e4ec')); s.fill(top & (s.noise(10, 3, 2, seed=4) > .6), hexc('d8c890'), .6)
+    s.fill(s.poly([(20, 86), (390, 86), (390, 89), (20, 89)]), hexc('b8b4c4'))
+    for x0, x1 in ((40, 50), (360, 370), (150, 156), (254, 260)):  # 다리 넷
+        s.fill(s.rect(x0, 89 if x0 < 100 or x0 > 300 else 58, x1, H), hexc('101018'))
+    for k in range(9):  # 식기와 의자
+        t = k / 9; x = 150 - 120 * t + 4; x2 = 260 + 120 * t - 4; y = 58 + 26 * t
+        for xx in (x + 10 * t + 6, x2 - 10 * t - 6): s.fill(s.disc(xx, y, 1 + 2 * t), hexc('f4f0f8')); s.fill(s.disc(xx, y, .5 + t), hexc('c8c0d0'))
+    s.fill(s.rect(196, 44, 214, 58), hexc('e8e4ec')); s.fill(s.rect(194, 42, 216, 44), hexc('f4f0f8'))  # 상석
+    gold = (s.noise(60, 60, 1, seed=8) > .78) & (s.Y < 90)
+    s.glowfill(gold & top, hexc('ffd060'), .6); s.lamps.append((205, 70, 150, hexc('ffd070'), .6))
+    return s
+
 
 def main():
     os.makedirs(OUT, exist_ok=True)

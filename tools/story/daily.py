@@ -32,6 +32,8 @@ MAP = {
         "bureau": {"name": "대한헌터관리국", "cat": "work", "x": 54, "y": 13, "desc": "광화문 본청. 의뢰 게시판, 전조 경보실, 국장실. 이상재난대응본부와 같은 건물을 쓴다.", "bgm": "bgm_01_seoul_daylight"},
         "lab": {"name": "게이트연구원", "cat": "work", "x": 9, "y": 13, "desc": "상암. 게이트 전조 데이터를 분석하는 국책 연구원. 수석 분석관 강하늘의 연구실이 7층에 있다.", "bgm": "bgm_01_seoul_daylight"},
         "taesan": {"name": "태산 길드 본부", "cat": "work", "x": 38, "y": 44, "desc": "여의도. 서울 방어선을 지켜 온 길드. 지하에 훈련장이 있다. 길드장 백도현.", "bgm": "bgm_01_seoul_daylight"},
+        "yeouido": {"name": "여의도 한강공원", "cat": "out", "x": 42, "y": 37, "desc": "여의도 둔치. 봄엔 벚꽃, 가을엔 불꽃놀이, 겨울엔 첫눈 축제가 열린다.", "bgm": "bgm_01_seoul_daylight"},
+        "incheon": {"name": "인천국제공항", "cat": "out", "x": 3, "y": 46, "desc": "서해 바다 위 공항. 외국 S급들이 내리는 곳.", "bgm": "bgm_05_foreign_srank"},
         "towerHall": {"name": "한강 탑 대합실", "cat": "story", "x": 49, "y": 33, "desc": "서울 탑 1층 대합실. 74층 진입 게이트와 세계 탑 랭킹 전광판(뉴욕 77F · 서울 74F).", "bgm": "bgm_01_seoul_daylight"},
     },
 }

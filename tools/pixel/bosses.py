@@ -400,11 +400,78 @@ def aged_heart():
     return s
 
 
+def sous_chef():
+    """7장 인천항 보세 창고: 흰 가면 수셰프. 반쪽 가면, 높은 조리모, 허리에 식칼 여섯, 양손에 식칼"""
+    s = SC.S['warehouse'](); s.t = dict(s.t, amb=.42)
+    cx = 205
+    body = s.poly([(cx - 20, 98), (cx - 16, 44), (cx - 22, 38), (cx + 22, 38), (cx + 16, 44), (cx + 20, 98)])
+    s.fill(body, hexc('e8e6e0')); s.fill(body & (s.X > cx + 6), hexc('c8c6c0'))
+    s.fill(s.poly([(cx - 14, 52), (cx + 14, 52), (cx + 18, 98), (cx - 18, 98)]), hexc('f4f2ec'))  # 긴 앞치마
+    s.fill(s.poly([(cx - 14, 52), (cx + 14, 52), (cx + 18, 98), (cx - 18, 98)]) & (s.noise(5, 5, 2, seed=3) > .66), hexc('1a1a20'), .7)  # 검은 얼룩
+    for k in range(6): x = cx - 15 + k * 6; s.fill(s.rect(x, 50, x + 1, 58), hexc('b8c0c8')); s.fill(s.rect(x - .5, 46, x + 1.5, 50), hexc('2a2a30'))  # 허리 칼
+    s.fill(s.disc(cx, 30, 9), hexc('e8c8a8'))  # 얼굴
+    s.fill(s.rect(cx - 9, 21, cx + 9, 31), hexc('f8f8f4'))  # 반쪽 가면 (눈까지)
+    s.fill(s.rect(cx - 6, 26, cx - 2, 28) | s.rect(cx + 2, 26, cx + 6, 28), hexc('0a0a10'))
+    s.fill(s.rect(cx - 3, 34, cx + 3, 35), hexc('8a3a2a'))  # 웃는 입
+    s.fill(s.rect(cx - 8, 6, cx + 8, 21), hexc('f8f8f4')); s.fill(s.disc(cx - 5, 7, 4) | s.disc(cx + 5, 7, 4) | s.disc(cx, 5, 4), hexc('f8f8f4'))  # 조리모
+    for sg in (-1, 1):
+        s.fill(s.line([(cx + sg * 20, 42), (cx + sg * 34, 58), (cx + sg * 44, 50)], 3), hexc('e8e6e0'))
+        s.fill(s.line([(cx + sg * 44, 50), (cx + sg * 60, 34)], 2), hexc('d8e0e8')); s.glowfill(s.line([(cx + sg * 46, 48), (cx + sg * 60, 34)]), hexc('ffffff'), .6)
+        s.fill(s.line([(cx + sg * 58, 36), (cx + sg * 60, 34)]), hexc('0a0a10'), .9)  # 칼끝의 검은 가루
+    for x in (110, 300, 150, 260): s.people([(x, 98, 1.4)], col='e0e0e6'); s.fill(s.disc(x, 86, 2), hexc('f8f8f8'))  # 흰 가면들
+    s.lamps += [(cx, 20, 80, hexc('e8f8f0'), .8)]
+    return s
+
+
+def spilled_course():
+    """8장 여의도: 흘러내린 전채. 저절로 일어선 흰 식탁보, 이빨 같은 레이스, 매달린 은 접시들"""
+    s = SC.S['festival'](); s.t = dict(s.t, amb=.5)
+    cx = 205
+    n = s.noise(4, 8, 2, seed=8)
+    cloth = s.poly([(cx - 26, 22), (cx + 26, 22), (cx + 44, 96), (cx - 44, 96)]) & ~((s.Y > 90) & (n > .5))
+    s.fill(cloth, s.vgrad([(20, hexc('f4f4fa')), (96, hexc('b8b8c8'))]))
+    for k in range(6): x = cx - 30 + k * 12; s.fill(s.line([(cx - 20 + k * 8, 24), (x, 96)]) & cloth, hexc('9a9aac'), .5)  # 주름
+    s.fill(s.rect(cx - 26, 20, cx + 26, 24), hexc('e8e8f0'))
+    for x in range(int(cx - 44), int(cx + 44), 4): s.fill(s.poly([(x, 94), (x + 4, 94), (x + 2, 99)]), hexc('f4f4fa'))  # 이빨 레이스
+    s.fill(((s.X - cx) / 12) ** 2 + ((s.Y - 40) / 6) ** 2 < 1, hexc('12121c'))  # 식탁보 한가운데 어두운 구멍
+    for k in range(8):  # 매달린 은 접시
+        a = k / 8 * 2 * np.pi; x = cx + np.cos(a) * 62; y = 50 + np.sin(a) * 22
+        s.fill(s.line([(cx + np.cos(a) * 26, 50 + np.sin(a) * 10), (x, y)]), hexc('e0e0e8'), .6, lit=False)
+        s.fill(((s.X - x) / 7) ** 2 + ((s.Y - y) / 3) ** 2 < 1, hexc('c8ccd8')); s.fill(((s.X - x) / 4) ** 2 + ((s.Y - y) / 1.6) ** 2 < 1, hexc(['6a8a5a', 'f0d060', 'f4f4f8', 'e8a040'][k % 4]))
+        s.glowfill(s.disc(x - 3, y - 1, .8), hexc('ffffff'), .8)
+    s.lamps += [(cx, 50, 110, hexc('e8ecff'), .7)]
+    return s
+
+
+def false_table():
+    """9장 첫눈: 한강 위의 거짓된 식탁. 흰 식탁보를 두른 얼굴 없는 형상, 얼굴 자리에 은 쟁반, 그 위에 금빛으로 익는 눈"""
+    s = SC.S['false_table_river'](); s.t = dict(s.t, amb=.5); s.nosnow = False
+    cx = 205
+    body = s.poly([(cx - 40, 92), (cx - 24, 34), (cx - 14, 26), (cx + 14, 26), (cx + 24, 34), (cx + 40, 92)])
+    s.fill(body, s.vgrad([(26, hexc('f4f2f8')), (92, hexc('c8c4d4'))]))
+    for k in range(7): s.fill(s.line([(cx - 14 + k * 5, 30), (cx - 36 + k * 12, 92)]) & body, hexc('a8a4b8'), .5)
+    for sg in (-1, 1):  # 식탁보 소매 같은 팔, 끝에 포크와 나이프
+        s.fill(s.line([(cx + sg * 22, 40), (cx + sg * 50, 56), (cx + sg * 66, 48)], 4), hexc('e8e6f0'))
+        s.fill(s.line([(cx + sg * 66, 48), (cx + sg * 76, 26)], 2), hexc('d8dce8'))
+        if sg < 0:
+            for d in (-2, 0, 2): s.fill(s.line([(cx - 76 + d, 26), (cx - 77 + d, 20)]), hexc('d8dce8'))  # 포크
+        else: s.fill(s.poly([(cx + 74, 28), (cx + 78, 28), (cx + 80, 16), (cx + 76, 18)]), hexc('e8ecf4'))  # 나이프
+    tray = ((s.X - cx) / 18) ** 2 + ((s.Y - 20) / 7) ** 2 < 1  # 얼굴 자리의 은 쟁반
+    s.fill(tray, hexc('c8ccd8')); s.fill(((s.X - cx) / 15) ** 2 + ((s.Y - 20) / 5) ** 2 < 1, hexc('e0e4ec'))
+    s.fill(tray & (s.noise(30, 30, 1, seed=6) > .5) & (s.Y < 20), hexc('ffd060'), .9)  # 금빛으로 익는 눈
+    s.glowfill(((s.X - cx) / 10) ** 2 + ((s.Y - 18) / 3) ** 2 < 1, hexc('ffd070'), .7)
+    for k in range(12):  # 줄지은 의자들이 이쪽을 본다
+        t = k / 12; x = 40 + t * 330; y = 74 + abs(t - .5) * 16
+        if abs(x - cx) > 46: s.fill(s.rect(x - 3, y - 7, x + 3, y), hexc('d8d4e0')); s.fill(s.rect(x - 3, y - 2, x + 3, y), hexc('a8a4b8'))
+    s.lamps += [(cx, 20, 120, hexc('ffd070'), .9)]
+    return s
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart, sous_chef, spilled_course, false_table):
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

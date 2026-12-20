@@ -114,9 +114,15 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart']);
+const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
+  // 18차 Part 3 서울 12월 (7~9장에서만)
+  ...['c7', 'c8', 'c9'].flatMap((c) => [
+    [/국장실/, 'jaemin_office', c], [/대회의실/, 'conf_room', c], [/백색실|지하 6층/, 'white_room', c], [/대합실/, 'tower_lobby', c],
+    [/보세 창고/, 'warehouse', c], [/첫눈 축제|여의도 한강공원/, 'festival', c], [/거짓된 식탁|무너진 식탁|여의도와 마포대교/, 'false_table_river', c],
+    [/의료원/, 'hospital', c], [/적철의 모루/, 'forge', c], [/한 숟가락/, 'hansukgarak', c],
+  ]),
   // 17차 Part 2 카이로 · 망각의 모래미궁 (서울 규칙보다 먼저: '시장'·'호텔' 등이 겹친다)
   [/1층|둥근 쉼터/, 'sand_corridor'], [/거울 회랑/, 'mirror_corridor'], [/서고/, 'scribe_library'], [/숙성실/, 'ripening_room'], [/석판의 방/, 'tablet_room'], [/시식실|최심부/, 'tasting_room'],
   [/기내/, 'plane_cabin'], [/공항/, 'airport'], [/호텔 옥상|코르니쉬/, 'nile_corniche'], [/호텔/, 'cairo_hotel'],
@@ -162,7 +168,8 @@ function plate(node, ch, s, me) {
   const boss = node?.type === 'battle' && PX_BOSS.has(node.boss);
   // 일상은 사람마다 시간이 다르다: 내 시계에 맞춰 낮 시장 / 해 질 녘 옥상 / 밤 집
   const hh = s?.players?.[me]?.clock?.hour ?? 12;
-  const hubArt = node?.type === 'hub' && !PX_ART.has(node?.art) ? (hh >= 6 && hh < 17 ? 'guro_market' : hh < 19 && hh >= 17 ? 'rooftop_dusk' : 'home_night') : null;
+  const part = hh >= 6 && hh < 17 ? 'day' : hh < 19 && hh >= 17 ? 'eve' : 'night';
+  const hubArt = node?.type === 'hub' && !PX_ART.has(node?.art) ? (node.hubArt?.[part] || { day: 'guro_market', eve: 'rooftop_dusk', night: 'home_night' }[part]) : null;
   // 제작 패키지 그림: 노드의 bg가 파일 경로(backgrounds/… 또는 bosses/…)
   const bgName = (node?.type === 'hub' && hubSpot(s, me, ch)?.bg) || node?.bgBy?.[s?.players?.[me]?.charId] || node?.bg;
   const bgFile = bgName ? `${bgName}${/\.png$/.test(bgName) ? '' : '.png'}` : null;
@@ -265,7 +272,7 @@ function sceneHead(node, s, me, kind) {
     el('h2', {}, node.title || ''),
     el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : node?.split ? '따로 장면 · 나만 보는 화면' : joint ? '함께 장면' : '개인'),
     prev,
-    node.partSave ? el('div', { class: 'prep-warn part1-export' }, el('b', {}, `Part ${node.partSave} 마감 `), '지금 상태를 파일로 받아 두면, 나중에 로비의 ‘Part 2부터 시작’에서 이어 갈 수 있어요. ',
+    node.partSave ? el('div', { class: 'prep-warn part1-export' }, el('b', {}, `Part ${node.partSave} 마감 `), '지금 상태를 파일로 받아 두면, 나중에 로비의 ‘세이브 파일로 이어서 시작’에서 다음 파트부터 이어 갈 수 있어요. ',
       el('button', { type: 'button', class: 'primary', on: { click: () => window.__exportPart1?.() } }, `Part ${node.partSave} 세이브 내보내기 (JSON)`)) : null,
     prep ? el('div', { class: 'prep-warn' }, el('b', {}, '정비 알림 '), prep, el('button', { type: 'button', class: 'ghost', on: { click: () => document.querySelector('#tabs [data-tab="inv"]')?.click() } }, '아이템 창 열기')) : null);
 }

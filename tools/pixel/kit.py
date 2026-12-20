@@ -138,6 +138,20 @@ TH = {
  'sand': dict(sky=[(0, '120c06'), (40, '24180c'), (75, '3a2814'), (90, '4a341a')], glow=(205, 40, 'ffd890', .15), moon=None, stars=0,
               cloud=('1e1408', '4a341a'), haze='3a2814', amb=.56, ambc=(1.06, .92, .74), lamp='ffc060', win='ffd890',
               b1='5a4428', b2='443220', b3='2a1e12', ground='7a5a34', wall='9a7a4a', wall2='7a5c36', floor='6a4e2e', ceil='2a1e10', trim='d8b060'),
+ # ===== 18차 Part 3: 서울 12월 (첫눈 전, 낮게 깔린 회청색 구름) =====
+ 'dec': dict(sky=[(0, '7a8494'), (40, '9aa2ae'), (75, 'c4c8cc'), (90, 'd8d8d6')], glow=(300, 30, 'f4f0e6', .18), moon=None, stars=0,
+             cloud=('8a92a0', 'd0d2d6'), haze='b8bcc2', amb=.94, ambc=(.98, 1, 1.04), lamp='ffd890', win='e0e6ee',
+             b1='9a989a', b2='7e7e86', b3='585a66', ground='8e8a86', wall='d8d2c8', wall2='bcb4a8', floor='8a7860', ceil='e8e4de', trim='4a5a7e'),
+ 'decdusk': dict(sky=[(0, '3a3e54'), (36, '5a5a6e'), (62, '9a7a78'), (80, 'c89a84'), (90, 'd8b49a')], glow=(80, 62, 'ffb080', .3), moon=None, stars=0,
+                 cloud=('4a4c60', 'b8928a'), haze='8a7c84', amb=.8, ambc=(1.0, .9, .88), lamp='ffc478', win='ffd498',
+                 b1='4c4a5a', b2='3c3a4c', b3='282634', ground='5a5258', wall='a8968c', wall2='8a786e', floor='5e5250', ceil='3a3440', trim='4a5a7e'),
+ 'decnight': dict(sky=[(0, '0e1020'), (40, '1a1e34'), (70, '2c3048'), (90, '3a3c54')], glow=(205, 66, 'd8dcf0', .16), moon=None, stars=0,
+                  cloud=('1c2034', '4a4e68'), haze='3a3e56', amb=.6, ambc=(.88, .88, 1.08), lamp='ffcc80', win='ffd898',
+                  b1='2a2c40', b2='202234', b3='141626', ground='2a2a38', wall='4c4a5a', wall2='3a3848', floor='4a3e3a', ceil='1e1e30', trim='6a74a8'),
+ # 첫눈 밤: 구름이 빛을 받아 보랏빛 회색, 눈
+ 'snownight': dict(sky=[(0, '1a1a2e'), (40, '2e2c44'), (70, '4a4660'), (90, '5c5872')], glow=(205, 40, 'f0e8ff', .2), moon=None, stars=0,
+                   cloud=('2a2840', '6a6684'), haze='4e4a66', amb=.66, ambc=(.92, .9, 1.08), lamp='ffd080', win='ffe0a0', snow=True,
+                   b1='2e2c42', b2='242236', b3='161626', ground='e4e6f0', wall='5a5868', wall2='484656', floor='4a4448', ceil='22202e', trim='8a84b0'),
 }
 
 class Scene(Canvas):

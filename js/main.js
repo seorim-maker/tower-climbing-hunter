@@ -857,7 +857,8 @@ function readPart1File(input, then) {
   f.text().then(async (t) => {
     let j = null;
     try { j = JSON.parse(t); } catch { /* 아래에서 알림 */ }
-    if (!j?.s?.players) { lobbyError('Part 1 세이브 파일이 아니에요.'); return; }
+    if (!j?.s?.players) { lobbyError('Part 1·2 세이브 파일이 아니에요.'); return; }
+    if (j.part && !j.s.partDone) j.s.partDone = j.part;
     // 예전에 받은 파일에도 지금의 스킬 설명·필살기·추가 능력치·전투 체력을 입힌다
     if (!state.chars) state.chars = await loadJson('data/characters.json');
     for (const r of ['host', 'guest']) {
@@ -888,7 +889,7 @@ export function exportPart1() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const d = new Date();
-  a.download = `탑을등반하는헌터_Part1_${d.getMonth() + 1}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
+  a.download = `탑을등반하는헌터_Part${data.part || data.s?.partDone || 1}_${d.getMonth() + 1}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.json`;
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

@@ -54,6 +54,10 @@ const MOODS = {
   boss_curtain: { bpm: 160 },
 };
 
+// 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
+const BGM_FALLBACK = { bgm_19_seoul_winter: 'bgm_01_seoul_daylight', bgm_20_three_stamps: 'bgm_08_secret_truth', bgm_21_hangang_rally: 'bgm_05_foreign_srank', bgm_22_part3_climax: 'bgm_15_city_crisis' };
+const BGM_MISSING = new Set();
+
 class Bgm {
   constructor() {
     this.ctx = null;
@@ -129,6 +133,8 @@ class Bgm {
 
   // 음원 파일(bgm/<이름>.wav)로 트는 곡: <audio loop>로 장면마다 바꾼다
   playFile(name) {
+    // 아직 받지 못한 곡(의뢰 중)은 비슷한 곡으로 대신 튼다
+    if (BGM_MISSING.has(name) && BGM_FALLBACK[name]) name = BGM_FALLBACK[name];
     this.wanted = name;
     if (this.fileName === name && this.audio && !this.audio.paused) return;
     // 합성 곡은 멈춘다
@@ -142,6 +148,7 @@ class Bgm {
     const a = new Audio(`bgm/${name}.wav`);
     a.loop = true;
     a.preload = 'auto';
+    if (BGM_FALLBACK[name]) a.addEventListener('error', () => { BGM_MISSING.add(name); if (this.audio === a) { this.fileName = null; this.playFile(BGM_FALLBACK[name]); } }, { once: true });
     a.volume = 0;
     this.audio = a;
     this.fileName = name;
