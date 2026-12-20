@@ -28,10 +28,12 @@ export function signalOf(s, ch, role) {
 
 export function moodFor(s, me, ch) {
   if (s.over === 'dead') return 'elegy';
-  if (s.phase) return s.battle?.bgm || 'boss';
   const p = s.players[me];
   const node = ch?.nodes[p.at];
-  if (p.stage === 'battle-intro') return ch?.bosses?.[node?.boss]?.bgm || 'boss';
+  // 이야기 전투는 그 장면의 곡을 그대로 이어 간다 (앞 장면 분위기가 전투에서 식지 않게). 일상 게이트 전투는 보스 곡
+  const sceneBgm = node?.type === 'battle' ? node.bgm : null;
+  if (s.phase) return sceneBgm || s.battle?.bgm || 'boss';
+  if (p.stage === 'battle-intro') return sceneBgm || ch?.bosses?.[node?.boss]?.bgm || 'boss';
   if (p.stage === 'hub') return hubSpot(s, me, ch)?.bgm || node?.bgm || 'explore';
   return node?.bgm || 'explore';
 }
@@ -1032,7 +1034,7 @@ function itemRow(id, n, where, s, me, ch, act) {
   const canUse = !busy && (!harsh || where === 'pouch');
   const partner = s.players[other(me)];
   const btns = [];
-  if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '먹기'));
+  if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: s.battle && it.dish ? '전투 중에는 ③ 보조의 「전식」으로 먹어요 (주머니에 있어야 해요)' : '', on: { click: () => act({ type: 'use', item: id }) } }, '먹기'));
   else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '사용'));
   else if (it.equip) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: '프로필 창에서 자리를 골라 바꿀 수도 있다', on: { click: () => act({ type: 'equip', item: id }) } }, '장착'));
   if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag' }) } }, '인벤토리로'));
@@ -1113,7 +1115,7 @@ function itemsTab(s, me, ch, act) {
         if (!rc) return null;
         const needs = Object.entries(rc.needs || {});
         const ok = needs.every(([id, n]) => haveItem(p, id) >= n) && used < max && !s.phase;
-        return el('div', { class: 'inv-item' }, itemIcon(`${rid}_3`, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
+        return el('div', { class: 'inv-item' }, itemIcon(`${rid}_3`, ch, 'inv-icon') || itemIcon(`${rid}_g0`, ch, 'inv-icon') || (rc.icon ? itemIcon(rc.icon, ch, 'inv-icon') : null) || el('span', { class: 'inv-icon' }),
           el('div', {}, el('div', { class: 'nm' }, rc.name || ch.items[`${rid}_3`]?.name || rid, el('span', { class: 'ct' }, ` 목표 ${rc.dc ?? 20}`)),
             el('div', { class: 'ds' }, needs.length ? `재료: ${needs.map(([id, n]) => `${ch.items[id]?.name || id} ${haveItem(p, id)}/${n}`).join(', ')}` : '재료 필요 없음')),
           el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !ok, on: { click: () => act({ type: 'cook', recipe: rid, rare: ui.rare || undefined }) } }, '요리하기')));
@@ -1390,7 +1392,7 @@ function battleView(s, me, ch, act) {
       mvb(-1, `← ${meU.zone > 0 ? `${ZONES[meU.zone - 1]}번 칸으로` : '앞으로'} (1칸)`, meU.zone === 0),
       mvb(1, `${meU.zone < ZONES.length - 1 ? `${ZONES[meU.zone + 1]}번 칸으로` : '뒤로'} → (1칸)`, meU.zone >= ZONES.length - 1));
     // 보조
-    const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) && (extra.recipe == null || D.sub.recipe === extra.recipe) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
+    const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) && (extra.recipe == null || D.sub.recipe === extra.recipe) && (extra.target == null || D.sub.target === extra.target) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
     const pots = pouchPotions(up, ch);
     const dishes = Object.entries(up.pouch || {}).filter(([id, n]) => n > 0 && ch.items[id]?.dish);
     const leap = (kit || []).find((k) => k.fx === 'leap');

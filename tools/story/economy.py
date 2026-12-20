@@ -149,7 +149,9 @@ auction = {
 # ---------- 드랍 ----------
 # 고등급 게이트·탑 층을 클리어하면 가끔 장비·재료가 떨어진다
 drops = {
-    "gateA": {"chance": 0.5, "pool": [["riftLeather3", 3], ["riftDagger3", 3], ["anklet3", 2], ["riftSteel", 4], ["potion3", 3]]},
+    "gateA": {"chance": 0.6, "pool": [["riftLeather3", 3], ["riftDagger3", 3], ["anklet3", 2], ["riftSteel", 4], ["rainSeal", 2], ["curtainVelvet", 1], ["potion3", 3]]},
+    # S급 게이트: 보스 심장에서 별핵이 나올 수 있다
+    "gateS": {"chance": 1.0, "pool": [["starCore", 3], ["riftSteel", 3], ["rainSeal", 2], ["potion4", 1]]},
     "gateSeongbuk": {"chance": 1.0, "pool": [["witnessShard", 5], ["riftSteel", 3], ["charm3", 2], ["potion3", 2]]},
     "floor74": {"chance": 1.0, "pool": [["curtainVelvet", 4], ["sleepVeil5", 1], ["towerEye5", 1], ["smithRing4", 2], ["towerHoney", 2]]},
 }

@@ -190,6 +190,6 @@ items = {
 # 전식: 전갈 집게살 쿠샤리 (common.py dish_recipes에 들어간다)
 dish_recipes = {
     "koshari": {"name": "전갈 집게살 쿠샤리", "needs": {"scorpionClaw": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 55,
-                "dish": {"check": 2, "mpRegen": 5, "rounds": 4, "fireRes": True}, "icon": "campStew",
+                "dish": {"check": 2, "mpRegen": 5, "rounds": 4, "fireRes": True}, "icon": "koshari",
                 "desc": "렌틸과 쌀, 마카로니에 금빛으로 익힌 전갈 집게살을 얹은 미궁 쿠샤리. 망각을 밀어내고 사막의 열을 식힌다."},
 }

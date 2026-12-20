@@ -634,4 +634,8 @@ data = {
 }
 # 17차 새 브금 (유림 12-20 패키지)
 for _k, _b in {'h6': 'bgm_11_cairo_day', 'c6_01': 'bgm_12_sand_labyrinth', 'c6_04': 'bgm_12_sand_labyrinth', 'c6_05': 'bgm_12_sand_labyrinth', 'c6_06': 'bgm_13_part2_climax', 'c6_07': 'bgm_13_part2_climax', 'c6_07L': 'bgm_13_part2_climax', 'c6_11': 'bgm_14_farewell_table'}.items(): nodes[_k]['bgm'] = _b
+# 18차: 단체방
+nodes["c6_10"].setdefault("effects", {}).update(group={"id": "cairoKR", "name": "카이로 합동 파견 (KR) · 귀국", "msgs": [
+    {"who": "라일라 하산", "t": "무사히 도착하셨습니까. 카이로는 오늘 맑습니다. 카림 님이 서울 일정을 묻습니다. 저도 묻습니다."},
+    {"who": "강하늘", "t": "기상청 중기 예보 원문 올려요. ‘12월 둘째 주, 서울 올겨울 첫눈 예상.’ 74층 파형이랑 같이 볼게요."}]})
 dump('c6', data)

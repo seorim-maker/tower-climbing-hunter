@@ -407,9 +407,16 @@ export class GameHost {
     if (this.s.chat.length > 1000) this.s.chat.shift();
   }
 
-  onChat(role, text, ts) {
+  onChat(role, text, ts, room = null) {
     const t = String(text || '').trim().slice(0, 300);
     if (!t) return;
+    // 단체방: 두 사람 다 보는 방에 남긴다
+    if (room) {
+      if (!this.s.groups?.[room]) return;
+      const okG = this.signal(role);
+      this.pushChat({ from: role, room, text: t, ts: ts || Date.now(), fail: !okG, to: okG ? null : role });
+      return this.emit();
+    }
     // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
     const ok = this.signal(role) && this.signal(other(role));
     this.pushChat({ from: role, text: t, ts: ts || Date.now(), fail: !ok, to: ok ? null : role });
@@ -548,7 +555,7 @@ export class GameHost {
       case 'claim': return this.onClaim(role, a.slot);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
-      case 'chat': return this.onChat(role, a.text, a.ts);
+      case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
       case 'read': return this.onRead(role, a.ts);
       case 'stow': return this.onStow(role, a.item, a.to);
       case 'gift': return this.onGift(role, a.item, a.msg);
@@ -920,6 +927,18 @@ export class GameHost {
       if (m.mine) this.pushChat({ from: role, npc: m.who, to: role, text: fillText(m.text, this.s, role) });
       else this.pushChat({ from: 'npc', who: m.who, to: role, text: fillText(m.text, this.s, role) });
     }
+    // 이야기 속에서 생긴 단체 대화방: 채팅 목록에 방이 생기고, 두 사람 다 그 방에 말할 수 있다
+    // group: {id, name, members:[이름], msgs:[{who, t}]}  (두 사람에게 한 번만 쌓인다)
+    if (r.group?.id) {
+      const g = ((this.s.groups ||= {})[r.group.id] ||= { name: r.group.name || '단체방', members: r.group.members || [], seeded: {} });
+      if (r.group.name) g.name = r.group.name;
+      if (r.group.members) g.members = r.group.members;
+      const sig = JSON.stringify(r.group.msgs || []);
+      if (!g.seeded[sig]) {
+        g.seeded[sig] = true;
+        for (const m of r.group.msgs || []) this.pushChat({ from: 'npc', who: m.who, room: r.group.id, text: fillText(m.t, this.s, role) });
+      }
+    }
     if (p.hp === 0 && !p.dead) this.kill(role);
   }
 
@@ -1246,6 +1265,13 @@ export class GameHost {
       if (tp.once !== false && st.hit[tp.id]) { if (tp.again) { again = tp.again; break; } continue; }
       kw = tp; break;
     }
+    if (kw?.price) {
+      // AI 없이 파는 정보를 물으면: 값이 있으면 받고 털어놓는다
+      const p2 = this.s.players[role];
+      if ((p2.gold ?? 0) < kw.price) return this.talkFinish(role, st, null, [`“그 얘긴 ${kw.price} G예요. 준비되면 다시 물어봐 주세요.”`]);
+      p2.gold -= kw.price;
+      this.talkPush(role, { kind: 'act', who: '', t: `${p2.char.name}이(가) ${npc.name}에게 ${kw.price} G를 건넸다. (남은 돈 ${p2.gold} G)` });
+    }
     if (kw) return this.talkFinish(role, st, kw, null);
     if (again) return this.talkFinish(role, st, null, again);
     return this.talkFinish(role, st, null, null);
@@ -1256,10 +1282,11 @@ export class GameHost {
     st.thinking = npc.name;
     st.aiMore = false;
     const ctx = this.ctx(role);
-    const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]) }));
+    const topics = (npc.topics || []).filter((tp) => meets(tp.if, ctx)).map((tp) => ({ id: tp.id, keys: tp.keys, reply: tp.reply, hit: Boolean(st.hit[tp.id]), price: tp.price || 0 }));
+    const shop = Object.entries(npc.sells || {}).map(([id, price]) => ({ id, name: this.ch.items?.[id]?.name || id, price }));
     const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
     const memory = this.npcMemory(npc.name, this.s.players[role].at);
-    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
+    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
       this.queue = this.queue.then(() => {
         if (!this.talkStillHere(role, st, node)) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
         // 잠깐 끊긴 것이면 한 번 더 묻는다 (키가 없거나 거부된 건 다시 물어도 같다)
@@ -1269,8 +1296,22 @@ export class GameHost {
         st.thinking = null;
         if (ai?.remember?.length) this.npcRemember(npc.name, ai.remember);
         // 보여 준 문서·메모, 받은 돈은 대사 뒤에 처리한다
-        const after = () => { if (ai?.show) this.talkShow(role, npc, ai.show); if (ai?.charge > 0) this.talkCharge(role, st, npc, ai.charge); if (ai?.show || ai?.charge > 0) this.emit(); };
-        const tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic && meets(x.if, this.ctx(role))) : null;
+        let tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic && meets(x.if, this.ctx(role))) : null;
+        const fresh = tp && !st.hit[tp.id];
+        // 파는 정보: 값을 치르기로 하지 않았으면 털어놓은 것으로 치지 않는다
+        const paidInfo = tp?.price && fresh ? ai?.charge >= tp.price : true;
+        if (!paidInfo) tp = null;
+        // 돈은 실제로 건넨 것(물건·새 정보)이 있을 때만 받는다. 건넬 게 없으면 돈이 오가지 않는다
+        const after = () => {
+          if (ai?.show) this.talkShow(role, npc, ai.show);
+          if (ai?.give && npc.sells?.[ai.give] != null) this.talkSell(role, st, npc, ai.give, npc.sells[ai.give]);
+          else if (ai?.charge > 0) {
+            if (tp && fresh) this.talkCharge(role, st, npc, tp.price || ai.charge);
+            else if (ai?.show) this.talkCharge(role, st, npc, ai.charge);
+            else this.talkPush(role, { kind: 'act', who: '', t: `(${npc.name}에게 건네받을 물건이나 새 정보가 없어서 돈은 오가지 않았다)` });
+          }
+          if (ai?.show || ai?.charge > 0 || ai?.give) this.emit();
+        };
         // AI가 주제를 알아챘으면 AI 자신의 말로 털어놓는다. 주제의 효과(메모·신뢰 등)만 게임이 붙인다.
         // AI가 말을 비워 두었을 때만 정해진 대사를 쓴다
         if (tp && ai?.lines?.length) this.talkFinish(role, st, tp, ai.lines);
@@ -1312,6 +1353,21 @@ export class GameHost {
     }
     p.gold -= g;
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) ${npc.name}에게 ${g} G를 건넸다. (남은 돈 ${p.gold} G)` });
+  }
+
+  // NPC가 파는 물건: 목록의 값을 받고 물건을 건넨다 (값은 게임이 정한다)
+  talkSell(role, st, npc, itemId, price) {
+    const payer = [...(st.log || [])].reverse().find((e) => e.kind === 'player')?.role || role;
+    const p = this.s.players[payer];
+    const it = this.ch.items?.[itemId];
+    if (!p || !it) return;
+    if ((p.gold ?? 0) < price) {
+      this.talkPush(role, { kind: 'act', who: '', t: `(돈이 모자란다. 「${it.name}」은(는) ${price} G. 지금 가진 돈 ${p.gold ?? 0} G)` });
+      return;
+    }
+    p.gold -= price;
+    p.items[itemId] = (p.items[itemId] || 0) + 1;
+    this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) ${npc.name}에게 ${price} G를 건네고 「${it.name}」을(를) 받았다. (남은 돈 ${p.gold} G)` });
   }
 
   npcMemOf(name) {

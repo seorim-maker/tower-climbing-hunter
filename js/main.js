@@ -93,11 +93,13 @@ function renderBgm() {
     $(id).title = bgm.muted ? '브금 꺼짐' : '브금 켜짐';
   }
   $('bgm-volume').value = bgm.volume;
+  $('bgm-volume-2').value = bgm.volume;
+  $('bgm-vol-num').textContent = String(Math.round(bgm.volume * 100));
 }
 bgm.onChange(renderBgm);
 renderBgm();
 for (const id of ['bgm-toggle', 'bgm-toggle-2']) $(id).addEventListener('click', () => { bgm.unlock(); bgm.setMuted(!bgm.muted); });
-$('bgm-volume').addEventListener('input', (e) => { bgm.unlock(); bgm.setVolume(Number(e.target.value)); });
+for (const id of ['bgm-volume', 'bgm-volume-2']) $(id).addEventListener('input', (e) => { bgm.unlock(); bgm.setVolume(Number(e.target.value)); renderBgm(); });
 document.addEventListener('pointerdown', () => bgm.unlock(), { once: true });
 
 // ---------- 시작: 세계관 소개 ----------
@@ -564,6 +566,16 @@ function phoneRooms(s, me) {
   for (const m of s.chat || []) {
     if (m.to && m.to !== me) continue;
     const msg = { ts: m.ts, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
+    // 단체방: 이야기 속에서 생긴 방. 보낸 사람 이름을 말풍선 위에
+    if (m.room) {
+      const g = s.groups?.[m.room];
+      const key = `grp:${m.room}`;
+      if (!rooms.has(key)) rooms.set(key, { key, room: m.room, name: g?.name || '단체방', sub: g?.members?.length ? `${g.members.length}명` : '', msgs: [] });
+      if (m.from === 'npc') msg.who = m.who;
+      else if (!msg.me && s.players[m.from]) msg.who = s.players[m.from].char.name;
+      rooms.get(key).msgs.push(msg);
+      continue;
+    }
     // NPC 방: 그 사람이 보낸 문자와, 이야기 속에서 내가 그 사람에게 보낸 문자
     const npc = m.from === 'npc' ? m.who : m.npc;
     if (npc) {
@@ -583,7 +595,7 @@ function phoneRooms(s, me) {
 function avatar(r) {
   const d = document.createElement('div');
   d.className = 'ph-avatar';
-  if (r.face) { const i = document.createElement('img'); i.src = faceSrc(r.face); i.alt = ''; d.append(i); } else d.textContent = r.name[0];
+  if (r.face) { const i = document.createElement('img'); i.src = faceSrc(r.face); i.alt = ''; d.append(i); } else d.textContent = r.room ? '👥' : r.name[0];
   return d;
 }
 function renderPhone() {
@@ -618,7 +630,7 @@ function renderPhone() {
       row.className = 'ph-row';
       const info = document.createElement('div');
       info.className = 'ph-info';
-      const nm = document.createElement('b'); nm.textContent = r.name;
+      const nm = document.createElement('b'); nm.textContent = r.sub ? `${r.name} ${r.sub}` : r.name;
       const pv = document.createElement('span'); pv.textContent = last ? last.text : '아직 대화가 없어요';
       info.append(nm, pv);
       const side = document.createElement('div');
@@ -664,7 +676,7 @@ $('phone-form').addEventListener('submit', (e) => {
   input.value = '';
   const ts = Date.now();
   // 게임 중이면 방장이 기록하고 신호를 확인한다 (저장·이어하기 때도 남는다)
-  if (state.gameState) return gameAct({ type: 'chat', text, ts });
+  if (state.gameState) return gameAct({ type: 'chat', text, ts, room: state.phoneRoom?.startsWith('grp:') ? state.phoneRoom.slice(4) : null });
   state.link.send({ t: 'chat', text, ts });
   phoneLine({ me: true, text, ts, from: state.link.role });
 });

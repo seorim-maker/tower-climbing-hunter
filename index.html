@@ -25,7 +25,10 @@
       <div id="hud-stats" class="hud-stats"></div>
       <div id="hud-clock" class="hud-clock"></div>
       <div class="hud-tools">
-        <button id="bgm-toggle" class="icon-btn" type="button" aria-label="배경음악 켜기/끄기">♪</button>
+        <span class="bgm-wrap">
+          <button id="bgm-toggle" class="icon-btn" type="button" aria-label="배경음악 켜기/끄기">♪</button>
+          <span class="bgm-pop"><input id="bgm-volume-2" type="range" min="0" max="1" step="0.05" aria-label="배경음악 볼륨"><output id="bgm-vol-num">50</output></span>
+        </span>
         <span id="conn-status" class="conn-dot" data-state="none" title="연결 안 됨"></span>
       </div>
     </header>

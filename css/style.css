@@ -1016,3 +1016,12 @@ details.gift-row > div.gift-items { flex-direction: column; flex-wrap: nowrap; g
 .pay-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .pay-quick button { padding: 3px 10px; font-size: 13px; }
 button.stat-chip.gold { cursor: pointer; font: inherit; }
+
+/* 18차: 게임 화면 ♪ 위에 커서를 올리면 음량 바 */
+.bgm-wrap { position: relative; display: inline-flex; }
+.bgm-pop { position: absolute; top: 100%; right: -8px; z-index: 60; display: none; align-items: center; gap: 8px;
+  padding: 10px 12px; margin-top: 4px; background: #fff; border: 1px solid #d6dcec; border-radius: 10px; box-shadow: 0 6px 18px rgba(30,40,80,.14); white-space: nowrap; }
+.bgm-wrap::after { content: ''; position: absolute; top: 100%; left: -10px; right: -10px; height: 8px; }
+.bgm-wrap:hover .bgm-pop, .bgm-wrap:focus-within .bgm-pop { display: inline-flex; }
+.bgm-pop input { width: 120px; }
+.bgm-pop output { font-size: 12px; color: #5a6480; min-width: 2em; text-align: right; }

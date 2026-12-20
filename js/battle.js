@@ -288,12 +288,13 @@ export class Battle {
     if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 2; }
     let notes = [];
     if (!pvp) {
-      // 17차(유림): 전투 전체 체력을 높이고 난이도를 조금 올렸다. 적 체력 ×1.3, 적 명중 +1
-      const HP_MUL = 1.2;
+      // 17차(유림): 전투 전체 체력을 높이고 난이도를 조금 올렸다. 적 명중 +1
+      // 18차(유림 "너무 쉬움"): 적 체력 ×1.35, 적 명중 +2, 적 피해 ×1.15
+      const HP_MUL = 1.35;
       const mk = (def, kind, id) => ({
         id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at),
         hp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL), maxHp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL),
-        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT + 1, agi: def.agi ?? 3,
+        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT + 2, agi: def.agi ?? 3,
         range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
         weak: def.weak || [], status: {}, elite: Boolean(def.elite),
       });
@@ -695,7 +696,14 @@ export class Battle {
     if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 칸의 동료에게만 쓸 수 있다. 무효.`);
     p.pouch[pid] -= 1;
     if (!p.pouch[pid]) delete p.pouch[pid];
-    if (it.dish) { this.line(`${u.name}: ${ally.id === u.id ? `「${it.name}」을(를) 먹었다` : `${ally.name}에게 「${it.name}」을(를) 먹였다`}.`); return this.giveDish(ally, it.dish, it.name); }
+    if (it.dish) {
+      // 먹은 사람의 배도 찬다 (전투 밖 포만도)
+      const fp = this.host.s.players[ally.id];
+      const sat = it.food?.sat || 0;
+      if (fp && sat) fp.food = Math.min(100, (fp.food || 0) + sat);
+      this.line(`${u.name}: ${ally.id === u.id ? `「${it.name}」을(를) 먹었다` : `${ally.name}에게 「${it.name}」을(를) 먹였다`}.${fp && sat ? ` 포만도 +${sat}.` : ''}`);
+      return this.giveDish(ally, it.dish, it.name);
+    }
     const use = it.use || {};
     const ap = this.host.s.players[ally.id];
     const parts = [];
@@ -1225,7 +1233,7 @@ export class Battle {
     }
     let raw = 0;
     for (let i = 0; i < e.dmgN; i++) raw += await this.roll(6);
-    let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1));
+    let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * (b.pvp ? 1 : 1.15) * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1));
     // 원소 피해와 전식 저항 (화상 · 냉기)
     const elem = this.b.intent?.elem || (e.tags || []).find((t) => t === 'fire' || t === 'cold');
     if (elem === 'fire' && v.dish?.rounds > 0 && v.dish.fireRes) dmg = Math.round(dmg * 0.6);

@@ -49,17 +49,17 @@ function parseReply(raw) {
   if (sm) { const t = /"title"\s*:\s*"([^"]*)"/.exec(sm[1]); const body = /"text"\s*:\s*\[([\s\S]*?)(\]|$)/.exec(sm[1]); show = { title: t ? t[1] : '보여 준 것', text: body ? strs(body[1]) : [] }; }
   // "lines"가 아예 없으면 JSON이 아닌 맨 글: 줄 단위로
   const lines = /"lines"/.test(txt) ? arr('lines') : txt.split('\n').map((x) => x.trim()).filter((x) => x && !/^[{}\[\]"]/.test(x));
-  return { lines, topic: one('topic'), remember: arr('remember'), show, charge: num('charge') };
+  return { lines, topic: one('topic'), remember: arr('remember'), show, charge: num('charge'), give: one('give') };
 }
 
-function buildSystem({ npc, node, topics, partyNames, wt, memory, scene: sceneText }) {
+function buildSystem({ npc, node, topics, partyNames, wt, memory, scene: sceneText, shop }) {
   // 말투 예시는 평소 대사와 이미 털어놓은 이야기에서만 (아직 말하지 않은 비밀이 새지 않게)
   const voice = topics.filter((t) => t.hit).flatMap((t) => [].concat(t.reply || [])).slice(0, 12).map(strip);
   const habits = (npc.fallback || []).slice(0, 6).map(strip);
   const persona = personas?.[npc.name] || npc.persona || '';
   const scene = sceneText || [].concat(node.text || []).filter((x) => typeof x === 'string').slice(0, 6).map(strip).join('\n');
   const mem = (memory || []).slice(-16).map((m) => `- ${m.who ? `${m.who}: ` : ''}${strip(m.t)}${m.when ? ` (${m.when})` : ''}`).join('\n');
-  const tlist = topics.map((t) => `- id: ${t.id}\n  관련 낱말: ${t.keys.join(', ')}\n  ${t.hit ? '(이미 말해 준 내용. 다시 언급해도 된다)' : '(아직 말하지 않은 내용)'}\n  내용: ${[].concat(t.reply || []).map(strip).join(' / ')}`).join('\n');
+  const tlist = topics.map((t) => `- id: ${t.id}${t.price ? ` [파는 정보: ${t.price} G. 값을 받기로 합의한 뒤에만 털어놓는다]` : ''}\n  관련 낱말: ${t.keys.join(', ')}\n  ${t.hit ? '(이미 말해 준 내용. 다시 언급해도 된다)' : '(아직 말하지 않은 내용)'}\n  내용: ${[].concat(t.reply || []).map(strip).join(' / ')}`).join('\n');
   return `너는 한국어 텍스트 TRPG 「탑을 등반하는 헌터」의 NPC '${npc.name}'을(를) 연기한다.
 
 [세계관]
@@ -85,6 +85,9 @@ ${habits.join('\n')}
 [${npc.name}이(가) 털어놓을 수 있는 이야기 (주제)]
 ${tlist || '(없음)'}
 
+[${npc.name}이(가) 팔 수 있는 물건 (이것 말고는 팔지 않는다)]
+${(shop || []).map((x) => `- id: ${x.id} · ${x.name} · ${x.price} G`).join('\n') || '(파는 물건 없음)'}
+
 [규칙]
 0. 가장 중요: 플레이어의 마지막 말(질문, 부탁, 요구, 농담)에 직접 반응한다. 무시하거나 딴소리하거나 같은 버릇만 반복하지 않는다. 물으면 대답하고(모르면 모른다고), 부탁하면 들어주거나 이유를 대고 거절한다. 지금 말하는 사람은 한 명이니 '한 명씩 말하라' 같은 말은 하지 않는다.
 1. ${npc.name}으로서만 말한다. 대사는 “ ”로 감싸고, ${npc.name}의 짧은 행동 묘사는 줄 맨 앞에 *를 붙인다. 한 번에 1~3줄, 한 줄은 80자 안쪽.
@@ -96,9 +99,9 @@ ${tlist || '(없음)'}
 7. 이번 대화에서 플레이어 캐릭터가 자기에 대해 새로 밝힌 사실, 약속, ${npc.name}에게 한 부탁이나 인상 깊은 말이 있으면 remember에 짧게 적는다 (예: "임하루: 콜라를 좋아한다"). 없으면 빈 배열.
 8. 같은 낱말, 같은 비유, 같은 인상(예: 누가 '무겁다', '웃는다')을 대화마다 되풀이하지 않는다. 앞에서 한 말을 다시 강조하지 말고, 매번 지금 질문에 맞는 새 말로 대답한다. 세계관의 먼 나라 이야기나 비극은 상대가 묻지 않으면 꺼내지 않는다.
 9. 플레이어의 말 중 괄호 ( ) 안에 쓴 것은 플레이어 캐릭터의 행동 지문이다 (예: "(건네받은 기록을 읽는다.)"). 그 행동에 맞는 결과를 준다: ${npc.name}의 반응, 눈에 보이는 것, 손에 잡히는 것. 문서·메모·기록·사진·화면을 읽거나 보는 행동이면, 그리고 ${npc.name}이(가) 무언가를 보여 주거나 건네면, 그 내용을 show에 실제로 적어 준다 ({"title": "무엇인지", "text": ["내용 한 줄", "…"]}, 최대 8줄). 내용은 위 주제와 세계관, 지금 장면에 맞는 것만 쓰고, 아직 말하지 않은 주제의 비밀을 문서로 몰래 흘리지 않는다 (그 주제를 지금 털어놓는 경우는 된다). "메모를 보여 준다"처럼 행동만 쓰고 내용을 숨기지 않는다. 보여 줄 것이 없으면 show는 null.
-10. 돈: 이 세계의 돈 단위는 G이고 1 G = 1만 원이다 (오십만 원 = 50 G). 정보·물건·수고에 값을 부르고 플레이어가 분명히 그 값을 치르겠다고 했거나 돈을 건네는 행동을 했으면, ${npc.name}이(가) 받는 값을 charge에 G 숫자로 적는다 (예: 50). 값을 부르기만 하고 아직 합의하지 않았으면 0. 공짜로 주는 것도 0.
+10. 돈: 이 세계의 돈 단위는 G이고 1 G = 1만 원이다 (오십만 원 = 50 G). 물건은 위 '팔 수 있는 물건' 목록에 있는 것만, 적힌 값으로 판다. 플레이어가 분명히 사겠다고 하면 give에 그 물건 id를 적는다 (값은 게임이 받는다. 이때 charge는 0). 목록에 없는 물건을 달라고 하면 없다고 거절한다. 정보는 위 주제 중 '파는 정보'만 값을 받는다: 플레이어가 그 값을 치르겠다고 하면 charge에 그 값을 적고, topic에 그 주제 id를 넣고, 내용을 lines로 실제로 털어놓는다. 팔 정보가 없거나 이미 다 말한 정보면 값을 받지 말고 '지금은 팔 게 없다'고 거절한다 (charge 0). 값을 부르기만 하고 아직 합의하지 않았으면 charge 0, give null. 공짜로 주는 것도 0.
 11. lines에는 ${npc.name}의 대사와 행동만 쓴다. 주제 id, 기억(remember)에 적을 문장, 플레이어 이름으로 시작하는 요약 같은 건 절대 lines에 넣지 않는다.
-12. 반드시 JSON 하나만 출력한다: {"lines": ["…"], "topic": "주제 id 또는 null", "remember": ["…"], "show": null, "charge": 0}`;
+12. 반드시 JSON 하나만 출력한다: {"lines": ["…"], "topic": "주제 id 또는 null", "remember": ["…"], "show": null, "charge": 0, "give": null}`;
 }
 
 async function call(model, key, body0, signal) {
@@ -157,11 +160,11 @@ async function callChain(cfg, body, signal) {
 // npc, node: 이야기 데이터. topics: [{id, keys, reply, hit}] (지금 말할 수 있는 것만). log: [{kind, who, t}]
 // memory: 이 NPC가 기억하는 예전 이야기 [{who, t, when}]. scene: 일상에서 만날 때의 장면 설명
 // 돌려주는 값: {lines, topic, remember} 또는 {fail: 이유}. 키가 없으면 null
-export async function npcReply({ npc, node, topics, log, partyNames, focus, memory, scene }) {
+export async function npcReply({ npc, node, topics, log, partyNames, focus, memory, scene, shop }) {
   const cfg = aiSettings();
   if (!cfg.on || !cfg.key) return null;
   const wt = await world();
-  const sys = buildSystem({ npc, node, topics, partyNames, wt, memory, scene });
+  const sys = buildSystem({ npc, node, topics, partyNames, wt, memory, scene, shop });
   const contents = [];
   for (const e of log.slice(-12)) {
     const role = e.kind === 'player' ? 'user' : 'model';
@@ -196,8 +199,9 @@ export async function npcReply({ npc, node, topics, log, partyNames, focus, memo
       if (text.length) show = { title: String(out.show.title || '보여 준 것').slice(0, 40), text };
     }
     const charge = Math.max(0, Math.min(100000, Math.round(Number(out.charge) || 0)));
+    const give = typeof out.give === 'string' && (shop || []).some((x) => x.id === out.give) ? out.give : null;
     if (!lines.length && !topic && !show) return { fail: '대답이 비어 있어요' };
-    return { lines, topic, remember, show, charge };
+    return { lines, topic, remember, show, charge, give };
   } catch (e) {
     console.info('NPC AI 실패:', e.message);
     return { fail: failText(e) };
