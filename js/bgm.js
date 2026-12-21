@@ -55,7 +55,7 @@ const MOODS = {
 };
 
 // 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
-const BGM_FALLBACK = { bgm_19_seoul_winter: 'bgm_01_seoul_daylight', bgm_20_three_stamps: 'bgm_08_secret_truth', bgm_21_hangang_rally: 'bgm_05_foreign_srank', bgm_22_part3_climax: 'bgm_15_city_crisis', bgm_23_nameless_soup: 'bgm_14_farewell_table', bgm_24_snow_stairs: 'bgm_21_hangang_rally' };
+const BGM_FALLBACK = { bgm_19_seoul_winter: 'bgm_01_seoul_daylight', bgm_20_three_stamps: 'bgm_08_secret_truth', bgm_21_hangang_rally: 'bgm_05_foreign_srank', bgm_22_part3_climax: 'bgm_15_city_crisis' };
 const BGM_MISSING = new Set();
 
 class Bgm {
