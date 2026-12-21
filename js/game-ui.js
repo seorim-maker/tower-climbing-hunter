@@ -148,7 +148,7 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "도윤": "doyun"};
+export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "한상우": "hansangwoo", "문성호": "moonsh", "드미트리 볼코프": "volkov", "볼코프": "volkov", "도윤": "doyun"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
 export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {
