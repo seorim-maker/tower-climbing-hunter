@@ -89,9 +89,10 @@ export function seeded(day, salt = 0) {
 }
 
 // 일상 목록은 날마다 조금씩 바뀐다: rot 묶음에서 그날 몇 개만 문을 연다
-export function rotationOf(ch, day) {
+// 21차: 고를 수 있는 것(조건·날짜가 맞는 것) 중에서 뽑는다. 예전엔 날짜가 안 맞는 돌발 이벤트가 뽑혀 하루가 텅 비곤 했다
+export function rotationOf(ch, day, eligible = null) {
   const pools = {};
-  for (const o of ch.daily?.options || []) if (o.rot) (pools[o.rot] ||= []).push(o.id);
+  for (const o of ch.daily?.options || []) if (o.rot && (!eligible || eligible.has(o.id))) (pools[o.rot] ||= []).push(o.id);
   const on = new Set();
   for (const [k, ids] of Object.entries(pools)) {
     const n = ch.daily?.rotate?.[k] ?? Math.ceil(ids.length * 0.6);
@@ -142,17 +143,17 @@ export function hubOptions(ch, node, ctx, p) {
   const common = (ch.daily?.options || []).filter((o) => (o.maps || ['seoul']).includes(mapId));
   const list = [...common, ...(node?.extra || []).map((o) => ({ ...o, once: o.once ?? true, hours: o.hours ?? 4 }))];
   const day = p?.clock?.day ?? 1;
-  const rot = rotationOf(ch, day);
   const grade = p?.char?.grade || 'E';
-  return list.filter((o) => {
+  const ok = list.filter((o) => {
     if (o.if && !ctx.meets(o.if)) return false;
-    if (o.once && p?.hub?.done?.[o.id]) return false;
-    if (o.rot && !rot.has(o.id)) return false;
     if (o.days && !o.days.includes(day)) return false;
     if (o.minGrade && !canFloor(grade, o.minGrade)) return false;
     if (o.maxGrade && GRADE_ORDER.indexOf(grade) > GRADE_ORDER.indexOf(o.maxGrade)) return false;
     return true;
   });
+  // 날마다 여는 묶음은 '오늘 고를 수 있는 것' 중에서 뽑는다 (한 번 한 돌발 이벤트도 그날 뽑힌 자리는 지킨다)
+  const rot = rotationOf(ch, day, new Set(ok.map((o) => o.id)));
+  return ok.filter((o) => !(o.once && p?.hub?.done?.[o.id]) && !(o.rot && !rot.has(o.id)));
 }
 
 // 지도: 그 활동이 어느 자리(핀)에 있는지. 'home'은 내 집, 'partnerHome'은 상대 집
@@ -315,7 +316,8 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const opt = hubOptions(this.ch, node, { meets: (c) => meets(c, ctx) }, p).find((o) => o.id === id);
       if (!opt || !isOpen(opt, p.clock.hour)) return;
       if (opt.cost && (p.gold || 0) < opt.cost) return;
-      if (opt.invite) return this.onInvite(role, opt.invite);
+      // 상대가 함께하는 일(초대·방문): 상대 화면에 알림이 가고, 상대가 받아야 시작한다. special은 그 방문에서만 고를 수 있는 함께 할 일
+      if (opt.invite) return this.onInvite(role, opt.invite, { special: opt.special || null, optId: opt.id });
       this.roomEnd(role);
       if (opt.place === 'auction' && !auctionOpenDay(this.ch, p.clock.day)) return;
       const label = fillText(opt.label, this.s, role);
@@ -365,7 +367,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         p.hub.res = null;
         p.hub.talkLabel = label;
         p.hub.talkMeet = meet || null;
-        if (node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
+        if (opt.once || node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
         this.enter(role, opt.talk);
         const pair = this.talkPair?.(role);
         if (pair) {
@@ -390,7 +392,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (opt.sleep != null) { this.hubAdvance(role, { next: opt.sleep }); await this.wakeUp(role); }
       else this.hubAdvance(role, { h: hours });
       const meet = this.meetCheck(role, opt, from, from + hours);
-      if (node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
+      if (opt.once || node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
       p.hub.res = { label, lines: [...sceneLines, ...r.lines, ...(meet ? ['---', ...meet] : [])], roll: r.roll, fx: r.fx, ask: this.askFor(role, opt) };
       p.hub.busy = false;
       this.hubCheck(role);
@@ -547,7 +549,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (p.hub.forced || p.hub.place || p.hub.busy || this.hubWaiting(role)) return;
       p.hub.ready = false;
       this.roomEnd(role);
-      this.s.invite = { from: role, kind, ans: null, picks: {}, id: `${Date.now()}`, gate: extra?.gate || null };
+      this.s.invite = { from: role, kind, ans: null, picks: {}, id: `${Date.now()}`, gate: extra?.gate || null, special: extra?.special || null, optId: extra?.optId || null };
       const sent = { spar: `${q.char.name}에게 대련을 신청했다.`, home: `${q.char.name}에게 집으로 오라고 문자를 보냈다.`, visit: `${q.char.name}의 집 앞에 섰다. 초인종을 누른다.`, gate: `${q.char.name}에게 함께 게이트에 가자고 연락했다.` }[kind];
       const got = { spar: `${p.char.name}의 대련 신청이 왔다 (일상 메뉴)`, home: `${p.char.name}에게서 초대가 왔다 (일상 메뉴)`, visit: `딩동. ${p.char.name}이(가) 집 앞에 왔다 (일상 메뉴)`, gate: `${p.char.name}: 고등급 게이트에 같이 가자 (일상 메뉴)` }[kind];
       this.journal(role, { k: 'choice', t: sent });
@@ -604,6 +606,9 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         return this.startBattle(p.at, spar);
       }
       inv.stage = 'pick';
+      // 한 번뿐인 그날의 방문(이야기 일상 extra)은 문이 열리면 다 한 것으로 친다
+      const hn = this.hubNodeOf(host);
+      if (inv.optId && hn?.extra?.some((x) => x.id === inv.optId)) (h.hub.done ||= {})[inv.optId] = true;
       // 집 찾아가기: 문을 연 사람이 집주인
       inv.homeOf = inv.kind === 'visit' ? role : host;
       if (inv.kind === 'visit') {
@@ -660,6 +665,37 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       }
       for (const r of [host, guest]) this.hubAdvance(r, { h: t.hours ?? 2 });
       this.s.invite = null;
+      for (const r of [host, guest]) this.hubCheck(r);
+      this.hubTurnEnd([host, guest].filter((r) => this.s.players[r].hub));
+      this.hubTryGo();
+      this.emit();
+    },
+
+    // 집에서 함께 할 일을 고르지 않고 이야기만 나누다 헤어진다 ('이만 일어난다'). 누가 눌러도 바로 끝난다
+    onTogetherLeave(role) {
+      const inv = this.s.invite;
+      if (!inv?.ans || inv.stage !== 'pick') return;
+      const host = inv.homeOf || inv.from;
+      const guest = other(host);
+      if (role !== host && role !== guest) return;
+      const hn = this.s.players[host].char.name;
+      const gn = this.s.players[guest].char.name;
+      const talked = (this.s.room?.lines || []).length;
+      const hours = talked >= 8 ? 2 : 1;
+      for (const r of [host, guest]) {
+        const q = this.s.players[r];
+        const lines = [
+          role === guest ? `${gn}이(가) 이만 일어난다고 했다.` : `${hn}이(가) 오늘은 이만하자고 했다.`,
+          r === host ? `현관문이 닫힌다. 집이 다시 조용해진다.` : `${hn}의 집을 나섰다. 계단을 내려가는 발소리가 길게 울린다.`,
+          `(${hours}시간쯤 이야기를 나누었다.)`,
+        ];
+        this.journal(r, { k: 'scene', t: '이만 일어난다', place: `${clockLabel(q.clock).date} ${clockLabel(q.clock).time}` });
+        this.journalLines(r, lines);
+        q.hub.res = { label: '이만 일어난다', lines, together: true };
+      }
+      this.s.invite = null;
+      this.roomEnd(role);
+      for (const r of [host, guest]) this.hubAdvance(r, { h: hours });
       for (const r of [host, guest]) this.hubCheck(r);
       this.hubTurnEnd([host, guest].filter((r) => this.s.players[r].hub));
       this.hubTryGo();

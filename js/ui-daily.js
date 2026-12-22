@@ -251,6 +251,7 @@ function inviteCard(inv, host, s, me, ch, act) {
     el('div', { class: 'ic-head' }, text[0]),
     el('p', {}, text[1]),
     ev ? el('p', { class: 'hint' }, ev.desc || '') : null,
+    inv.special ? el('p', { class: 'hint' }, (ch.daily?.together || []).find((t) => t.special === inv.special)?.doorNote || '') : null,
     el('p', { class: 'hint' }, `받으면 두 사람의 시간이 늦은 쪽에 맞춰진다. (${host.char.name}: ${hm(host.clock)})`),
     el('div', { class: 'row' },
       el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'inv-ans', yes: true }) } }, text[2]),
@@ -432,12 +433,19 @@ function togetherPanel(s, me, ch, act) {
     el('p', {}, hostRole === me ? `${partner.char.name}이(가) 집에 들어왔다. 둘이 무엇을 할까.` : `${host.char.name}의 집에 들어왔다. 둘이 무엇을 할까.`),
     el('p', { class: 'hint' }, `둘 다 고르면 시작한다. 의견이 갈리면 집주인(${host.char.name}) 뜻대로 한다. 고르는 동안에도 대사칸의 ‘말하기’는 서로에게 들린다.`));
   if (inv.stage === 'busy') { box.append(el('p', { class: 'status-line' }, '…')); return box; }
-  box.append(el('div', { class: 'day-opts' }, (ch.daily?.together || []).filter((t) => !t.only || t.only === (inv.kind === 'visit' ? 'visit' : 'home')).map((t) => el('button', {
+  // special: 그 방문에서만 고를 수 있는 함께 할 일 (맨 앞에)
+  const togs = (ch.daily?.together || []).filter((t) => (!t.only || t.only === (inv.kind === 'visit' ? 'visit' : 'home')) && (!t.special || t.special === inv.special));
+  togs.sort((a, b) => Number(Boolean(b.special)) - Number(Boolean(a.special)));
+  box.append(el('div', { class: 'day-opts' }, togs.map((t) => el('button', {
     type: 'button', class: `day-opt${mine === t.id ? ' picked' : ''}`, on: { click: () => act({ type: 'tog', id: t.id }) },
   }, el('span', { class: 'do-label' }, t.label, theirs === t.id ? el('span', { class: 'ck partner' }, `${partner.char.name}이(가) 고름`) : null),
   el('span', { class: 'do-tags' }, el('span', { class: 'ck' }, `${t.hours ?? 2}시간`), t.stat ? el('span', { class: 'ck' }, '행운 판정') : null),
   el('span', { class: 'do-desc' }, t.desc || '')))));
   if (mine && !theirs) box.append(el('p', { class: 'status-line' }, `${partner.char.name}이(가) 고르는 중…`));
+  // 아무것도 하지 않고 이야기만 나누다 끝낼 수 있다. 누가 눌러도 바로 끝난다
+  box.append(el('div', { class: 'row tog-leave' },
+    el('button', { type: 'button', on: { click: () => act({ type: 'tog-leave' }) } }, hostRole === me ? '오늘은 이만하자고 한다' : '이만 일어난다'),
+    el('span', { class: 'hint' }, '대사칸으로 이야기만 나누다 헤어진다. 누르면 바로 끝나요.')));
   return box;
 }
 

@@ -603,6 +603,7 @@ export class GameHost {
       case 'inv-ans': return this.onInviteAnswer(role, Boolean(a.yes));
       case 'inv-cancel': return this.onInviteCancel(role);
       case 'tog': return this.onTogether(role, a.id);
+      case 'tog-leave': return this.onTogetherLeave(role);
       case 'pbuy': return this.onPlaceBuy(role, a.item);
       case 'order': return this.onOrder(role, a.smith, a.idx);
       case 'pickup': return this.onPickup(role, a.idx);
@@ -1346,7 +1347,9 @@ export class GameHost {
     const shop = Object.entries(npc.sells || {}).map(([id, price]) => ({ id, name: this.ch.items?.[id]?.name || id, price }));
     const partyNames = this.talkAudience(role).map((r) => this.s.players[r].char.name);
     const memory = this.npcMemory(npc.name, this.s.players[role].at);
-    const hands = this.npcHands(role, npc);
+    // 건넬 물건은 마지막으로 말한 사람 기준 (talkHand가 그 사람에게 넣는다)
+    const speaker = [...(st.log || [])].reverse().find((e) => e.kind === 'player')?.role || role;
+    const hands = this.npcHands(speaker, npc);
     Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop, hands })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
       this.queue = this.queue.then(() => {
         if (!this.talkStillHere(role, st, node)) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
@@ -1355,7 +1358,9 @@ export class GameHost {
         if (ai?.fail && !hard && tries < 1) return this.askAI(role, st, node, npc, tries + 1);
         this.aiBusy.delete(st);
         st.thinking = null;
-        if (ai?.remember?.length) this.npcRemember(npc.name, ai.remember);
+        // 물건을 건넸다는 기억은 실제로 건넸을 때만 게임이 적는다 (말로만 줬다고 기억하면 나중에 '이미 줬다'고 우긴다)
+        const remember = (ai?.remember || []).filter((x) => !/건네|건넸|줬|주었|챙겨 ?줬|받아 ?갔/.test(String(x)));
+        if (remember.length) this.npcRemember(npc.name, remember);
         // 보여 준 문서·메모, 받은 돈은 대사 뒤에 처리한다
         let tp = ai?.topic ? (npc.topics || []).find((x) => x.id === ai.topic && meets(x.if, this.ctx(role))) : null;
         const fresh = tp && !st.hit[tp.id];
@@ -1437,6 +1442,7 @@ export class GameHost {
     got[itemId] = (got[itemId] || 0) + 1;
     p.items[itemId] = (p.items[itemId] || 0) + 1;
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) ${npc.name}에게서 「${it.name}」을(를) 받았다. (아이템 창에 들어갔다)` });
+    this.npcRemember(npc.name, [`${p.char.name}에게 「${it.name}」을(를) 실제로 건넸다`]);
     this.toast(`「${it.name}」 받음`, taker);
   }
 

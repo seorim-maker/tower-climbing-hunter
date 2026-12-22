@@ -89,7 +89,8 @@ ${tlist || '(없음)'}
 ${(shop || []).map((x) => `- id: ${x.id} · ${x.name} · ${x.price} G`).join('\n') || '(파는 물건 없음)'}
 
 [${npc.name}이(가) 공짜로 건넬 수 있는 물건 (이것 말고는 아무것도 건네지 않는다)]
-${(hands || []).map((x) => `- id: ${x.id} · ${x.name}${x.left > 0 ? '' : ' (이 사람에게는 이미 줄 만큼 줬다. 더 주지 않는다)'}`).join('\n') || '(건넬 물건 없음)'}
+${(hands || []).map((x) => `- id: ${x.id} · ${x.name}${x.left > 0 ? ` (지금 말하는 사람에게 아직 ${x.left}개 더 줄 수 있다)` : ' (지금 말하는 사람에게는 이미 줄 만큼 줬다. 더 주지 않는다)'}`).join('\n') || '(건넬 물건 없음)'}
+(이 목록이 '이미 줬는지'의 유일한 기준이다. 기억에 다른 사람에게 준 일이 있어도, 지금 말하는 사람에게 남은 개수가 있으면 '이미 줬다'고 하지 않는다.)
 
 [규칙]
 0. 가장 중요: 플레이어의 마지막 말(질문, 부탁, 요구, 농담)에 직접 반응한다. 무시하거나 딴소리하거나 같은 버릇만 반복하지 않는다. 물으면 대답하고(모르면 모른다고), 부탁하면 들어주거나 이유를 대고 거절한다. 지금 말하는 사람은 한 명이니 '한 명씩 말하라' 같은 말은 하지 않는다.
@@ -205,7 +206,9 @@ export async function npcReply({ npc, node, topics, log, partyNames, focus, memo
     const charge = Math.max(0, Math.min(100000, Math.round(Number(out.charge) || 0)));
     const give = typeof out.give === 'string' && (shop || []).some((x) => x.id === out.give) ? out.give : null;
     if (!lines.length && !topic && !show) return { fail: '대답이 비어 있어요' };
-    const hand = typeof out.hand === 'string' && (hands || []).some((x) => x.id === out.hand && x.left > 0) ? out.hand : null;
+    // hand는 id가 원칙이지만 물건 이름으로 답해도 알아듣는다
+    const hk = typeof out.hand === 'string' ? out.hand.trim().replace(/[「」『』"']/g, '') : '';
+    const hand = hk ? ((hands || []).find((x) => x.left > 0 && (x.id === hk || x.name === hk || x.name.replace(/\s/g, '') === hk.replace(/\s/g, '')))?.id || null) : null;
     return { lines, topic, remember, show, charge, give, hand };
   } catch (e) {
     console.info('NPC AI 실패:', e.message);

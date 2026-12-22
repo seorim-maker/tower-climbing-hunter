@@ -103,6 +103,21 @@ options = [
      "results": {"success": ch(["순찰 끝. 안개 속에서 기어 나온 붉은 갑각 셋을 정리했다. 순찰조 대장이 물병을 하나 내민다. ‘슈크란.’"], gold=3000, food=-30, hp=-6, item=["redShell"]),
                  "fail": ch(["안개가 생각보다 빨리 밀려왔다. 순찰조 하나가 다쳤다. 야전 병원까지 업고 뛰었다."], gold=3000, food=-35, hp=-12, cond="bad", condWhy="붉은 안개를 마셨다"),
                  "crit": ch(["안개가 밀려오기 전에 안다. 순찰조를 먼저 물린다. 아무도 다치지 않았다. 아미라가 무전으로 짧게 말한다. ‘고맙습니다.’"], gold=3500, food=-25, item=["redShell", "redShell"], rel={"amira": 1})}},
+    # ---- 21차: 카이로 일상 돌발 이벤트 ----
+    {"id": "ev_c01", "group": "out", "spot": "khan", "maps": ["cairo"], "rot": "ev", "once": True, "label": "【돌발】 칸 엘칼릴리의 흥정 싸움", "hours": 1, "open": [10, 23], "stat": "insight", "dc": 13,
+     "desc": "향신료 골목. 상인 둘이 손님 하나를 두고 언성을 높인다.",
+     "narr": "{me}은(는) 향신료 골목으로 들어섰다.",
+     "scenes": [{"lines": ["향신료 골목. 쿠민과 고수씨 자루 사이에서 상인 둘이 손을 휘두르며 싸운다. 가운데 낀 관광객이 지도를 든 채 굳어 있다.",
+                           "한 상인이 이쪽을 보고 손뼉을 친다. ‘아! 한국 헌터! 당신이 정해요. 내 카다멈이 더 좋죠?’"]}],
+     "results": {"success": ch(["두 상인이 동시에 웃음을 터뜨린다. 싸움이 아니라 원래 이렇게 파는 거였다. 한 사람은 향신료 봉지를, 한 사람은 민트차를 내민다."], item=["spiceBag"]),
+                 "fail": ch(["두 상인이 이번엔 이쪽을 두고 싸운다. 20분 뒤 향신료 봉지 하나를 정가의 세 배에 사 들고 나온다."], gold=-3, item=["spiceBag"])}},
+    {"id": "ev_c02", "group": "out", "spot": "corniche", "maps": ["cairo"], "rot": "ev", "once": True, "label": "【돌발】 나일 강변의 펠루카 사공", "hours": 2, "open": [15, 23], "stat": "mind", "dc": 12,
+     "desc": "강변 계단. 늙은 사공이 돛배를 대 놓고 손짓한다.",
+     "narr": "{me}은(는) 강변 계단을 내려갔다.",
+     "scenes": [{"lines": ["흰 돛을 단 작은 나무배. 펠루카. 늙은 사공이 담배를 문 채 손짓한다. ‘한 바퀴. 싸게 해 줄게. 탑 가까이까지.’",
+                           "강 한가운데 섬 위로 흰 탑이 솟아 있다. 해 질 녘 물빛이 금색이다."]}],
+     "results": {"success": ch(["바람이 돛을 민다. 탑 그림자가 물 위에 길게 눕는다. 사공이 옛날 얘기를 한다. 개탑 전 이 강엔 배가 지금보다 열 배는 많았다고.", "배에서 내릴 때 사공이 대추야자 한 줌을 쥐여 준다."], item=["sunDate"], rest=True),
+                 "fail": ch(["바람이 죽어 배가 강 한가운데서 한참 멈춘다. 사공이 노래를 부른다. 길고 느린 노래다. 해가 다 져서야 계단에 닿는다."], rest=True)}},
 ]
 
 TALK_NPCS = {
@@ -185,7 +200,7 @@ items = {
 
 # 전식 (common.py dish_recipes에 들어간다)
 dish_recipes = {
-    "redStew": {"name": "붉은 갑각 토마토 스튜", "needs": {"redShell": 1, "spiceBag": 1}, "dc": 22, "makes": 2, "sat": 55,
+    "redStew": {"name": "붉은 갑각 토마토 스튜", "needs": {"redShell": 1, "spiceBag": 1}, "dc": 24, "makes": 2, "sat": 55,
                 "dish": {"check": 2, "mpRegen": 5, "rounds": 4, "fireRes": True}, "icon": "hotpot",
                 "desc": "붉은 갑각 살에 토마토와 쿠민을 넣고 오래 끓인 스튜. 사막의 열을 식히고 손끝을 맑게 한다."},
 }

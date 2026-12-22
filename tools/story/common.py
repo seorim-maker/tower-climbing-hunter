@@ -66,36 +66,36 @@ items = {
 
 # 요리법: 요리 판정 결과에 따라 <id>_<등급> 음식이 생긴다
 recipes = {
-    "eggRice": {"name": "간장계란밥", "needs": {"rice": 1, "egg": 1}, "dc": 15, "makes": 1, "sat": 35,
+    "eggRice": {"name": "간장계란밥", "needs": {"rice": 1, "egg": 1}, "dc": 12, "makes": 1, "sat": 35,
                 "names": {5: "인생 간장계란밥", 4: "고소한 간장계란밥", 3: "간장계란밥", 2: "짠 간장계란밥", 1: "새카만 계란밥"}, "divine": "별빛 간장계란밥"},
-    "kimchiStew": {"name": "김치찌개", "needs": {"kimchi": 1, "pork": 1, "tofu": 1}, "dc": 22, "makes": 2, "sat": 50,
+    "kimchiStew": {"name": "김치찌개", "needs": {"kimchi": 1, "pork": 1, "tofu": 1}, "dc": 19, "makes": 2, "sat": 50,
                    "names": {5: "집밥 맛 김치찌개", 4: "얼큰한 김치찌개", 3: "김치찌개", 2: "맹탕 김치찌개", 1: "탄내 나는 김치찌개"}, "divine": "꿈에서 먹은 김치찌개"},
-    "jeyuk": {"name": "제육 백반", "needs": {"pork": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
+    "jeyuk": {"name": "제육 백반", "needs": {"pork": 1, "rice": 1}, "dc": 18, "makes": 2, "sat": 60,
               "names": {5: "기사식당 제육 백반", 4: "윤기 도는 제육 백반", 3: "제육 백반", 2: "짠 제육 백반", 1: "탄 제육"}, "divine": "전설의 기사식당 백반"},
-    "gukbap": {"name": "소고기 국밥", "needs": {"beef": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
+    "gukbap": {"name": "소고기 국밥", "needs": {"beef": 1, "rice": 1}, "dc": 20, "makes": 2, "sat": 60,
                "names": {5: "새벽 장터 국밥", 4: "뜨끈한 소고기 국밥", 3: "소고기 국밥", 2: "싱거운 국밥", 1: "뼈만 남은 국물"}, "divine": "첫 숟가락에 멎는 국밥"},
-    "doenjang": {"name": "된장찌개 계란말이 정식", "needs": {"tofu": 1, "egg": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 55,
+    "doenjang": {"name": "된장찌개 계란말이 정식", "needs": {"tofu": 1, "egg": 1, "rice": 1}, "dc": 20, "makes": 2, "sat": 55,
                  "names": {5: "할머니 손맛 된장 정식", 4: "구수한 된장 정식", 3: "된장찌개 계란말이 정식", 2: "짠 된장 정식", 1: "탄 계란말이"}, "divine": "집으로 돌아온 맛 된장 정식"},
-    "springNoodle": {"name": "봄동 잔치국수", "needs": {"noodles": 1, "greens": 1}, "dc": 28, "makes": 2, "sat": 40,
+    "springNoodle": {"name": "봄동 잔치국수", "needs": {"noodles": 1, "greens": 1}, "dc": 16, "makes": 2, "sat": 40,
                      "names": {5: "봄날 잔치국수", 4: "따끈한 잔치국수", 3: "잔치국수", 2: "불어 터진 국수", 1: "풀 맛 나는 덩어리"}, "divine": "탑 위의 봄 국수"},
-    "campStew": {"name": "야영 꿀꿀이죽", "needs": {}, "dc": 22, "makes": 2, "sat": 45,
+    "campStew": {"name": "야영 꿀꿀이죽", "needs": {}, "dc": 16, "makes": 2, "sat": 45,
                  "names": {5: "기적의 꿀꿀이죽", 4: "먹을 만한 꿀꿀이죽", 3: "꿀꿀이죽", 2: "정체불명의 죽", 1: "쓰레기"}, "divine": "전설의 꿀꿀이죽"},
 }
 # 전식(戰食): 마물 식재료로 만드는 전투용 요리. 요리 판정에 따라 일반·상급·특급·신화급 (<id>_g0~g3)
 dish_recipes = {
-    "lizardSkewer": {"name": "화염도마뱀 숯불 꼬치", "needs": {"lizardTail": 1}, "dc": 15, "makes": 2, "sat": 30,
+    "lizardSkewer": {"name": "화염도마뱀 숯불 꼬치", "needs": {"lizardTail": 1}, "dc": 18, "makes": 2, "sat": 30,
                      "dish": {"atkPct": 0.2, "rounds": 3, "fireRes": True}, "icon": "skewer",
                      "desc": "숯불에 구운 화염도마뱀 꼬리살. 씹으면 입안이 화끈하고 손끝까지 피가 돈다."},
     "wolfSoup": {"name": "빙결늑대 설렁탕", "needs": {"wolfBone": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 60,
                  "dish": {"maxMp": 25, "mpRegen": 8, "rounds": 5, "coldRes": True}, "icon": "soup",
                  "desc": "빙결늑대 사골을 오래 곤 뽀얀 국물. 김이 서린 그릇을 쥐면 손끝의 냉기가 녹는다."},
-    "starSteak": {"name": "별소 등심 스테이크", "needs": {"starBeef": 1}, "dc": 22, "makes": 2, "sat": 65,
+    "starSteak": {"name": "별소 등심 스테이크", "needs": {"starBeef": 1}, "dc": 24, "makes": 2, "sat": 65,
                   "dish": {"atkPct": 0.15, "check": 2, "rounds": 4}, "icon": "steak",
                   "desc": "A급 게이트 별소 등심을 센 불에 굽고 소금만 쳤다. 칼이 들어가는 소리부터 다르다."},
     "salmonBowl": {"name": "빙하 연어 덮밥", "needs": {"glacierSalmon": 1, "rice": 1}, "dc": 22, "makes": 2, "sat": 55,
                    "dish": {"maxMp": 15, "mpRegen": 5, "rounds": 4, "coldRes": True}, "icon": "salmon",
                    "desc": "러시아 빙하 연어를 두툼하게 썰어 밥 위에 얹었다. 입안이 서늘하게 맑아진다."},
-    "lotusHotpot": {"name": "어비스 연근 전골", "needs": {"abyssLotus": 1, "beef": 1}, "dc": 22, "makes": 2, "sat": 55,
+    "lotusHotpot": {"name": "어비스 연근 전골", "needs": {"abyssLotus": 1, "beef": 1}, "dc": 26, "makes": 2, "sat": 55,
                     "dish": {"eroHalf": True, "noCramp": True, "rounds": 99}, "icon": "hotpot",
                     "desc": "검은 연근을 얇게 저며 양지 육수에 끓인 전골. 국물을 삼키면 머릿속이 조용해진다."},
 }
@@ -181,6 +181,12 @@ bosses = {
 }
 bosses.update(GATE_BOSSES)
 
+# 21차 (유림: 같은 아이콘으로 때우지 말 것): 아이콘을 남과 같이 쓰던 재료·요리에 제 그림 (요리 등급 _g0~3 포함)
+import re as _re  # noqa: E402
+OWN_ICON = {"redStew", "goldEelBox", "starTartare", "redShell", "spiceBag", "sunDate", "towerHoney", "starBeef", "glacierSalmon", "rainSeal", "witnessShard"}
+for _id, _it in items.items():
+    if _re.sub(r"_(g?\d)$", "", _id) in OWN_ICON:
+        _it["icon"] = _re.sub(r"_(g?\d)$", "", _id)
 data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": TALK_NODES, "npcs": TALK_NPCS,
         "equipGrades": eco.EQUIP_GRADES, "dept": eco.dept, "smith": eco.smith, "auction": eco.auction, "drops": eco.drops, "luck": eco.luck,
         "map": MAP, "maps": {"cairo": cairo.CAIRO_MAP}, "gateEvents": GATE_EVENTS}
