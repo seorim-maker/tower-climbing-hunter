@@ -915,7 +915,8 @@ export function renderHud(s, me, ch) {
       el('div', { class: 'bar-row food-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '포만도'),
         bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
       ...myMeters.flatMap((m) => {
-        const mv = p.vars?.[m.var] ?? 0;
+        // 예전 저장(상한 전)에 100을 넘은 값이 남아 있어도 게이지는 0~최댓값으로 보여 준다
+        const mv = Math.max(0, Math.min(m.max ?? 100, p.vars?.[m.var] ?? 0));
         return [
           el('div', { class: 'bar-row meter-row', title: m.desc || '' }, el('span', {}, m.short || '◇'),
             bar(mv, m.max ?? 100, `meter${m.low != null && mv <= m.low ? ' low' : ''}`, `${m.label} ${mv}${m.unit || ''}`)),
