@@ -250,6 +250,9 @@ function renderRoom() {
   if (ok && state.myReady && state.partnerReady && state.link?.role === 'host' && !state.game) startGame();
   const rt = $('btn-room-test');
   const p2 = $('btn-p2-preset');
+  // Part 2가 아직 없는 데모(20차 Part 1)에서는 이어 시작하는 칸을 숨긴다
+  const pb = $('part2-box');
+  if (pb) pb.hidden = !state.chapter?.part2;
   if (p2) {
     const can = ok && state.link?.role === 'host' && state.link?.isOpen && !state.game;
     p2.disabled = !can;
@@ -270,6 +273,36 @@ function writeSave(slot, save) {
   const all = readSaves();
   all[slot] = save;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); return true; } catch { return false; }
+}
+function clearSave(slot) {
+  const all = readSaves();
+  delete all[slot];
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); } catch { /* 저장소를 못 쓰면 그대로 둔다 */ }
+}
+// 실수로 누르지 않게 한 번 더 묻는 확인창 (브라우저 confirm 대신 게임 안 창)
+function askConfirm(title, text, okLabel, danger = false) {
+  return new Promise((resolve) => {
+    const host = document.createElement('div');
+    host.className = 'profile-modal confirm-modal';
+    const done = (v) => { host.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.addEventListener('click', (e) => { if (e.target === back) done(false); });
+    const box = document.createElement('div');
+    box.className = 'modal confirm';
+    box.setAttribute('role', 'dialog');
+    const h = document.createElement('h3'); h.textContent = title;
+    const p = document.createElement('p'); p.textContent = text;
+    const row = document.createElement('div'); row.className = 'confirm-row';
+    const no = btn('취소', () => done(false));
+    const ok = btn(okLabel, () => done(true), false, danger ? 'danger' : 'primary');
+    row.append(no, ok);
+    box.append(h, p, row); back.append(box); host.append(back);
+    document.body.append(host);
+    document.addEventListener('keydown', onKey);
+    no.focus();
+  });
 }
 function makeSave(s) {
   const me = myRole();
@@ -332,7 +365,9 @@ function renderResume() {
   if (!any) return;
   const open = Boolean(state.link?.isOpen);
   $('resume-list').replaceChildren(...SLOTS.filter(([k]) => saves[k]).map(([k, name]) =>
-    saveRow(k, name, saves[k], [btn('이어하기', () => requestLoad(saves[k]), !open, 'primary')])));
+    saveRow(k, name, saves[k], [btn('이어하기', async () => {
+      if (await askConfirm(`${name}에서 이어할까요?`, '이 저장 시점부터 동료와 함께 이어서 해요.', '이어하기')) requestLoad(saves[k]);
+    }, !open, 'primary'), delBtn(k, name, saves[k], renderResume)])));
 }
 
 // 불러오기: 방장이 처리한다. 참가자는 저장을 방장에게 보낸다.
@@ -390,18 +425,19 @@ function renderSettings() {
   for (const [k, name] of SLOTS) {
     const buttons = [];
     if (k !== 'auto') {
-      buttons.push(btn('저장', () => {
+      buttons.push(btn('저장', async () => {
         if (!s) return showToast('아직 저장할 수 있는 시점이 없어요.');
+        if (!await askConfirm(`${name}에 저장할까요?`, saves[k] ? `지금 들어 있는 저장(${saveInfo(saves[k])})을 덮어써요.` : '지금 시점을 이 슬롯에 저장해요.', '저장')) return;
         writeSave(k, makeSave(s));
         showToast(`${name}에 저장했어요.`);
         renderSettings();
       }));
     } else buttons.push(document.createElement('span'));
-    buttons.push(btn('불러오기', () => {
-      if (confirmLoad !== k) { confirmLoad = k; showToast('한 번 더 누르면 불러옵니다. 동료도 함께 그 시점으로 돌아가요.'); return; }
-      confirmLoad = null;
+    buttons.push(btn('불러오기', async () => {
+      if (!await askConfirm(`${name}을 불러올까요?`, '지금 진행 중인 곳에서 그 저장 시점으로 돌아가요. 동료도 함께 돌아가요.', '불러오기')) return;
       requestLoad(saves[k]);
     }, !saves[k] || !state.link?.isOpen));
+    buttons.push(delBtn(k, name, saves[k], renderSettings));
     list.append(saveRow(k, name, saves[k], buttons));
   }
   wrap.append(h, hint, list);
@@ -425,7 +461,14 @@ function renderSettings() {
   help.append(h3, btn('세계관 안내 열기', () => showIntro()));
   box.replaceChildren(wrap, snd, aiPanel(), help);
 }
-let confirmLoad = null;
+function delBtn(k, name, sv, after) {
+  return btn('지우기', async () => {
+    if (!await askConfirm(`${name}을 지울까요?`, `${saveInfo(sv)} 저장이 사라지고 되돌릴 수 없어요.`, '지우기', true)) return;
+    clearSave(k);
+    showToast(`${name}을 비웠어요.`);
+    after();
+  }, !sv, 'danger');
+}
 
 // ---------- NPC AI (Gemini) ----------
 // 방장만 Gemini를 부른다. 키는 이 브라우저에만 저장되고, 동료에게도 보내지 않는다.
