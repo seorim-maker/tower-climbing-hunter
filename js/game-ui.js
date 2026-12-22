@@ -114,9 +114,20 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
+  // 20차 새 데모 Part 1 (1~6장)
+  ...['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].flatMap((c) => [
+    [/마포 투룸|각자의 집/, 'oneroom', c], [/국장실/, 'jaemin_office', c], [/판도라.*VIP/, 'vip_dining', c], [/VIP 라운지/, 'ark_lounge', c],
+    [/비상 계단/, 'emergency_stairs', c], [/지하 3층|주차장/, 'parking_b3', c], [/마나리아/, 'dept_store', c], [/관용차|올림픽대로|회담동 옥상/, 'seoul_april', c],
+    [/응접실|대기실|휴게실|뒤 복도|특수재난관리과/, 'bureau_room', c], [/관리국/, 'bureau_front', c], [/쇠뿔 공방/, 'forge', c],
+    [/폐지하철역/, 'station_platform', c], [/판도라/, 'auction_hall', c], [/임시 회담동/, 'conf_room', c], [/ITC 대기 천막/, 'ops_room', c],
+    [/강변 난간/, 'hangang_rail', c], [/시범 공략 무대/, 'nodeul', c], [/의료원/, 'clinic', c],
+    [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
+    [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
+    [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
   // 19차 Part 4 (10~13장)
   [/가슴 안쪽/, 'heart_table', 'c10'], [/대합실|지휘소/, 'tower_lobby', 'c10'], [/의료원/, 'hospital', 'c10'], [/한 숟가락/, 'hansukgarak', 'c10'], [/적철의 모루/, 'forge', 'c10'],
   [/대합실 지붕/, 'snow_stairs', 'c11'], [/여섯 번째 층참/, 'stair_marble', 'c11'], [/일곱 번째 층참|74층 문 앞/, 'stair_top', 'c11'], [/층참|계단 중턱/, 'stair_landing', 'c11'],
@@ -148,7 +159,9 @@ function sceneArt(node) {
   return hit ? hit[1] : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
-export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "한상우": "hansangwoo", "문성호": "moonsh", "드미트리 볼코프": "volkov", "볼코프": "volkov", "도윤": "doyun"};
+// 이야기 변수 이름 (결과 표시용). '_'로 시작하는 변수는 숨긴다
+const VAR_NAMES = { att: '차민석 주목도', interest: '도이헌 흥미도', memory: '기억 해금', seal: '봉인 해제' };
+export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "한상우": "hansangwoo", "문성호": "moonsh", "드미트리 볼코프": "volkov", "볼코프": "volkov", "도윤": "doyun", "차민석": "minseok", "민석": "minseok", "도이헌": "iheon", "이헌": "iheon", "박철민": "parkcm", "박철민 국장": "parkcm", "윤다은": "daeun", "서지혜": "jihye", "서지혜 과장": "jihye", "마종수": "jongsu", "한서아": "seoa", "오태성": "ohtaesung", "오태성 원장": "ohtaesung", "마커스 베인": "marcus", "마커스": "marcus", "진소하": "soha", "곽진호": "jinho", "리암 오코너": "liam", "리암": "liam", "무면의 선지자": "liam", "송기철": "songkc", "하연우": "yeonwoo", "하연우 총지배인": "yeonwoo", "진도겸": "dogyeom", "강무혁": "muhyuk", "백선호": "seonho", "오진태": "jintae", "엘레나 로스": "elena", "엘레나": "elena", "잭슨 콜": "jackson", "잭슨": "jackson", "아미라 알-만수르": "amira", "아미라": "amira", "빅토르 볼코프": "viktor", "빅토르": "viktor", "은가": "nga", "붉은 사자": "nga", "최영진": "choiyj", "최영진 본부장": "choiyj", "김유리": "yuri", "박대성": "daesung", "류웨이밍": "weiming", "클레르 드 몽포르": "claire", "클레르": "claire"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
 export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {
@@ -354,7 +367,7 @@ export function rollView(r, s, me, who) {
   if (r.fx?.mp) fx.push(r.fx.mp >= 99 ? 'MP 전부 회복' : `MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
   if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${fmtG(r.fx.gold)} G`);
   if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
-  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v) fx.push(`${ui.meterNames?.[k] || k} ${v > 0 ? '+' : ''}${v}`);
+  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v && !k.startsWith('_')) fx.push(`${ui.meterNames?.[k] || VAR_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   // 비밀을 털어놓는 선택지: 아직 공개하지 않은 내 비밀을 여기서 바로 공개할 수 있다
   if (r.openSecrets && s?.players?.[me]) {
@@ -1274,6 +1287,7 @@ const STATUS_WORD = {
   empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지', boon: '버프', bane: '디버프',
   feast: '든든함', divine: '천상의 기운', sick: '배탈', cover: '엄호', focus: '집중', weak: '무뎌짐', cramp: '경련', faint: '기절', panic: '공황', inherit: '계승',
   sear: '가열', heavy: '중압', chill: '냉기', leap: '도약',
+  steady: '조율', tuned: '맞물림', cap: '적정선', night: '암전 시야', hidden: '기척 없음', peeled: '그림자 박리',
 };
 
 function battleView(s, me, ch, act) {
@@ -1316,6 +1330,10 @@ function battleView(s, me, ch, act) {
   const obs = b.obs?.[me] || [];
   if (obs.length) head.push(el('div', { class: 'obs-box' }, el('b', {}, '① 관측 · 예고'), obs.map((o) => el('p', { class: `obs o-${o.kind}` }, o.kind === 'tell' ? `${bossShown ? boss.name : '???'}: ${o.t}` : o.t))));
   if (b.mods?.length) head.push(el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))));
+  // 20차: 전투 게이지 · 지금 법칙
+  if (b.gauges?.length) head.push(el('div', { class: 'gauges' }, b.gauges.map((g) => el('div', { class: `gauge ${g.good === 'down' ? 'down' : 'up'}` },
+    el('span', { class: 'g-label' }, g.label), el('span', { class: 'g-bar' }, el('i', { style: `width:${Math.round((g.v / (g.max || 100)) * 100)}%` })), el('b', {}, `${g.v}${(g.max || 100) === 100 ? '%' : ''}`)))));
+  if (b.law) head.push(el('div', { class: 'law-box' }, el('b', {}, `법칙 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.lawNext && b.lawNext !== b.law ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
 
   // ----- 전선 (1~5번 칸) -----
   const unitCard = (u) => {
@@ -1336,12 +1354,12 @@ function battleView(s, me, ch, act) {
   const pDecl = partnerU ? b.decl?.[partnerU.id] : null;
   const declLine = (u, d) => {
     if (!d) return '';
-    if (d.secret && u.id !== me) return '[???] (은밀 선언)';
+    if (d.secret && u.id !== me) return b.blind ? '[거울 너머 · 보이지 않음]' : '[???] (은밀 선언)';
     const up = s.players[u.id];
     const tn = (id) => { const t = b.units.find((x) => x.id === id); return t ? (t.id === u.id ? '자신' : nm(t)) : ''; };
     const m = d.main || {};
     const mm = { attack: `공격 → ${tn(m.target)}`, skill: `「${kitSkill(up.char, m.id)?.name || up.char.skillName}」 → ${tn(m.target) || '자신'}`, ult: `★ 「${up.char.ult?.name}」${up.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`, card: `✦ ${(b.cardDefs || []).find((c) => c.id === m.id)?.label || ''}`, focus: '방어 집중', wait: '대기', impulse: '충동' }[m.kind] || '대기';
-    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `틈새 도약 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서' }[d.sub?.kind];
+    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `틈새 도약 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서', signal: `📶 신호 ${(b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}` }[d.sub?.kind];
     const mv = d.move ? `이동 ${d.move < 0 ? '←' : '→'} · ` : '';
     return `${mv}${mm}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret ? ' · 은밀' : ''}`;
   };
@@ -1392,7 +1410,7 @@ function battleView(s, me, ch, act) {
         : kb('skill', `「${up.char.skillName}」 (사거리 ${sk.target === 'self' ? '자신' : rangeZ(sk.range)}) MP ${SKILL_MP}${meU.mp < SKILL_MP ? ' · 부족' : ''}`, { title: sk.desc }),
       ult ? (ult.kind === 'boon'
         ? [kb('ult', `★ ${ult.name} 강화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
-        : kb('ult', `★ ${ult.name} (${ult.kind === 'feast' ? '아군 전체' : `사거리 ${rangeWord(rangeZ(ult.range ?? 5))}`} · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, title: ult.desc, cls: 'ult' })) : null,
+        : kb('ult', `★ ${ult.name} (${ult.kind === 'feast' || ult.kind === 'equalize' ? '전장 전체' : ult.kind === 'maw' ? '적 전체' : `사거리 ${rangeWord(rangeZ(ult.range ?? 5))}`} · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, title: ult.desc, cls: 'ult' })) : null,
       kb('focus', '방어 집중 (자신)', { title: `받는 피해 절반, MP +${25}, 과부하 한 단계 내림${b.erosion ? ', 침식 -15' : ''}` }),
       kb('wait', '대기 (자신)'),
       meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다 (같은 칸까지 돌진)', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);
@@ -1403,7 +1421,7 @@ function battleView(s, me, ch, act) {
     // 대상 고르기
     let tgtRow = null;
     const ksel = m.kind === 'skill' ? kitSkill(up.char, m.id) : null;
-    const needTarget = m.kind === 'attack' || (m.kind === 'ult' && ult?.kind !== 'feast') || (m.kind === 'skill' && (ksel ? ksel.target !== 'self' : sk?.target !== 'self'));
+    const needTarget = m.kind === 'attack' || (m.kind === 'ult' && !['feast', 'equalize', 'maw'].includes(ult?.kind)) || (m.kind === 'skill' && (ksel ? ksel.target !== 'self' : sk?.target !== 'self'));
     if (needTarget) {
       let range = meU.range;
       let pool = b.units.filter((u) => !u.dead && visible(u));
@@ -1437,6 +1455,7 @@ function battleView(s, me, ch, act) {
       dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 ×${n} (자신)`, { item: id, target: me }, { title: dishText(ch.items[id].dish) })),
       partnerU && !partnerU.dead ? dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 → ${partnerU.name} (같은 칸)`, { item: `${id}`, target: partnerU.id }, { disabled: partnerU.zone !== meU.zone, title: dishText(ch.items[id].dish) })) : null,
       cards.filter((c) => c.clue && !b.used?.[c.id]).map((c) => sb('clue', `✦ ${c.label} (보조 · 사거리 ${rangeWord(c.range)})`, { id: c.id }, { title: c.desc })),
+      (b.signals || []).map((sg) => sb('signal', `📶 신호: ${sg.label}`, { id: sg.id }, { title: sg.hint || '거울 너머 동료에게 이 감각 하나만 건너간다. 무슨 뜻인지는 미리 약속해 두세요.' })),
       cookable.map(([rid, rc]) => sb('cook', `즉석 조리 「${rc.name}」 → ${partnerU && !partnerU.dead ? partnerU.name : '자신'} (옆 칸까지 · 전투마다 1번)`, { recipe: rid, target: partnerU && !partnerU.dead ? partnerU.id : me }, { title: `요리 판정. ${dishText(rc.dish)}` })),
       !b.pvp ? sb('lure', '시선 끌기 (자신)', {}, { title: '이번 라운드 적의 단일 공격을 내게로 (공명: 유인)' }) : null,
       partnerU && !partnerU.dead && !b.pvp ? sb('cover', '엄호 (동료 · 거리 무관)', { target: partnerU.id }, { title: '동료가 이번 라운드 받는 피해 0.7배 (공명: 보호)' }) : null,
@@ -1446,7 +1465,7 @@ function battleView(s, me, ch, act) {
     const toggles = el('div', { class: 'battle-actions toggles' },
       el('label', { class: `tog${D.over ? ' on' : ''}${meU.over >= 3 ? ' off' : ''}` }, el('input', { type: 'checkbox', checked: D.over, disabled: meU.over >= 3, on: { change: (e) => { D.over = e.target.checked; redraw(); } } }),
         ` 과부하 +1 → ${next.name} (판정 +${next.check}, 피해 ×${next.dmg}${next.veil ? ', 장막 +1' : ''}${next.pierce ? ', 장막 무시' : ''} · 반동 ${zeroOne ? '0 (제0의 잔향)' : next.self}${next.dc ? `, 정신 판정 ${next.dc}` : ''})`),
-      b.pvp ? el('span', { class: 'hint' }, '대련: 선언은 늘 은밀') : el('label', { class: `tog${D.secret ? ' on' : ''}` }, el('input', { type: 'checkbox', checked: D.secret, on: { change: (e) => { D.secret = e.target.checked; redraw(); } } }), ' 은밀 선언 (동료에게 [???], 공명 없음)'));
+      b.pvp ? el('span', { class: 'hint' }, '대련: 선언은 늘 은밀') : b.blind ? el('span', { class: 'hint' }, '거울에 갈려 동료의 선언이 보이지 않는다. ③ 보조의 📶 신호 하나만 건너간다.') : el('label', { class: `tog${D.secret ? ' on' : ''}` }, el('input', { type: 'checkbox', checked: D.secret, on: { change: (e) => { D.secret = e.target.checked; redraw(); } } }), ' 은밀 선언 (동료에게 [???], 공명 없음)'));
     // 공명 미리보기
     const pv = resonanceOf(bt, { ...(b.decl || {}), [me]: D });
     const resRow = b.pvp ? null : el('div', { class: 'res-preview' }, pv.length
@@ -1530,7 +1549,7 @@ function renderBattleStatus(s, me) {
         isP && u.over ? el('span', { class: `over-tag o${u.over}` }, `과부하 ${u.over}`) : null),
       bar(u.kind === 'boss' && u.disguised ? u.maxHp : u.hp, u.maxHp, isP ? '' : 'boss', dead || `HP ${u.hp}/${u.maxHp}`),
       isP ? bar(u.mp, u.maxMp, 'mp', `MP ${u.mp}/${u.maxMp}`) : null,
-      isP && b.erosion ? el('div', { class: `ero${u.ero >= 80 ? ' hi' : u.ero >= 50 ? ' mid' : ''}` }, `침식 ${u.ero}%`) : null,
+      isP && (b.erosion || u.darkCore) ? el('div', { class: `ero${u.ero >= 80 ? ' hi' : u.ero >= 50 ? ' mid' : ''}` }, `${u.eroLabel || '침식'} ${u.ero}%`) : null,
       st.length ? el('div', { class: 'zu-st' }, st.join(' · ')) : null);
   };
   const shown = b.units.filter((u) => visible(u) && !(u.dead && u.kind !== 'player' && u.kind !== 'boss'));

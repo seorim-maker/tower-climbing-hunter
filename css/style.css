@@ -1028,3 +1028,12 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 
 /* 채팅 날짜 구분선 (카톡식) */
 .msg-day { align-self: center; margin: 10px 0 4px; padding: 2px 12px; border-radius: 999px; background: rgba(40, 50, 90, 0.10); color: var(--quiet); font-size: 11.5px; }
+
+/* 20차: 전투 게이지 · 법칙 */
+.gauges { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.gauge { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.gauge .g-label { color: var(--muted, #aab); }
+.gauge .g-bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.gauge .g-bar i { display: block; height: 100%; background: #6fcf97; }
+.gauge.down .g-bar i { background: #eb7a6a; }
+.law-box { margin: 6px 0; padding: 6px 10px; border-left: 3px solid #b48cff; background: rgba(180,140,255,.08); font-size: 13px; }

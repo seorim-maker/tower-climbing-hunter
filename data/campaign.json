@@ -1,5 +1,5 @@
 {
- "id": "demo16",
+ "id": "demo20",
  "title": "탑을 등반하는 헌터",
  "common": "common",
  "chapters": [
@@ -8,95 +8,17 @@
   "c3",
   "c4",
   "c5",
-  "c6",
-  "c7",
-  "c8",
-  "c9",
-  "c10",
-  "c11",
-  "c12",
-  "c13"
+  "c6"
  ],
  "start": {
-  "taeo": "t01",
-  "yujin": "y01"
+  "minseok": "m01",
+  "iheon": "i01"
  },
  "calendar": {
-  "m": 11,
-  "d": 16,
+  "m": 4,
+  "d": 12,
   "wd": 0
  },
- "demo": "탑의 만찬: 성좌 없는 74층 · Part 1~4",
- "part1End": "c3_09",
- "part2": "c4_01",
- "preset2": {
-  "note": "Part 1을 이렇게 끝낸 것으로 친다: 흑야 옥션 구출, 인장 문서·국자 배지 확보, 비밀은 서로 아직 말하지 않음.",
-  "clock": {
-   "day": 10,
-   "hour": 9
-  },
-  "flags": [
-   "임시_파트너",
-   "알렉산드르_대련",
-   "카이로_추천권",
-   "경매_초대",
-   "흑야_구출",
-   "정예_일도양단",
-   "송만석_도윤언급",
-   "권우진_참교육"
-  ],
-  "rel": {
-   "baek": 3,
-   "alex": 5,
-   "song": 3,
-   "charin": 4,
-   "jaemin": 2,
-   "haneul": 3,
-   "woojin": 3
-  },
-  "secretsFrom": [
-   "t01",
-   "y01",
-   "t30",
-   "y30"
-  ],
-  "by": {
-   "taeo": {
-    "gold": 180000,
-    "items": {
-     "rianSeal": 1,
-     "verdict4": 1
-    },
-    "know": [
-     "sealRecipient"
-    ],
-    "memos": [
-     {
-      "t": "인장 문서 수신처: ‘서울 측 협력자 귀하 ― 74층 기록 봉쇄 유지 요망.’",
-      "imp": true
-     }
-    ]
-   },
-   "yujin": {
-    "gold": 76000,
-    "items": {
-     "doyunBadge": 1,
-     "moonKnife4": 1,
-     "wolfBone": 1,
-     "abyssLotus": 1
-    },
-    "know": [
-     "doyunAlive"
-    ],
-    "memos": [
-     {
-      "t": "7년 전 진태오 잔향 로그 위에 배지와 같은 파형이 덮여 있고 지금도 이어진다.",
-      "imp": true
-     }
-    ]
-   }
-  }
- },
- "part3": "c7_01",
- "part4": "c10_01"
+ "demo": "백탑의 자물쇠와 검은 웃음 · Part 1",
+ "part1End": "c6_end"
 }

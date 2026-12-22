@@ -50,21 +50,26 @@ export const MEALS = {
   divine: { rank: 3, name: '천상의 기운', hours: 48, desc: '다음 전투 5턴 동안 명중 +5, 방어 +3, 주는 피해 1.5배', good: true },
   good: { rank: 2, name: '든든함', hours: 24, desc: '다음 전투 3턴 동안 명중 +3, 주는 피해 1.2배', good: true },
   bad: { rank: -1, name: '배탈', hours: 12, desc: '다음 전투 3턴 동안 명중 -3, 방어 -2', good: false },
-  dish: { rank: 2, name: '전식 기운', hours: 12, desc: '서유진의 전식. 다음 전투에 효과를 가지고 들어간다', good: true },
+  dish: { rank: 2, name: '전식 기운', hours: 12, desc: '전투 전에 먹은 든든한 한 끼. 다음 전투에 효과를 가지고 들어간다', good: true },
 };
 
 export const canFloor = (grade, min) => GRADE_ORDER.indexOf(grade) >= GRADE_ORDER.indexOf(min);
 
-export function auctionOpenDay(ch, day) { return (day - 1) % (ch.auction?.every || 3) === 0; }
+// 경매가 열리는 날: auction.wd(요일 목록, 0=월)가 있으면 그 요일마다, 없으면 every일마다
+const wdOf = (ch, day) => ((ch.calendar?.wd ?? 0) + day - 1) % 7;
+export function auctionOpenDay(ch, day) {
+  if (ch.auction?.wd) return ch.auction.wd.includes(wdOf(ch, day));
+  return (day - 1) % (ch.auction?.every || 3) === 0;
+}
 export function auctionLot(ch, day) {
   const lots = ch.auction?.lots || [];
   if (!lots.length) return null;
+  if (ch.auction?.wd) { let n = 0; for (let d = 1; d < day; d += 1) if (auctionOpenDay(ch, d)) n += 1; return lots[n % lots.length]; }
   return lots[Math.floor((day - 1) / (ch.auction?.every || 3)) % lots.length];
 }
 export function nextAuctionDay(ch, day) {
-  const ev = ch.auction?.every || 3;
   let d = day + 1;
-  while ((d - 1) % ev !== 0) d += 1;
+  while (!auctionOpenDay(ch, d) && d < day + 30) d += 1;
   return d;
 }
 export const BID_LEVELS = [1, 1.25, 1.6, 2];

@@ -55,7 +55,14 @@ const MOODS = {
 };
 
 // 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
-const BGM_FALLBACK = { bgm_19_seoul_winter: 'bgm_01_seoul_daylight', bgm_20_three_stamps: 'bgm_08_secret_truth', bgm_21_hangang_rally: 'bgm_05_foreign_srank', bgm_22_part3_climax: 'bgm_15_city_crisis' };
+// 20차 새 데모 곡(bgm_25~39)은 유림이 보내 줄 때까지 의뢰서에 적은 대체곡으로
+const BGM_FALLBACK = {
+  bgm_25_office_daily: 'bgm_01_seoul_daylight', bgm_26_maneria_store: 'bgm_03_forge_and_mall', bgm_27_forge_workshop: 'bgm_03_forge_and_mall',
+  bgm_28_pandora_auction: 'bgm_04_auction_velvet', bgm_29_gate_battle: 'bgm_07_munchkin_battle', bgm_30_white_eyed_smile: 'bgm_08_secret_truth',
+  bgm_31_world_front: 'bgm_05_foreign_srank', bgm_32_veil_ruins: 'bgm_12_sand_labyrinth', bgm_33_last_battle: 'bgm_17_final_boss',
+  bgm_34_after_rain_hangang: 'bgm_18_ending', bgm_35_white_garden: 'bgm_16_floor74_banquet', bgm_36_night_pursuit: 'bgm_20_three_stamps',
+  bgm_37_seoul_crisis: 'bgm_15_city_crisis', bgm_38_quiet_table: 'bgm_14_farewell_table', bgm_39_named_foe: 'bgm_13_part2_climax',
+};
 const BGM_MISSING = new Set();
 
 class Bgm {

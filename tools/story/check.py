@@ -158,7 +158,7 @@ for k, n in nodes.items():
     eff(n.get('effects'), k)
     for e in n.get('effectsIf') or []:
         cond(e.get('if'), k)
-        eff(e, k)
+        eff(e.get('effects') or e, k)
     for v in n.get('views') or []:
         cond(v.get('if'), k)
     for s in ([n['secret']] if isinstance(n.get('secret'), dict) else n.get('secret') or []):
@@ -199,6 +199,12 @@ for k, n in nodes.items():
                 cond(o.get('see'), k + '/unit')
             if b.get('disguise'):
                 cond(b['disguise'].get('see'), k + '/disguise')
+            for g in b.get('gaugeFlags', []):
+                set_flags.add(g['flag'])
+            for g in b.get('gauges', []):
+                set_vars.add('g_' + g['id'])
+            for sf in b.get('startFx', []):
+                cond(sf.get('if'), k + '/startFx')
     for sl in n.get('slots') or []:
         cond(sl.get('if'), k)
         eff(sl.get('effects'), k)

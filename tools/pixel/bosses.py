@@ -555,11 +555,141 @@ def rian():
     return s
 
 
+# ===== 20차 새 데모 Part 1 =====
+def beetle_king():
+    """1장 마나리아 지하 주차장: 흰 껍질의 갑충왕, 왕관 같은 뿔"""
+    s = SC.S['parking_b3'](); s.t = dict(s.t, amb=.5)
+    cx = 205
+    shell = ((s.X - cx) / 70) ** 2 + ((s.Y - 70) / 30) ** 2 < 1
+    s.fill(shell & (s.Y < 92), hexc('e8e4dc')); s.fill(shell & (s.Y < 92) & (s.X > cx + 2), hexc('c8c0b4'))
+    s.fill(s.rect(cx - 1, 42, cx + 1, 92) & shell, hexc('8a8478'))
+    s.fill(s.rect(cx - 66, 70, cx + 66, 72) & shell, hexc('a8a094'), .6)
+    head = ((s.X - cx) / 22) ** 2 + ((s.Y - 40) / 12) ** 2 < 1; s.fill(head, hexc('d8d0c4'))
+    for dx, h in ((-14, 18), (-6, 26), (0, 32), (6, 26), (14, 18)): s.fill(s.poly([(cx + dx - 3, 34), (cx + dx, 34 - h), (cx + dx + 3, 34)]), hexc('f4f0e8'))  # 왕관 뿔
+    s.fill(s.disc(cx - 9, 42, 2.5) | s.disc(cx + 9, 42, 2.5), hexc('1a0a0a')); s.glowfill(s.disc(cx - 9, 42, 1.2) | s.disc(cx + 9, 42, 1.2), hexc('ff4040'), .9)
+    for sg in (-1, 1):
+        for k in range(3): s.fill(s.line([(cx + sg * 50, 74 + k * 6), (cx + sg * (78 + k * 6), 82 + k * 4), (cx + sg * (88 + k * 6), 96)], 2), hexc('6a6258'))
+    s.fill(s.rect(cx - 8, 56, cx + 8, 60), hexc('1a1a1a')); s.fill(s.rect(cx - 6, 57, cx - 1, 59), hexc('f4f4f4')); s.fill(s.rect(cx + 1, 57, cx + 6, 59), hexc('1a1a1a'))  # 흑백 인장
+    s.lamps.append((cx, 50, 90, hexc('e8f0ff'), .5))
+    return s
+
+
+def veil_raiders():
+    """2장 판도라 옥션: 흑백 가면의 습격조 조장과 둘"""
+    s = SC.S['auction_hall'](); s.t = dict(s.t, amb=.75)
+    for cx, k, mk in ((140, .8, 0), (270, .8, 1), (205, 1.0, 2)):
+        b = s.poly([(cx - 16 * k, 96), (cx - 12 * k, 50), (cx - 18 * k, 44), (cx + 18 * k, 44), (cx + 12 * k, 50), (cx + 16 * k, 96)])
+        s.fill(b, hexc('16161c')); s.fill(b & (s.X > cx + 4), hexc('0e0e12'))
+        hy = 44 - 12 * k; s.fill(s.disc(cx, hy, 9 * k), hexc('16161c'))
+        m = s.disc(cx, hy + 1, 7 * k); s.fill(m & (s.X < cx), hexc('f4f4f0')); s.fill(m & (s.X >= cx), hexc('1a1a1a'))
+        s.fill(s.disc(cx - 3 * k, hy, 1.2) | s.disc(cx + 3 * k, hy, 1.2), hexc('c83030'))
+        if mk == 2:
+            s.fill(s.line([(cx + 16, 52), (cx + 40, 66), (cx + 60, 60)], 2), hexc('16161c')); s.fill(s.line([(cx + 60, 60), (cx + 84, 44)], 1), hexc('d8dce8'))
+            s.fill(s.poly([(cx - 22, 40), (cx + 22, 40), (cx + 30, 96), (cx - 30, 96)]) & ~b, hexc('2a2a34'), .55)  # 망토
+    s.lamps.append((205, 30, 80, hexc('ffd0a0'), .5))
+    return s
+
+
+def marcus_sun():
+    """3장 한강 시범 공략 무대: 폭주하는 태양, 둘레의 닻 드론 셋"""
+    s = SC.S['nodeul'](); s.t = dict(s.t, amb=.9)
+    cx, cy = 205, 34
+    s.glowfill(s.disc(cx, cy, 30), hexc('ffb040'), .8); s.fill(s.disc(cx, cy, 20), hexc('fff0b0')); s.glowfill(s.disc(cx, cy, 14), hexc('ffffff'), 1.4)
+    for k in range(16):
+        a = k * np.pi / 8; s.fill(s.line([(cx + np.cos(a) * 22, cy + np.sin(a) * 22), (cx + np.cos(a) * (34 + (k % 2) * 10), cy + np.sin(a) * (34 + (k % 2) * 10))], 1), hexc('ffd060'), .9)
+    s.fill(s.poly([(cx - 3, cy + 6), (cx - 2, cy - 4), (cx + 2, cy - 4), (cx + 3, cy + 6)]), hexc('3a2010'), .6)  # 빛 속 사람 실루엣
+    s.fill(s.disc(cx, cy - 7, 2.4), hexc('3a2010'), .6)
+    for x, y in ((110, 24), (300, 22), (205, 76)):
+        s.fill(s.rect(x - 8, y - 2, x + 8, y + 2), hexc('3a3e4a')); s.fill(s.rect(x - 12, y - 4, x - 6, y - 3) | s.rect(x + 6, y - 4, x + 12, y - 3), hexc('8a8e9a'))
+        s.glowfill(s.disc(x, y + 3, 1.5), hexc('ff4040'), .9); s.fill(s.line([(x, y), (cx, cy)]), hexc('ffd890'), .35, lit=False)
+    s.lamps.append((cx, cy, 200, hexc('ffd070'), 1.3))
+    return s
+
+
+def twin_colossus():
+    """4장 쌍둥이 게이트: 반은 물, 반은 거울인 두 얼굴의 거인"""
+    s = SC.S['mirror_city'](); s.t = dict(s.t, amb=.8)
+    cx = 205
+    body = s.poly([(cx - 60, 100), (cx - 44, 40), (cx - 30, 26), (cx + 30, 26), (cx + 44, 40), (cx + 60, 100)])
+    s.fill(body & (s.X < cx), hexc('3a7ab0'), .9); s.fill(body & (s.X >= cx), hexc('c8dcec'))
+    s.fill(body & (s.X < cx) & (np.sin(s.Y / 3 + s.X / 9) > .4), hexc('8ac8f0'), .6)
+    s.fill(body & (s.X >= cx) & ((s.X.astype(int) + s.Y.astype(int)) % 9 == 0), hexc('ffffff'), .8)
+    for sg, col in ((-1, '2a6aa0'), (1, 'b4c8d8')):
+        f = s.disc(cx + sg * 12, 18, 11); s.fill(f, hexc(col))
+        s.fill(s.disc(cx + sg * 15, 16, 1.6), hexc('ffffff')); s.glowfill(s.disc(cx + sg * 15, 16, 1), hexc('8ae0ff'), 1.0)
+        s.fill(s.line([(cx + sg * 50, 44), (cx + sg * 90, 64), (cx + sg * 100, 90)], 5), hexc(col))
+    s.fill(s.rect(cx - 1, 8, cx + 1, 100), hexc('e8f4ff'), .8, lit=False)
+    for x in (cx - 80, cx + 80): s.glowfill(s.disc(x, 30, 5), hexc('8ae0ff'), 1.2); s.lamps.append((x, 30, 40, hexc('8ae0ff'), .7))  # 두 코어
+    return s
+
+
+def red_mane():
+    """5장 콩고 경계선: 불 갈기 자칼 우두머리, 목의 흑백 띠"""
+    s = SC.S['congo_border'](); s.t = dict(s.t, amb=.86)
+    cx = 205
+    body = ((s.X - cx) / 52) ** 2 + ((s.Y - 66) / 16) ** 2 < 1; s.fill(body, hexc('8a4a2a')); s.fill(body & (s.Y > 70), hexc('6a3420'))
+    for x in (cx - 36, cx - 20, cx + 22, cx + 38): s.fill(s.rect(x - 3, 74, x + 3, 96), hexc('6a3420'))
+    head = s.poly([(cx + 40, 56), (cx + 54, 38), (cx + 82, 44), (cx + 90, 50), (cx + 66, 62)]); s.fill(head, hexc('8a4a2a'))
+    s.fill(s.poly([(cx + 54, 38), (cx + 58, 26), (cx + 62, 40)]), hexc('8a4a2a'))
+    s.fill(s.disc(cx + 66, 46, 1.5), hexc('ffe060')); s.glowfill(s.disc(cx + 66, 46, 1), hexc('ffd040'), 1.0)
+    s.fill(s.poly([(cx + 80, 50), (cx + 90, 50), (cx + 84, 54)]), hexc('f4f0e8'))
+    mane = s.poly([(cx - 10, 52), (cx + 10, 30), (cx + 30, 24), (cx + 50, 30), (cx + 52, 46), (cx + 30, 56)])
+    s.glowfill(mane, hexc('ff6a20'), 1.1); s.fill(mane & (s.noise(10, 10, 2, seed=3) > .5), hexc('ffd060'), .8)
+    s.fill(s.poly([(cx + 36, 52), (cx + 50, 46), (cx + 54, 52), (cx + 40, 58)]), hexc('1a1a1a')); s.fill(s.poly([(cx + 40, 51), (cx + 47, 48), (cx + 49, 52), (cx + 42, 55)]), hexc('f4f4f0'))
+    s.fill(s.poly([(cx - 50, 62), (cx - 80, 50), (cx - 84, 56), (cx - 52, 68)]), hexc('8a4a2a'))
+    s.lamps.append((cx + 30, 40, 90, hexc('ff7a30'), 1.0))
+    return s
+
+
+def red_lion():
+    """5장 침식 게이트: 붉은 사자 은가. 흉터 문양, 황금 동공, 갈기 같은 마력"""
+    s = SC.S['red_rift'](); s.t = dict(s.t, amb=.66)
+    cx = 205
+    aura = ((s.X - cx) / 60) ** 2 + ((s.Y - 40) / 44) ** 2 < 1
+    s.fill(aura & (s.noise(6, 6, 2, seed=7) > .45), hexc('ff5a20'), .45, lit=False); s.glowfill(aura & (s.Y < 30), hexc('ff8a30'), .4)
+    body = s.poly([(cx - 22, 100), (cx - 18, 50), (cx - 28, 42), (cx + 28, 42), (cx + 18, 50), (cx + 22, 100)])
+    s.fill(body, hexc('6a3a24')); s.fill(body & (s.X > cx + 5), hexc('5a2e1c'))
+    s.fill(s.poly([(cx - 16, 60), (cx + 16, 60), (cx + 18, 100), (cx - 18, 100)]), hexc('7a3a22'))  # 전투복
+    s.fill(s.disc(cx, 32, 10), hexc('8a4a30')); s.fill(s.disc(cx, 28, 10) & (s.Y < 25), hexc('5a2e1c'))  # 민 머리
+    for k in range(9):  # 흉터 문양
+        y = 36 + k * 6; s.fill(s.line([(cx - 14 + (k % 3) * 4, y), (cx + 2 + (k % 2) * 6, y + 3), (cx + 14, y - 1)]) & (body | s.disc(cx, 32, 10)), hexc('c85a3a'), .9)
+    s.fill(s.rect(cx - 6, 30, cx - 2, 32) | s.rect(cx + 2, 30, cx + 6, 32), hexc('ffd040')); s.glowfill(s.rect(cx - 6, 30, cx - 2, 32) | s.rect(cx + 2, 30, cx + 6, 32), hexc('ffe060'), 1.0)
+    s.fill(s.rect(cx - 10, 42, cx + 10, 45), hexc('1a1a1a')); s.fill(s.rect(cx - 8, 43, cx, 44), hexc('f4f4f0'))  # 흑백 띠
+    for sg in (-1, 1):
+        s.fill(s.line([(cx + sg * 26, 46), (cx + sg * 44, 66), (cx + sg * 50, 80)], 4), hexc('6a3a24'))
+        for k in range(3): s.fill(s.line([(cx + sg * 50, 80), (cx + sg * (54 + k * 3), 88 + k)]), hexc('f4e8d0'))  # 발톱
+    s.lamps += [(cx, 30, 80, hexc('ffd060'), .6), (cx, 60, 120, hexc('ff6a30'), .7)]
+    return s
+
+
+def false_core():
+    """6장 등대 꼭대기: 흰 판과 검은 금속으로 엮은 인공 균열 장치, 붉은 코어 넷, 렌즈 옆의 가면"""
+    s = SC.S['lighthouse_top'](); s.t = dict(s.t, amb=.5)
+    cx = 205
+    s.fill(s.rect(cx - 40, 10, cx + 40, 76), hexc('1a1c22'))
+    r = np.random.default_rng(6)
+    for _ in range(14):
+        x, y = cx + r.integers(-36, 30), r.integers(12, 68); s.fill(s.rect(x, y, x + r.integers(6, 12), y + r.integers(4, 9)), hexc('f0f0f4'))
+    s.fill(s.disc(cx, 42, 10), hexc('0a0408')); s.glowfill(s.disc(cx, 42, 6), hexc('ff3030'), 1.3)
+    for k, x in enumerate((90, 150, 260, 320)):
+        s.fill(s.disc(x, 50 + (k % 2) * 6, 7), hexc('8a1a1a')); s.glowfill(s.disc(x, 50 + (k % 2) * 6, 4), hexc('ff4a3a'), 1.1)
+        s.fill(s.line([(x, 50 + (k % 2) * 6), (cx, 42)]), hexc('ff4a3a'), .35, lit=False)
+    s.lamps += [(cx, 42, 140, hexc('ff3030'), .9)]
+    lx = 370  # 렌즈 옆의 가면 사내
+    b = s.poly([(lx - 12, 98), (lx - 9, 52), (lx - 14, 46), (lx + 14, 46), (lx + 9, 52), (lx + 12, 98)]); s.fill(b, hexc('1a1a22'))
+    s.fill(s.disc(lx, 38, 7), hexc('c8b8a8')); s.fill(s.disc(lx, 38, 7) & (s.X < lx + 1), hexc('f8f8f4'))  # 얼굴 절반 흰 가면
+    s.fill(s.disc(lx + 3, 37, 1), hexc('4ac08a'))
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     import sys as _s
     sel = _s.argv[2:]
-    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart, sous_chef, spilled_course, false_table, zero_hunger, stair_maitre, sommelier, rian):
+    for f in (static_witness, dead_letter, veil_warden, audience, scale_merchant, gleaner, inspector, rubble_keeper, executioner, osben, lizard_pack, red_lord, alexandr, crown_herald, scorpion_swarm, oblivion_scribe, aged_heart, sous_chef, spilled_course, false_table, zero_hunger, stair_maitre, sommelier, rian) + _NEW20:
         if sel and f.__name__ not in sel: continue
         f().finish(f'{OUT}/{f.__name__}.png')
     print('ok')

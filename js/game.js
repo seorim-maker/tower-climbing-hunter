@@ -36,11 +36,11 @@ export const AFTER_DESC = ['',
   '마력 40% 잃음. 다음 전투 명중 −2, 최대 MP −15%, 과부하 반동 1.5배',
   '마력 70%·체력 12% 잃음, 컨디션 나쁨. 다음 전투 2번 명중 −4, 최대 MP −30%, 반동 2배',
   '마력 전부·체력 25% 잃음, 컨디션 나쁨. 다음 전투 3번 명중 −6, 최대 MP −45%, 반동 2.5배, 과부하 3단계 못 씀'];
-export const NPC_NAMES = { baek: '백도현', alex: '알렉산드르', song: '송만석', charin: '차린', jaemin: '도재민', haneul: '강하늘', woojin: '권우진', rian: '리안 드 발루아', karim: '카림', layla: '라일라' };
+export const NPC_NAMES = { parkcm: '박철민', daeun: '윤다은', songkc: '송기철', choiyj: '최영진', jihye: '서지혜', yuri: '김유리', ohtaesung: '오태성', jongsu: '마종수', yeonwoo: '하연우', dogyeom: '진도겸', daesung: '박대성', jintae: '오진태', seoa: '한서아', muhyuk: '강무혁', jackson: '잭슨 콜', marcus: '마커스 베인', elena: '엘레나 로스', soha: '진소하', weiming: '류웨이밍', amira: '아미라', viktor: '빅토르', claire: '클레르' };
 // 선물: NPC 이름 → 신뢰도(p.rel, 캐릭터마다) 열쇠
-const NPC_REL_KEY = { '백도현': 'baek', '알렉산드르 코르네예프': 'alex', '송만석': 'song', '차린': 'charin', '도재민': 'jaemin', '강하늘': 'haneul', '권우진': 'woojin', '카림 엘사예드': 'karim', '라일라 하산': 'layla' };
+const NPC_REL_KEY = { '박철민': 'parkcm', '윤다은': 'daeun', '송기철': 'songkc', '최영진': 'choiyj', '서지혜': 'jihye', '김유리': 'yuri', '오태성': 'ohtaesung', '마종수': 'jongsu', '하연우': 'yeonwoo', '진도겸': 'dogyeom', '박대성': 'daesung', '오진태': 'jintae', '한서아': 'seoa', '강무혁': 'muhyuk', '잭슨 콜': 'jackson', '마커스 베인': 'marcus', '엘레나 로스': 'elena', '진소하': 'soha', '류웨이밍': 'weiming', '아미라': 'amira', '빅토르': 'viktor', '클레르': 'claire', '아미라 알-만수르': 'amira', '빅토르 볼코프': 'viktor', '클레르 드 몽포르': 'claire' };
 // 선물: 그 NPC가 특히 좋아하는 물건 (이름에 이 낱말이 들어가면)
-const NPC_LIKE_RE = { baek: /국밥|고기|소주|양지|beef/i, alex: /설렁탕|연어|얼음|soup|salmon/i, song: /고구마|소주|설철|광석/i, charin: /마카롱|향수|목걸이|반지|케이크/i, jaemin: /만년필|커피|시계/i, haneul: /커피|에너지 바|케이크|사탕/i, woojin: /계란말이|케이크|마카롱|사진/i, karim: /쿠샤리|대추야자|민트/i, layla: /향신료|표지판|꽃|빵/i };
+const NPC_LIKE_RE = { parkcm: /커피|믹스|국밥|소주/i, daeun: /계란말이|케이크|간식|에너지 바|떡볶이/i, songkc: /만년필|수첩|녹차/i, choiyj: /커피|국밥|무전/i, jihye: /커피|초콜릿|볼펜/i, yuri: /메모지|펜|케이크|사탕|쿠키/i, ohtaesung: /차|책|다과/i, jongsu: /냉차|소주|막걸리|광석|설철/i, yeonwoo: /향수|꽃|마카롱|스카프/i, dogyeom: /가면|와인|장갑/i, daesung: /소주|도시락|제육|순대/i, jintae: /명품|시계|코트/i, seoa: /꽃|홍차|향수/i, muhyuk: /위스키|시가|바둑/i, jackson: /맥주|스테이크|바비큐/i, marcus: /햄버거|콜라|선글라스/i, elena: /커피|만년필|와인/i, soha: /술|만두|해산물/i, weiming: /차|붓|먹/i, amira: /대추야자|민트|홍차/i, viktor: /보드카|수프|스튜|빵/i, claire: /와인|빵|은방울|꽃/i };
 const HELP_BONUS = 3;
 export const SAY_MAX = 500; // 대사 한 번에 쓸 수 있는 글자 수
 export const POUCH_MAX = 6; // 주머니에 넣을 수 있는 물건 수 (인벤토리는 무한)
@@ -79,6 +79,9 @@ export function meets(cond, ctx) {
   if (cond.hintOk && !ctx.hintOk) return false;
   if (cond.title && !ctx.titles?.includes(cond.title)) return false;
   if (cond.dayMin != null && (ctx.day ?? 1) < cond.dayMin) return false;
+  if (cond.dayMax != null && (ctx.day ?? 1) > cond.dayMax) return false;
+  // 요일 (0=월 … 6=일)
+  if (cond.wd && !cond.wd.includes((CAL.wd + (ctx.day ?? 1) - 1) % 7)) return false;
   // 두 사람 중 누구든 침식이 이만큼 (엔딩 D)
   if (cond.eroMin != null && (ctx.eroMax ?? ctx.vars?.ero ?? 0) < cond.eroMin) return false;
   return true;
@@ -359,6 +362,7 @@ export class GameHost {
   emit() {
     this.publish(structuredClone(this.s));
     this.s.toast = null;
+    this.s.toastFor = null;
     this.s.giftPing = null;
   }
 
@@ -368,7 +372,9 @@ export class GameHost {
   }
 
   toast(text, to) {
-    this.s.toast = { id: `${Date.now()}-${Math.random()}`, text, to: to || null };
+    const t = { id: `${Date.now()}-${Math.random()}`, text, to: to || null };
+    // 받는 사람마다 칸을 따로 둔다 (한 번에 두 사람에게 다른 알림을 보내면 앞의 것이 덮이던 문제)
+    if (to) { this.s.toastFor = this.s.toastFor || {}; this.s.toastFor[to] = t; } else this.s.toast = t;
   }
 
   grantTitle(role, title) {
@@ -658,7 +664,7 @@ export class GameHost {
     p.weather = node.weather || (node.harsh || /^\d+층/.test(node.place || '') ? 'tower' : node.type === 'hub' ? weatherOf(p.clock.day) : 'clear');
     if (node.effects) this.applyEffects(role, node.effects);
     // 조건부 효과 (그 캐릭터만, 그 조건일 때만)
-    for (const e of node.effectsIf || []) if (meets(e.if, this.ctx(role))) this.applyEffects(role, e);
+    for (const e of node.effectsIf || []) if (meets(e.if, this.ctx(role))) this.applyEffects(role, e.effects || e);
     // 한 번만 (두 사람 중 누구든 조건이 맞으면, 처음 들어올 때 한 번): 플래그·신뢰도는 한 번, 메모·지식은 두 사람 모두
     (node.once || []).forEach((e, i) => {
       const key = `${id}#${i}`;
@@ -1704,6 +1710,9 @@ export class GameHost {
     this.journal(o, { k: 'sys', t: `${p.char.name}에게서 ${fmtG(n)} G가 들어왔다. (가진 돈 ${fmtG(q.gold)} G)${text ? ` 메모: “${text}”` : ''}` });
     this.toast(`${p.char.name}이(가) ${fmtG(n)} G를 보냈어요${text ? ` · “${text.slice(0, 30)}”` : ''}`, o);
     this.toast(`${q.char.name}에게 ${fmtG(n)} G를 보냈어요`, role);
+    // 받는 쪽에 선물처럼 큰 알림 + 효과음, 그리고 대화방에 송금 말풍선을 남긴다 (신호와 상관없이 돈은 들어간다)
+    this.s.giftPing = { id: `${Date.now()}-${Math.random()}`, to: o, from: p.char.name, item: `${fmtG(n)} G`, itemId: 'coin', msg: text, pay: true };
+    this.pushChat({ from: role, text: `💸 ${fmtG(n)} G를 보냈습니다.${text ? ` “${text}”` : ''}`, pay: n });
     this.emit();
   }
 

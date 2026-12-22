@@ -169,6 +169,43 @@ TH = {
  'feast74': dict(sky=[(0, '0c0a10'), (40, '18141c'), (75, '2a2228'), (90, '3a2e30')], glow=(205, 40, 'ffe0a0', .25), moon=None, stars=0,
                  cloud=('18141c', '3a2e30'), haze='2a2228', amb=.62, ambc=(1.08, .98, .86), lamp='ffd070', win='ffe8b0',
                  b1='3a3034', b2='2a2226', b3='161214', ground='e8e4e0', wall='d8d2cc', wall2='b8b0a8', floor='e4e0dc', ceil='0c0a10', trim='c8a050'),
+ # ===== 20차 새 데모 「탑을 등반하는 헌터」 Part 1 =====
+ # 4월 서울 밤 (강변): 옅은 남색, 벚꽃, 흰 탑 빛
+ 'aprilnight': dict(sky=[(0, '0c1230'), (40, '1a2452'), (70, '30386a'), (90, '464c7c')], glow=(205, 66, 'e8ecff', .16), moon=(80, 14, 5), stars=24,
+                    cloud=('141c3c', '4a5288'), haze='3a4272', amb=.64, ambc=(.86, .86, 1.1), lamp='ffd8a0', win='ffe4b0',
+                    b1='2a2e4a', b2='20243c', b3='14162a', ground='26283c', wall='4a4a62', wall2='3a3a52', floor='4a3e3e', ceil='22223a', trim='6a74a8'),
+ # 5월 서해: 바다 안개 낮. 회청색 하늘, 짙은 청록 바다
+ 'seafog': dict(sky=[(0, '7a8c9c'), (40, 'a4b2bc'), (70, 'c8d0d4'), (90, 'd8dcdc')], glow=(120, 30, 'f4f4ec', .2), moon=None, stars=0,
+                cloud=('a8b4bc', 'e4e8e8'), haze='c4ccd0', amb=.92, ambc=(.96, 1, 1.02), lamp='ffe0a8', win='e8f0f4', sea=('2a4a58', '4a6a76', 'a8bcc0'),
+                b1='8a949c', b2='6e7880', b3='4a5258', ground='5a646a', wall='c8ccd0', wall2='a8aeb4', floor='6a7074', ceil='3a4044', trim='c83a3a'),
+ # 쌍둥이 게이트 안: 끝없는 수면 거울, 은청색 안개
+ 'mirror': dict(sky=[(0, '4a6a8a'), (40, '7a98b4'), (70, 'b4c8d8'), (90, 'd8e4ec')], glow=(205, 40, 'f0f8ff', .3), moon=None, stars=0,
+                cloud=('8aa4bc', 'e8f0f8'), haze='b8ccdc', amb=.94, ambc=(.94, 1, 1.06), lamp='c8f0ff', win='e0f4ff', sea=('6a8aa8', 'a4bcd0', 'e8f4fc'),
+                b1='7a90a8', b2='5a7088', b3='3a4c60', ground='a4bccc', wall='8aa4bc', wall2='6a849c', floor='9ab4c8', ceil='4a6078', trim='e8f4ff'),
+ # 서해 귀항 저녁
+ 'seadusk': dict(sky=[(0, '2a2e5a'), (30, '6a4a6e'), (56, 'd0705a'), (78, 'f4a86a'), (90, 'ffd49a')], glow=(70, 66, 'ffa060', .5), moon=None, stars=4,
+                 cloud=('5a3e60', 'f0a070'), haze='d08a74', amb=.84, ambc=(1.0, .86, .8), lamp='ffc070', win='ffd090', sea=('2a2a44', '6a4a5a', 'f0a070'),
+                 b1='4a3e54', b2='3a3046', b3='242030', ground='4a4048', wall='a89088', wall2='887068', floor='5a4a48', ceil='2a2230', trim='c83a3a'),
+ # 콩고 경계선: 황토 낮, 남쪽 지평선이 붉다
+ 'congo': dict(sky=[(0, '8aa8c4'), (40, 'c4c4b8'), (64, 'e8c8a0'), (80, 'd88a6a'), (90, 'b85a4a')], glow=(300, 20, 'fff4d8', .35), moon=None, stars=0,
+               cloud=('d8c8b0', 'fff4e4'), haze='e0b898', amb=1.0, ambc=(1.04, .98, .9), lamp='ffd890', win='fff0c8',
+               b1='a88a68', b2='8a6c50', b3='5a4430', ground='c8a070', wall='d8c4a0', wall2='b8a07a', floor='9a7854', ceil='e8d8b8', trim='4a6a3a'),
+ # 고대 공간 침식 게이트: 하늘도 땅도 붉은 모래
+ 'redrift': dict(sky=[(0, '3a0e0c'), (30, '6a1e16'), (60, 'a83a22'), (80, 'd8683a'), (90, 'e88a4a')], glow=(205, 30, 'ffb060', .4), moon=None, stars=0,
+                 cloud=('5a1a14', 'c85a34'), haze='a83a24', amb=.8, ambc=(1.1, .86, .76), lamp='ffb060', win='ffc070',
+                 b1='5a1a14', b2='42120e', b3='2a0a08', ground='b84a2a', wall='8a2a1a', wall2='6a1e14', floor='9a3a22', ceil='2a0a08', trim='f0c060'),
+ # 브르타뉴 봉쇄선: 흐린 오후 바다 절벽, 거센 바람
+ 'brittany': dict(sky=[(0, '5a6878'), (40, '8a96a0'), (70, 'b8bec0'), (90, 'cccfcc')], glow=(80, 40, 'f0f0e8', .15), moon=None, stars=0,
+                  cloud=('6a7682', 'd0d4d4'), haze='a8b0b4', amb=.88, ambc=(.96, 1, 1.02), lamp='ffe0a8', win='f0e8c8', sea=('2a3a48', '48606c', 'c0ccd0'),
+                  b1='6a7068', b2='545a52', b3='3a3e38', ground='6a7a58', wall='8a8a84', wall2='6a6a66', floor='5a5854', ceil='3a3a38', trim='3a5aa8'),
+ # 아일랜드 동기화 폐허: 비 없는 마른 황혼, 초록 덩굴 빛
+ 'ruin': dict(sky=[(0, '1a2a30'), (30, '2e4a48'), (58, '5a7a6a'), (80, 'a8b48a'), (90, 'd0c89a')], glow=(320, 60, 'd8f0b0', .3), moon=None, stars=6,
+              cloud=('2a3c3c', '8aa888'), haze='6a8a78', amb=.78, ambc=(.9, 1.04, .94), lamp='ffe0a0', win='d8f0b0',
+              b1='4a5450', b2='3a4440', b3='242c2a', ground='6a6a5a', wall='7a7a6e', wall2='5e5e54', floor='5a5448', ceil='2a2e2a', trim='5ad08a'),
+ # 등대의 밤: 남색, 노란 등명기, 북쪽 초록빛
+ 'lighthouse': dict(sky=[(0, '060c1a'), (34, '0e1a34'), (64, '1a3048'), (90, '2a4a50')], glow=(205, 20, 'ffe8a0', .25), moon=None, stars=90,
+                    cloud=('0e1a2c', '3a6a5a'), haze='1e3440', amb=.58, ambc=(.85, .95, 1.05), lamp='ffd870', win='ffe8a0', sea=('040a14', '0e2030', '5a8a7a'),
+                    b1='1e2a34', b2='161e28', b3='0c1018', ground='2a2e30', wall='3a4048', wall2='2a3038', floor='3a3a3a', ceil='141820', trim='c8a050'),
 }
 
 class Scene(Canvas):

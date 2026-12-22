@@ -734,7 +734,7 @@ async function startSolo(boss, all) {
   state.soloAs = state.soloAs || 'host';
   state.link = { role: 'host', isOpen: true, send() {}, close() {}, on() {} };
   state.dice = localDice;
-  state.myPick = state.myPick && charById(state.myPick) ? state.myPick : 'taeo';
+  state.myPick = state.myPick && charById(state.myPick) ? state.myPick : 'minseok';
   state.partnerPick = state.chars.list.find((c) => c.id !== state.myPick)?.id;
   state.game = null;
   state.gameState = null;
@@ -854,8 +854,8 @@ async function startSoloStory(part2) {
   state.cover = null;
   state.link = { role: 'host', isOpen: true, send() {}, close() {}, on() {} };
   state.dice = localDice;
-  state.myPick = 'taeo';
-  state.partnerPick = 'yujin';
+  state.myPick = 'minseok';
+  state.partnerPick = 'iheon';
   state.game = null;
   state.gameState = null;
   state.lastSig = null;
@@ -985,9 +985,12 @@ async function renderGameScreen(force = false) {
     const p0 = s.players[me];
     if (p0.records.length === 0 && p0.at === state.chapter.start?.[p0.charId] && p0.journal.length < 20) showIntro();
   }
-  if (s.toast && s.toast.id !== state.lastToast && (!s.toast.to || s.toast.to === me)) {
-    state.lastToast = s.toast.id;
-    showToast(s.toast.text);
+  // 알림: 두 사람 모두에게 가는 것(s.toast)과 나에게만 오는 것(s.toastFor[나])을 따로 본다
+  state.seenToast = state.seenToast || {};
+  for (const t of [s.toast, s.toastFor?.[me]]) {
+    if (!t || state.seenToast[t.id] || (t.to && t.to !== me)) continue;
+    state.seenToast[t.id] = true;
+    if (t.id !== state.lastToast) { state.lastToast = t.id; showToast(t.text); }
   }
   // 일상 메뉴에 있다가 이야기가 이어지거나 긴급 호출이 오면 스토리 메뉴로 옮긴다
   const pme = s.players[me];
@@ -999,7 +1002,7 @@ async function renderGameScreen(force = false) {
   renderSignal();
   renderPhone();
   // 메시지만 바뀌었으면 본문은 다시 그리지 않는다 (읽던 자리와 펼친 기록을 지킨다)
-  const sig = `${state.tab}|${me}|${JSON.stringify(s, (k, v) => (k === 'chat' || k === 'toast' || k === 'chatN' || k === 'chatRead' ? undefined : v))}`;
+  const sig = `${state.tab}|${me}|${JSON.stringify(s, (k, v) => (k === 'chat' || k === 'toast' || k === 'toastFor' || k === 'chatN' || k === 'chatRead' ? undefined : v))}`;
   if (sig !== state.lastSig || force) {
     state.lastSig = sig;
     const at = s.players[me]?.at;

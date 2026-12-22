@@ -678,10 +678,10 @@ export function giftPing(s, me, ch) {
   if (!box) return;
   put(box, el('div', { class: 'gb-card', on: { click: () => { box.hidden = true; } } },
     itemIcon(g.itemId, ch, 'gb-icon'),
-    el('div', { class: 'gb-head' }, '선물 도착!'),
-    el('div', { class: 'gb-body' }, `${g.from}이(가) 「${g.item}」을(를) 보냈다.`),
+    el('div', { class: 'gb-head' }, g.pay ? '송금 도착!' : '선물 도착!'),
+    el('div', { class: 'gb-body' }, g.pay ? `${g.from}이(가) ${g.item}를 보냈다.` : `${g.from}이(가) 「${g.item}」을(를) 보냈다.`),
     g.msg ? el('div', { class: 'gb-msg' }, `“${g.msg}”`) : null,
-    el('div', { class: 'gb-foot' }, '아이템 메뉴 › 인벤토리에서 확인 · 눌러서 닫기')));
+    el('div', { class: 'gb-foot' }, g.pay ? '가진 돈에 바로 들어왔어요 · 눌러서 닫기' : '아이템 메뉴 › 인벤토리에서 확인 · 눌러서 닫기')));
   box.hidden = false;
   box.classList.remove('go');
   void box.offsetWidth;

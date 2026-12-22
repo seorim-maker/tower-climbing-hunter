@@ -3,6 +3,18 @@
 // range: 사거리(칸), area: 범위 반경(칸), fx: 전투 엔진이 처리하는 효과 종류
 
 export const SKILLS = {
+  attune: {
+    dealer: { name: '역파장', target: 'enemy', range: 2, fx: 'strike', mult: 1, desc: '상대 마력의 파동을 거꾸로 되튕긴다.' },
+    tank: { name: '완충 장막', target: 'self', range: 0, fx: 'guard', turns: 1, desc: '얇은 막으로 충격을 흩는다.' },
+    healer: { name: '맥박 조율', target: 'ally', range: 3, fx: 'heal', base: 7, desc: '들뜬 마력 파동을 고른다.' },
+    supporter: { name: '맥박 조율', target: 'ally', range: 3, fx: 'heal', base: 7, desc: '들뜬 마력 파동을 고른다.' },
+  },
+  umbra: {
+    dealer: { name: '그림자 칼날', target: 'enemy', range: 2, fx: 'strike', mult: 1.5, desc: '빛을 반사하지 않는 단면으로 벤다.' },
+    tank: { name: '무음 암전', target: 'self', range: 0, fx: 'evade', turns: 1, desc: '빛과 소리를 지운다.' },
+    healer: { name: '그림자 칼날', target: 'enemy', range: 2, fx: 'strike', mult: 1.2, desc: '빛을 반사하지 않는 단면으로 벤다.' },
+    supporter: { name: '그림자 박리', target: 'enemy', range: 3, fx: 'seal', turns: 2, desc: '그림자를 바닥에서 떼어 묶는다.' },
+  },
   strengthen: {
     dealer: { name: '폭주 강화', target: 'enemy', range: 1, fx: 'strike', mult: 2, desc: '자신의 몸만 극한까지 강화해 근접 일격. 피해 2배.' },
     tank: { name: '강철 피부', target: 'self', range: 0, fx: 'guard', turns: 2, taunt: true, desc: '자신을 강화해 2턴 동안 받는 피해 절반, 적의 시선을 끈다.' },

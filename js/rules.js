@@ -57,6 +57,8 @@ export const SKILL_TYPES = {
   barrier: { name: '결계형', stat: 'mind', unique: '다음 라운드에 아군이 받는 피해 절반' },
   telekinesis: { name: '염력형', stat: 'mind', unique: '보이지 않는 힘으로 적을 짓눌러 묶는다' },
   support: { name: '서포팅형', stat: 'sense', unique: '남의 이능력을 끌어올리거나 깎아 낸다' },
+  attune: { name: '조율형 (방어·치유·특수)', stat: 'mind', unique: '마력 파동을 고르고 과부하를 누른다' },
+  umbra: { name: '어둠형 (조작·공간·방출)', stat: 'agi', unique: '빛과 소리, 그림자의 단면을 다룬다' },
 };
 
 export const LIMITS = { name: 12, abilityName: 20, skillName: 20, bio: 60, ageMin: 15, ageMax: 60 };

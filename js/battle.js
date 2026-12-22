@@ -92,7 +92,9 @@ const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
 // 캐릭터마다 스킬 여러 개 (kit). 없으면 예전처럼 이능력 계열 × 포지션의 고유 스킬 하나
 export const kitSkill = (c, id) => (c?.kit ? c.kit.find((k) => k.id === id) || null : null);
 const KIT_DAMAGE = new Set(['strike', 'pierce']);
-const KIT_SUPPORT = new Set(['feed', 'sear', 'dissect', 'gravity']);
+const KIT_SUPPORT = new Set(['feed', 'sear', 'dissect', 'gravity', 'pulse', 'buffer', 'erase', 'cap', 'blackout']);
+// 20차: 폭주 눈금 이름 (기본은 침식. 어둠을 품은 캐릭터는 char.eroLabel)
+const eroName = (u) => u.eroLabel || '침식';
 // 전식(戰食): 요리 등급에 따라 효과가 커진다
 export const DISH_GRADES = [{ name: '일반', mul: 1 }, { name: '상급', mul: 1.25 }, { name: '특급', mul: 1.5 }, { name: '신화급', mul: 2 }];
 export function dishText(d) {
@@ -240,10 +242,27 @@ export class Battle {
     return { zone: z };
   }
 
+  // ---------- 20차: 게이지 ----------
+  gauge(evt) {
+    const b = this.b;
+    if (!b?.gauges?.length) return;
+    const rule = this.def.gaugeRules?.[evt];
+    if (!rule) return;
+    for (const [id, d] of Object.entries(rule)) {
+      const g = b.gauges.find((x) => x.id === id);
+      if (!g || !d) continue;
+      const before = g.v;
+      g.v = Math.max(0, Math.min(g.max, g.v + d));
+      if (g.v !== before) this.mark(`${g.label} ${d > 0 ? '+' : ''}${g.v - before} → ${g.v}${g.max === 100 ? '%' : ''}`);
+    }
+  }
+  gaugeOf(id) { return this.b?.gauges?.find((x) => x.id === id)?.v ?? null; }
+  lawFx() { return this.b?.law?.fx || {}; }
+
   // ---------- 보정 ----------
   hitMod(u) {
     const s = u.status;
-    return (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.intel ? 3 : 0) + (s.feast ? 3 : 0) + (s.divine ? 5 : 0) - (s.sick ? 3 : 0) + (u.cond?.hit || 0) - (s.chill ? 3 : 0) + (s.inherit ? 3 : 0) + (u.eqHit || 0) + (u.dish?.rounds > 0 ? u.dish.check || 0 : 0);
+    return (s.steady ? 2 : 0) + (s.night ? 4 : 0) + (s.boon ? 6 : 0) - (s.bane ? 6 : 0) + (s.intel ? 3 : 0) + (s.feast ? 3 : 0) + (s.divine ? 5 : 0) - (s.sick ? 3 : 0) + (u.cond?.hit || 0) - (s.chill ? 3 : 0) + (s.inherit ? 3 : 0) + (u.eqHit || 0) + (u.dish?.rounds > 0 ? u.dish.check || 0 : 0);
   }
   defMod(u) {
     const s = u.status;
@@ -313,7 +332,7 @@ export class Battle {
           id: `o${i}`, side: 'enemy', kind: 'object', name: o.name, zone: zoneOfCell(o.at),
           hp: o.hpRaw ?? Math.round(o.hp * ENEMY_HP), maxHp: o.hpRaw ?? Math.round(o.hp * ENEMY_HP), dc: (o.def || 8) + ENEMY_DC, hit: 0, agi: -99,
           range: 0, move: 0, dmgN: 0, dmgPlus: 0, status: {}, anchor: Boolean(o.anchor), see: o.see || null, seen: !o.see,
-          onBreak: o.onBreak || null, decoy: Boolean(o.decoy), label: o.label || null,
+          onBreak: o.onBreak || null, decoy: Boolean(o.decoy), label: o.label || null, twin: Boolean(o.twin), hold: Boolean(o.hold),
         });
       });
     }
@@ -329,8 +348,23 @@ export class Battle {
       immortal: Boolean(bossDef.immortal),
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
+      // 20차: 전투 게이지 (대피율·안전도·여론·정체 은폐도 등), 라운드마다 바뀌는 법칙
+      gauges: pvp ? [] : (bossDef.gauges || []).map((g) => ({ id: g.id, label: g.label, v: g.start ?? 0, max: g.max ?? 100, good: g.good || 'up' })),
+      law: null, lawNext: null, lawIdx: 0,
+      // 20차: 갈라진 시야 — 동료 선언이 보이지 않고(blind), 라운드마다 감각 신호 하나만 보낸다(signals)
+      blind: !pvp && Boolean(bossDef.blind), signals: pvp ? null : (bossDef.signals || null), sigLog: [],
     };
+    if (!pvp && bossDef.laws?.length) { s.battle.law = bossDef.laws[0]; s.battle.lawNext = bossDef.laws[1 % bossDef.laws.length]; s.battle.lawIdx = 0; }
     this.foodLines(units);
+    // 20차: 시작 효과 (이야기에서 미리 준비한 것)
+    for (const f of (pvp ? [] : bossDef.startFx || [])) {
+      const who = units.filter((x) => x.kind === 'player' && (!f.char || x.charId === f.char) && check(f.if));
+      if (!who.length) continue;
+      for (const x of who) Object.assign(x.status, f.status || {});
+      for (const [gid, d] of Object.entries(f.gauge || {})) { const g = s.battle.gauges.find((y) => y.id === gid); if (g) g.v = Math.max(0, Math.min(g.max, g.v + d)); }
+      if (f.veil) s.battle.veil = Math.max(0, s.battle.veil - f.veil);
+      if (f.text) this.mark(f.text);
+    }
     if (pvp) {
       for (const t of [].concat(bossDef.intro || '두 사람이 마주 선다. 목숨을 걸지 않는 싸움이다. 한쪽이 쓰러지면 끝난다.')) this.desc(t);
       this.narrate(bossDef.intro || '두 사람이 마주 선다.');
@@ -369,7 +403,7 @@ export class Battle {
       mp: Math.min(maxMp, Math.round(p.mp ?? p.maxMp ?? cb.maxMp) + (dish?.maxMp || 0)), maxMp,
       def: cb.def + (fx.defense || 0), mdef: cb.mdef + (fx.mdef || 0), checkB: cb.checkB, mindB: cb.mindB,
       base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
-      status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0, resid,
+      status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0, resid, darkCore: Boolean(p.char.darkCore), eroLabel: p.char.eroLabel || null, charId: p.char.id,
       eqDmg: 1 + (fx.dmg || 0), eqHit: (fx.hit || 0) - resid * 2, eqDef: 0,
       cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
     };
@@ -431,12 +465,26 @@ export class Battle {
           }
         }
       }
+      const law = b.law;
+      if (law) {
+        lines.unshift({ t: `지금 법칙: 「${law.name}」 ${law.text || ''}`, kind: 'zone' });
+        if (b.lawNext && b.lawNext !== law) lines.push({ t: `다음 라운드 법칙 예고: 「${b.lawNext.name}」 ${b.lawNext.tell || ''}`, kind: 'zone' });
+      }
+      // 20차: 그 캐릭터 눈에만 보이는 것 (sightBy {charId: [{if, t}]})
+      for (const sgt of [].concat(this.def.sightBy?.[this.host.s.players[u.id]?.char?.id] || [])) {
+        const it2 = typeof sgt === 'string' ? { t: sgt } : sgt;
+        if (it2.if && !this.checkFor(u.id, it2.if)) continue;
+        if (it2.alive && !b.units.some((o) => o.name === it2.alive && !o.dead)) continue;
+        lines.push({ t: it2.t, kind: 'tell', own: true });
+      }
       b.obs[u.id] = lines;
     }
   }
 
   aggroTarget(e, lured = []) {
-    const party = this.living().filter((x) => x.kind === 'player' && x.side === 'party');
+    let party = this.living().filter((x) => x.kind === 'player' && x.side === 'party');
+    // 잔향 소거로 기척을 지운 사람은 다른 사람이 있으면 노리지 않는다
+    if (party.some((x) => !x.status.hidden)) party = party.filter((x) => !x.status.hidden);
     const pick = lured.find((x) => party.includes(x)) || party.find((x) => x.status.taunt);
     if (pick) return pick;
     return party.slice().sort((a, c) => zdist(e, a) - zdist(e, c) || a.hp - c.hp)[0];
@@ -474,7 +522,7 @@ export class Battle {
     // 예전 보조 이동(sub.move)은 이동 칸으로 옮긴다
     let move = Math.max(-1, Math.min(1, Math.round(Number(d.move) || 0)));
     if (sub.kind === 'move') { move = sub.dir < 0 ? -1 : 1; sub.kind = 'none'; }
-    return { move, main, sub, over: Boolean(d.over) && (u.over || 0) < 3, secret: this.b.pvp ? true : Boolean(d.secret) };
+    return { move, main, sub, over: Boolean(d.over) && (u.over || 0) < 3, secret: this.b.pvp || this.b.blind ? true : Boolean(d.secret) };
   }
 
   // ---------- ③ 교차 해결 ----------
@@ -485,7 +533,8 @@ export class Battle {
     const decl = b.decl;
     const order = this.livingPlayers().slice().sort((x, y) => y.agi - x.agi);
     // 선언 공개
-    for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
+    if (b.blind) this.line('(거울에 갈려 서로의 선언이 보이지 않는다. 보낸 신호만 건너간다.)');
+    else for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
     b.res = resonanceOf(this, decl);
     for (const r of b.res) this.mark(`공명! ${RESONANCE[r.type].name} · ${this.unit(r.from).name} → ${this.unit(r.to).name}`);
     if (b.res.length) this.pop(this.unit(b.res[0].to), '공명!', 'buff');
@@ -539,7 +588,7 @@ export class Battle {
     const kit = m.kind === 'skill' ? kitSkill(this.host.s.players[u.id].char, m.id) : null;
     if (kit) return KIT_SUPPORT.has(kit.fx);
     if (m.kind === 'skill') return SUPPORT_FX.has(skillOf(this.host.s.players[u.id].char).fx);
-    if (m.kind === 'ult') return ['boon', 'feast'].includes(this.host.s.players[u.id].char.ult?.kind);
+    if (m.kind === 'ult') return ['boon', 'feast', 'equalize'].includes(this.host.s.players[u.id].char.ult?.kind);
     if (m.kind === 'card') return !isDamagingCard(this.cards().find((c) => c.id === m.id));
     return false;
   }
@@ -558,7 +607,7 @@ export class Battle {
       impulse: '충동',
       wait: '대기',
     }[m.kind] || '대기';
-    const sub = { item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기', leap: `「틈새 도약」 ${d.sub.dir < 0 ? '앞으로' : '뒤로'} 2칸`, cook: `즉석 조리 「${this.host.ch.recipes?.[d.sub.recipe]?.name || '요리'}」`, clue: `✦ ${this.cards().find((c) => c.id === d.sub?.id)?.label || '단서'}` }[d.sub?.kind];
+    const sub = { item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기', leap: `「틈새 도약」 ${d.sub.dir < 0 ? '앞으로' : '뒤로'} 2칸`, cook: `즉석 조리 「${this.host.ch.recipes?.[d.sub.recipe]?.name || '요리'}」`, clue: `✦ ${this.cards().find((c) => c.id === d.sub?.id)?.label || '단서'}`, signal: `📶 신호 「${(this.b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}」` }[d.sub?.kind];
     const mv = d.move ? `이동: ${d.move < 0 ? '앞으로' : '뒤로'} 1칸 · ` : '';
     return `${mv}${main}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret && !this.b.pvp ? ' · 은밀' : ''}`;
   }
@@ -571,7 +620,14 @@ export class Battle {
     // MP가 모자란데 스킬을 밀어붙이면 저절로 한 단계
     const kit = d.main?.kind === 'skill' ? kitSkill(p.char, d.main.id) : null;
     const need = kit ? kit.mp || 0 : SKILL_MP;
-    if (d.main?.kind === 'skill' && u.mp < need && !up && u.over < 3) { up = 1; this.line(`${u.name}: 마력이 모자라 몸을 태워 스킬을 밀어붙인다. (과부하 자동 +1)`); }
+    const lf = this.lawFx();
+    const needX = Math.round(need * (lf.mpMul || 1));
+    if (d.main?.kind === 'skill' && u.mp < needX && !up && u.over < 3) { up = 1; this.line(`${u.name}: 마력이 모자라 몸을 태워 스킬을 밀어붙인다. (과부하 자동 +1)`); }
+    // 마력 과열 법칙: 스킬을 쓰면 과부하가 저절로 오른다 (적정선 유지를 받은 사람은 예외)
+    if (lf.overOnSkill && d.main?.kind === 'skill' && !up && u.over < 3) {
+      if (u.status.cap) this.line(`${u.name}: 마력 과열 — 하지만 적정선에 묶인 출력이 넘치지 않는다.`);
+      else { up = 1; this.line(`${u.name}: 마력 과열! 스킬을 쓰자 회로가 달아오른다. (과부하 자동 +1)`); }
+    }
     void p;
     const cap = u.resid >= 3 ? 2 : 3;
     if (up && u.over >= cap && cap < 3) { this.line(`${u.name}: 지난 과부하로 상한 마력 회로가 버티지 못한다. 3단계로 올릴 수 없다. (후유증)`); return; }
@@ -589,6 +645,9 @@ export class Battle {
     // 제0의 잔향: 과부하 1단계 반동 면역 / 가열 조리: 이번 라운드 반동 0
     if (u.passive === 'zeroEcho' && u.over === 1) self = 0;
     if (u.status.sear) self = 0;
+    // 고요: 차민석이 곁(같은 칸·옆 칸)에 있으면 반동 절반 / 적정선 유지: 반동 없음
+    if (u.passive === 'quiet' && this.quietNear(u)) self = Math.ceil(self / 2);
+    if (u.status.cap) self = 0;
     u.hp = Math.max(1, u.hp - self);
     this.pop(u, `과부하 ${u.over}`, 'hurt');
     this.mark(`${u.name}: 과부하 ${o.name}! 판정 +${o.check}, 피해 ${o.dmg}배${o.veil ? ', 장막 하나 더' : ''}${o.pierce ? ', 장막 무시' : ''}. 반동 ${self}. HP ${u.hp}/${u.maxHp}`);
@@ -603,6 +662,13 @@ export class Battle {
     }
     if (o.after) u.after = true;
     if (this.b.erosion) this.addEro(u, 5);
+    // 어둠 핵: 과부하를 올릴 때마다 검은 소음이 커진다
+    if (u.darkCore && !u.status.cap) this.addEro(u, u.over >= 2 ? 12 : 6);
+  }
+
+  // 고요(도이헌): 차민석이 같은 칸이나 옆 칸에 있는가
+  quietNear(u) {
+    return this.livingPlayers().some((x) => x !== u && x.charId === 'minseok' && zdist(u, x) <= 1);
   }
 
   lowerOver(u, n = 1) {
@@ -615,6 +681,7 @@ export class Battle {
     const s = d?.sub;
     if (!s || s.kind === 'none') return;
     if (u.status.cramp === 1) return this.line(`${u.name}: 경련 때문에 보조 행동을 하지 못한다.`);
+    if (this.lawFx().noSub) return this.line(`${u.name}: 시간이 끈적하게 늘어진다. 보조 행동이 따라오지 못한다. (시간 지연)`);
     const p = this.host.s.players[u.id];
     if (s.kind === 'leap') {
       const sk = (p.char.kit || []).find((k) => k.fx === 'leap');
@@ -630,6 +697,15 @@ export class Battle {
       return;
     }
     if (s.kind === 'cook') return this.cookNow(u, p, s);
+    if (s.kind === 'signal') {
+      const sg = (this.b.signals || []).find((x) => x.id === s.id);
+      if (!sg) return;
+      this.mark(`📶 ${u.name} 쪽 거울에서 신호: ${sg.label}`);
+      if (sg.text) this.desc(sg.text.replace('{who}', u.name));
+      this.b.sigLog.push({ round: this.b.round, from: u.id, id: sg.id });
+      this.pop(u, '신호', 'buff');
+      return;
+    }
     if (s.kind === 'clue') { const c = this.cards().find((x) => x.id === s.id && x.clue); if (c) return this.useCard(u, c.id); return; }
     if (s.kind === 'lure') {
       u.status.taunt = 1;
@@ -779,6 +855,8 @@ export class Battle {
   async hitWith(u, t, { mult = 1, label = '공격', bonus = {}, sure = false, ignoreVeil = false } = {}) {
     const b = this.b;
     if (!t || t.dead) return 0;
+    // 20차: 가짜 코어 — 치는 순간 허상이 터지며 되튄다
+    if (t.kind === 'object' && t.decoy && u.kind === 'player') return this.popDecoy(u, t);
     const o = OVER[u.over || 0];
     const emp = u.status.empower;
     if (emp) { mult *= emp.mult; delete u.status.empower; }
@@ -786,7 +864,7 @@ export class Battle {
     const dc = (t.kind === 'player' ? t.def + this.defMod(t) : (t.dc ?? 20) - (t.status.bane ? 6 : 0));
     const leapB = u.status.leap || 0;
     if (leapB) delete u.status.leap;
-    const chkB = u.checkB + o.check + this.hitMod(u) + markB + (bonus.guard ? 5 : 0) + leapB;
+    const chkB = u.checkB + o.check + this.hitMod(u) + markB + (bonus.guard ? 5 : 0) + leapB + (this.lawFx().hitRanged && (u.range || 0) >= 2 ? this.lawFx().hitRanged : 0);
     let r;
     if (sure || bonus.lure) {
       const die = await this.roll(20);
@@ -806,12 +884,15 @@ export class Battle {
     const pierce = ignoreVeil || o.pierce || bonus.pierce;
     const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? 0.5 : 1)) : 1;
     const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
-    let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1));
+    const lf = this.lawFx();
+    const lawF = u.darkCore && lf.darkDmg ? lf.darkDmg : 1;
+    let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
     const held = isBoss && dealt < dmg && b.phaseHold != null;
     const tags = [r.res === 'crit' ? '대성공!' : '', veilF === 0.5 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
+    if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     this.checkDown(t);
     if (r.res === 'crit') { this.pop(t, '대성공!', 'crit'); if (r.die === 20) this.host.grantTitle(u.id, '일격필살'); }
     // 장막 깎기
@@ -821,6 +902,18 @@ export class Battle {
     }
     if (b.pvp && t.kind === 'player') this.checkDown(t);
     return dealt;
+  }
+
+  popDecoy(u, t) {
+    const b = this.b;
+    t.hp = 0; t.dead = true; t.seen = true;
+    this.pop(t, '허상!', 'ko');
+    for (const x of [].concat(this.def.decoyText || `${t.label || t.name}은(는) 허상이었다. 깨지는 순간 균열이 되튄다!`)) this.desc(x.replaceAll('{name}', t.label || t.name).replaceAll('{who}', u.name));
+    const back = Math.max(1, Math.round(u.maxHp * (this.def.decoyBack ?? 0.12)));
+    this.damage(u, back, true);
+    this.line(`→ ${u.name}: 되튄 균열에 HP -${back}`);
+    if (b.broken <= 0 && b.veil < b.veilMax) { b.veil += 1; this.line(`→ 장치가 허상의 틈으로 숨을 돌린다. 장막 +1 (${b.veil}/${b.veilMax})`); }
+    return 0;
   }
 
   cutVeil(n, by) {
@@ -853,6 +946,22 @@ export class Battle {
         const line = Math.floor(t.maxHp * ph.at);
         if (t.hp - dmg < line) { dmg = Math.max(0, t.hp - line); b.phaseHold = i; }
       });
+    }
+    // 20차: 쌍둥이 코어가 남아 있으면 보스는 절반 아래로 내려가지 않는다 (거울 너머 반쪽이 받친다)
+    if (t.kind === 'boss' && !b.twinDone && b.units.some((o) => o.kind === 'object' && o.twin)) {
+      const floor = Math.floor(t.maxHp * (this.def.twinFloor ?? 0.5));
+      if (t.hp - dmg < floor) {
+        dmg = Math.max(0, t.hp - floor);
+        if (!b.twinHoldSaid) { b.twinHoldSaid = true; this.mark(this.def.twinHold || '거울 너머 반쪽이 남은 몸을 받친다. 두 코어를 같은 라운드에 깨야 한다.'); }
+      }
+    }
+    // 20차: 진짜 코어(hold)가 남아 있으면 보스는 정해진 선 아래로 내려가지 않는다
+    if (t.kind === 'boss' && b.units.some((o) => o.kind === 'object' && o.hold && !o.dead)) {
+      const floor = Math.floor(t.maxHp * (this.def.holdFloor ?? 0.5));
+      if (t.hp - dmg < floor) {
+        dmg = Math.max(0, t.hp - floor);
+        if (!b.holdSaid) { b.holdSaid = true; this.mark(this.def.holdText || '진짜 코어가 남아 있는 한 장치는 무너지지 않는다.'); }
+      }
     }
     t.hp = Math.max(0, t.hp - dmg);
     this.pop(t, `-${dmg}`, t.kind === 'player' ? 'hurt' : 'dmg');
@@ -902,7 +1011,15 @@ export class Battle {
     } else if (t.kind === 'object') {
       t.seen = true;
       this.desc(`${t.label || t.name}이(가) 부서졌다.`);
+      if (t.hold && !b.units.some((o) => o.kind === 'object' && o.hold && !o.dead)) {
+        for (const x of [].concat(this.def.holdBreak || '진짜 코어가 부서졌다!')) this.desc(x);
+        this.narrate(this.def.holdBreak || '진짜 코어가 부서졌다!');
+        const bs = this.unit('boss');
+        if (bs && !bs.dead) { bs.hp = Math.max(1, Math.floor(bs.hp * 0.5)); this.mark(`→ ${this.nm(bs)}의 심장이 비었다. HP ${bs.hp}/${bs.maxHp}.`); if (b.veil > 0 && b.broken <= 0) this.cutVeil(b.veil, null); }
+      }
       const ob = t.onBreak || {};
+      t.brokeAt = b.round;
+      if (ob.gauge) { for (const [gid, d] of Object.entries(ob.gauge)) { const g = b.gauges?.find((x) => x.id === gid); if (g) { const bf = g.v; g.v = Math.max(0, Math.min(g.max, g.v + d)); this.mark(`${g.label} ${d > 0 ? '+' : ''}${g.v - bf} → ${g.v}%`); } } }
       for (const x of [].concat(ob.text || [])) this.desc(x);
       if (ob.text) this.narrate(ob.text);
       if (t.anchor) {
@@ -1017,8 +1134,9 @@ export class Battle {
     if (sk.target === 'ally' && this.foe(u, t)) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
     const range = sk.range ?? 1;
     if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}칸. 사거리 ${range} 밖이라 무효.`);
-    if (need) { if (u.mp >= need) u.mp -= need; else u.mp = 0; }
-    if (need) this.pop(u, `「${sk.name}」`, 'skill');
+    const needM = Math.round(need * (this.lawFx().mpMul || 1));
+    if (needM) { if (u.mp >= needM) u.mp -= needM; else u.mp = 0; }
+    if (needM) this.pop(u, `「${sk.name}」`, 'skill');
     const b = this.b;
     switch (sk.fx) {
       case 'strike': {
@@ -1075,8 +1193,83 @@ export class Battle {
         this.line(`→ ${t.name}: 이번 라운드 과부하 반동 없음, 주사위 15 이상이면 대성공.`);
         break;
       }
+      case 'pulse': {
+        // 맥박 조율: 회복 + 과부하 -1 + 폭주 눈금 -N + 2라운드 판정 +2
+        const h = (sk.heal || 18) + Math.floor((u.mind || 0) * (sk.mindMul || 0.6));
+        t.hp = Math.min(t.maxHp, t.hp + h);
+        this.pop(t, `+${h}`, 'heal');
+        this.line(`${tag}! ${t.id === u.id ? '자신' : t.name}의 마력 박동을 고른다. HP +${h}.`);
+        if (t.over) this.lowerOver(t, 1);
+        if (t.ero) { this.addEro(t, -(sk.ero || 20)); this.line(`→ ${t.name} ${eroName(t)} -${sk.ero || 20}%.`); }
+        t.status.steady = 2;
+        t.status.tuned = 1;
+        this.line(`→ ${t.name}: 2라운드 동안 판정 +2. 흔들리던 손끝이 고정된다.`);
+        break;
+      }
+      case 'buffer': {
+        // 완충 장막: 아군 전원 보호막 + 이번 라운드 범위 공격의 주변 피해를 막는다
+        const amt = (sk.shield || 28) + Math.floor((u.mind || 0) * (sk.mindMul || 0.5));
+        this.line(`${tag}! 투명한 막이 전장에 얇게 펼쳐진다.`);
+        this.desc(sk.narr || '소리 없는 막이 사람과 기둥 사이에 내려앉는다. 충격이 닿는 순간 물결처럼 퍼져 흩어진다.');
+        for (const x of this.livingPlayers().filter((y) => !this.foe(u, y))) {
+          x.status.shield = (x.status.shield || 0) + amt;
+          this.pop(x, `보호막 ${amt}`, 'buff');
+        }
+        b.buffered = b.round;
+        this.line(`→ 아군 전원 보호막 ${amt}. 이번 라운드 주변으로 튀는 충격이 흩어진다.`);
+        break;
+      }
+      case 'erase': {
+        // 잔향 소거: 아군이면 나쁜 상태·폭주 눈금을 지우고 기척을 감춘다, 적이면 덧입은 힘을 벗긴다
+        if (!this.foe(u, t)) {
+          for (const k of ['sick', 'weak', 'seal', 'root', 'cramp', 'panic', 'faint', 'chill', 'bane']) delete t.status[k];
+          if (t.ero) this.addEro(t, -(sk.ero || 15));
+          t.status.hidden = 1;
+          this.line(`${tag}! ${t.id === u.id ? '자신' : t.name}에게 묻은 잔재를 닦아 낸다. 나쁜 상태 해제${t.ero != null ? `, ${eroName(t)} -${sk.ero || 15}%` : ''}, 이번 라운드 기척이 사라진다.`);
+        } else {
+          for (const k of ['guard', 'aura', 'boon', 'charged']) delete t.status[k];
+          if (t.kind === 'boss') this.cutVeil(sk.veil || 1, u);
+          this.line(`${tag}! ${this.nm(t)}이(가) 덧입은 힘을 벗겨 낸다.`);
+          this.revealAim();
+        }
+        break;
+      }
+      case 'cap': {
+        // 적정선 유지: 출력 상한을 안전선에 고정 (2라운드 과부하 반동 0, 과열 면제, 어둠 핵 잠잠) + 마력 나눠 주기
+        t.status.cap = 2;
+        t.status.tuned = 1;
+        const give = Math.min(sk.give || 15, Math.max(0, u.mp));
+        if (t !== u && give) { t.mp = Math.min(t.maxMp, t.mp + give); }
+        this.pop(t, '적정선', 'buff');
+        this.line(`${tag}! ${t.id === u.id ? '자신' : t.name}의 출력 상한을 안전선에 묶는다. 2라운드 동안 과부하 반동 없음${t !== u && give ? `, MP +${give}` : ''}.`);
+        break;
+      }
+      case 'peel': {
+        // 그림자 박리: 그림자를 바닥에서 떼어 묶는다. 피해 + 묶임(이동 불가·명중 -4) + 받는 피해 1.25배
+        this.line(`${tag}! ${this.nm(t)}의 그림자가 바닥에서 벗겨진다.`);
+        await this.hitWith(u, t, { mult: sk.mult || 0.8, label: sk.name, bonus });
+        if (!t.dead) {
+          t.status.root = Math.max(t.status.root || 0, sk.turns || 2);
+          t.status.peeled = sk.turns || 2;
+          this.pop(t, '그림자 박리', 'buff');
+          this.line(`→ ${this.nm(t)}: ${sk.turns || 2}라운드 동안 움직이지 못하고 명중 -4, 받는 피해 1.25배 (그림자로 전이).`);
+        }
+        break;
+      }
+      case 'blackout': {
+        // 무음 암전: 빛과 소리를 지운다. 적 전체 이번 라운드 명중 -4, 보스 장막 1칸, 쓴 사람 판정 +4
+        this.line(`${tag}! 빛과 소리가 한꺼번에 꺼진다.`);
+        this.desc(sk.narr || '어둠이 내려앉는 소리조차 없다. 그 안에서 흰 눈동자 한 쌍만 마력의 윤곽과 심장 박동을 또렷하게 본다.');
+        for (const e of this.enemiesOf(u)) { e.status.weak = Math.max(e.status.weak || 0, 1); e.status.heavy = 1; }
+        const boss = this.unit('boss');
+        if (boss && !boss.dead) this.cutVeil(sk.veil || 1, u);
+        u.status.night = 1;
+        this.line(`→ 적 전체 이번 라운드 명중 -4, 피해 절반. ${u.name} 판정 +4.`);
+        break;
+      }
       default: this.line(`${tag}!`);
     }
+    this.gauge(`skill:${sk.fx}`);
   }
 
   revealAim() {
@@ -1094,13 +1287,60 @@ export class Battle {
     const ult = p.char.ult;
     if (!ult || !(u.ultLeft > 0)) return this.line(`${u.name}: 필살기를 더 쓸 수 없다.`);
     const tag = `${u.name}의 필살기 「${ult.name}」`;
-    if ((!tgt || tgt.dead) && ult.kind !== 'feast') return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
+    if ((!tgt || tgt.dead) && !['feast', 'equalize', 'maw'].includes(ult.kind)) return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
     const countUse = () => {
       u.ultLeft -= 1;
       const v = this.host.s.players[u.id].vars; v.ultUsed = (v.ultUsed || 0) + 1;
       this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: p.charId, name: ult.name, kind: ult.kind === 'blast' ? 'blast' : ult.kind === 'feast' ? 'buff' : mode === 'debuff' ? 'debuff' : 'buff', line: ult.cut || ult.line || '', at: Date.now() };
       this.pop(u, `「${ult.name}」`, 'skill');
+      this.gauge(`ult:${ult.kind}`);
     };
+    if (ult.kind === 'equalize') {
+      // 강제 평형: 전장의 모든 출력을 평균치로. 적은 예고 취소·약화, 아군은 과부하 0·마력 회복·폭주 눈금 크게 내림
+      countUse();
+      this.mark(`${tag}! 소리도 빛도 없다. 전장의 모든 출력이 한 줄로 고르게 눌린다.`);
+      this.desc(ult.narr || '투명한 결계가 무음으로 닫힌다. 날뛰던 마력이 수평선처럼 평평해진다.');
+      for (const e of this.enemiesOf(u)) {
+        if (e.kind === 'object') continue;
+        for (const k of ['guard', 'aura', 'boon', 'charged']) delete e.status[k];
+        e.status.weak = Math.max(e.status.weak || 0, ult.turns || 2);
+        if (e.kind === 'boss') { e.status.stun = 1; if (this.b.intent) this.b.intent = { ...this.b.intent, canceled: true }; }
+      }
+      const boss = this.unit('boss');
+      if (boss && !boss.dead) this.cutVeil(ult.veil || 2, u);
+      for (const x of this.livingPlayers().filter((y) => !this.foe(u, y))) {
+        if (x.over) { x.over = 0; this.line(`→ ${x.name}: 과부하 0.`); }
+        x.mp = Math.min(x.maxMp, x.mp + (ult.mp || 20));
+        if (x.ero) this.addEro(x, -(ult.ero || 40));
+        x.status.tuned = 1;
+      }
+      this.line(`→ 적 예고 취소, ${ult.turns || 2}라운드 동안 적 공격 약화(명중 -3, 피해 절반). 아군 과부하 0, MP +${ult.mp || 20}.`);
+      return;
+    }
+    if (ult.kind === 'maw') {
+      // 밤의 식도: 적 전체를 칠흑으로 삼킨다 (필중). 반동과 어둠 폭주 — 조율을 받은 라운드면 부작용 없음
+      countUse();
+      const tuned = u.status.tuned || u.status.cap;
+      this.mark(`${tag}! 해도 법칙도 없는 칠흑이 전방을 삼킨다.`);
+      let total = 0;
+      for (const e of this.enemiesOf(u).filter((x) => !x.dead && (x.kind !== 'object' || x.seen !== false))) {
+        total += await this.hitWith(u, e, { mult: (ult.mult ?? 1.4) * 2, label: `★ ${ult.name}`, bonus: e.kind === 'boss' ? bonus : {}, sure: true });
+      }
+      this.gauge(tuned ? 'ult:maw:tuned' : 'ult:maw:raw');
+      if (tuned) {
+        this.mark(`→ 조율과 맞물렸다. 반동도, 검은 소음도 없다.`);
+      } else {
+        const back = Math.max(1, Math.min(Math.floor(u.maxHp / 3), Math.round(total * (ult.recoil ?? 0.15))));
+        const hb = u.hp;
+        u.hp = Math.max(1, u.hp - back);
+        this.pop(u, `-${hb - u.hp}`, 'hurt');
+        this.line(`→ 반동. ${u.name} HP -${hb - u.hp} → ${u.hp}/${u.maxHp}`);
+        if ((u.over || 0) < 3) await this.raiseOver(u, false);
+        this.addEro(u, ult.ero || 35);
+        this.mark(`→ ${u.name}: 몸 안의 검은 핵이 깨어난다. ${eroName(u)} ${u.ero}%.`);
+      }
+      return;
+    }
     if (ult.kind === 'blast') {
       if (!this.foe(u, tgt)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
       if (zdist(u, tgt) > rangeZ(ult.range ?? 5)) return this.line(`${tag}: 사거리 밖이라 무효 (횟수는 남는다).`);
@@ -1196,6 +1436,7 @@ export class Battle {
       this.line(`${this.nm(boss)}: ${it.text}${it.zone == null ? '' : ` (${ZONES[it.zone]}번 칸)`}`);
       if (!victims.length) this.line('→ 범위 안에 아무도 없었다. 모두 피했다!');
       for (const v of victims) await this.enemyHit(boss, v, mult, it.save || 'def', true);
+      this.gauge(b.buffered === b.round ? 'boss:area:buffered' : 'boss:area');
       return;
     }
     // 단일 공격: 시선을 끈 사람이 있으면 그쪽으로
@@ -1204,6 +1445,10 @@ export class Battle {
     if (lured.length && lureT) t = lureT;
     if (!t || t.dead) t = this.aggroTarget(boss);
     if (!t) return;
+    if (t.status.hidden && !lured.includes(t)) {
+      const alt = this.aggroTarget(boss);
+      if (alt && alt !== t) { this.line(`${this.nm(boss)}: ${t.name}의 기척을 놓친다. 시선이 ${alt.name}에게로 돌아간다.`); t = alt; }
+    }
     if (zdist(boss, t) > boss.range && boss.move && !boss.status.root && !boss.status.seal) {
       const z = boss.zone + (t.zone > boss.zone ? 1 : -1);
       this.line(`${this.nm(boss)}: ${ZONES[boss.zone]}번 → ${ZONES[z]}번 칸`);
@@ -1211,6 +1456,7 @@ export class Battle {
     }
     if (zdist(boss, t) > boss.range) { this.line(`${this.nm(boss)}: 공격이 닿지 않았다.`); return; }
     this.line(`${this.nm(boss)}: ${it.text || '공격'} → ${t.name}`);
+    this.gauge(b.buffered === b.round ? 'boss:attack:buffered' : 'boss:attack');
     delete boss.status.charged;
     await this.enemyHit(boss, t, mult, 'def');
   }
@@ -1346,6 +1592,31 @@ export class Battle {
         }
       }
     }
+    // 20차: 어둠 핵 — 어둠 증폭 법칙이면 눈금이 오르고, 100이면 폭주 판정
+    for (const u of this.livingPlayers().filter((x) => x.darkCore)) {
+      if (this.lawFx().darkEro) this.addEro(u, this.lawFx().darkEro);
+      if (u.ero >= 100) {
+        const r = await this.d20(u.mindB, 26);
+        if (!r.ok) { u.status.panic = 2; u.ero = 75; this.mark(`${u.name}: ${eroName(u)} 100%. 정신 판정 ${r.total}/26 실패. 흰 눈동자가 탁해진다. 다음 라운드 주 행동 불가.`); }
+        else { u.ero = 85; this.line(`${u.name}: ${eroName(u)} 100%. 정신 판정 ${r.total}/26 성공. 검은 소음을 억지로 누른다.`); }
+      }
+    }
+    // 20차: 쌍둥이 코어 — 같은 라운드에 둘 다 부수지 않으면 부서진 쪽이 다시 붙는다
+    const twins = b.units.filter((o) => o.kind === 'object' && o.twin);
+    if (twins.length && !b.twinDone) {
+      const dead = twins.filter((o) => o.dead);
+      if (dead.length === twins.length) {
+        b.twinDone = true;
+        this.desc(this.def.twinBreak || '두 코어가 같은 순간에 부서졌다.');
+        this.narrate(this.def.twinBreak || '두 코어가 같은 순간에 부서졌다.');
+        const bs = this.unit('boss');
+        if (bs && !bs.dead) { bs.hp = Math.max(1, Math.floor(bs.hp * 0.45)); this.mark(`→ ${this.nm(bs)}의 몸이 반으로 갈라진다. HP ${bs.hp}/${bs.maxHp}.`); if (b.veil > 0 && b.broken <= 0) this.cutVeil(b.veil, null); }
+      } else if (dead.length) {
+        for (const o of dead) { o.dead = false; o.hp = Math.max(1, Math.round(o.maxHp * 0.5)); this.pop(o, '재생', 'buff'); }
+        this.mark(this.def.twinRegen || `한쪽 코어만 부서졌다. 맞은편 거울에서 물결이 건너와 다시 붙는다. (${dead.map((o) => o.name).join(', ')} HP 절반으로 재생)`);
+      }
+    }
+    this.gauge('round');
     // 마력 회복
     for (const u of this.livingPlayers()) {
       const add = (u.status.focus ? MP_FOCUS : MP_TURN) + (u.dish?.rounds > 0 ? u.dish.mpRegen || 0 : 0);
@@ -1377,6 +1648,13 @@ export class Battle {
       return this.endNow();
     }
     this.line(`── 라운드 ${b.round} ──`);
+    if (this.def.laws?.length) {
+      b.lawIdx = (b.lawIdx || 0) + 1;
+      b.law = this.def.laws[b.lawIdx % this.def.laws.length];
+      b.lawNext = this.def.laws[(b.lawIdx + 1) % this.def.laws.length];
+      this.mark(`법칙이 바뀐다: 「${b.law.name}」 ${b.law.text || ''}`);
+      if (b.law.narr) this.desc(b.law.narr);
+    }
     if (this.def.reveal && b.round === this.def.reveal.round) {
       let any = false;
       for (const o of b.units) if (o.kind === 'object' && !o.dead && !o.seen) { o.seen = true; any = true; }
@@ -1392,6 +1670,7 @@ export class Battle {
 
   addEro(u, n) {
     if (n > 0 && u.dish?.rounds > 0 && u.dish.eroHalf) n = Math.ceil(n / 2);
+    if (n > 0 && u.passive === 'quiet' && this.quietNear(u)) n = Math.ceil(n / 2);
     const before = u.ero || 0;
     u.ero = Math.max(0, Math.min(100, before + n));
     // 제0의 잔향: 침식 50% 이상이면 코어 폭주 경고 (한 번)
@@ -1422,7 +1701,7 @@ export class Battle {
 
   tickStatus(u) {
     const st = u.status;
-    for (const k of ['guard', 'mark', 'root', 'seal', 'taunt', 'aura', 'boon', 'bane', 'feast', 'divine', 'sick', 'cover', 'focus', 'weak', 'cramp', 'faint', 'panic', 'stun', 'sear', 'heavy', 'chill', 'intel']) {
+    for (const k of ['guard', 'mark', 'root', 'seal', 'taunt', 'aura', 'boon', 'bane', 'feast', 'divine', 'sick', 'cover', 'focus', 'weak', 'cramp', 'faint', 'panic', 'stun', 'sear', 'heavy', 'chill', 'intel', 'steady', 'tuned', 'cap', 'night', 'hidden', 'peeled']) {
       if (st[k]) { st[k] -= 1; if (st[k] <= 0) delete st[k]; }
     }
   }
@@ -1454,6 +1733,13 @@ export class Battle {
   endNow() {
     const b = this.b;
     if (!b.over) this.isOver();
+    // 20차: 게이지 결과를 이야기 플래그·변수로
+    for (const g of b.gauges || []) for (const r of ['host', 'guest']) { const p = this.host.s.players[r]; if (p) { p.vars = p.vars || {}; p.vars[`g_${g.id}`] = g.v; } }
+    for (const f of this.def.gaugeFlags || []) {
+      const v = this.gaugeOf(f.id);
+      if (v == null) continue;
+      if ((f.min == null || v >= f.min) && (f.max == null || v <= f.max)) this.host.s.flags[f.flag] = true;
+    }
     b.step = 'over';
     this.syncPlayers();
     this.host.battleOver(b.over === 'pvp' ? 'pvp' : b.over);
