@@ -365,6 +365,14 @@ export class Battle {
       if (f.veil) s.battle.veil = Math.max(0, s.battle.veil - f.veil);
       if (f.text) this.mark(f.text);
     }
+    // 20차: 도이헌 흥미도가 높으면 보스전 시작 때 약점 관찰이 맞물린다 (50 이상 장막 -1, 90 이상 -2)
+    if (!pvp && units.some((x) => x.charId === 'iheon') && units.some((x) => x.charId === 'minseok')) {
+      const lv = check({ varMin: { interest: 90 } }) ? 2 : check({ varMin: { interest: 50 } }) ? 1 : 0;
+      if (lv && s.battle.veil > 0) {
+        s.battle.veil = Math.max(0, s.battle.veil - lv);
+        this.mark(`도이헌 흥미도 ${lv === 2 ? 90 : 50} 이상: 차민석을 지켜보며 쌓인 관찰이 적의 빈틈 읽기로 이어진다. 장막 -${lv}.`);
+      }
+    }
     if (pvp) {
       for (const t of [].concat(bossDef.intro || '두 사람이 마주 선다. 목숨을 걸지 않는 싸움이다. 한쪽이 쓰러지면 끝난다.')) this.desc(t);
       this.narrate(bossDef.intro || '두 사람이 마주 선다.');

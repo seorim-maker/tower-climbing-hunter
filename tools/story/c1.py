@@ -7,8 +7,14 @@ from h import T, PB, note, ch, sec, dump
 nodes = {}
 B25, B26, B29, B30, B38, B39, GATE = ("bgm_25_office_daily", "bgm_26_maneria_store", "bgm_29_gate_battle", "bgm_30_white_eyed_smile",
                                       "bgm_38_quiet_table", "bgm_39_named_foe", "bgm_06_gate_break_alert")
-METER = {"var": "att", "label": "차민석 주목도", "short": "👁", "max": 100, "unit": "",
-         "desc": "차민석이 세상의 관심을 받는 정도. 높아질수록 언론과 감사, 엉뚱한 사람들이 꼬인다. 조용히 살고 싶다면 낮게."}
+METER = [
+    {"var": "att", "char": "minseok", "label": "주목도", "short": "👁", "max": 100, "unit": "",
+     "desc": "세상이 차민석을 얼마나 주목하는지(언론·관리국·외국). 소란을 크게 피우거나 정체가 드러나면 오른다. 높을수록 기자·파파라치·감사가 꼬인다. 조용히 살고 싶다면 낮게.",
+     "hint": "세상의 눈길. 낮을수록 조용히 산다. 높으면 기자·감사가 꼬인다."},
+    {"var": "interest", "char": "iheon", "label": "흥미도", "short": "✦", "max": 100, "unit": "",
+     "desc": "도이헌이 차민석에게 품은 흥미. 차민석을 관찰하고 알아낼수록 오른다. 50 이상이면 보스전 시작 때 적 장막 -1, 90 이상이면 -2.",
+     "hint": "차민석에게 품은 흥미. 50·90을 넘으면 보스전 시작 때 적 장막이 깎인다."},
+]
 
 # ================================================================ 민석: 마포 투룸의 아침
 nodes['m01'] = {

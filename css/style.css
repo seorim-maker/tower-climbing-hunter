@@ -1044,3 +1044,4 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .modal.confirm h3 { margin: 0 0 8px; }
 .modal.confirm p { margin: 0 0 16px; line-height: 1.5; }
 .confirm-row { display: flex; justify-content: flex-end; gap: 8px; }
+.meter-hint { margin: -2px 0 4px; font-size: 11px; line-height: 1.35; color: var(--quiet); }

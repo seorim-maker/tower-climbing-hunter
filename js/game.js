@@ -307,6 +307,8 @@ export function splitTalkLine(raw, npcName = '') {
   return [{ act: false, t: `“${t}”` }];
 }
 
+// 20차: 게이지 변수의 상한 (장의 meter에 없을 때도 지킨다)
+const VAR_MAX = { att: 100, interest: 100 };
 export class GameHost {
   // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
   constructor(chapter, chars, dice, publish) {
@@ -928,23 +930,18 @@ export class GameHost {
     if (r.clock) this.advanceClock(role, r.clock);
     for (const d of [].concat(r.drop || [])) this.dropLoot(role, d);
     if (r.set) Object.assign(p.vars, r.set);
-    if (r.add) {
-      const meter = this.chapOf(p.at)?.meter;
-      for (const [k, v] of Object.entries(r.add)) {
-        let n = (p.vars[k] || 0) + v;
-        if (meter && meter.var === k) n = Math.max(0, Math.min(meter.max ?? 100, n));
-        p.vars[k] = n;
-      }
-    }
+    // 게이지 변수(주목도·흥미도 등)는 0~최댓값 안에서만 움직인다. 일상(공통 장)에서 오를 때도 같다
+    const meters = [].concat(this.chapOf(p.at)?.meter || []);
+    const clampVar = (k, n) => {
+      const m = meters.find((x) => x.var === k);
+      const max = m ? (m.max ?? 100) : VAR_MAX[k];
+      return max != null ? Math.max(0, Math.min(max, n)) : n;
+    };
+    if (r.add) for (const [k, v] of Object.entries(r.add)) p.vars[k] = clampVar(k, (p.vars[k] || 0) + v);
     if (r.addBoth) {
-      const meter = this.chapOf(p.at)?.meter;
       for (const rr of this.alive()) {
         const vars = this.s.players[rr].vars;
-        for (const [k, v] of Object.entries(r.addBoth)) {
-          let n = (vars[k] || 0) + v;
-          if (meter && meter.var === k) n = Math.max(0, Math.min(meter.max ?? 100, n));
-          vars[k] = n;
-        }
+        for (const [k, v] of Object.entries(r.addBoth)) vars[k] = clampVar(k, (vars[k] || 0) + v);
       }
     }
     // 누군가 동료인 척 보낸 메시지 (받는 사람에게만 보인다)
@@ -1189,7 +1186,7 @@ export class GameHost {
       if (loud && !this.s.players[o].dead) {
         this.journal(o, { k: 'heard', who: `${p.char.name}의 속마음`, t });
         this.toast(`들려온 속마음 · ${p.char.name}: ${t.slice(0, 40)}`, o);
-        const meter = this.chapOf(p.at)?.meter;
+        const meter = [].concat(this.chapOf(p.at)?.meter || [])[0];
         if (meter?.thinkAdd) this.applyEffects(role, { addBoth: { [meter.var]: meter.thinkAdd } });
       }
       return this.emit();

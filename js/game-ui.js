@@ -160,6 +160,7 @@ function sceneArt(node) {
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
 // 이야기 변수 이름 (결과 표시용). '_'로 시작하는 변수는 숨긴다
+const VAR_OWNER = { att: 'minseok', interest: 'iheon' };
 const VAR_NAMES = { att: '차민석 주목도', interest: '도이헌 흥미도', memory: '기억 해금', seal: '봉인 해제' };
 export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "한상우": "hansangwoo", "문성호": "moonsh", "드미트리 볼코프": "volkov", "볼코프": "volkov", "도윤": "doyun", "차민석": "minseok", "민석": "minseok", "도이헌": "iheon", "이헌": "iheon", "박철민": "parkcm", "박철민 국장": "parkcm", "윤다은": "daeun", "서지혜": "jihye", "서지혜 과장": "jihye", "마종수": "jongsu", "한서아": "seoa", "오태성": "ohtaesung", "오태성 원장": "ohtaesung", "마커스 베인": "marcus", "마커스": "marcus", "진소하": "soha", "곽진호": "jinho", "리암 오코너": "liam", "리암": "liam", "무면의 선지자": "liam", "송기철": "songkc", "하연우": "yeonwoo", "하연우 총지배인": "yeonwoo", "진도겸": "dogyeom", "강무혁": "muhyuk", "백선호": "seonho", "오진태": "jintae", "엘레나 로스": "elena", "엘레나": "elena", "잭슨 콜": "jackson", "잭슨": "jackson", "아미라 알-만수르": "amira", "아미라": "amira", "빅토르 볼코프": "viktor", "빅토르": "viktor", "은가": "nga", "붉은 사자": "nga", "최영진": "choiyj", "최영진 본부장": "choiyj", "김유리": "yuri", "박대성": "daesung", "류웨이밍": "weiming", "클레르 드 몽포르": "claire", "클레르": "claire"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
@@ -367,7 +368,8 @@ export function rollView(r, s, me, who) {
   if (r.fx?.mp) fx.push(r.fx.mp >= 99 ? 'MP 전부 회복' : `MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
   if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${fmtG(r.fx.gold)} G`);
   if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
-  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v && !k.startsWith('_')) fx.push(`${ui.meterNames?.[k] || VAR_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`);
+  // 다른 캐릭터 몫의 게이지(차민석 주목도·도이헌 흥미도)는 그 캐릭터 화면에만 적는다
+  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v && !k.startsWith('_') && !(VAR_OWNER[k] && s?.players?.[me]?.charId && VAR_OWNER[k] !== s.players[me].charId)) fx.push(`${ui.meterNames?.[k] || VAR_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   // 비밀을 털어놓는 선택지: 아직 공개하지 않은 내 비밀을 여기서 바로 공개할 수 있다
   if (r.openSecrets && s?.players?.[me]) {
@@ -898,9 +900,10 @@ export function renderHud(s, me, ch) {
   const hpPots = pouchPotions(p, ch).filter(([, , it]) => it.use.hp || it.use.full);
   const quick = hpPots[0];
   const potTotal = hpPots.reduce((n, [, k]) => n + k, 0);
-  const meter = chap.meter;
-  if (meter) ui.meterNames = { ...(ui.meterNames || {}), [meter.var]: meter.label };
-  const mv = meter ? (p.vars?.[meter.var] ?? 0) : 0;
+  // 게이지: 장의 meter (하나 또는 여럿). char가 있으면 그 캐릭터 화면에만 보인다
+  const meters = [].concat(chap.meter || []);
+  for (const m of meters) ui.meterNames = { ...(ui.meterNames || {}), [m.var]: m.label };
+  const myMeters = meters.filter((m) => !m.char || m.char === p.charId);
   const food = Math.round(p.food ?? FOOD_MAX);
   // 전투 중에는 전투 수치(새 공식)를 보여 준다
   const bu = s.phase && s.battle?.units?.find((u) => u.id === me);
@@ -911,8 +914,14 @@ export function renderHud(s, me, ch) {
       el('div', { class: 'bar-row' }, el('span', {}, 'MP'), bar(hv[2], hv[3], 'mp', `${hv[2]} / ${hv[3]}`)),
       el('div', { class: 'bar-row food-row', title: `포만도 ${HUNGRY} 이하면 쉬어도 체력이 돌아오지 않는다` }, el('span', {}, '포만도'),
         bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
-      meter ? el('div', { class: 'bar-row meter-row', title: meter.desc || '' }, el('span', {}, meter.short || '◇'),
-        bar(mv, meter.max ?? 100, `meter${meter.low != null && mv <= meter.low ? ' low' : ''}`, `${meter.label} ${mv}${meter.unit || ''}`)) : null),
+      ...myMeters.flatMap((m) => {
+        const mv = p.vars?.[m.var] ?? 0;
+        return [
+          el('div', { class: 'bar-row meter-row', title: m.desc || '' }, el('span', {}, m.short || '◇'),
+            bar(mv, m.max ?? 100, `meter${m.low != null && mv <= m.low ? ' low' : ''}`, `${m.label} ${mv}${m.unit || ''}`)),
+          m.hint ? el('p', { class: 'meter-hint' }, m.hint) : null,
+        ];
+      })),
     el('div', { class: 'slots' },
       el('button', {
         class: 'slot', type: 'button', title: quick ? `주머니의 「${quick[2].name}」을(를) 바로 쓴다 (전투 밖). 다른 등급은 아이템 창에서` : '주머니에 HP 회복약이 없다',
