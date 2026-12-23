@@ -1408,6 +1408,7 @@ export class Battle {
     if (!boss || boss.dead) return;
     if (zdist(u, boss) > c.range) return this.line(`${u.name}: 「${c.label}」 거리가 멀다 (${c.range}칸 이내). 무효.`);
     b.used[id] = true;
+    this.gauge(`card:${id}`);
     this.pop(u, `✦ ${c.label}`, 'skill');
     for (const t of [].concat(c.text || [])) this.desc(String(t).replaceAll('{me}', u.name));
     this.narrate([].concat(c.narr || c.text || []).map((t) => String(t).replaceAll('{me}', u.name)));
@@ -1726,6 +1727,18 @@ export class Battle {
       b.over = 'pvp';
       b.winner = win?.id || null;
       this.narrate(`${down.name}이(가) 쓰러졌다. 대련 끝.`);
+      return true;
+    }
+    // 22차: 게이지가 다 차면 쓰러뜨리지 않고 끝난다 (설득 등)
+    for (const gw of this.def.gaugeWin || []) {
+      const v = this.gaugeOf(gw.id);
+      if (v == null || v < gw.min) continue;
+      b.over = 'win';
+      for (const m of this.living('enemy')) m.dead = true;
+      const t = [].concat(gw.text || this.def.winText || '전투가 끝났다.');
+      for (const x of t) this.desc(x);
+      this.narrate(t);
+      if (gw.flag) this.host.s.flags[gw.flag] = true;
       return true;
     }
     const boss = this.unit('boss');

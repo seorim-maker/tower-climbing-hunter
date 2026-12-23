@@ -199,8 +199,10 @@ for k, n in nodes.items():
                 cond(o.get('see'), k + '/unit')
             if b.get('disguise'):
                 cond(b['disguise'].get('see'), k + '/disguise')
-            for g in b.get('gaugeFlags', []):
+            for g in b.get('gaugeFlags', []) + [x for x in b.get('gaugeWin', []) if x.get('flag')]:
                 set_flags.add(g['flag'])
+            for sp in b.get('specials', []):
+                cond(sp.get('if'), k + '/special')
             for g in b.get('gauges', []):
                 set_vars.add('g_' + g['id'])
             for sf in b.get('startFx', []):

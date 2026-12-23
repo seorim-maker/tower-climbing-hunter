@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -127,6 +127,13 @@ const SCENE_RULES = [
     [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
+  // 20차 새 데모 Part 2 · 8장 (74층 백지의 정원, 갈라진 서울 하늘)
+  ...['c8'].flatMap((c) => [
+    [/백탑 베이스캠프/, 'basecamp_dawn', c], [/73층/, 'obs73', c], [/흑백 무대/, 'theatre_stage', c], [/무대가 있던 자리/, 'backup_core', c],
+    [/한강 상공/, 'sky_crack', c], [/지휘실/, 'war_room', c], [/서가/, 'paper_shelves', c], [/종이 숲/, 'paper_forest', c],
+    [/흰 계단/, 'white_stairs', c], [/시계탑/, 'clock_tower', c], [/74층 · 정원$/, 'garden_clear', c], [/정원/, 'paper_garden', c],
+    [/금요일 저녁/, 'crack_dusk', c], [/서울/, 'crack_day', c],
   ]),
   // 20차 새 데모 Part 2 · 7장 (6월 장마 서울)
   ...['c7'].flatMap((c) => [

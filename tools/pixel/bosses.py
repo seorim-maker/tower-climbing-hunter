@@ -718,7 +718,60 @@ def seoa_duel():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel)
+def blank_moth():
+    """8장 백지의 정원: 글자를 갉아 먹는 흰 좀의 여왕. 날개에 거꾸로 비친 글줄, 입가에 떨어지는 검은 글자 부스러기"""
+    s = SC.S['paper_garden'](); s.t = dict(s.t, amb=.62)
+    cx, cy = 205, 46
+    for sg in (-1, 1):  # 날개 넷
+        up = s.poly([(cx, cy), (cx + sg * 30, cy - 34), (cx + sg * 86, cy - 30), (cx + sg * 96, cy - 6), (cx + sg * 40, cy + 6)])
+        lo = s.poly([(cx, cy + 4), (cx + sg * 56, cy + 10), (cx + sg * 70, cy + 34), (cx + sg * 36, cy + 42), (cx + sg * 8, cy + 20)])
+        for pts in (((cx, cy), (cx + sg * 30, cy - 34), (cx + sg * 86, cy - 30), (cx + sg * 96, cy - 6), (cx + sg * 40, cy + 6)), ((cx, cy + 4), (cx + sg * 56, cy + 10), (cx + sg * 70, cy + 34), (cx + sg * 36, cy + 42), (cx + sg * 8, cy + 20))):
+            s.fill(s.poly([(cx + (x - cx) * 1.04 + sg * 1, cy + (y - cy) * 1.06 + 1) for x, y in pts]), hexc('5a564e'))  # 테두리 그림자
+        for m, c in ((up, 'f6f4ee'), (lo, 'e8e4da')):
+            s.fill(m, hexc(c)); s.fill(m & (s.Y.astype(int) % 4 == 0) & (s.noise(2, 1, 1, seed=sg + 5) > .35), hexc('7a766e'), .55)  # 글줄
+            s.fill(m & (np.hypot(s.X - (cx + sg * 64), s.Y - (cy - 16)) < 7), hexc('1a1a1a'))  # 눈알 무늬
+        s.fill(s.disc(cx + sg * 64, cy - 16, 3), hexc('f6f4ee'))
+    body = ((s.X - cx) / 7) ** 2 + ((s.Y - (cy + 12)) / 26) ** 2 < 1; s.fill(body, hexc('d8d4ca'))
+    for k in range(8): s.fill(body & (np.abs(s.Y - (cy - 6 + k * 5)) < .6), hexc('9a968e'))
+    s.fill(s.disc(cx, cy - 16, 7), hexc('ece8e0'))
+    s.glowfill(s.disc(cx - 3, cy - 17, 1.5) | s.disc(cx + 3, cy - 17, 1.5), hexc('ffffff'), 1.0); s.fill(s.disc(cx - 3, cy - 17, .7) | s.disc(cx + 3, cy - 17, .7), hexc('2a2a2a'))
+    for sg in (-1, 1): s.fill(s.line([(cx + sg * 3, cy - 22), (cx + sg * 14, cy - 40), (cx + sg * 22, cy - 42)]), hexc('8a867e'))  # 더듬이
+    r = np.random.default_rng(81)
+    for _ in range(40):  # 입에서 떨어지는 글자 부스러기
+        x, y = cx + r.normal(0, 6), cy - 8 + r.random() * 60
+        s.fill(s.rect(x, y, x + 1 + r.integers(0, 2), y + 1), hexc('1a1a1a'), .8, lit=False)
+    for x0 in (96, 316):  # 작은 좀들
+        for k in range(2):
+            x, y = x0 + k * 18, 66 + k * 8
+            for sg in (-1, 1): s.fill(s.poly([(x, y), (x + sg * 9, y - 6), (x + sg * 10, y + 2)]), hexc('ece8e0'))
+            s.fill(s.disc(x, y, 1.6), hexc('9a968e'))
+    s.lamps.append((cx, cy, 120, hexc('fffcf0'), .5))
+    return s
+
+
+def jinho_duel():
+    """8장 시계탑 앞: 더 베일 실행대장. 찢어진 입꼬리 흉터, 짙은 회색 코트, 칼 한 자루와 몸에서 뿜는 회색 파동"""
+    s = SC.S['clock_tower'](); s.t = dict(s.t, amb=.56)
+    cx = 288
+    for k in range(4):  # 방출 파동
+        ring = np.abs(np.hypot(s.X - cx, (s.Y - 56) * 1.2) - (22 + k * 9)) < .7
+        s.fill(ring & (s.noise(3, 3, 1, seed=k) > .4), hexc('5a5a62'), .55 - k * .1, lit=False)
+    b = s.poly([(cx - 20, 98), (cx - 12, 52), (cx - 15, 42), (cx - 6, 38), (cx + 6, 38), (cx + 15, 42), (cx + 12, 52), (cx + 22, 98)])
+    s.fill(b, hexc('4a4c52')); s.fill(b & (s.X > cx + 3), hexc('3a3c42')); s.fill(s.line([(cx - 1, 42), (cx - 3, 98)]) & b, hexc('2a2c32'))
+    s.fill(s.poly([(cx - 20, 98), (cx - 26, 98), (cx - 16, 70)]), hexc('4a4c52'))  # 펄럭이는 코트 자락
+    s.fill(s.disc(cx, 30, 7), hexc('d8bca4')); s.fill(s.disc(cx, 27, 7) & (s.Y < 28), hexc('1a1a1e'))
+    s.fill(s.poly([(cx - 7, 27), (cx - 9, 34), (cx - 6, 30)]), hexc('1a1a1e'))
+    s.fill(s.rect(cx - 4, 29, cx - 2, 30) | s.rect(cx + 2, 29, cx + 4, 30), hexc('2a2a2a'))
+    s.fill(s.line([(cx - 3, 34), (cx + 2, 34), (cx + 5, 32)]), hexc('6a2a2a'))  # 비웃는 입
+    s.fill(s.line([(cx + 5, 32), (cx + 7, 30)]), hexc('a85a5a'))  # 찢어진 입꼬리 흉터
+    s.fill(s.line([(cx - 13, 44), (cx - 26, 60), (cx - 36, 58)], 2), hexc('4a4c52'))
+    s.fill(s.line([(cx - 36, 58), (cx - 62, 52)]), hexc('d8dce4')); s.glowfill(s.line([(cx - 40, 57), (cx - 62, 52)]), hexc('f0f4ff'), .7)  # 칼
+    s.fill(s.line([(cx + 13, 44), (cx + 20, 62), (cx + 16, 74)], 2), hexc('3a3c42'))
+    for k in range(5): s.fill(s.disc(cx + 18 + k * 4, 76 - k * 5, 1.2 + k * .5), hexc('7a7a84'), .4 - k * .06, lit=False)  # 손에서 피는 회색 기운
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel)
 
 
 if __name__ == '__main__':

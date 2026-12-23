@@ -223,6 +223,36 @@ TH = {
  'junedusk': dict(sky=[(0, '3a3e5a'), (30, '6a6278'), (56, 'b8806a'), (76, 'e8a878'), (90, 'f4cc9c')], glow=(300, 64, 'ffb070', .38), moon=None, stars=0,
                   cloud=('5a5670', 'e8a888'), haze='b08a80', amb=.84, ambc=(1.0, .9, .86), lamp='ffc070', win='ffd090',
                   b1='5a5468', b2='48445a', b3='2e2c40', ground='5a5a62', wall='b8a49a', wall2='98847a', floor='6a6262', ceil='4a4050', trim='4d63ac'),
+ # 22차 8장 · 6월 새벽 베이스캠프: 옅은 청회색, 강 위 분홍 틈
+ 'junedawn': dict(sky=[(0, '5a6a86'), (36, '8a96ac'), (64, 'c8bcc0'), (80, 'e8c8b8'), (90, 'f0d8c8')], glow=(90, 66, 'ffd8c0', .3), moon=None, stars=0,
+                  cloud=('7a849c', 'e0c8c4'), haze='a8a8b4', amb=.82, ambc=(.96, .96, 1.04), lamp='ffe0b0', win='ffe8c8',
+                  b1='7a7e8c', b2='646878', b3='4a4e5e', ground='6a6c74', wall='c8c4c0', wall2='a8a4a4', floor='7a7470', ceil='5a5a66', trim='3a5aa8'),
+ # 8장 · 73층 구름 위 아침: 맑고 차가운 하늘, 발밑 구름 바다
+ 'sky73': dict(sky=[(0, '3a6aa8'), (34, '6a9ac8'), (60, 'a8c8e0'), (80, 'dce8f0'), (90, 'f0f4f8')], glow=(330, 18, 'fffbe8', .4), moon=None, stars=0,
+               cloud=('c8d4e0', 'ffffff'), haze='b8cce0', amb=1.0, ambc=(1, 1, 1.02), lamp='ffe8c0', win='e8f0ff',
+               b1='8a8e98', b2='70747e', b3='50545e', ground='8a8a8c', wall='e8e8ec', wall2='c8ccd4', floor='9a9aa0', ceil='e0e0e6', trim='3a5aa8'),
+ # 8장 · 74층 백지의 정원: 종이 흰색, 연필 회색, 아주 옅은 먹. 하늘은 큰 종이의 뒷면
+ 'paper74': dict(sky=[(0, 'c8c4bc'), (40, 'dcd8d0'), (76, 'ece8e0'), (90, 'f2efe8')], glow=(205, 40, 'fffcf4', .25), moon=None, stars=0,
+                 cloud=('d4d0c8', 'f4f2ec'), haze='e4e0d8', amb=.98, ambc=(1.0, .99, .97), lamp='fff4dc', win='fffaf0',
+                 b1='b8b4ac', b2='a8a49c', b3='8a8680', ground='e2ded6', wall='e8e4dc', wall2='d0ccc4', floor='d8d4cc', ceil='c8c4bc', trim='6a6660'),
+ # 8장 · 기억의 연극: 흑백 무대 (색이 빠진다)
+ 'stage74': dict(sky=[(0, '0c0c0c'), (40, '1a1a1a'), (76, '2a2a2a'), (90, '3a3a3a')], glow=(205, 30, 'f0f0f0', .3), moon=None, stars=0,
+                 cloud=('202020', '404040'), haze='2a2a2a', amb=.55, ambc=(1, 1, 1), lamp='f4f4f4', win='e8e8e8',
+                 b1='3a3a3a', b2='2a2a2a', b3='1a1a1a', ground='4a4a4a', wall='5a5a5a', wall2='3a3a3a', floor='6a6a6a', ceil='1a1a1a', trim='a0a0a0'),
+ # 8장 · 74층 클리어 뒤: 종이에 색이 돈다. 6월의 파랑과 초록
+ 'garden74': dict(sky=[(0, '4a7ab8'), (36, '7aa4d0'), (66, 'b8d4e8'), (90, 'e8f0f0')], glow=(205, 30, 'fffbe8', .4), moon=None, stars=0,
+                  cloud=('c8d8e8', 'ffffff'), haze='c8d8e0', amb=1.0, ambc=(1, 1, 1), lamp='fff0c8', win='fffaf0',
+                  b1='8aa07a', b2='6a8a64', b3='4a6a4a', ground='c8d4b0', wall='e8e4dc', wall2='d0ccc4', floor='b8c4a0', ceil='c8c4bc', trim='6a6660'),
+ # 8장 끝 ~ 9장 · 금 간 서울 하늘 (낮 / 저녁 / 밤). 금은 빛깔 없는 흰 줄
+ 'crackday': dict(sky=[(0, '6a8cb0'), (40, '94b0c8'), (72, 'c8d4dc'), (90, 'dce2e4')], glow=(205, 16, 'ffffff', .3), moon=None, stars=0,
+                  cloud=('a8b4c0', 'eef0f2'), haze='b8c4cc', amb=.92, ambc=(.98, .99, 1.02), lamp='ffe8b0', win='e0ecf0',
+                  b1='9a9ca0', b2='80848e', b3='5e626c', ground='84868a', wall='e0dcd4', wall2='c6c0b4', floor='a08a70', ceil='eae6de', trim='4d63ac'),
+ 'crackdusk': dict(sky=[(0, '3a3450'), (30, '6a5470'), (56, 'b87468'), (76, 'e89c70'), (90, 'f4c494')], glow=(300, 64, 'ffb070', .36), moon=None, stars=0,
+                   cloud=('544a66', 'e89c80'), haze='a88078', amb=.82, ambc=(1.0, .9, .86), lamp='ffc070', win='ffd090',
+                   b1='54506a', b2='44405a', b3='2c2a40', ground='585660', wall='b8a49a', wall2='98847a', floor='6a6262', ceil='4a4050', trim='4d63ac'),
+ 'cracknight': dict(sky=[(0, '06081a'), (40, '101830'), (70, '1e2a44'), (90, '2c3854')], glow=(205, 20, 'e8f0ff', .22), moon=None, stars=8,
+                    cloud=('0e1426', '30405a'), haze='243048', amb=.58, ambc=(.86, .9, 1.1), lamp='ffd890', win='ffe0a0',
+                    b1='222a40', b2='1a2034', b3='101422', ground='1c2030', wall='383c50', wall2='2a2e40', floor='363436', ceil='181a28', trim='5a6a9a'),
 }
 
 class Scene(Canvas):

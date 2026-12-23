@@ -1056,7 +1056,7 @@ nodes['h7'] = {
     "type": "hub", "hubArt": {"day": "seoul_june", "eve": "june_dusk", "night": "hangang_june"},
     "title": "닷새의 숨", "place": "서울 · 6월 11일 금요일", "bgm": B25,
     "clock": {"day": 61, "h": 9}, "kitchen": {"max": 3},
-    "until": {"day": 65, "h": 9}, "nextLabel": "74층 진입대 소집 · 8장",
+    "until": {"day": 65, "h": 5}, "nextLabel": "74층 진입대 소집 · 8장",
     "urgent": ["관리국 긴급 호출. ‘74층 봉인 측정치 임계. 진입대 즉시 소집. 6월 15일 새벽 다섯 시, 베이스캠프.’", "이야기로 돌아간다."],
     "text": [
         "금요일 아침. 뉴스는 오태성과 더 베일 이야기뿐이다. 판도라 옥션 가면 영상의 원본을 진도겸이 직접 경찰에 넘겼다는 기사도 한 줄.",

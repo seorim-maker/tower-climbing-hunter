@@ -13,6 +13,7 @@ items = {
     "mp4": {"name": "최상급 마력 앰플 「심연수」", "short": "심연수", "grade": 4, "gradeName": "최상급", "desc": "S급 게이트 바닥에서 길어 올린 물. 마시면 마력이 끝까지 찬다. 끝이 어딘지 잠깐 보인다. (MP 전부)", "use": {"mpFull": True}, "icon": "mpPotion"},
     # 파는 음식
     "coffee": {"name": "캔커피", "desc": "편의점 캔커피. 차가운 쪽. 봄볕 아래 손에 쥐면 딱 좋다. 선물로 건네기 좋다.", "food": {"tier": 2, "sat": 3}, "gift": True},
+    "orange": {"name": "귤 한 알", "desc": "정류장 벤치의 할머니가 아무 말 없이 쥐여 준 귤. 껍질이 얇다.", "food": {"tier": 2, "sat": 6}},
     "candy": {"name": "딸기 사탕", "desc": "편의점 계산대 옆 사탕. 배는 안 부르다. 입이 심심할 때.", "food": {"tier": 2, "sat": 5}},
     "onigiri": {"name": "삼각김밥", "desc": "편의점 참치마요. 실패가 없는 맛.", "food": {"tier": 2, "sat": 25}},
     "cupRamen": {"name": "컵라면", "desc": "뜨거운 물만 있으면 된다. 탑 안에서는 귀한 맛.", "food": {"tier": 2, "sat": 30}},

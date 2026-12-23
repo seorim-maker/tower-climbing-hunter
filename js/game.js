@@ -36,11 +36,11 @@ export const AFTER_DESC = ['',
   '마력 40% 잃음. 다음 전투 명중 −2, 최대 MP −15%, 과부하 반동 1.5배',
   '마력 70%·체력 12% 잃음, 컨디션 나쁨. 다음 전투 2번 명중 −4, 최대 MP −30%, 반동 2배',
   '마력 전부·체력 25% 잃음, 컨디션 나쁨. 다음 전투 3번 명중 −6, 최대 MP −45%, 반동 2.5배, 과부하 3단계 못 씀'];
-export const NPC_NAMES = { parkcm: '박철민', daeun: '윤다은', songkc: '송기철', choiyj: '최영진', jihye: '서지혜', yuri: '김유리', ohtaesung: '오태성', jongsu: '마종수', yeonwoo: '하연우', dogyeom: '진도겸', daesung: '박대성', jintae: '오진태', seoa: '한서아', muhyuk: '강무혁', jackson: '잭슨 콜', marcus: '마커스 베인', elena: '엘레나 로스', soha: '진소하', weiming: '류웨이밍', amira: '아미라', viktor: '빅토르', claire: '클레르' };
+export const NPC_NAMES = { parkcm: '박철민', daeun: '윤다은', songkc: '송기철', choiyj: '최영진', jihye: '서지혜', yuri: '김유리', ohtaesung: '오태성', jongsu: '마종수', yeonwoo: '하연우', dogyeom: '진도겸', daesung: '박대성', jintae: '오진태', seoa: '한서아', muhyuk: '강무혁', jackson: '잭슨 콜', marcus: '마커스 베인', elena: '엘레나 로스', soha: '진소하', weiming: '류웨이밍', amira: '아미라', viktor: '빅토르', claire: '클레르', seonho: '백선호', jinho: '곽진호' };
 // 선물: NPC 이름 → 신뢰도(p.rel, 캐릭터마다) 열쇠
-const NPC_REL_KEY = { '박철민': 'parkcm', '윤다은': 'daeun', '송기철': 'songkc', '최영진': 'choiyj', '서지혜': 'jihye', '김유리': 'yuri', '오태성': 'ohtaesung', '마종수': 'jongsu', '하연우': 'yeonwoo', '진도겸': 'dogyeom', '박대성': 'daesung', '오진태': 'jintae', '한서아': 'seoa', '강무혁': 'muhyuk', '잭슨 콜': 'jackson', '마커스 베인': 'marcus', '엘레나 로스': 'elena', '진소하': 'soha', '류웨이밍': 'weiming', '아미라': 'amira', '빅토르': 'viktor', '클레르': 'claire', '아미라 알-만수르': 'amira', '빅토르 볼코프': 'viktor', '클레르 드 몽포르': 'claire' };
+const NPC_REL_KEY = { '박철민': 'parkcm', '윤다은': 'daeun', '송기철': 'songkc', '최영진': 'choiyj', '서지혜': 'jihye', '김유리': 'yuri', '오태성': 'ohtaesung', '마종수': 'jongsu', '하연우': 'yeonwoo', '진도겸': 'dogyeom', '박대성': 'daesung', '오진태': 'jintae', '한서아': 'seoa', '강무혁': 'muhyuk', '잭슨 콜': 'jackson', '마커스 베인': 'marcus', '엘레나 로스': 'elena', '진소하': 'soha', '류웨이밍': 'weiming', '아미라': 'amira', '빅토르': 'viktor', '클레르': 'claire', '아미라 알-만수르': 'amira', '빅토르 볼코프': 'viktor', '클레르 드 몽포르': 'claire', '백선호': 'seonho', '곽진호': 'jinho' };
 // 선물: 그 NPC가 특히 좋아하는 물건 (이름에 이 낱말이 들어가면)
-const NPC_LIKE_RE = { parkcm: /커피|믹스|국밥|소주/i, daeun: /계란말이|케이크|간식|에너지 바|떡볶이/i, songkc: /만년필|수첩|녹차/i, choiyj: /커피|국밥|무전/i, jihye: /커피|초콜릿|볼펜/i, yuri: /메모지|펜|케이크|사탕|쿠키/i, ohtaesung: /차|책|다과/i, jongsu: /냉차|소주|막걸리|광석|설철/i, yeonwoo: /향수|꽃|마카롱|스카프/i, dogyeom: /가면|와인|장갑/i, daesung: /소주|도시락|제육|순대/i, jintae: /명품|시계|코트/i, seoa: /꽃|홍차|향수/i, muhyuk: /위스키|시가|바둑/i, jackson: /맥주|스테이크|바비큐/i, marcus: /햄버거|콜라|선글라스/i, elena: /커피|만년필|와인/i, soha: /술|만두|해산물/i, weiming: /차|붓|먹/i, amira: /대추야자|민트|홍차/i, viktor: /보드카|수프|스튜|빵/i, claire: /와인|빵|은방울|꽃/i };
+const NPC_LIKE_RE = { parkcm: /커피|믹스|국밥|소주/i, daeun: /계란말이|케이크|간식|에너지 바|떡볶이/i, songkc: /만년필|수첩|녹차/i, choiyj: /커피|국밥|무전/i, jihye: /커피|초콜릿|볼펜/i, yuri: /메모지|펜|케이크|사탕|쿠키/i, ohtaesung: /차|책|다과/i, jongsu: /냉차|소주|막걸리|광석|설철/i, yeonwoo: /향수|꽃|마카롱|스카프/i, dogyeom: /가면|와인|장갑/i, daesung: /소주|도시락|제육|순대/i, jintae: /명품|시계|코트/i, seoa: /꽃|홍차|향수/i, muhyuk: /위스키|시가|바둑/i, jackson: /맥주|스테이크|바비큐/i, marcus: /햄버거|콜라|선글라스/i, elena: /커피|만년필|와인/i, soha: /술|만두|해산물/i, weiming: /차|붓|먹/i, amira: /대추야자|민트|홍차/i, viktor: /보드카|수프|스튜|빵/i, claire: /와인|빵|은방울|꽃/i, seonho: /녹차|바둑|칼국수|된장/i, jinho: /담배|소주|칼/i };
 const HELP_BONUS = 3;
 export const SAY_MAX = 500; // 대사 한 번에 쓸 수 있는 글자 수
 export const POUCH_MAX = 6; // 주머니에 넣을 수 있는 물건 수 (인벤토리는 무한)
@@ -58,6 +58,7 @@ export function meets(cond, ctx) {
   if (!cond) return true;
   if (cond.any && !cond.any.some((sub) => meets(sub, ctx))) return false;
   if (cond.all && !cond.all.every((sub) => meets(sub, ctx))) return false;
+  if (cond.not && meets(cond.not, ctx)) return false;
   if (cond.flag && !ctx.flags?.[cond.flag]) return false;
   if (cond.noFlag && ctx.flags?.[cond.noFlag]) return false;
   if (cond.know && !ctx.know?.[cond.know]) return false;
