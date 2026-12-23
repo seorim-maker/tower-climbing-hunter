@@ -420,8 +420,12 @@ export class GameHost {
 
   pushChat(m) {
     // 게임 속 날짜도 적어 둔다 (채팅창에서 날짜별로 나눠 보여 준다)
-    const day = m.day ?? this.s.players[m.from]?.clock?.day ?? this.s.players.host?.clock?.day ?? null;
-    this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), day, ...m });
+    // 채팅 시각은 게임 속 시간. 두 사람 시계가 다르면 더 늦은(앞선) 쪽 시계에 맞춘다
+    const abs = (c) => (c?.day ?? 1) * 24 + (c?.hour ?? 0);
+    const late = ['host', 'guest'].map((r) => this.s.players[r]?.clock).filter(Boolean).reduce((a, b) => (!a || abs(b) > abs(a) ? b : a), null);
+    const day = m.day ?? late?.day ?? null;
+    const gh = m.gh ?? (m.day != null ? null : late?.hour ?? null);
+    this.s.chat.push({ id: (this.s.chatN = (this.s.chatN || 0) + 1), ts: Date.now(), day, gh, ...m });
     if (this.s.chat.length > 1000) this.s.chat.shift();
   }
 

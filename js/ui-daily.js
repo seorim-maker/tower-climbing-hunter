@@ -226,7 +226,7 @@ export function dailyTab(s, me, ch, act) {
   if (p.hub?.busy || p.hub?.res?.ask) return el('div', { class: 'panel daily' }, out);
   // 먼저 다음 날로 넘어왔다: 상대가 그날을 마칠 때까지 기다린다
   const qHub = !q.dead && q.hub && (q.stage === 'hub' ? q.at : q.hub.back) === p.at;
-  if (p.hub?.turnDone && qHub) {
+  if (p.hub?.turnDone && qHub && p.clock.day > q.clock.day) {
     const what = q.hub.back ? `${q.char.name}은(는) 누군가와 이야기하는 중이다` : q.hub.place ? `${q.char.name}은(는) 아직 ${q.hub.place.id === 'dept' ? '백화점' : q.hub.place.id === 'smith' ? '대장간' : '경매장'}에 있다` : `${q.char.name}이(가) 아직 무엇을 할지 고르는 중이다`;
     out.push(el('div', { class: 'wait-card' },
       el('div', { class: 'ic-head' }, '다음 날을 기다리는 중'),

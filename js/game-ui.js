@@ -226,6 +226,9 @@ export function keepScroll(root = document) {
 function line(item, s, me) {
   if (typeof item === 'string') {
     if (item.startsWith('※')) return el('p', { class: 'note' }, item.slice(1).trim());
+    // 결과 안의 구분선(우연한 만남·돌발 앞)과 돌발 제목
+    if (item === '---') return el('hr', { class: 'line-sep' });
+    if (item.startsWith('⚡ 돌발')) return el('p', { class: 'surprise-head' }, fillText(item, s, me));
     return el('p', {}, fillText(item, s, me));
   }
   if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
@@ -270,6 +273,20 @@ function myLines(s, me) {
 }
 
 // 장면 제목 + 공통/개인 표시 + 직전 장면 다시 보기
+// 이야기가 시작되기 전부터 알던 사람들 (캐릭터마다 다르다). 시작 장면과 상태 창에 보인다
+function knownPanel(c, open = false) {
+  if (!c?.known?.length) return null;
+  return el('details', { class: 'known-box', open },
+    el('summary', {}, `아는 사람들 · ${c.name}이(가) 이야기 시작 전부터 알던 사이`),
+    el('div', { class: 'known-list' }, c.known.map((k) => {
+      const f = FACES[k.name];
+      return el('div', { class: 'known-row' },
+        f ? el('img', { class: 'known-face', src: `img/portraits/${f}.png`, alt: '' }) : el('span', { class: 'known-face none' }, k.name.slice(0, 1)),
+        el('div', {}, el('b', {}, k.name), el('p', {}, k.rel)));
+    })),
+    el('p', { class: 'hint' }, '상태 창의 ‘아는 사람들’에서 언제든 다시 볼 수 있어요.'));
+}
+
 function sceneHead(node, s, me, kind) {
   const p = s.players[me];
   const idx = [];
@@ -292,6 +309,7 @@ function sceneHead(node, s, me, kind) {
     el('h2', {}, node.title || ''),
     el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : node?.split ? '따로 장면 · 나만 보는 화면' : joint ? '함께 장면' : '개인'),
     prev,
+    node.showKnown ? knownPanel(p.char, true) : null,
     node.partSave ? el('div', { class: 'prep-warn part1-export' }, el('b', {}, `Part ${node.partSave} 마감 `), '지금 상태를 파일로 받아 두면, 나중에 로비의 ‘세이브 파일로 이어서 시작’에서 다음 파트부터 이어 갈 수 있어요. ',
       el('button', { type: 'button', class: 'primary', on: { click: () => window.__exportPart1?.() } }, `Part ${node.partSave} 세이브 내보내기 (JSON)`)) : null,
     prep ? el('div', { class: 'prep-warn' }, el('b', {}, '정비 알림 '), prep, el('button', { type: 'button', class: 'ghost', on: { click: () => document.querySelector('#tabs [data-tab="inv"]')?.click() } }, '아이템 창 열기')) : null);
@@ -1054,6 +1072,7 @@ export function renderMenus(tab, s, me, ch, act) {
         el('h3', {}, '칭호'),
         p.titles.length ? el('div', {}, p.titles.map((t) => el('span', { class: `tag${p.mainTitle === t ? ' main' : ''}` }, t))) : el('p', { class: 'hint' }, '아직 없다.')),
       el('div', { class: 'panel' }, el('h3', {}, '지나온 이야기'), (c.backstory || []).map((t) => el('p', {}, t))),
+      c.known?.length ? el('div', { class: 'panel' }, el('h3', {}, '아는 사람들'), knownPanel(c, true)) : null,
       p.secrets.length ? el('div', { class: 'panel' }, el('h3', {}, '나만 아는 것'),
         el('p', { class: 'hint' }, '털어놓고 싶을 때 ‘공개’를 누르면 상대 화면에 「공유됨」으로 남습니다. 대사칸으로 직접 말해도 됩니다.'),
         p.secrets.map((sec) => secretCard(sec, '비밀 정보'))) : null,

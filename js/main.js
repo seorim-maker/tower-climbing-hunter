@@ -572,6 +572,14 @@ function hhmm(ts) {
   const d = new Date(ts);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+// 게임 속 시각 (채팅 말풍선 옆): 오후 3:00
+function gameHM(h) {
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60) % 60;
+  const part = hh < 12 ? '오전' : '오후';
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${part} ${h12}:${String(mm).padStart(2, '0')}`;
+}
+const msgTime = (m) => (m.gh != null ? gameHM(m.gh) : hhmm(m.ts || Date.now()));
 function phoneLine(m) {
   phoneMsgs.push({ ts: Date.now(), ...m });
   if (state.gameState) return renderPhone();
@@ -590,7 +598,7 @@ function phoneEl(m) {
   el.append(document.createTextNode(m.text));
   if (!m.sys) {
     const t = document.createElement('time');
-    t.textContent = m.fail ? '전송 실패 · 신호 없음' : hhmm(m.ts || Date.now());
+    t.textContent = m.fail ? '전송 실패 · 신호 없음' : msgTime(m);
     if (m.unread) { const one = document.createElement('i'); one.className = 'msg-one'; one.textContent = '1'; t.prepend(one); }
     el.append(t);
   }
@@ -608,7 +616,7 @@ function phoneRooms(s, me) {
   const seen = s.chatRead?.[other(me)] || 0;
   for (const m of s.chat || []) {
     if (m.to && m.to !== me) continue;
-    const msg = { ts: m.ts, day: m.day ?? null, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
+    const msg = { ts: m.ts, day: m.day ?? null, gh: m.gh ?? null, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
     // 단체방: 이야기 속에서 생긴 방. 보낸 사람 이름을 말풍선 위에
     if (m.room) {
       const g = s.groups?.[m.room];
@@ -680,7 +688,7 @@ function renderPhone() {
       info.append(nm, pv);
       const side = document.createElement('div');
       side.className = 'ph-side';
-      const tm = document.createElement('time'); tm.textContent = last ? hhmm(last.ts) : '';
+      const tm = document.createElement('time'); tm.textContent = last ? msgTime(last) : '';
       side.append(tm);
       const n = unread(r);
       if (n) { const bd = document.createElement('i'); bd.className = 'ph-badge'; bd.textContent = String(n); side.append(bd); }

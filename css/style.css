@@ -1045,3 +1045,16 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .modal.confirm p { margin: 0 0 16px; line-height: 1.5; }
 .confirm-row { display: flex; justify-content: flex-end; gap: 8px; }
 .meter-hint { margin: -2px 0 4px; font-size: 11px; line-height: 1.35; color: var(--quiet); }
+
+/* 아는 사람들 (시작 전부터 알던 사이) */
+.known-box { margin: 10px 0; border: 1px solid var(--line, #3a3f4b); border-radius: 8px; padding: 8px 10px; background: rgba(255,255,255,0.03); }
+.known-box > summary { cursor: pointer; font-weight: 600; }
+.known-list { display: grid; gap: 8px; margin-top: 8px; }
+.known-row { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; }
+.known-row p { margin: 2px 0 0; font-size: 0.92em; line-height: 1.45; }
+.known-face { width: 44px; height: 44px; border-radius: 6px; image-rendering: pixelated; object-fit: cover; }
+.known-face.none { display: grid; place-items: center; background: #2a2f3a; color: #aab; font-weight: 700; }
+
+/* 22차: 결과 속 구분선, 예고 없는 돌발 제목 */
+.story hr.line-sep { border: 0; border-top: 1px dashed rgba(80, 96, 160, 0.35); margin: 14px 0; }
+.story p.surprise-head { font-weight: 700; color: #b4411e; background: #fff1e8; border-left: 3px solid #e0703a; padding: 6px 10px; border-radius: 4px; }

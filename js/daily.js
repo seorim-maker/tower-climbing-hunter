@@ -277,7 +277,9 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
     },
     hubWaiting(role) {
       const p = this.s.players[role];
-      return Boolean(p.hub?.turnDone && this.hubPair(role));
+      // 날짜가 앞선 사람만 기다린다 (남아 있던 기다림 표시 때문에 뒤처진 사람이 멈추지 않게)
+      const q = this.s.players[other(role)];
+      return Boolean(p.hub?.turnDone && this.hubPair(role) && p.clock.day > q.clock.day);
     },
     hubTurnEnd(roles) {
       for (const r of [].concat(roles)) { const h = this.s.players[r].hub; if (h) h.turnDone = true; }
@@ -287,8 +289,13 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const inHub = this.alive().filter((r) => this.hubAt(r));
       const pair = inHub.length === 2 && this.hubAt(inHub[0]) === this.hubAt(inHub[1]);
       if (!pair) { for (const r of inHub) this.s.players[r].hub.turnDone = false; return; }
-      if (this.s.invite?.ans === true || this.s.auctionLive?.state === 'run') return;
       const day = (r) => this.s.players[r].clock.day;
+      // 함께 하는 일·실시간 경매 중에도 '기다림'은 풀어 준다 (상대가 경매 중이라 내 기다림이 안 풀리던 문제).
+      // 앞선 사람만 기다리고, 날짜가 같거나 뒤처진 사람은 늘 움직일 수 있다.
+      if (this.s.invite?.ans === true || this.s.auctionLive?.state === 'run') {
+        for (const r of inHub) if (day(r) <= day(other(r))) this.s.players[r].hub.turnDone = false;
+        return;
+      }
       for (const r of inHub) {
         const p = this.s.players[r];
         const ahead = day(r) > day(other(r)) && !this.s.players[other(r)].hub.forced && !this.s.players[other(r)].hub.ready;
@@ -393,13 +400,46 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       else this.hubAdvance(role, { h: hours });
       const meet = this.meetCheck(role, opt, from, from + hours);
       if (opt.once || node.extra?.some((x) => x.id === opt.id)) p.hub.done[opt.id] = true;
-      p.hub.res = { label, lines: [...sceneLines, ...r.lines, ...(meet ? ['---', ...meet] : [])], roll: r.roll, fx: r.fx, ask: this.askFor(role, opt) };
+      let ask = this.askFor(role, opt);
+      // 예고 없는 돌발 (22차): 일을 마친 뒤 갑자기 끼어든다. 고르기 전에는 넘어갈 수 없다
+      let sv = null;
+      if (!ask && p.hub) { sv = this.surpriseFor(role, node); if (sv) ask = sv.ask; }
+      p.hub.res = { label, lines: [...sceneLines, ...r.lines, ...(meet ? ['---', ...meet] : []), ...(sv ? ['---', `⚡ 돌발 · ${sv.label}`, ...sv.lines] : [])], roll: r.roll, fx: r.fx, ask, surprise: Boolean(sv) };
       p.hub.busy = false;
       this.hubCheck(role);
       // 고를 거리가 남았으면 그걸 고른 뒤에 차례가 끝난다
       if (p.hub && !p.hub.res?.ask) this.hubTurnEnd(role);
       this.hubTryGo();
       this.emit();
+    },
+
+    // 예고 없는 돌발: 일상 활동을 마칠 때 확률로 끼어든다. 하루에 한 번, 같은 돌발은 다시 안 나온다.
+    // ch.daily.surprises = [{ id, label, hubs?, if?, hours?: [from, to], lines, ask: { q, opts } }]
+    surpriseFor(role, node) {
+      const p = this.s.players[role];
+      const list = this.ch.daily?.surprises || [];
+      if (!list.length || node?.noSurprise) return null;
+      const v = p.vars;
+      if (v.svDay === p.clock.day) return null;
+      v.svActs = (v.svActDay === p.clock.day ? v.svActs || 0 : 0) + 1;
+      v.svActDay = p.clock.day;
+      const ctx = this.ctx(role);
+      const seen = (v.svSeen ||= {});
+      const h = p.clock.hour;
+      const pool = list.filter((x) => !seen[x.id] && (!x.hubs || x.hubs.includes(p.at)) && meets(x.if, ctx)
+        && (!x.hours || (h >= x.hours[0] && h < x.hours[1])));
+      if (!pool.length) return null;
+      // 그날 두 번째 활동부터 확률이 오른다 (첫 활동 50%, 다음 70%, 그다음 90%)
+      const chance = node.surprise ?? [0.5, 0.7, 0.9][Math.min(2, v.svActs - 1)];
+      if (Math.random() > chance) return null;
+      const x = pool[Math.floor(Math.random() * pool.length)];
+      seen[x.id] = true;
+      v.svDay = p.clock.day;
+      const lines = (x.lines || []).map((t) => fillText(t, this.s, role));
+      this.journal(role, { k: 'sys', t: `⚡ 돌발 · ${fillText(x.label, this.s, role)}` });
+      this.journalLines(role, lines);
+      const ask = this.askView(role, x.id, 0, [], x.ask);
+      return ask ? { label: fillText(x.label, this.s, role), lines, ask } : null;
     },
 
     // 일상 속 고를 거리: 결과를 본 뒤 한 번 더 고른다 (모든 일상에 있는 건 아니다)
@@ -436,7 +476,8 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       const p = this.s.players[role];
       const ask = p.hub?.res?.ask;
       if (!ask || p.hub.busy) return;
-      const opt = (this.ch.daily?.options || []).find((o) => o.id === ask.opt) || (this.hubNodeOf(role)?.extra || []).find((o) => o.id === ask.opt);
+      const opt = (this.ch.daily?.options || []).find((o) => o.id === ask.opt) || (this.hubNodeOf(role)?.extra || []).find((o) => o.id === ask.opt)
+        || (this.ch.daily?.surprises || []).find((o) => o.id === ask.opt);
       const a = this.askOf(opt, ask);
       const c = a?.opts.find((o) => o.id === pickId);
       if (!c) return;

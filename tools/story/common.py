@@ -187,6 +187,10 @@ OWN_ICON = {"redStew", "goldEelBox", "starTartare", "redShell", "spiceBag", "sun
 for _id, _it in items.items():
     if _re.sub(r"_(g?\d)$", "", _id) in OWN_ICON:
         _it["icon"] = _re.sub(r"_(g?\d)$", "", _id)
+# 22차: 예고 없는 필수 참여 돌발 (daily.js surpriseFor)
+import surprise  # noqa: E402
+daily["surprises"] = surprise.SURPRISES
+
 data = {"id": "common", "items": items, "shop": shop, "shopWeek": SHOP_WEEK, "recipes": recipes, "daily": daily, "bosses": bosses, "nodes": TALK_NODES, "npcs": TALK_NPCS,
         "equipGrades": eco.EQUIP_GRADES, "dept": eco.dept, "smith": eco.smith, "auction": eco.auction, "drops": eco.drops, "luck": eco.luck,
         "map": MAP, "maps": {"cairo": cairo.CAIRO_MAP}, "gateEvents": GATE_EVENTS}
