@@ -52,11 +52,13 @@ function parseReply(raw) {
   return { lines, topic: one('topic'), remember: arr('remember'), show, charge: num('charge'), give: one('give'), hand: one('hand') };
 }
 
-function buildSystem({ npc, node, topics, partyNames, wt, memory, scene: sceneText, shop, hands }) {
+function buildSystem({ npc, node, topics, partyNames, wt, memory, scene: sceneText, shop, hands, day }) {
   // 말투 예시는 평소 대사와 이미 털어놓은 이야기에서만 (아직 말하지 않은 비밀이 새지 않게)
   const voice = topics.filter((t) => t.hit).flatMap((t) => [].concat(t.reply || [])).slice(0, 12).map(strip);
   const habits = (npc.fallback || []).slice(0, 6).map(strip);
-  const persona = personas?.[npc.name] || npc.persona || '';
+  // Part 2(7장~): 같은 사람이라도 그 뒤의 태도가 다르다 (이름@2). 날짜로 고른다
+  const late = personas?._part2Day && (day ?? 1) >= personas._part2Day ? personas?.[`${npc.name}@2`] : null;
+  const persona = late || personas?.[npc.name] || npc.persona || '';
   const scene = sceneText || [].concat(node.text || []).filter((x) => typeof x === 'string').slice(0, 6).map(strip).join('\n');
   const mem = (memory || []).slice(-16).map((m) => `- ${m.who ? `${m.who}: ` : ''}${strip(m.t)}${m.when ? ` (${m.when})` : ''}`).join('\n');
   const tlist = topics.map((t) => `- id: ${t.id}${t.price ? ` [파는 정보: ${t.price} G. 값을 받기로 합의한 뒤에만 털어놓는다]` : ''}\n  관련 낱말: ${t.keys.join(', ')}\n  ${t.hit ? '(이미 말해 준 내용. 다시 언급해도 된다)' : '(아직 말하지 않은 내용)'}\n  내용: ${[].concat(t.reply || []).map(strip).join(' / ')}`).join('\n');
@@ -165,11 +167,11 @@ async function callChain(cfg, body, signal) {
 // npc, node: 이야기 데이터. topics: [{id, keys, reply, hit}] (지금 말할 수 있는 것만). log: [{kind, who, t}]
 // memory: 이 NPC가 기억하는 예전 이야기 [{who, t, when}]. scene: 일상에서 만날 때의 장면 설명
 // 돌려주는 값: {lines, topic, remember} 또는 {fail: 이유}. 키가 없으면 null
-export async function npcReply({ npc, node, topics, log, partyNames, focus, memory, scene, shop, hands }) {
+export async function npcReply({ npc, node, topics, log, partyNames, focus, memory, scene, shop, hands, day }) {
   const cfg = aiSettings();
   if (!cfg.on || !cfg.key) return null;
   const wt = await world();
-  const sys = buildSystem({ npc, node, topics, partyNames, wt, memory, scene, shop, hands });
+  const sys = buildSystem({ npc, node, topics, partyNames, wt, memory, scene, shop, hands, day });
   const contents = [];
   for (const e of log.slice(-12)) {
     const role = e.kind === 'player' ? 'user' : 'model';

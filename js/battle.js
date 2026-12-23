@@ -413,6 +413,7 @@ export class Battle {
       base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
       status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0, resid, darkCore: Boolean(p.char.darkCore), eroLabel: p.char.eroLabel || null, charId: p.char.id,
       eqDmg: 1 + (fx.dmg || 0), eqHit: (fx.hit || 0) - resid * 2, eqDef: 0,
+      eqRecoil: Math.max(0, Math.min(0.9, fx.recoil || 0)), // 장비: 과부하·필살기 반동을 이 비율만큼 덜 받는다
       cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
     };
   }
@@ -650,6 +651,7 @@ export class Battle {
     if (guarded) self = Math.ceil(self / 2);
     // 후유증이 남아 있으면 반동이 더 크다
     if (u.resid) self = Math.round(self * (1 + 0.5 * u.resid));
+    if (u.eqRecoil) self = Math.round(self * (1 - u.eqRecoil));
     // 제0의 잔향: 과부하 1단계 반동 면역 / 가열 조리: 이번 라운드 반동 0
     if (u.passive === 'zeroEcho' && u.over === 1) self = 0;
     if (u.status.sear) self = 0;
@@ -1338,7 +1340,7 @@ export class Battle {
       if (tuned) {
         this.mark(`→ 조율과 맞물렸다. 반동도, 검은 소음도 없다.`);
       } else {
-        const back = Math.max(1, Math.min(Math.floor(u.maxHp / 3), Math.round(total * (ult.recoil ?? 0.15))));
+        const back = Math.max(1, Math.round(Math.min(Math.floor(u.maxHp / 3), Math.round(total * (ult.recoil ?? 0.15))) * (1 - (u.eqRecoil || 0))));
         const hb = u.hp;
         u.hp = Math.max(1, u.hp - back);
         this.pop(u, `-${hb - u.hp}`, 'hurt');
@@ -1356,7 +1358,7 @@ export class Battle {
       const before = tgt.hp;
       const dealt = await this.hitWith(u, tgt, { mult: (ult.mult ?? 1.8) * 2, label: `★ ${ult.name}`, bonus, sure: true });
       this.mark(`${tag}! ${this.nm(tgt)}에게 ${dealt} 피해 (필중).`);
-      const back = Math.max(1, Math.min(Math.floor(u.maxHp / 2), Math.round(Math.min(dealt, before) * (ult.recoil ?? 1 / 3))));
+      const back = Math.max(1, Math.round(Math.min(Math.floor(u.maxHp / 2), Math.round(Math.min(dealt, before) * (ult.recoil ?? 1 / 3))) * (1 - (u.eqRecoil || 0))));
       const hb = u.hp;
       u.hp = Math.max(1, u.hp - back);
       this.pop(u, `-${hb - u.hp}`, 'hurt');

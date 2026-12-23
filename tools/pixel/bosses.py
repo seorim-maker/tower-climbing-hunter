@@ -682,7 +682,43 @@ def false_core():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core)
+def grey_coats():
+    """7장 과천 표본 보관실: 회색 코트 추격조 조장과 둘, 초록 고글, 은색 막대 끝의 회색 연기"""
+    s = SC.S['lab_freezer'](); s.t = dict(s.t, amb=.5)
+    for cx, k, lead in ((130, .8, False), (285, .8, False), (205, 1.0, True)):
+        b = s.poly([(cx - 22 * k, 96), (cx - 13 * k, 52), (cx - 15 * k, 40), (cx - 6 * k, 36), (cx + 6 * k, 36), (cx + 15 * k, 40), (cx + 13 * k, 52), (cx + 22 * k, 96)])
+        s.fill(b, hexc('6a6e74')); s.fill(b & (s.X > cx + 4), hexc('4a4e54')); s.fill(s.line([(cx, 40), (cx, 96)]) & b, hexc('3a3e44'))
+        for sg in (-1, 1): s.fill(s.line([(cx + sg * 14 * k, 42), (cx + sg * 20 * k, 62), (cx + sg * 16 * k, 72)], 2), hexc('5a5e64'))  # 팔
+        hy = 30 - 4 * k; s.fill(s.disc(cx, hy, 6 * k), hexc('3a3a40'))
+        s.fill(s.rect(cx - 7 * k, hy - 2 * k, cx + 7 * k, hy + 2 * k), hexc('1a1a1e')); s.glowfill(s.disc(cx - 3.5 * k, hy, 1.6 * k) | s.disc(cx + 3.5 * k, hy, 1.6 * k), hexc('5aff7a'), 1.2)
+        s.lamps.append((cx, hy, 26, hexc('5aff7a'), .35))
+        if lead:
+            s.fill(s.line([(cx + 14, 54), (cx + 34, 66)], 2), hexc('6a6e74')); s.fill(s.line([(cx + 34, 66), (cx + 56, 50)], 1), hexc('d8dce8'))
+            for i in range(6): s.fill(s.disc(cx + 58 + i * 3, 46 - i * 4, 3 + i), hexc('9a9ea4'), .45 - i * .05, lit=False)  # 회색 연기
+            s.fill(s.rect(cx - 6, hy + 4, cx - 2, hy + 5), hexc('f4f4f4')); s.fill(s.rect(cx - 2, hy + 4, cx + 2, hy + 5), hexc('1a1a1a'))  # 눈 밑 흑백 문신
+    s.fill((s.Y > 78) & (s.noise(10, 2, 2, seed=8) > .45), hexc('b8bcc2'), .3, lit=False)
+    return s
+
+
+def seoa_duel():
+    """7장 빗속 고가도로: 빛으로 비를 흩는 백은의 사수, 시위에 걸린 화살 셋"""
+    s = SC.S['overpass_rain'](); s.t = dict(s.t, amb=.62)
+    s.lamps = [l for l in s.lamps if not (abs(l[0] - 200) < 5 and abs(l[1] - 62) < 5)]
+    cx = 205
+    b = s.poly([(cx - 10, 92), (cx - 8, 52), (cx - 12, 46), (cx + 12, 46), (cx + 8, 52), (cx + 10, 92)])
+    s.fill(b, hexc('d8dce8')); s.fill(b & (s.X > cx + 3), hexc('a8b0c4')); s.fill(s.rect(cx - 10, 60, cx + 10, 62), hexc('8a96b8'))
+    s.fill(s.disc(cx, 38, 7), hexc('f0dcc8')); s.fill(s.disc(cx, 36, 7) & (s.Y < 37), hexc('2a2228')); s.fill(s.poly([(cx + 4, 34), (cx + 12, 46), (cx + 7, 46)]), hexc('2a2228'))  # 젖은 머리
+    bow = (np.abs(np.hypot(s.X - (cx - 30), s.Y - 50) - 30) < 1.2) & (s.X > cx - 6)
+    s.glowfill(bow, hexc('f4f8ff'), 1.3); s.fill(s.line([(cx - 4, 22), (cx - 4, 78)]), hexc('ffffff'), .8, lit=False)
+    for dy in (-6, 0, 6): s.glowfill(s.line([(cx - 4, 50 + dy), (cx - 60, 46 + dy * 2)]), hexc('ffffff'), 1.2)  # 화살 셋
+    for _ in range(120):  # 몸에 닿기 전에 흩어지는 빗방울
+        a = s.rng.uniform(0, 2 * np.pi); rr = s.rng.uniform(16, 30); x, y = cx + np.cos(a) * rr, 56 + np.sin(a) * rr * 1.3
+        s.glowfill(s.rect(x, y, x + 1, y + 1), hexc('f0f4ff'), .6)
+    s.lamps.append((cx - 30, 50, 70, hexc('e8f0ff'), .5))
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel)
 
 
 if __name__ == '__main__':

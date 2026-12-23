@@ -206,6 +206,23 @@ TH = {
  'lighthouse': dict(sky=[(0, '060c1a'), (34, '0e1a34'), (64, '1a3048'), (90, '2a4a50')], glow=(205, 20, 'ffe8a0', .25), moon=None, stars=90,
                     cloud=('0e1a2c', '3a6a5a'), haze='1e3440', amb=.58, ambc=(.85, .95, 1.05), lamp='ffd870', win='ffe8a0', sea=('040a14', '0e2030', '5a8a7a'),
                     b1='1e2a34', b2='161e28', b3='0c1018', ground='2a2e30', wall='3a4048', wall2='2a3038', floor='3a3a3a', ceil='141820', trim='c8a050'),
+ # ===== 20차 새 데모 Part 2 · 7장 (6월 장마 서울) =====
+ # 브레스트 새벽 비: 회청 새벽, 지평선만 엷은 분홍
+ 'brestdawn': dict(sky=[(0, '2a3448'), (36, '4a566a'), (66, '7a8494'), (84, 'b8a8a8'), (90, 'c8b0a8')], glow=(60, 70, 'f0c0b0', .2), moon=None, stars=0,
+                   cloud=('3a4456', '8a94a0'), haze='6a7484', amb=.7, ambc=(.9, .95, 1.06), lamp='ffd8a0', win='ffe0b0', rain=True,
+                   b1='4a5260', b2='3a4250', b3='262c38', ground='3a4048', wall='6a7078', wall2='50565e', floor='4a4e54', ceil='2a2e36', trim='3a5aa8'),
+ # 6월 서울 낮: 장마철 습한 흐린 하늘, 짙은 초록
+ 'june': dict(sky=[(0, '8a9cac'), (40, 'aab8c2'), (72, 'd2d8d8'), (90, 'e4e6e0')], glow=(120, 20, 'fffbe8', .22), moon=None, stars=0,
+              cloud=('a4b0b8', 'eef0ec'), haze='c4ccce', amb=.96, ambc=(.98, 1, 1), lamp='ffe8b0', win='e0ecf0',
+              b1='a8aaa8', b2='8c9098', b3='686c76', ground='8a8c8a', wall='e4e0d4', wall2='cac4b6', floor='a88a6a', ceil='eeeae2', trim='4d63ac'),
+ # 6월 서울 비 오는 밤: 검푸른 하늘, 젖은 노란 가로등
+ 'junenight': dict(sky=[(0, '080c1c'), (40, '141c34'), (70, '24304a'), (90, '34405a')], glow=(205, 70, 'c8d0ff', .12), moon=None, stars=0,
+                   cloud=('101828', '3a4660'), haze='2a3448', amb=.6, ambc=(.84, .9, 1.1), lamp='ffd890', win='ffe0a0', rain=True,
+                   b1='262c40', b2='1c2234', b3='121624', ground='1e2232', wall='3a3e52', wall2='2c3042', floor='3a3638', ceil='1a1c2a', trim='5a6a9a'),
+ # 6월 장마 저녁: 보랏빛 회색 구름 사이 주황 틈
+ 'junedusk': dict(sky=[(0, '3a3e5a'), (30, '6a6278'), (56, 'b8806a'), (76, 'e8a878'), (90, 'f4cc9c')], glow=(300, 64, 'ffb070', .38), moon=None, stars=0,
+                  cloud=('5a5670', 'e8a888'), haze='b08a80', amb=.84, ambc=(1.0, .9, .86), lamp='ffc070', win='ffd090',
+                  b1='5a5468', b2='48445a', b3='2e2c40', ground='5a5a62', wall='b8a49a', wall2='98847a', floor='6a6262', ceil='4a4050', trim='4d63ac'),
 }
 
 class Scene(Canvas):

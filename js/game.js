@@ -308,7 +308,7 @@ export function splitTalkLine(raw, npcName = '') {
 }
 
 // 20차: 게이지 변수의 상한 (장의 meter에 없을 때도 지킨다)
-const VAR_MAX = { att: 100, interest: 100 };
+const VAR_MAX = { att: 100, interest: 100, wanted: 100 };
 export class GameHost {
   // chapter: 챕터 데이터, chars: {host, guest} 캐릭터 데이터, dice: 공동 주사위, publish: 상태 알리기
   constructor(chapter, chars, dice, publish) {
@@ -526,6 +526,8 @@ export class GameHost {
         for (const k of by.know || []) p.know[k] = true;
         p.vars.ero = by.ero || 0;
         p.vars.over = 0;
+        Object.assign(p.vars, pre.vars || {}, by.vars || {});
+        if (by.equip) { p.equip = { ...emptyEquip(), ...structuredClone(by.equip) }; this.refreshMax?.(r); }
         for (const m of by.memos || []) p.memos.push({ ...m, day: pre.clock?.day || 3 });
         // 시작·중간 비밀 (아직 아무에게도 말하지 않은 상태)
         for (const nid of pre.secretsFrom || []) {
@@ -1354,7 +1356,7 @@ export class GameHost {
     // 건넬 물건은 마지막으로 말한 사람 기준 (talkHand가 그 사람에게 넣는다)
     const speaker = [...(st.log || [])].reverse().find((e) => e.kind === 'player')?.role || role;
     const hands = this.npcHands(speaker, npc);
-    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop, hands })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
+    Promise.resolve(this.npcAI({ npc, node, topics, log: st.log, partyNames, memory, scene: st.scene || null, shop, hands, day: ctx.day })).catch((e) => ({ fail: e?.message || '오류' })).then((ai) => {
       this.queue = this.queue.then(() => {
         if (!this.talkStillHere(role, st, node)) { this.aiBusy.delete(st); st.thinking = null; return this.emit(); }
         // 잠깐 끊긴 것이면 한 번 더 묻는다 (키가 없거나 거부된 건 다시 물어도 같다)
@@ -2475,6 +2477,14 @@ export class GameHost {
         if (s.joint?.node === p.at) s.joint = null;
       }
     }
+    // 예전 저장: 끝이던 장면이 이제는 다음 파트로 이어진다 (Part 1 끝 → 7장) → 함께 '계속'을 누를 수 있게 되돌린다
+    let reopen = null;
+    for (const r of ROLES) {
+      const p = s.players[r];
+      const node = this.node(p.at);
+      if (p.stage === 'end' && node && !node.end && node.next && !p.dead) { p.stage = 'wait'; reopen = p.at; }
+    }
+    if (reopen) { s.over = null; if (s.joint?.node === reopen) s.joint = null; }
     const fighting = s.battle && !s.battle.over;
     const closing = s.battle && s.battle.over;
     if (!fighting && !closing) { s.phase = null; if (s.battle) s.battle = null; }
@@ -2491,6 +2501,7 @@ export class GameHost {
       j.done = {};
     }
     this.s = s;
+    if (reopen) this.tryStartJoint(reopen);
     // 눈금을 바꾼 예전 저장: 최대치를 새로 계산하고 남은 비율은 그대로
     for (const r of ROLES) {
       const p = s.players[r];

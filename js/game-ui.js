@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -128,17 +128,12 @@ const SCENE_RULES = [
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
   ]),
-  // 19차 Part 4 (10~13장)
-  [/가슴 안쪽/, 'heart_table', 'c10'], [/대합실|지휘소/, 'tower_lobby', 'c10'], [/의료원/, 'hospital', 'c10'], [/한 숟가락/, 'hansukgarak', 'c10'], [/적철의 모루/, 'forge', 'c10'],
-  [/대합실 지붕/, 'snow_stairs', 'c11'], [/여섯 번째 층참/, 'stair_marble', 'c11'], [/일곱 번째 층참|74층 문 앞/, 'stair_top', 'c11'], [/층참|계단 중턱/, 'stair_landing', 'c11'],
-  ...['c12', 'c13'].flatMap((c) => [
-    [/상석 아래/, 'under_table', c], [/상석/, 'false_kings', c], [/주방/, 'banquet_kitchen', c], [/연회장/, 'banquet_hall', c], [/한 숟가락/, 'hansukgarak', c], [/대합실/, 'tower_lobby', c],
-  ]),
-  // 18차 Part 3 서울 12월 (7~9장에서만)
-  ...['c7', 'c8', 'c9'].flatMap((c) => [
-    [/국장실/, 'jaemin_office', c], [/대회의실/, 'conf_room', c], [/백색실|지하 6층/, 'white_room', c], [/대합실/, 'tower_lobby', c],
-    [/보세 창고/, 'warehouse', c], [/첫눈 축제|여의도 한강공원/, 'festival', c], [/거짓된 식탁|무너진 식탁|여의도와 마포대교/, 'false_table_river', c],
-    [/의료원/, 'hospital', c], [/적철의 모루/, 'forge', c], [/한 숟가락/, 'hansukgarak', c],
+  // 20차 새 데모 Part 2 · 7장 (6월 장마 서울)
+  ...['c7'].flatMap((c) => [
+    [/브레스트/, 'brest_airfield', c], [/전용기|착륙 접근/, 'plane_cabin', c], [/화물 터미널/, 'cargo_tunnel', c], [/원격 주기장|관제탑/, 'runway_dome', c],
+    [/구읍뱃터/, 'harbor_alley', c], [/사자후 길드 지하/, 'guild_cellar', c], [/표본 보관실/, 'lab_freezer', c], [/배수로|승합차/, 'van_night', c],
+    [/마포 투룸 · 부엌/, 'mapo_kitchen', c], [/마포 투룸 골목/, 'mapo_rain', c], [/쇠뿔 공방/, 'forge', c], [/하역장/, 'loading_dock', c], [/구 전산실/, 'server_room', c],
+    [/고가도로/, 'overpass_rain', c], [/베이스캠프 광장/, 'plaza_stage', c], [/국장실/, 'jaemin_office', c], [/의료원/, 'clinic', c], [/판도라/, 'auction_hall', c], [/서울/, 'seoul_june', c],
   ]),
   // 17차 Part 2 카이로 · 망각의 모래미궁 (서울 규칙보다 먼저: '시장'·'호텔' 등이 겹친다)
   [/1층|둥근 쉼터/, 'sand_corridor'], [/거울 회랑/, 'mirror_corridor'], [/서고/, 'scribe_library'], [/숙성실/, 'ripening_room'], [/석판의 방/, 'tablet_room'], [/시식실|최심부/, 'tasting_room'],
@@ -161,7 +156,7 @@ function sceneArt(node) {
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
 // 이야기 변수 이름 (결과 표시용). '_'로 시작하는 변수는 숨긴다
 const VAR_OWNER = { att: 'minseok', interest: 'iheon' };
-const VAR_NAMES = { att: '차민석 주목도', interest: '도이헌 흥미도', memory: '기억 해금', seal: '봉인 해제' };
+const VAR_NAMES = { att: '차민석 주목도', interest: '도이헌 흥미도', memory: '기억 해금', seal: '봉인 해제', wanted: '수배도' };
 export const FACES = {"진태오": "taeo", "태오": "taeo", "서유진": "yujin", "유진": "yujin", "백도현": "baek", "알렉산드르 코르네예프": "alex", "알렉산드르": "alex", "송만석": "song", "차린": "charin", "도재민": "jaemin", "리안 드 발루아": "rian", "리안": "rian", "강하늘": "haneul", "권우진": "woojin", "라일라 하산": "layla", "라일라": "layla", "카림 엘사예드": "karim", "카림": "karim", "마르셀 오베르": "aubert", "오베르": "aubert", "우은서": "eunseo", "오승철": "oh", "함대근": "ham", "서도윤": "doyun", "한상우": "hansangwoo", "문성호": "moonsh", "드미트리 볼코프": "volkov", "볼코프": "volkov", "도윤": "doyun", "차민석": "minseok", "민석": "minseok", "도이헌": "iheon", "이헌": "iheon", "박철민": "parkcm", "박철민 국장": "parkcm", "윤다은": "daeun", "서지혜": "jihye", "서지혜 과장": "jihye", "마종수": "jongsu", "한서아": "seoa", "오태성": "ohtaesung", "오태성 원장": "ohtaesung", "마커스 베인": "marcus", "마커스": "marcus", "진소하": "soha", "곽진호": "jinho", "리암 오코너": "liam", "리암": "liam", "무면의 선지자": "liam", "송기철": "songkc", "하연우": "yeonwoo", "하연우 총지배인": "yeonwoo", "진도겸": "dogyeom", "강무혁": "muhyuk", "백선호": "seonho", "오진태": "jintae", "엘레나 로스": "elena", "엘레나": "elena", "잭슨 콜": "jackson", "잭슨": "jackson", "아미라 알-만수르": "amira", "아미라": "amira", "빅토르 볼코프": "viktor", "빅토르": "viktor", "은가": "nga", "붉은 사자": "nga", "최영진": "choiyj", "최영진 본부장": "choiyj", "김유리": "yuri", "박대성": "daesung", "류웨이밍": "weiming", "클레르 드 몽포르": "claire", "클레르": "claire"};
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)

@@ -29,7 +29,7 @@ export const SLOT_NAMES = { weapon: '무기', acc: '장신구', armor: '방어�
 export const SLOT_N = { weapon: 1, acc: 3, armor: 2 };
 export const FX_NAMES = { hit: '명중', dmg: '피해', range: '사거리', move: '이동', defense: '방어', mdef: '정신 방어', hp: '최대 체력', mp: '최대 MP', check: '판정' };
 export function fxText(fx = {}) {
-  return Object.entries(fx).filter(([, v]) => v).map(([k, v]) => (k === 'dmg' ? `피해 +${Math.round(v * 100)}%` : `${FX_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`)).join(' · ');
+  return Object.entries(fx).filter(([, v]) => v).map(([k, v]) => (k === 'dmg' ? `피해 +${Math.round(v * 100)}%` : k === 'recoil' ? `반동 -${Math.round(v * 100)}%` : `${FX_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`)).join(' · ');
 }
 export function emptyEquip() { return { weapon: null, acc: [null, null, null], armor: [null, null] }; }
 export function equippedIds(p) {
