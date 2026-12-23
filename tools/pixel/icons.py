@@ -1874,6 +1874,60 @@ KKGGgGGK.KGGwGKK
 ...wwwwwwwwww...
 ................
 """),
+"zeroPact": ({'W': 'f8f4e8', 'w': 'dcd4c0', 'k': '8a8478', 'R': 'c8383a', 'r': '8a2024', 'B': '3a5a9a', 'Y': 'e0b050'}, """
+................
+..WWWWWWWWWWWw..
+..WYYYYYYYYYWw..
+..WWWWWWWWWWWw..
+..WkkkkkkkkkWw..
+..WWWWWWWWWWWw..
+..WkkkkkkkWWWw..
+..WWWWWWWWWWWw..
+..WkkkkkkkkkWw..
+..WWWWWWWWWWWw..
+..WBBWWWWRRRWw..
+..WWBBWWRrrrRw..
+..WBBWWWRrWrRw..
+..WWWWWWRrrrRw..
+..wwwwwwwRRRww..
+................
+"""),
+"nameClause": ({'W': 'f0e8d4', 'w': 'c8bca0', 'k': '5a5248', 'S': 'd8b078', 's': 'a87c48', 'G': 'e8c860'}, """
+................
+....WWWWWWWWw...
+...WkkWkkkWWw...
+...WWWWWWWWWw...
+...WkkkWkkWWw...
+..SSSSSSSSSSSs..
+..SkkSkkkSkkSs..
+..SSSSSSSSSSSs..
+..SkkkSkkSSSSs..
+..SSSSSSSSSSSs..
+..SkkSkkkSkkSs..
+..SSSSSSSSSSSs..
+..SkkkSSSSGGSs..
+..SSSSSSSSGGSs..
+..ssssssssssss..
+................
+"""),
+"returnLine": ({'S': 'e4e8f0', 's': 'a8b0c0', 'd': '6a7284', 'O': 'ff9a4a', 'Y': 'ffd880'}, """
+................
+.....ssssss.....
+....sSSSSSSs....
+...sSdSSSSdSs...
+..sSSSddddSSSs..
+..sSSsSSSSsSSs..
+..sSdSSSSSSdSs..
+..sSSddddddSSs..
+..sSSSSSSSSSSs..
+..sSdSSSSSSdSs..
+...sSddddddSs...
+....sSSSSSSss...
+.....ssssss.ss..
+.............sS.
+............OsY.
+............YOO.
+"""),
 }
 
 def hx(h): return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))

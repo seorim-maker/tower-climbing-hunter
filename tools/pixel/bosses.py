@@ -817,7 +817,31 @@ def oh_forger():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger)
+def sky_legion():
+    """10장 뉴욕 탑 78층: 찢어진 하늘에서 쏟아지는 떼. 날개·턱·창다리가 구름처럼 뭉친 한 덩어리, 속에 켜진 눈들"""
+    s = SC.S['ny78_ruin'](); s.t = dict(s.t, amb=.66)
+    r = np.random.default_rng(101); cx = 205
+    cloud = ((s.X - cx) / 120) ** 2 + ((s.Y - 40) / 30) ** 2 + (s.noise(12, 8, 3, seed=5) - .5) * 1.5 < 1
+    s.fill(cloud, hexc('140a12'), lit=False); s.fill(cloud & (s.noise(5, 3, 2, seed=6) > .58), hexc('3a1820'), lit=False)
+    for _ in range(70):  # 가장자리의 날개
+        a = r.uniform(0, 2 * np.pi); x, y = cx + np.cos(a) * r.uniform(90, 140), 40 + np.sin(a) * r.uniform(20, 36); w = r.uniform(4, 9)
+        for sg in (-1, 1): s.fill(s.poly([(x, y), (x + sg * w, y - w * .6), (x + sg * w * .7, y + 1)]), hexc('1e0e16'), lit=False)
+    for k in range(13):  # 창 같은 다리
+        x = cx - 96 + k * 16 + r.uniform(-4, 4); y = 58 + r.uniform(-4, 6)
+        pts = [(x, y - 14), (x + r.uniform(-8, 8), y + 6), (x + r.uniform(-6, 6), y + 26)]
+        s.fill(s.line(pts, 2), hexc('241018'), lit=False); s.fill(s.line([(pts[1][0] + 1, pts[1][1]), (pts[2][0] + 1, pts[2][1])]), hexc('8a3a34'), .7, lit=False)
+    for x0, y0, w in ((cx, 48, 34), (cx - 66, 40, 18), (cx + 70, 38, 20)):  # 턱
+        s.fill(s.poly([(x0 - w, y0 - 6), (x0 + w, y0 - 6), (x0 + w * .6, y0 + 10), (x0 - w * .6, y0 + 10)]), hexc('5a1418'), lit=False)
+        for i in range(int(w / 3)):
+            xx = x0 - w + 3 + i * 6
+            s.fill(s.poly([(xx, y0 - 6), (xx + 4, y0 - 6), (xx + 2, y0 + 1)]), hexc('e8d8c8'), lit=False); s.fill(s.poly([(xx * .7 + x0 * .3, y0 + 10), (xx * .7 + x0 * .3 + 3, y0 + 10), (xx * .7 + x0 * .3 + 1.5, y0 + 4)]), hexc('c8b4a4'), lit=False)
+    for _ in range(46):  # 켜진 눈들
+        x, y = cx + r.normal(0, 50), 28 + r.normal(0, 9)
+        if ((x - cx) / 112) ** 2 + ((y - 40) / 26) ** 2 < 1: s.glowfill(s.rect(int(x), int(y), int(x) + 2, int(y) + 1), hexc('ffb040'), 1.1)
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger, sky_legion)
 
 
 if __name__ == '__main__':

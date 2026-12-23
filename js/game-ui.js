@@ -79,7 +79,7 @@ const ARTS = {
 };
 
 // 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
-const PX_ART = new Set(['banquet_hall', 'ending_dawn']);
+const PX_ART = new Set(['banquet_hall', 'ending_dawn', 'ny78_sewn']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
 // 날씨별 하늘 아이콘 (낮 / 저녁 / 밤)
 const WEATHER = {
@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'sky_legion', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -127,6 +127,11 @@ const SCENE_RULES = [
     [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
+  // 20차 새 데모 Part 2 · 10장 (서울 백탑 국제회의장, 뉴욕 탑 78층)
+  ...['c10'].flatMap((c) => [
+    [/주차장/, 'parking_b3', c], [/회의장 입구/, 'summit_gate', c], [/회의장 복도/, 'summit_lounge', c], [/국제회의장/, 'summit_hall', c], [/워프 게이트/, 'warp_root', c],
+    [/하얀 틈/, 'ny78_rift', c], [/78층/, 'ny78_ruin', c], [/77층/, 'ny_morning', c], [/전용기/, 'plane_cabin', c], [/지휘실/, 'war_world', c], [/서울/, 'ring_day', c],
   ]),
   // 20차 새 데모 Part 2 · 9장 (S급 게이트의 밤, 백색의 첨탑, 하늘의 흰 고리)
   ...['c9'].flatMap((c) => [

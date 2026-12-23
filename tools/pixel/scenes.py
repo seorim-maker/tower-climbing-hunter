@@ -3041,6 +3041,170 @@ def ring_night():
     for x in (60, 180, 330): s.lamp(x, 68, 30, .8)
     return s
 
+# ---------------------------------------------------------------- 22차 Part 2 · 10장 (일곱 기둥의 정상회담, 뉴욕 탑 78층)
+# 색 원칙: 서울은 맑은 파랑과 흰 대리석(summitday), 78층은 붉은 폐허(ny78red), 돌아온 아침은 구리빛(nymorning)
+@scene
+def summit_gate():
+    s = Scene('summitday', 3001); s.sky(horizon=60, cloud_y=(20, 40))
+    white_ring(s, 205, 22, 250, 26, .7, 1.2)
+    s.skyline(62, 40, 3001, .55, 'b2', .1, wins=6); white_tower(s, 346, 12, -4, 62, .3)
+    s.fill(s.rect(0, 62, W, 72), s.vgrad([(62, hexc('88b0cc')), (72, hexc('6c98b8'))]), lit=False)  # 한강
+    s.fill(s.rect(0, 72, W, H), hexc('d0d4dc')); s.fill(s.rect(0, 72, W, 73), hexc('f4f6fa'))
+    dome = (((s.X - 180) / 92) ** 2 + ((s.Y - 70) / 48) ** 2 < 1) & (s.Y < 70)
+    s.fill(dome, s.vgrad([(20, hexc('d8ecf8')), (70, hexc('90b8d4'))]))
+    for k in range(-4, 5): s.fill(dome & (np.abs(s.X - 180 - k * 20 * np.sqrt(np.clip(1 - ((s.Y - 70) / 48) ** 2, 0, 1))) < .7), hexc('f8fafc'))
+    for y in (34, 46, 58): s.fill(dome & (np.abs(s.Y - y) < .6), hexc('f8fafc'))
+    s.fill(s.rect(80, 68, 280, 74), hexc('eef0f4')); s.fill(s.rect(162, 52, 198, 74), hexc('26344e')); s.glowfill(s.rect(165, 55, 195, 74), hexc('ffe8b8'), .5)
+    s.fill(s.poly([(168, 74), (192, 74), (232, H), (128, H)]), hexc('b03038')); s.fill(s.line([(168, 74), (128, H)]) | s.line([(192, 74), (232, H)]), hexc('e0b050'))  # 붉은 융단
+    for i, x in enumerate((60, 84, 108, 252, 276, 300, 324)):  # 깃대 (나라 이름 없는 색 깃발)
+        s.fill(s.rect(x, 40, x + 1, 80), hexc('8a92a2')); s.fill(s.poly([(x + 1, 41), (x + 13, 43), (x + 1, 49)]), hexc(['c04a4a', '3a6ab0', 'e0b040', '3a9a6a', 'f0f0f0', '8a5ab0', 'e08040'][i]))
+    s.people([(x, 88, 1.4) for x in (132, 118, 104, 230, 244, 258)], col='26304a')  # 의장대
+    s.people([(x, 97, 1.5) for x in (30, 48, 66, 318, 338, 360, 384)], col='2a2a34')  # 기자들
+    for x in (48, 338, 384): s.glowfill(s.disc(x + 4, 84, 1.3), hexc('ffffff'), 1.0)
+    return s
+
+def dome_glass(s, x0, x1, y1, tower_x=205):
+    m = s.rect(x0, 0, x1, y1)
+    s.fill(m, s.vgrad([(0, hexc('5a94cc')), (y1, hexc('cfe4f0'))]), lit=False)
+    keep = s.rgb.copy()
+    white_ring(s, 205, 16, 210, 20, .8, 1.2); white_tower(s, tower_x, 12, -4, y1, .3)
+    s.rgb[~m] = keep[~m]
+    for k in range(int((x1 - x0) / 30) + 1): s.fill(s.rect(x0 + k * 30, 0, x0 + k * 30 + 1, y1), hexc('f0f4f8'))
+
+def holo(s, x, y, k=1.0):
+    h = 15 * k
+    m = s.poly([(x - 4 * k, y), (x - 3 * k, y - h * .7), (x + 3 * k, y - h * .7), (x + 4 * k, y)]) | s.disc(x, y - h * .85, 2.4 * k)
+    s.glowfill(m & (s.Y.astype(int) % 3 > 0), hexc('6ac0ff'), .8)
+
+@scene
+def summit_hall():
+    s = Scene('summitday', 3011); s.indoor = True; s.fill(np.ones((H, W), bool), hexc('d8dce6'))
+    dome_glass(s, 40, 371, 48)
+    s.fill(s.rect(0, 46, W, 60), hexc('e8ebf2')); s.fill(s.rect(0, 46, W, 48), hexc('b0b8cc'))
+    s.fill(s.rect(0, 0, 40, 60) | s.rect(371, 0, W, 60), hexc('c0c6d6'))
+    s.people([(x, 60, 1.05) for x in range(16, 400, 17)], col='3a4258')  # 벽을 두른 헌터들
+    for x in (50, 84, 322, 356, 152, 258): holo(s, x, 62, 1.1)
+    s.fill(s.rect(0, 60, W, H), hexc('b8bece')); s.fill(s.rect(0, 60, W, H) & (((s.X + s.Y * 2).astype(int) % 40) < 1), hexc('a4acc0'))
+    tab = ((s.X - 205) / 170) ** 2 + ((s.Y - 82) / 17) ** 2; s.fill((tab < 1) & (s.Y < H), hexc('4a3a34'))
+    s.fill((((s.X - 205) / 170) ** 2 + ((s.Y - 80) / 17) ** 2) < 1, hexc('7a5a48'))
+    inner = ((s.X - 205) / 128) ** 2 + ((s.Y - 80) / 11) ** 2 < 1; s.fill(inner, hexc('b8bece')); s.glowfill(inner & (((s.X - 205) / 70) ** 2 + ((s.Y - 80) / 6) ** 2 < 1), hexc('5a90d0'), .5)
+    for i, a in enumerate(np.linspace(np.pi * 1.05, np.pi * 1.95, 9)):  # 원탁 뒤쪽 자리
+        x, y = 205 + np.cos(a) * 168, 80 + np.sin(a) * 17
+        if i != 4: s.people([(x, y + 2, 1.3)], col=['2a3044', '5a2a2a', '2a4a3a', '4a4a54'][i % 4])
+    for i in range(8): s.fill(s.disc(160 + i * 13, 80 + (i % 2) * 3 - 1, 1.6), hexc('e03028' if i != 3 else 'ffffff'), lit=False)  # 여덟 점
+    s.people([(188, 99, 1.8), (222, 99, 1.8)], col='141824')  # 정북쪽 자리의 두 사람 (뒷모습)
+    return s
+
+@scene
+def summit_lounge():
+    s = Scene('summitday', 3021); s.indoor = True; s.fill(np.ones((H, W), bool), hexc('e4e8f0'))
+    dome_glass(s, 24, 387, 62, tower_x=290)
+    s.fill(s.rect(0, 60, W, 66), hexc('f4f6fa')); s.fill(s.rect(0, 65, W, 67), hexc('a8b0c4'))  # 창턱
+    s.fill(s.rect(0, 67, W, H), hexc('b4bacb')); s.fill(s.rect(0, 84, W, 92), hexc('8a3a40')); s.fill(s.rect(0, 84, W, 85) | s.rect(0, 91, W, 92), hexc('d8b060'))
+    s.people([(x, 66, 1.3) for x in (48, 66, 84, 102, 134, 152, 170)], col='3a4258')
+    for x in (54, 72, 90, 140, 158): s.fill(s.rect(x, 60, x + 6, 63), hexc('2a2420')); s.fill(s.rect(x + 1, 60, x + 5, 61), hexc('e8c860'))  # 도시락
+    s.people([(352, 78, 1.7)], col='4a3a50')  # 창가에 혼자 선 사람
+    s.fill(s.rect(330, 58, 340, 61), hexc('2a2420'))
+    s.people([(214, 98, 1.7), (234, 98, 1.7)], col='1a2030')
+    return s
+
+@scene
+def warp_root():
+    s = Scene('gatenight', 3031); s.indoor = True; s.fill(np.ones((H, W), bool), s.vgrad([(0, hexc('12141f')), (70, hexc('262c3e')), (H, hexc('1a1e2c'))]))
+    s.fill(s.noise(22, 8, 3, seed=31) > .56, hexc('3a4256'), .5)
+    r = np.random.default_rng(3031)
+    for k in range(12):  # 탑의 흰 뿌리
+        x = r.integers(0, W); pts = [(x, 0)]
+        for j in range(5): x += r.normal(0, 9); pts.append((x, (j + 1) * 15))
+        s.fill(s.line(pts, 2), hexc('c8ccd6'), .55)
+    for rr, k in ((40, .25), (33, .5), (25, .9)):
+        m = (((s.X - 205) / rr) ** 2 + ((s.Y - 44) / (rr * .95)) ** 2 < 1) & (s.Y < 80); s.glowfill(m, hexc('dce8ff') * (.4 + k * .6), .5 * k)
+    s.glowfill((((s.X - 205) / 15) ** 2 + ((s.Y - 46) / 20) ** 2 < 1), hexc('ff8a5a'), .8)  # 저쪽 끝의 붉은 하늘
+    ring = (np.abs(np.hypot((s.X - 205) / 42, (s.Y - 44) / 40) - 1) < .05) & (s.Y < 81); s.fill(ring, hexc('e8ecf4'))
+    s.fill(s.rect(0, 80, W, H), hexc('2a3042')); s.fill(s.rect(150, 80, 260, 82), hexc('d8dce8'))
+    s.lamps.append((205, 46, 190, hexc('dce8ff'), 1.0))
+    s.people([(x, 84, 1.5) for x in (30, 52, 74, 96, 118, 140, 270, 292, 314, 336, 358, 380)], col='10131e')  # 문턱에 손을 얹은 사람들
+    s.fill(s.line([(142, 74), (164, 62)]) | s.line([(268, 74), (246, 62)]), hexc('10131e'))
+    s.people([(194, 99, 1.8), (216, 99, 1.8)], col='080a12')
+    return s
+
+def tilted(s, x, w, top, base, lean, col, seed):
+    m = s.poly([(x, base), (x + lean, top), (x + lean + w, top + 5), (x + w, base)])
+    s.fill(m, s.C(col)); s.fill(m & (s.noise(3, 3, 1, seed=seed) > .72) & (s.Y.astype(int) % 5 < 2), hexc('ffb060'), .25)
+    s.fill(m & (s.X > x + lean * .5 + w * .7), s.C('b3'), .5)
+    return m
+
+def ny78_city(s, seed, torn=True):
+    s.sky(horizon=70, cloud_y=(16, 34))
+    if torn:
+        gate_tear(s, 215, 12, 86, 11, seed, .9, falls=False)
+        r = np.random.default_rng(seed)
+        for _ in range(230):  # 쏟아지는 떼
+            t = r.random(); x = 215 + r.normal(0, 40 + 60 * t); y = 14 + t * 46
+            s.fill(s.line([(x - 2, y - 1), (x, y), (x + 2, y - 1)]), hexc('140a10'), .85, lit=False)
+    else:
+        s.glowfill(s.line([(20, 16), (110, 11), (205, 14), (300, 9), (396, 15)]), hexc('ffffff'), 1.0)  # 꿰맨 자국
+        for x in range(24, 396, 9): s.fill(s.rect(x, 9, x + 1, 19), hexc('fbfbfa'), .8, lit=False)
+    s.skyline(72, 34, seed, .5, 'b2', .3, wins=8)
+    for i, (x, w, top, lean) in enumerate(((8, 26, 14, 12), (52, 20, 30, -8), (92, 22, 24, 9), (284, 24, 20, -12), (326, 20, 34, 8), (364, 30, 12, -10))): tilted(s, x, w, top, 76, lean, 'b1', seed + i)
+    s.ground(74); s.fill(s.rect(0, 74, W, H) & (s.noise(8, 3, 2, seed=seed) > .6), hexc('1c1016'), .5)
+    for i in range(5): s.fill(s.rect(150 - i * 5, 76 + i * 3, 262 + i * 5, 79 + i * 3), hexc(['8a6a62', '7a5c56'][i % 2]))  # 도서관 계단
+    for x in range(160, 256, 14): s.fill(s.rect(x, 50, x + 5, 76), hexc('8a6a62')); s.fill(s.rect(x + 3, 50, x + 5, 76), hexc('5a4040'))
+    s.fill(s.poly([(150, 50), (262, 50), (240, 41), (190, 44)]), hexc('7a5c56'))
+    for x, sg in ((132, 1), (280, -1)):  # 돌사자
+        s.fill(s.rect(x - 9, 84, x + 9, 91), hexc('5a4644')); s.fill(s.poly([(x - 8, 84), (x - 7 , 77), (x + 6, 77), (x + 8, 84)]), hexc('a08a80')); s.fill(s.disc(x + sg * 6, 74, 4), hexc('a08a80')); s.fill(s.disc(x + sg * 7, 74, 1), hexc('4a3634'))
+
+@scene
+def ny78_ruin():
+    s = Scene('ny78red', 3041); ny78_city(s, 3041)
+    s.people([(184, 90, 1.2), (196, 91, 1.2), (222, 91, 1.2), (234, 90, 1.2)], col='1a1014')
+    s.people([(208, 95, 1.7)], col='2a1a18'); s.fill(s.line([(203, 82), (190, 77)]) | s.line([(213, 82), (226, 77)]), hexc('2a1a18'))  # 앞을 막은 팔
+    s.glowfill(s.disc(190, 75, 2), hexc('ffe8a0'), 1.8); s.lamps.append((190, 75, 60, hexc('ffd070'), 1.0))  # 촛불만 한 태양
+    return s
+
+@scene
+def ny78_sewn():
+    s = Scene('ny78red', 3051); s.t = dict(s.t, amb=.82); ny78_city(s, 3051, torn=False)
+    s.people([(182, 88, 1.2), (194, 89, 1.2), (224, 89, 1.2), (236, 88, 1.2)], col='1a1014')
+    s.people([(262, 92, 1.3)], col='2a1a18')  # 돌사자에 기댄 사람
+    s.people([(196, 99, 1.8), (218, 99, 1.8)], col='0e0a10')
+    return s
+
+@scene
+def ny78_rift():
+    s = Scene('ny78red', 3061); s.t = dict(s.t, amb=.6); ny78_city(s, 3051, torn=False)
+    for k in range(5): s.fill(s.poly([(203 + k, 12), (207 - k * .4, 12), (226 - k * 3, 92), (184 + k * 3, 92)]), hexc('ffe8e0'), .09, lit=False)  # 한 줄 내려온 하얀 빛
+    s.glowfill(s.disc(205, 13, 3), hexc('ffffff'), 1.8); s.lamps.append((205, 20, 70, hexc('f0f4ff'), .8))
+    b = s.poly([(196, 82), (199, 58), (196, 52), (214, 52), (211, 58), (214, 82)]); s.fill(b, hexc('5a6070'), lit=False); s.fill(b & (s.X > 205), hexc('3e4454'), lit=False); s.fill(s.line([(205, 54), (205, 82)]), hexc('2a2e3a'), lit=False)  # 빛 속의 그림자
+    s.fill(s.disc(205, 46, 5), hexc('c8a890'), lit=False); s.fill(s.disc(205, 46, 5) & (s.X < 205), hexc('fbfbfa'), lit=False); s.fill(s.disc(205, 43, 5) & (s.Y < 43), hexc('6a4030'), lit=False)
+    s.glowfill(s.rect(207, 46, 208, 47), hexc('6ae08a'), 1.0)
+    s.people([(170, 99, 1.8), (240, 99, 1.8)], col='0e0a10')
+    return s
+
+@scene
+def ny_morning():
+    s = Scene('nymorning', 3071); s.indoor = True; s.sky(horizon=70, cloud_y=(18, 34))
+    s.glowfill(s.disc(300, 42, 6), hexc('fff4d0'), 1.6)
+    s.skyline(74, 42, 3071, .55, 'b2', .35, wins=30); s.fill(s.rect(0, 74, W, 80), s.vgrad([(74, hexc('e0a870')), (80, hexc('b88460'))]), lit=False)  # 구리색 강
+    s.skyline(84, 62, 3072, .25, 'b1', .3, wins=60)
+    r = np.random.default_rng(3071)
+    for _ in range(70): x, y = r.integers(0, W), r.integers(80, 88); s.glowfill(s.rect(x, y, x + 1, y + 1), hexc('ffffff'), .9)  # 손전등
+    s.fill(s.rect(0, 88, W, H), hexc('4a423e')); s.fill(s.rect(0, 87, W, 88), hexc('8a7a70')); s.fill(s.rect(0, 0, W, 4), hexc('4a423e'))
+    for x in (0, 100, 202, 304, 406): s.fill(s.rect(x, 0, x + 4, 88), hexc('4a423e'))
+    s.fill(s.rect(12, 50, 36, 92), hexc('b03a3a')); s.fill(s.rect(15, 54, 33, 74), hexc('ffe8c0')); s.fill(s.rect(15, 54, 33, 74) & (s.X.astype(int) % 5 < 3) & (s.Y.astype(int) % 7 < 5), hexc('5a90c0'), .8)  # 자판기
+    s.fill(s.rect(150, 90, 262, 94), hexc('8a6a50')); s.fill(s.rect(156, 94, 160, H) | s.rect(252, 94, 256, H), hexc('2a2422'))
+    s.people([(190, 94, 1.7), (222, 94, 1.7)], col='1c1820')
+    return s
+
+@scene
+def war_world():
+    s = war_room(); scr = s.rect(60, 12, 350, 60); s.fill(scr, hexc('0c1830'), lit=False)
+    land = s.noise(16, 9, 2, seed=77) > .55; s.fill(scr & land, hexc('1e3a5a'), .9, lit=False)  # 세계 지도
+    for i, (x, y) in enumerate(((110, 30), (268, 32), (284, 28), (210, 24), (300, 50), (196, 36), (190, 46), (164, 24))):
+        s.fill(s.disc(x, y, 2.4), hexc('ffffff' if i == 2 else 'ff4a30'), lit=False)
+        for k in range(3): s.fill(s.rect(x + 5, y - 3 + k * 2, x + 15, y - 2 + k * 2), hexc('a8c8f0'), .8, lit=False)  # 이름표
+    return s
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, f in S.items():
