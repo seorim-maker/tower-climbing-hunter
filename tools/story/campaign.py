@@ -26,7 +26,7 @@ if 'c7' in CH:
         "vars": {"memory": 3},
         "secretsFrom": ["m01", "i01"],
         "by": {
-            "minseok": {"gold": 1800, "items": {"logHalf": 1, "whiteShard": 1, "sampleKit": 1, "potion": 2},
+            "minseok": {"gold": 1800, "items": {"tuneRing": 1, "logHalf": 1, "whiteShard": 1, "sampleKit": 1, "potion": 2},
                         "equip": {"acc": ["bufferWatch", None, None]},
                         "vars": {"att": 45, "seal": 1},
                         "know": ["watchLock", "signMatch", "yuriNote", "parkDrawer", "nyBurn", "elenaSigned", "shardTwo", "ohCairo"],

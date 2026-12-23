@@ -2480,6 +2480,13 @@ export class GameHost {
     if (s.auctionLive?.state === 'run') s.auctionLive = null;
     if (s.gateRun && !s.battle) s.gateRun = null;
     for (const r of ROLES) { const p = s.players[r]; p.cond = p.cond || 'normal'; }
+    // 예전 저장: 2장 쇠뿔 공방에서 조율 반지를 돌려받지 못했다 → 넣어 준다 (7장에서 시계에 앉힌 뒤라면 그 시계가 반지다)
+    for (const r of ROLES) {
+      const p = s.players[r];
+      if (p.charId !== 'minseok' || p.dead || !p.clockDone?.c2_02m || p.at === 'c2_02m' || p.clockDone?.c7_16 || !this.ch.items?.tuneRing || heldItems(p).tuneRing > 0) continue;
+      p.items.tuneRing = 1;
+      (p.journal ||= []).push({ k: 'sys', t: '마종수에게 돌려받은 「조율 반지」를 인벤토리에 넣어 두었다.' });
+    }
     // 예전 저장: 쇠뿔 공방(7장)에서 다른 것을 고르면 마종수의 장비를 못 받았는데 마종수는 줬다고 말한다 → 빠졌으면 넣어 준다
     for (const r of ROLES) {
       const p = s.players[r];
