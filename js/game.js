@@ -635,6 +635,7 @@ export class GameHost {
       case 'title': return this.onMainTitle(role, a.t);
       case 'b-decl':
       case 'b-share':
+      case 'b-alert':
       case 'b-undo':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);

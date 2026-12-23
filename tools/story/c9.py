@@ -53,8 +53,8 @@ def deploy_node(nid, f, nxt, first=False):
     chs = []
     for cid, a in ALLY.items():
         fit = f in a["fit"]
-        line = (f"최영진이 배치표 ‘{fr}’ 칸에 ‘{a['who']}’를 적는다. ‘맞는 자리다.’" if fit else
-                f"최영진이 배치표 ‘{fr}’ 칸에 ‘{a['who']}’를 적는다. 잠깐 펜이 멈춘다. ‘…버틸 거다. 맞는 자리는 아니지만.’")
+        line = (f"최영진이 배치표 ‘{fr}’ 칸에 ‘{a['who']}’을(를) 적는다. ‘맞는 자리다.’" if fit else
+                f"최영진이 배치표 ‘{fr}’ 칸에 ‘{a['who']}’을(를) 적는다. 잠깐 펜이 멈춘다. ‘…버틸 거다. 맞는 자리는 아니지만.’")
         chs.append({"id": cid, "label": f"{a['label']}을(를) {fr}에 세운다",
                     "if": {"all": [{"flag": f"ally_{a['k']}"}, {"noFlag": f"dep_{a['k']}"}]},
                     "narr": f"{{me}}은(는) {fr}에 {a['who']}을(를) 세우기로 했다.",

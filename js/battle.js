@@ -353,6 +353,8 @@ export class Battle {
       law: null, lawNext: null, lawIdx: 0,
       // 20차: 갈라진 시야 — 동료 선언이 보이지 않고(blind), 라운드마다 감각 신호 하나만 보낸다(signals)
       blind: !pvp && Boolean(bossDef.blind), signals: pvp ? null : (bossDef.signals || null), sigLog: [],
+      // 22차 Part 2: 거짓 알림(lies) · 소거와 덮어쓰기(erase)
+      alert: null, alertStreak: 0, erased: [], eraseMode: !pvp && Boolean(bossDef.erase),
     };
     if (!pvp && bossDef.laws?.length) { s.battle.law = bossDef.laws[0]; s.battle.lawNext = bossDef.laws[1 % bossDef.laws.length]; s.battle.lawIdx = 0; }
     this.foodLines(units);
@@ -436,6 +438,8 @@ export class Battle {
     const boss = this.unit('boss');
     b.obs = {};
     b.intent = null;
+    this.rollAlert();
+    this.rollErase();
     if (!b.pvp && boss && !boss.dead) {
       if (b.broken > 0) {
         b.intent = { type: 'none', tell: '장막이 무너졌다. 아무것도 하지 못한다.', text: '' };
@@ -486,7 +490,158 @@ export class Battle {
         if (it2.alive && !b.units.some((o) => o.name === it2.alive && !o.dead)) continue;
         lines.push({ t: it2.t, kind: 'tell', own: true });
       }
-      b.obs[u.id] = lines;
+      // 22차 Part 2: 감각이 지워진 사람은 예고를 못 본다 (동료에게 물어봐야 한다)
+      const blindBy = this.erasedOf(u.id, 'sense');
+      b.obs[u.id] = blindBy ? [{ t: `${blindBy.label}이(가) 하얗게 지워졌다. 이번 예고는 내 화면에 보이지 않는다. 동료에게 물어보자.`, kind: 'zone' }] : lines;
+    }
+  }
+
+  // ---------- 22차 Part 2: 거짓 알림 ----------
+  // 라운드마다 알림이 한 줄 뜬다. 진짜는 지금 전투 상태 그대로, 가짜는 마음을 흔드는 거짓말이다.
+  // 가짜는 끝의 마침표가 떨린다. 2페이즈부터는 그 떨림이 한 사람 화면에만 보인다.
+  rollAlert() {
+    const b = this.b;
+    const L = this.def.lies;
+    b.alert = null;
+    const boss = this.unit('boss');
+    if (!L || b.pvp || !boss || boss.dead) return;
+    const alive = this.livingPlayers();
+    const by = (id) => alive.find((x) => x.charId === id);
+    const run = b.alertStreak || 0;
+    let fake = Math.random() < (L.rate ?? 0.65);
+    if (b.round === 1 || run <= -1) fake = true;
+    else if (run >= 3) fake = false;
+    b.alertStreak = fake ? Math.max(0, run) + 1 : Math.min(0, run) - 1;
+    const hard = b.round >= (L.hardFrom || 99) || Object.values(b.phaseDone || {}).some(Boolean);
+    if (hard && !b.alertHard) { b.alertHard = true; if (L.hardText) { this.desc(L.hardText); this.narrate(L.hardText); } }
+    const M = by('minseok');
+    const I = by('iheon');
+    let t = '';
+    if (fake) {
+      const seen = b.alertSeen = b.alertSeen || [];
+      const pool = (L.fakes || []).filter((f) => !seen.includes(f) && (!/\{m\}/.test(f) || M) && (!/\{i\}/.test(f) || I));
+      t = pool.length ? pool[Math.floor(Math.random() * pool.length)] : `{boss}의 장막이 ${b.veil === b.veilMax ? 0 : b.veilMax + 1}칸 남았습니다.`;
+      seen.push(t);
+    } else {
+      const reals = [`{boss}의 장막이 ${b.veil}칸 남았습니다.`, `지금은 ${b.round}라운드입니다.`];
+      if (M) reals.push(`{m}의 MP가 ${M.mp}입니다.`);
+      if (I) reals.push(`{i}의 HP가 ${I.hp}입니다.`);
+      t = reals[Math.floor(Math.random() * reals.length)];
+    }
+    t = t.replaceAll('{boss}', this.nm(boss)).replaceAll('{m}', M?.name || '').replaceAll('{i}', I?.name || '');
+    let tell = null;
+    if (fake) tell = !hard || alive.length < 2 ? 'dot' : (b.round % 2 ? 'iheon' : 'minseok');
+    b.alert = { n: b.round, t, fake, tell, hard, votes: {} };
+  }
+
+  // 두 사람이 고른 대로 알림을 푼다 (선언 공개 직후)
+  resolveAlert(decl) {
+    const b = this.b;
+    const a = b.alert;
+    if (!a) return;
+    const alive = this.livingPlayers();
+    const wipers = alive.filter((x) => a.votes[x.id] === 'wipe');
+    // 차민석의 「잔향 소거」는 거짓만 골라 닦는다
+    const eraser = a.fake ? alive.find((x) => !wipers.includes(x) && decl[x.id]?.main?.kind === 'skill' && kitSkill(this.host.s.players[x.id].char, decl[x.id].main.id)?.fx === 'erase') : null;
+    if (eraser) wipers.push(eraser);
+    const boss = this.unit('boss');
+    if (a.fake && wipers.length) {
+      const both = alive.length > 1 && wipers.length >= 2;
+      this.mark(`알림 「${a.t}」을(를) 닦아 지운다. 거짓이었다. ${both ? '두 사람의 손이 같은 자리를 짚었다.' : `${wipers[0].name}이(가) 알아챘다.`}`);
+      this.desc([].concat(this.def.lies.broken || '환상이 유리처럼 깨진다.')[0]);
+      const d = this.damage(boss, Math.round(boss.maxHp * (both ? 0.06 : 0.035)), true);
+      this.line(`→ 깨진 조각이 ${this.nm(boss)}에게 박힌다. ${d} 피해.`);
+      this.cutVeil(1, wipers[0]);
+      if (both) { boss.status.mark = Math.max(boss.status.mark || 0, 1); this.line('→ 이번 라운드 약점 노출.'); }
+      this.gauge(both ? 'alert:both' : 'alert:caught');
+    } else if (a.fake) {
+      this.mark(`알림 「${a.t}」 거짓이었다. 아무도 지우지 않았다. 거짓이 한 겹 더 쌓인다.`);
+      for (const u of alive) { const n = Math.min(u.mp, 8); u.mp -= n; this.line(`→ ${u.name}: 숨이 흐트러진다. MP -${n}.`); }
+      this.gauge('alert:believed');
+    } else if (wipers.length) {
+      this.mark(`알림 「${a.t}」 진짜였다. 진짜를 지웠다.`);
+      for (const u of wipers) { const d = this.damage(u, Math.max(3, Math.round(u.maxHp * 0.05)), true); this.line(`→ ${u.name}: 지운 자리만큼 살갗이 하얘진다. ${d} 피해.`); }
+      this.gauge('alert:wrong');
+    } else {
+      this.mark(`알림 「${a.t}」 진짜였다. 믿을 것을 믿었다. 이번 라운드 아군 판정 +2.`);
+      for (const u of alive) u.status.steady = Math.max(u.status.steady || 0, 1);
+      this.gauge('alert:trusted');
+    }
+    b.alert = null;
+  }
+
+  // ---------- 22차 Part 2: 소거 · 덧칠 · 덮어쓰기 ----------
+  erasedOf(role, kind, key) {
+    return (this.b.erased || []).find((x) => x.who === role && x.kind === kind && (key == null || x.key === key)) || null;
+  }
+
+  // 보스가 라운드마다 하나를 하얗게 지운다: 스킬 · 감각 · 장비
+  rollErase() {
+    const b = this.b;
+    const E = this.def.erase;
+    const boss = this.unit('boss');
+    if (!E || b.pvp || !boss || boss.dead || b.broken > 0 || b.round < (E.from || 1)) return;
+    if (b.erased.length >= (E.max || 3)) return;
+    const alive = this.livingPlayers();
+    if (!alive.length) return;
+    // 번갈아 노린다
+    const order = alive.slice().sort((x, y) => b.erased.filter((e) => e.who === x.id).length - b.erased.filter((e) => e.who === y.id).length || ((b.round + (x.id === 'host' ? 0 : 1)) % 2 ? 1 : -1));
+    const u = order[0];
+    const kit = (this.host.s.players[u.id].char.kit || []).filter((k) => !['strike', 'leap'].includes(k.fx) && !this.erasedOf(u.id, 'skill', k.id));
+    const opts = kit.map((k) => ({ kind: 'skill', key: k.id, label: `「${k.name}」` }));
+    if (alive.length > 1 && !b.erased.some((e) => e.kind === 'sense')) opts.push({ kind: 'sense', key: 'sense', label: ['소리', '색', '거리'][b.round % 3] });
+    if ((u.eqDmg > 1 || u.eqHit > 0) && !this.erasedOf(u.id, 'gear')) opts.push({ kind: 'gear', key: 'gear', label: '장비의 힘' });
+    if (!opts.length) return;
+    const o = opts[Math.floor(Math.random() * opts.length)];
+    const e = { ...o, who: u.id, name: u.name, round: b.round };
+    if (o.kind === 'gear') { e.eqDmg = u.eqDmg; e.eqHit = u.eqHit; u.eqDmg = 1; u.eqHit = Math.min(0, u.eqHit); }
+    b.erased.push(e);
+    this.mark(`소거: ${u.name}의 ${o.label}이(가) 하얗게 지워졌다.`);
+    const says = [].concat(E.text || []);
+    if (says.length) this.desc(says[(b.round - 1) % says.length]);
+  }
+
+  restoreErased(list) {
+    const b = this.b;
+    for (const e of list) {
+      if (e.kind === 'gear') { const u = this.unit(e.who); if (u) { u.eqDmg = e.eqDmg; u.eqHit = e.eqHit; } }
+      b.erased = b.erased.filter((x) => x !== e);
+    }
+  }
+
+  // 같은 라운드에 어둠의 기술(덧칠)과 조율(덮어쓰기)이 만나면 지워진 것이 전부 더 진하게 돌아온다
+  resolveRewrite(decl) {
+    const b = this.b;
+    if (!this.def.erase) return;
+    const boss = this.unit('boss');
+    if (!boss || boss.dead) return;
+    const fxOf = (u) => { const m = decl[u.id]?.main; if (!m) return null; if (m.kind === 'ult') return this.host.s.players[u.id].char.ult?.kind; return m.kind === 'skill' && !m.gone ? kitSkill(this.host.s.players[u.id].char, m.id)?.fx : null; };
+    const alive = this.livingPlayers();
+    const I = alive.find((u) => u.charId === 'iheon' && ['strike', 'peel', 'pierce', 'blackout', 'maw'].includes(fxOf(u)));
+    const M = alive.find((u) => u.charId === 'minseok' && ['pulse', 'buffer', 'erase', 'cap', 'equalize'].includes(fxOf(u)));
+    if (I && M) {
+      const back = b.erased.slice();
+      this.mark(`이중 공명! ${I.name}의 어둠이 빈 여백을 칠하고, ${M.name}의 조율이 그 위에 덮어쓴다.`);
+      const says = [].concat(this.def.erase.rewrite || '지워졌던 것이 더 진한 글씨로 돌아온다.');
+      this.desc(says[(b.round - 1) % says.length]);
+      if (back.length) this.line(`→ 되찾음: ${back.map((e) => `${e.name}의 ${e.label}`).join(', ')}`);
+      this.restoreErased(back);
+      I.status.empower = { mult: 1.5 };
+      M.status.steady = Math.max(M.status.steady || 0, 2);
+      this.line(`→ ${I.name}: 다음 공격 피해 1.5배. ${M.name}: 다음 라운드 판정 +2, MP +10.`);
+      M.mp = Math.min(M.maxMp, M.mp + 10);
+      boss.status.mark = Math.max(boss.status.mark || 0, 2);
+      this.cutVeil(1, M);
+      this.gauge('rewrite');
+    } else if (I) {
+      this.line('→ 덧칠: 검은 자국 아래로 여백의 상처가 드러난다. 다음 라운드 약점 노출. (조율이 함께였다면 지워진 것도 돌아왔을 것이다)');
+      boss.status.mark = Math.max(boss.status.mark || 0, 2);
+      this.gauge('paint');
+    } else if (M && b.erased.length) {
+      const e = b.erased[b.erased.length - 1];
+      this.restoreErased([e]);
+      this.line(`→ 덮어쓰기: ${e.name}의 ${e.label}이(가) 흐릿하게 돌아온다. (어둠이 먼저 칠했다면 더 진하게 돌아왔을 것이다)`);
+      this.gauge('restore');
     }
   }
 
@@ -514,6 +669,10 @@ export class Battle {
         try { await this.resolveRound(); } catch (err) { console.error(err); this.line('전투 처리 중 오류가 났다. 다음 라운드로 넘어간다.'); await this.finishRound(); } finally { this.host.busy = false; }
       }
       return;
+    }
+    if (a.type === 'b-alert' && b.step === 'declare' && b.alert) {
+      b.alert.votes[role] = a.wipe ? 'wipe' : 'keep';
+      return this.host.emit();
     }
     if (a.type === 'b-undo' && b.step === 'declare') {
       delete b.decl[role];
@@ -544,6 +703,14 @@ export class Battle {
     // 선언 공개
     if (b.blind) this.line('(거울에 갈려 서로의 선언이 보이지 않는다. 보낸 신호만 건너간다.)');
     else for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
+    this.resolveAlert(decl);
+    if (this.isOver()) return this.endNow();
+    // 하얗게 지워진 기술은 손이 기억하지 못한다
+    for (const u of order) {
+      const m = decl[u.id]?.main;
+      const e = m?.kind === 'skill' ? this.erasedOf(u.id, 'skill', m.id) : null;
+      if (e) { m.gone = true; m.kind = 'wait'; this.line(`${u.name}: ${e.label}을(를) 쓰려 하지만 손이 그 동작을 기억하지 못한다. 하얗다.`); }
+    }
     b.res = resonanceOf(this, decl);
     for (const r of b.res) this.mark(`공명! ${RESONANCE[r.type].name} · ${this.unit(r.from).name} → ${this.unit(r.to).name}`);
     for (const r of b.res) { this.gauge('resonance'); this.gauge(`resonance:${r.type}`); }
@@ -575,6 +742,8 @@ export class Battle {
       this.host.emit();
       await sleep(300);
     }
+    if (this.isOver()) return this.endNow();
+    this.resolveRewrite(decl);
     if (this.isOver()) return this.endNow();
     // 대련: 적 행동 없음
     if (b.pvp) return this.finishRound();

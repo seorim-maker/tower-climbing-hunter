@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'sky_legion', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'sky_legion', 'nga_last', 'liam_prophet', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -127,6 +127,12 @@ const SCENE_RULES = [
     [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
+  // 20차 새 데모 Part 2 · 11장 (돌입하는 날의 회색 새벽, 거짓 100층 회랑)
+  ...['c11'].flatMap((c) => [
+    [/마포 투룸/, 'mapo_dawn', c], [/관사/, 'dorm_dawn', c], [/백탑 광장/, 'fold_plaza', c], [/첫 이음매/, 'corr_seam', c], [/붉은 대지/, 'corr_congo', c],
+    [/층계참/, 'corr_landing', c], [/더블린 거리/, 'corr_dublin', c], [/방공호/, 'corr_shelter', c], [/여섯 시의 사무실/, 'corr_office', c], [/조용한 방/, 'corr_quiet', c],
+    [/마지막 이음매/, 'corr_stairs', c], [/흰 계단 꼭대기/, 'corr_summit', c], [/지워지는 천장/, 'corr_erased', c], [/서울/, 'ring_day', c],
   ]),
   // 20차 새 데모 Part 2 · 10장 (서울 백탑 국제회의장, 뉴욕 탑 78층)
   ...['c10'].flatMap((c) => [
@@ -236,6 +242,13 @@ export function keepScroll(root = document) {
 
 // ---------- 공통 조각 ----------
 
+// 22차 Part 2: 거짓 알림은 끝의 마침표가 떨린다
+function alertText(t, shaky) {
+  const txt = String(t);
+  if (!shaky || !txt.endsWith('.')) return [txt];
+  return [txt.slice(0, -1), el('span', { class: 'shaky-dot' }, '.')];
+}
+
 function line(item, s, me) {
   if (typeof item === 'string') {
     if (item.startsWith('※')) return el('p', { class: 'note' }, item.slice(1).trim());
@@ -244,6 +257,7 @@ function line(item, s, me) {
     if (item.startsWith('⚡ 돌발')) return el('p', { class: 'surprise-head' }, fillText(item, s, me));
     return el('p', {}, fillText(item, s, me));
   }
+  if (item.who === '알림') return el('p', { class: 'sys alarm' }, el('span', { class: 'who' }, '시스템 알림'), ...alertText(fillText(item.text, s, me), item.fake));
   if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
   const f = face(item.who);
   return el('p', { class: f ? 'dlg has-face' : 'dlg' }, f, el('span', { class: 'dlg-body' }, el('span', { class: 'who' }, item.who), el('span', { class: 'line' }, fillText(item.text, s, me))));
@@ -1373,6 +1387,23 @@ function battleView(s, me, ch, act) {
     feed ? [feed.who ? el('span', { class: 'bn-who' }, feed.who) : null, el('span', { class: 'bn-text' }, feed.text)] : el('span', { class: 'bn-text' }, `${b.name}이(가) 앞을 막아선다.`)));
   const obs = b.obs?.[me] || [];
   if (obs.length) head.push(el('div', { class: 'obs-box' }, el('b', {}, '① 관측 · 예고'), obs.map((o) => el('p', { class: `obs o-${o.kind}` }, o.kind === 'tell' ? `${bossShown ? boss.name : '???'}: ${o.t}` : o.t))));
+  // 22차 Part 2: 거짓 알림 — 각자 지울지 둘지 고른다
+  if (b.alert && b.step === 'declare') {
+    const a = b.alert;
+    const myChar = p.char.id;
+    const vote = a.votes?.[me];
+    const pv2 = partnerU && !partnerU.dead ? a.votes?.[partnerU.id] : null;
+    const vb = (wipe, label) => el('button', { type: 'button', class: `small${vote === (wipe ? 'wipe' : 'keep') ? ' on' : ''}`, disabled: !meU || meU.dead, on: { click: () => act({ type: 'b-alert', wipe }) } }, label);
+    head.push(el('div', { class: 'alert-box' },
+      el('p', { class: 'sys alarm' }, el('span', { class: 'who' }, '시스템 알림'), ...alertText(a.t, a.tell === 'dot' || (a.tell === 'iheon' && myChar === 'iheon'))),
+      a.tell === 'minseok' && myChar === 'minseok' ? el('p', { class: 'hint' }, '이 글자에는 맥박이 없다.') : null,
+      el('div', { class: 'battle-actions' }, vb(true, '슥 닦아 지운다'), vb(false, '그대로 둔다')),
+      el('p', { class: 'hint' }, `${a.hard ? '이제 한 사람 화면에만 수상한 점이 보일 때가 있습니다. 동료와 말을 맞춰 보세요.' : '진짜면 두고, 거짓이면 지우세요. 끝의 마침표가 떨리면 거짓입니다.'} 고르지 않으면 그대로 둡니다.${pv2 ? ` · ${partnerU.name}: ${pv2 === 'wipe' ? '지운다' : '둔다'}` : ''}`)));
+  }
+  // 22차 Part 2: 소거된 것
+  if (b.eraseMode) head.push(el('div', { class: 'erase-box' }, el('b', {}, '소거'),
+    b.erased?.length ? b.erased.map((e) => el('span', { class: 'erased' }, `${e.name} · ${e.label}`)) : el('span', { class: 'hint' }, '지워진 것이 없다'),
+    el('p', { class: 'hint' }, '같은 라운드에 도이헌의 스킬(덧칠)과 차민석의 조율(맥박 조율·완충 장막·잔향 소거·적정선 유지)이 함께 나가면 전부 더 강하게 돌아옵니다.')));
   if (b.mods?.length) head.push(el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))));
   // 20차: 전투 게이지 · 지금 법칙
   if (b.gauges?.length) head.push(el('div', { class: 'gauges' }, b.gauges.map((g) => el('div', { class: `gauge ${g.good === 'down' ? 'down' : 'up'}` },
@@ -1450,7 +1481,7 @@ function battleView(s, me, ch, act) {
     const rangeWord = (r) => (r === 0 ? '같은 칸' : `${r}칸`);
     const mainRow = el('div', { class: 'battle-actions' },
       kb('attack', `기본 공격 (사거리 ${rangeWord(meU.range)})`),
-      kit ? kit.filter((k) => k.fx !== 'leap').map((k) => kb('skill', `${k.kind ? `[${k.kind}] ` : ''}「${k.name}」 (${k.target === 'self' ? '자신' : `사거리 ${rangeWord(k.range ?? 1)}`}) MP ${k.mp || 0}${meU.mp < (k.mp || 0) ? ' · 부족' : ''}`, { id: k.id, extra: { id: k.id }, title: `${k.desc}${meU.mp < (k.mp || 0) ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }))
+      kit ? kit.filter((k) => k.fx !== 'leap').map((k) => (b.erased || []).some((e) => e.who === me && e.kind === 'skill' && e.key === k.id) ? el('button', { type: 'button', class: 'gone', disabled: true, title: '하얗게 지워졌다. 이중 공명이나 덮어쓰기로 되찾는다.' }, '＿＿＿＿＿') : kb('skill', `${k.kind ? `[${k.kind}] ` : ''}「${k.name}」 (${k.target === 'self' ? '자신' : `사거리 ${rangeWord(k.range ?? 1)}`}) MP ${k.mp || 0}${meU.mp < (k.mp || 0) ? ' · 부족' : ''}`, { id: k.id, extra: { id: k.id }, title: `${k.desc}${meU.mp < (k.mp || 0) ? ' (마력이 모자라면 과부하가 저절로 한 단계 오른다)' : ''}` }))
         : kb('skill', `「${up.char.skillName}」 (사거리 ${sk.target === 'self' ? '자신' : rangeZ(sk.range)}) MP ${SKILL_MP}${meU.mp < SKILL_MP ? ' · 부족' : ''}`, { title: sk.desc }),
       ult ? (ult.kind === 'boon'
         ? [kb('ult', `★ ${ult.name} 강화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]

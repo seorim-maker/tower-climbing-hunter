@@ -1059,3 +1059,16 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 /* 22차: 결과 속 구분선, 예고 없는 돌발 제목 */
 .story hr.line-sep { border: 0; border-top: 1px dashed rgba(80, 96, 160, 0.35); margin: 14px 0; }
 .story p.surprise-head { font-weight: 700; color: #b4411e; background: #fff1e8; border-left: 3px solid #e0703a; padding: 6px 10px; border-radius: 4px; }
+
+/* 22차 Part 2: 거짓 알림 · 소거 */
+.story .sys.alarm, .alert-box .sys.alarm { background: #1d2540; color: #f4f6ff; border-left: 4px solid #e2574c; padding: 8px 12px; border-radius: 6px; margin: 6px 0; }
+.alert-box .sys .who { color: #f0a9a2; font-size: 12px; display: block; }
+.story .sys.alarm .who { color: #f0a9a2; }
+.shaky-dot { display: inline-block; font-weight: 700; animation: shakydot .22s infinite alternate; }
+@keyframes shakydot { from { transform: translate(-1px, 1px); } to { transform: translate(2px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .shaky-dot { animation: none; text-decoration: underline wavy; } }
+.alert-box { margin: 6px 0; padding: 4px 10px 8px; border: 1px solid #e2574c; border-radius: 8px; background: #fdf3f1; }
+.alert-box .battle-actions button.on { outline: 2px solid #1d2540; font-weight: 700; }
+.erase-box { margin: 6px 0; padding: 6px 10px; border: 1px dashed #9aa3b5; border-radius: 8px; background: #fff; font-size: 13px; }
+.erase-box .erased { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 4px; background: #eef0f4; color: #8b93a4; text-decoration: line-through; }
+.battle-actions button.gone { background: #fff; color: #c3c8d2; border-style: dashed; letter-spacing: -1px; }

@@ -841,7 +841,62 @@ def sky_legion():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger, sky_legion)
+def nga_last():
+    """11장 콩고의 붉은 대지: 쉰둘의 돌무더기를 등진 붉은 사자. 흑백 띠를 풀었다. 갈기 같은 불"""
+    s = SC.S['corr_congo'](); s.t = dict(s.t, amb=.74)
+    cx = 205
+    s.fill(s.rect(0, 84, W, H), hexc('8a4028'), .55)
+    aura = ((s.X - cx) / 66) ** 2 + ((s.Y - 38) / 42) ** 2 < 1
+    s.fill(aura & (s.noise(6, 6, 2, seed=11) > .46), hexc('ff5a20'), .55, lit=False)
+    for k in range(17):  # 갈기
+        a = np.pi * (1.02 + k * .058); L = 25 + (k % 3) * 7
+        s.fill(s.poly([(cx + np.cos(a - .1) * 11, 31 + np.sin(a - .1) * 11), (cx + np.cos(a) * L, 31 + np.sin(a) * L), (cx + np.cos(a + .1) * 11, 31 + np.sin(a + .1) * 11)]), hexc('e84a1c' if k % 2 else 'ff8a30'), lit=False)
+    body = s.poly([(cx - 24, 100), (cx - 17, 54), (cx - 28, 44), (cx - 8, 40), (cx + 8, 40), (cx + 28, 44), (cx + 17, 54), (cx + 24, 100)])
+    s.fill(body, hexc('7a4028')); s.fill(body & (s.X > cx + 4), hexc('5e2e1c'))
+    s.fill(s.poly([(cx - 17, 72), (cx + 17, 72), (cx + 25, 100), (cx - 25, 100)]), hexc('4a2a20'))
+    s.fill(s.disc(cx, 31, 10.5), hexc('94523a')); s.fill(s.disc(cx, 27, 10.5) & (s.Y < 24), hexc('5e2e1c'))
+    for k in range(10):  # 타오르는 흉터
+        y = 35 + k * 5; s.fill(s.line([(cx - 15 + (k % 3) * 4, y), (cx + 1 + (k % 2) * 6, y + 3), (cx + 15, y - 1)]) & (body | s.disc(cx, 31, 10.5)) & (s.Y < 74), hexc('ff8a4a'), lit=False)
+    e = s.rect(cx - 7, 29, cx - 2, 31) | s.rect(cx + 2, 29, cx + 7, 31); s.fill(e, hexc('ffe060'), lit=False); s.fill(s.rect(cx - 5, 29, cx - 4, 31) | s.rect(cx + 4, 29, cx + 5, 31), hexc('3a1a10'), lit=False)
+    s.fill(s.line([(cx - 4, 37), (cx + 4, 37)]), hexc('3a1a10'))
+    for sg in (-1, 1):
+        s.fill(s.line([(cx + sg * 26, 47), (cx + sg * 42, 64), (cx + sg * 40, 80)], 5), hexc('7a4028' if sg < 0 else '5e2e1c'))
+        for k in range(4): s.fill(s.line([(cx + sg * (36 + k * 3), 80), (cx + sg * (35 + k * 5), 92 - abs(k - 1))], 1), hexc('fff0d8'), lit=False)
+    s.lamps += [(cx, 30, 90, hexc('ffb060'), .7)]
+    return s
+
+
+def liam_prophet():
+    """11장 흰 계단 꼭대기: 가면을 벗은 선지자. 반쪽은 온전하고 반쪽은 하얗게 덴 얼굴. 손끝의 흰 실이 알림을 쓴다"""
+    s = SC.S['corr_summit'](); s.t = dict(s.t, amb=.8)
+    s.fill(np.ones((H, W), bool), hexc('8a92a0'), .34)
+    cx = 205; r = np.random.default_rng(1111)
+    for k in range(26):  # 눈처럼 내리는 알림
+        x, y = int(r.integers(4, W - 60)), int(r.integers(3, 80)); w = int(r.integers(26, 54))
+        if abs(x + w / 2 - cx) < 50 and y > 12: continue
+        s.fill(s.rect(x, y, x + w, y + 7), hexc('1d2540'), .9, lit=False); s.fill(s.rect(x, y, x + 2, y + 7), hexc('e2574c'), lit=False)
+        xx = x + 5
+        while xx < x + w - 7: ww = int(r.integers(2, 7)); s.fill(s.rect(xx, y + 3, min(xx + ww, x + w - 6), y + 5), hexc('e8ecf8'), lit=False); xx += ww + 2
+        s.fill(s.rect(x + w - 4, y + 4, x + w - 3, y + 5), hexc('ff9a90'), lit=False)
+    b = s.poly([(cx - 26, 100), (cx - 15, 58), (cx - 21, 48), (cx - 7, 43), (cx + 7, 43), (cx + 21, 48), (cx + 15, 58), (cx + 26, 100)])
+    s.fill(b, hexc('3e4c46'), lit=False); s.fill(b & (s.X > cx + 2), hexc('2c3833'), lit=False)
+    s.fill(s.poly([(cx - 5, 43), (cx + 5, 43), (cx, 62)]), hexc('e4e0d6'), lit=False)
+    for i, y in enumerate((60, 69, 78)): s.fill(s.disc(cx + 1, y, 1.3), hexc('c89a60' if i == 1 else '8a9a90'), lit=False)  # 두 번째 단추
+    f = ((s.X - cx) / 9) ** 2 + ((s.Y - 32) / 11) ** 2 < 1
+    s.fill(f, hexc('dcb698'), lit=False); s.fill(f & (s.X < cx), hexc('f6f2ee'), lit=False); s.fill(f & (s.X < cx) & (s.noise(3, 3, 1, seed=5) > .6), hexc('d8c4bc'), lit=False)  # 덴 자국
+    s.fill((((s.X - cx) / 10.5) ** 2 + ((s.Y - 28) / 11) ** 2 < 1) & (s.Y < 25), hexc('26262c'), lit=False); s.fill(s.poly([(cx + 10, 24), (cx + 10, 35), (cx + 7, 27)]), hexc('26262c'), lit=False)
+    s.fill(s.rect(cx + 2, 28, cx + 6, 29), hexc('26262c'), lit=False)
+    for x in (cx - 6, cx + 3): s.fill(s.rect(x, 31, x + 4, 33), hexc('ffffff'), lit=False); s.fill(s.rect(x + 1, 31, x + 3, 33), hexc('2f9a5a'), lit=False)
+    s.fill(s.line([(cx - 4, 34), (cx - 4, 41)]), hexc('6ab4e8'), lit=False)  # 닫히지 않는 눈물
+    s.fill(s.line([(cx - 3, 39), (cx + 2, 39)]), hexc('8a5a4a'), lit=False)
+    for sg in (-1, 1):
+        hx, hy = cx + sg * 46, 50; s.fill(s.line([(cx + sg * 18, 50), (cx + sg * 32, 62), (hx, hy)], 4), hexc('3e4c46' if sg < 0 else '2c3833'), lit=False); s.fill(s.disc(hx, hy - 1, 2.6), hexc('dcb698'), lit=False)
+        for k in range(4):  # 손끝의 흰 실
+            pts = [(hx, hy - 2)] + [(hx + sg * j * 13, hy - 6 - j * (3 + k * 3) + np.sin(j * 1.7 + k) * 5) for j in range(1, 9)]; s.fill(s.line(pts), hexc('ffffff'), lit=False)
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger, sky_legion, nga_last, liam_prophet)
 
 
 if __name__ == '__main__':
