@@ -1684,7 +1684,7 @@
    "mode": "each",
    "title": "제1자물쇠",
    "place": "버려진 영국·아일랜드 해안 · 동기화 폐허 · 하우스 곶 옛 등대 꼭대기",
-   "bgm": "bgm_33_last_battle",
+   "bgm": "bgm_41_vocal_01",
    "clock": {
     "day": 51,
     "h": 23
@@ -1769,7 +1769,7 @@
    "mode": "each",
    "title": "영거리",
    "place": "버려진 영국·아일랜드 해안 · 동기화 폐허 · 하우스 곶 옛 등대 꼭대기",
-   "bgm": "bgm_33_last_battle",
+   "bgm": "bgm_41_vocal_01",
    "clock": {
     "day": 51,
     "h": 23
@@ -1902,7 +1902,7 @@
    "type": "say",
    "title": "그게 너였구나",
    "place": "버려진 영국·아일랜드 해안 · 동기화 폐허 · 하우스 곶 옛 등대 꼭대기",
-   "bgm": "bgm_30_white_eyed_smile",
+   "bgm": "bgm_41_vocal_01",
    "clock": {
     "day": 51,
     "h": 23
@@ -1934,7 +1934,7 @@
    "mode": "each",
    "title": "20년 만의 비",
    "place": "버려진 영국·아일랜드 해안 · 동기화 폐허 · 하우스 곶 옛 등대 꼭대기",
-   "bgm": "bgm_34_after_rain_hangang",
+   "bgm": "bgm_41_vocal_01",
    "clock": {
     "day": 52,
     "h": 0
@@ -2141,7 +2141,7 @@
    "joint": true,
    "title": "Part 1 · 끝",
    "place": "버려진 영국·아일랜드 해안 · 동기화 폐허 · 하우스 곶 옛 등대",
-   "bgm": "bgm_34_after_rain_hangang",
+   "bgm": "bgm_44_vocal_04",
    "clock": {
     "day": 52,
     "h": 1

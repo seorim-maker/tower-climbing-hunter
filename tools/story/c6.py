@@ -11,6 +11,7 @@ nodes = {}
 B30, B31, B32, B33, B34, B38, B39 = ("bgm_30_white_eyed_smile", "bgm_31_world_front", "bgm_32_veil_ruins", "bgm_33_last_battle",
                                      "bgm_34_after_rain_hangang", "bgm_38_quiet_table", "bgm_39_named_foe")
 B37 = "bgm_37_seoul_crisis"
+V01, V04 = "bgm_41_vocal_01", "bgm_44_vocal_04"   # 가사 곡 (의뢰서 2차 1번·4번)
 IS_M, IS_I = {"char": "minseok"}, {"char": "iheon"}
 LINE = "프랑스 브르타뉴 · 해상 봉쇄선"
 RUIN = "버려진 영국·아일랜드 해안 · 동기화 폐허"
@@ -384,7 +385,7 @@ nodes['c6_12'] = {
 # ================================================================ 함께: 제1자물쇠
 nodes['c6_13'] = {
     "joint": True, "mode": "each",
-    "title": "제1자물쇠", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": B33,
+    "title": "제1자물쇠", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": V01,
     "clock": {"day": 51, "h": 23},
     "text": [
         "어둠이 해안을 삼킨다. 바다가 검게 끓는다. 수평선 너머 봉쇄선 초소의 불빛이 하나 꺼진다.",
@@ -410,7 +411,7 @@ nodes['c6_13'] = {
 
 nodes['c6_14'] = {
     "joint": True, "mode": "each",
-    "title": "영거리", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": B33,
+    "title": "영거리", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": V01,
     "clock": {"day": 51, "h": 23},
     "effectsIf": [
         {"if": IS_M, "effects": {"set": {"seal": 1}}},
@@ -442,7 +443,7 @@ nodes['c6_14'] = {
 
 nodes['c6_15'] = {
     "joint": True, "type": "say",
-    "title": "그게 너였구나", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": B30,
+    "title": "그게 너였구나", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": V01,
     "clock": {"day": 51, "h": 23},
     "text": [
         "바다가 잔잔하다. 깨진 등대 유리창으로 바람이 들어온다. 진짜 바람.",
@@ -461,7 +462,7 @@ nodes['c6_15'] = {
 # ================================================================ 함께: 비, 그리고 무전
 nodes['c6_16'] = {
     "joint": True, "mode": "each",
-    "title": "20년 만의 비", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": B34,
+    "title": "20년 만의 비", "place": f"{RUIN} · 하우스 곶 옛 등대 꼭대기", "bgm": V01,
     "clock": {"day": 52, "h": 0},
     "here": ["클레르"],
     "text": [
@@ -522,7 +523,7 @@ nodes['c6_17'] = {
 
 nodes['c6_end'] = {
     "joint": True,
-    "title": "Part 1 · 끝", "place": f"{RUIN} · 하우스 곶 옛 등대", "bgm": B34,
+    "title": "Part 1 · 끝", "place": f"{RUIN} · 하우스 곶 옛 등대", "bgm": V04,
     "clock": {"day": 52, "h": 1},
     "partSave": 1,
     "end": "Part 1 · 백탑의 자물쇠와 검은 웃음",

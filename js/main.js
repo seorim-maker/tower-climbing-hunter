@@ -57,7 +57,7 @@ function show(screen) {
   $('tabs').hidden = !inGame;
   $('titlebar').hidden = inGame;
   $(inGame ? 'game-phone-slot' : 'room-phone-slot').append($('phone'));
-  if (!inGame) bgm.play('calm');
+  if (!inGame) bgm.play('bgm_40_vocal_op');   // 타이틀·방 화면은 오프닝 곡
   window.scrollTo(0, 0);
 }
 
