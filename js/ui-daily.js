@@ -413,10 +413,10 @@ function resultBox(res, s, me, act, { urgent = false, keep = false } = {}) {
   const steps = res.trail?.length ? res.trail : res.after ? [{ picked: res.picked, ...res.after }] : [];
   const after = steps.map((st) => el('div', { class: 'day-after' },
     el('p', { class: 'ask-picked' }, `▶ ${st.picked || ''}`),
-    el('div', { class: 'roll-box' }, rollView({ roll: st.roll, lines: st.lines, fx: st.fx }, s, me))));
+    el('div', { class: 'roll-box' }, rollView({ roll: st.roll, lines: st.lines, fx: st.fx }, s, me, undefined, { label: false }))));
   return el('div', { class: `day-res${urgent ? ' urgent' : ''}` },
     el('div', { class: 'ic-head' }, res.label || ''),
-    el('div', { class: 'roll-box' }, rollView({ roll: res.roll, lines: res.lines, fx: res.fx }, s, me)),
+    el('div', { class: 'roll-box' }, rollView({ roll: res.roll, lines: res.lines, fx: res.fx }, s, me, undefined, { label: false })),
     ...after, ask,
     urgent || keep || res.ask ? null : el('button', { type: 'button', on: { click: () => act({ type: 'res-close' }) } }, '확인'));
 }

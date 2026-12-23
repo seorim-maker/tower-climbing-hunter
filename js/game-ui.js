@@ -258,7 +258,7 @@ function storyPages(key, pages, s, me, bottom) {
   const prev = page > 0 ? el('button', { type: 'button', class: 'prev-page', on: { click: () => turn(-1) } }, `◀ 이전 쪽`) : null;
   const p = s.players[me];
   const carry = page === 0 && p.carry && p.carry.at === p.at ? el('div', { class: 'carry' },
-    el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me)) : null;
+    el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me, undefined, { label: false })) : null;
   return [
     carry,
     el('div', { class: 'story' }, (pages[page] || []).map((x) => line(x, s, me))),
@@ -372,13 +372,15 @@ function choiceButton(c, s, me, { mine, tags = [], onClick, disabled }) {
     el('span', {}, fillText(c.label, s, me), ck ? el('span', { class: 'ck' }, ck) : null, clue, tags.map((t) => el('span', { class: 'tg' }, t))));
 }
 
-export function rollView(r, s, me, who) {
+export function rollView(r, s, me, who, opts = {}) {
   if (r.pending) {
     return [el('div', { class: 'roll' }, el('div', { class: 'die rolling' }, '?'),
       el('div', {}, el('div', { class: 'verdict' }, '판정 중…'), el('div', { class: 'calc' }, '두 사람의 비밀값을 합쳐 주사위를 굴리는 중')))];
   }
   const out = [];
   const rr = r.roll;
+  // 고른 선택지 문구: 누른 뒤에도 무엇을 골랐는지 결과 위에 작게 남긴다
+  if (opts.label !== false && rr?.label) out.push(el('div', { class: 'picked-label' }, `▶ ${fillText(rr.label, s, me)}`));
   if (rr?.auto) out.push(el('div', { class: 'roll' }, el('div', { class: 'die crit' }, '✓'), el('div', {}, el('div', { class: 'verdict success' }, `${who ? `${who} · ` : ''}자동 성공`), el('div', { class: 'calc' }, rr.auto))));
   if (rr?.stat) {
     const calc = [`d20 ${rr.die}`, `${statName(rr.stat)} ${rr.statVal} → +${(rr.bonus ?? rr.statVal) - (rr.eq || 0)}`, rr.eq ? `장비 +${rr.eq}` : null, ...(rr.extra || []).map((x) => (x.n ? `${x.why} ${x.n > 0 ? '+' : ''}${x.n}` : x.why)), rr.help ? '도움 +3' : null, rr.force ? '강행 -4' : null].filter(Boolean).join(' · ') + ` = ${rr.total} / 목표 ${rr.dc}${rr.penalty ? ` · 강행 실패 대가 HP ${rr.penalty}` : ''}`;
@@ -632,7 +634,7 @@ export function renderGame(root, s, me, ch, act) {
   // ----- 만날 곳에 먼저 도착해 기다리는 중 -----
   if (p.stage === 'wait') {
     const carry = p.carry && p.carry.at === p.at ? el('div', { class: 'carry' },
-      el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me)) : null;
+      el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me, undefined, { label: false })) : null;
     put(card, sceneHead(node, s, me), carry, el('div', { class: 'wait-card' },
       el('div', { class: 'big' }, '⋯'),
       el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
@@ -1151,7 +1153,7 @@ function itemsTab(s, me, ch, act) {
     out.push(el('div', { class: 'luck-box' },
       el('div', { class: 'luck-head' }, el('b', {}, '주변 살피기'), el('span', { class: 'ck' }, `행운 판정 · 목표 ${lk.dc} · 하루 한 번`)),
       el('p', { class: 'hint' }, `길을 가다, 혹은 탑 안에서 발밑을 살핀다. 행운이 좋으면 뭔가 주울지도. (내 행운 보너스 +${checkBonus(statVal(p.char, 'luck'))})`),
-      res ? el('div', { class: 'roll-box' }, rollView(res, s, me)) : null,
+      res ? el('div', { class: 'roll-box' }, rollView(res, s, me, undefined, { label: false })) : null,
       el('button', { type: 'button', class: 'primary', disabled: usedToday || Boolean(s.phase) || p.dead, on: { click: () => act({ type: 'luck' }) } }, usedToday ? '오늘은 이미 살펴봤다' : '두리번거린다')));
   }
   if (s.phase === 'battle') out.push(el('p', { class: 'hint' }, '전투 중에는 전투 화면의 버튼으로 주머니의 회복약만 쓸 수 있다.'));

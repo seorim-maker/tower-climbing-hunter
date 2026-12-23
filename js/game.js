@@ -91,7 +91,7 @@ export function meets(cond, ctx) {
 export function ctxFor(s, role) {
   const p = s.players[role];
   return {
-    flags: s.flags, rel: p.rel || {}, know: p.know, items: allItems(p), vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead,
+    flags: s.flags, rel: p.rel || {}, know: p.know, items: heldItems(p), vars: p.vars || {}, charId: p.charId, char: p.char, partnerDead: s.players[other(role)].dead,
     titles: p.titles || [], gold: p.gold ?? 0, food: p.food ?? 100, hintOk: Boolean(p.hints?.[p.at]?.ok), day: p.clock?.day ?? s.clock?.day ?? 1,
     eroMax: Math.max(...ROLES.map((r) => s.players[r].vars?.ero || 0)),
   };
@@ -101,6 +101,13 @@ export function ctxFor(s, role) {
 export function allItems(p) {
   const out = { ...(p.items || {}) };
   for (const [k, v] of Object.entries(p.pouch || {})) out[k] = (out[k] || 0) + v;
+  return out;
+}
+// 이야기 조건의 item: 몸에 찬 장비도 가진 것으로 친다 (장착하면 인벤토리에서 빠지니까)
+export function heldItems(p) {
+  const out = allItems(p);
+  const e = p.equip;
+  if (e) for (const id of [e.weapon, ...(e.acc || []), ...(e.armor || [])]) if (id) out[id] = (out[id] || 0) + 1;
   return out;
 }
 export const haveItem = (p, id) => (p.pouch?.[id] || 0) + (p.items?.[id] || 0);
@@ -150,7 +157,7 @@ export function ctxUnion(s) {
   const rel = {};
   for (const r of alive) {
     Object.assign(know, s.players[r].know);
-    for (const [k, v] of Object.entries(allItems(s.players[r]))) items[k] = (items[k] || 0) + v;
+    for (const [k, v] of Object.entries(heldItems(s.players[r]))) items[k] = (items[k] || 0) + v;
     for (const [k, v] of Object.entries(s.players[r].vars || {})) vars[k] = Math.max(vars[k] ?? -Infinity, v);
     for (const [k, v] of Object.entries(s.players[r].rel || {})) rel[k] = Math.max(rel[k] ?? -Infinity, v);
   }
@@ -2473,6 +2480,14 @@ export class GameHost {
     if (s.auctionLive?.state === 'run') s.auctionLive = null;
     if (s.gateRun && !s.battle) s.gateRun = null;
     for (const r of ROLES) { const p = s.players[r]; p.cond = p.cond || 'normal'; }
+    // 예전 저장: 쇠뿔 공방(7장)에서 다른 것을 고르면 마종수의 장비를 못 받았는데 마종수는 줬다고 말한다 → 빠졌으면 넣어 준다
+    for (const r of ROLES) {
+      const p = s.players[r];
+      const it = { minseok: 'tunerWatch', iheon: 'blackScalpel' }[p.charId];
+      if (!it || p.dead || !p.clockDone?.c7_16 || !this.ch.items?.[it] || heldItems(p)[it] > 0) continue;
+      p.items[it] = (p.items[it] || 0) + 1;
+      (p.journal ||= []).push({ k: 'sys', t: `쇠뿔 공방에서 마종수가 건넨 「${this.ch.items[it].name}」을(를) 인벤토리에 넣어 두었다.` });
+    }
     // 예전 저장에서 '하루 고르기'였던 장면은 이제 일상
     for (const r of ROLES) {
       const p = s.players[r];

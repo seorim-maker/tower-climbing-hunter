@@ -395,6 +395,7 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .portrait.small.has-img img { width: 32px; height: 32px; }
 .carry { background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
 .carry-head { font-size: 12px; color: var(--blue); font-weight: 700; margin-bottom: 6px; }
+.picked-label { font-size: 12px; color: var(--quiet); font-weight: 600; margin: 0 0 6px; line-height: 1.4; }
 .carry .story p { margin-bottom: 8px; }
 /* 메시지: 채팅 목록 */
 .phone-back { border: 0; background: none; color: var(--blue); font-weight: 700; padding: 0 6px 0 0; cursor: pointer; font-size: 12px; }

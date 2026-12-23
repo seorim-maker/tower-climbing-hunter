@@ -405,7 +405,7 @@ async function loadGame(save, requester) {
   state.jSent = null;
   state.game.load(s);
   state.link?.send({ t: 'loaded', who: requester });
-  phoneLine({ sys: true, text: `${requester === 'host' ? '내가' : '동료가'} 저장한 시점을 불러왔어요.` });
+  markPhoneRead();
 }
 
 function renderSettings() {
@@ -715,6 +715,16 @@ function renderPhone() {
   log.replaceChildren(...nodes);
   if (!room.msgs.length) { const e = document.createElement('div'); e.className = 'msg sys'; e.textContent = room.readOnly ? '받은 문자가 없어요.' : '메시지를 보내 보세요.'; log.append(e); }
   log.scrollTop = atBottom || room.msgs.at(-1)?.me ? log.scrollHeight : top;
+}
+// 이어하기: 저장 속 채팅은 저장할 때 이미 읽은 것이다. 방마다 마지막 메시지까지 읽음으로 두고 안 읽음 배지를 지운다
+function markPhoneRead() {
+  const s = state.gameState;
+  const me = myRole();
+  if (!s || !me || !s.players?.[me]) return;
+  state.markReadNext = 0;
+  for (const r of phoneRooms(s, me)) state.phoneSeen[r.key] = Math.max(state.phoneSeen[r.key] || 0, ...r.msgs.map((m) => m.ts || 0));
+  phoneShown = '';
+  renderPhone();
 }
 function scrollPhone() {
   const log = $('phone-log');
@@ -1116,6 +1126,7 @@ function onMessage(msg) {
       if (!s) { state.link.send({ t: 'resync' }); break; }
       state.gameState = s;
       renderGameScreen();
+      if (state.markReadNext && Date.now() < state.markReadNext) markPhoneRead();
       break;
     }
     case 'resync':
@@ -1129,7 +1140,9 @@ function onMessage(msg) {
       break;
     case 'loaded':
       state.introShown = true;
-      if (msg.who === 'host') phoneLine({ sys: true, text: '동료가 저장한 시점을 불러왔어요.' });
+      // 불러온 저장 속 채팅은 이미 읽은 것 (새 상태가 아직 안 왔으면 받는 대로 읽음 처리)
+      markPhoneRead();
+      state.markReadNext = Date.now() + 3000;
       break;
     case 'full':
       lobbyError('이미 두 명이 들어간 방이에요.');
