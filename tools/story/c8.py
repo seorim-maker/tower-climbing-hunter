@@ -184,7 +184,7 @@ nodes['c8_03'] = {
 
 # ================================================================ 함께: 허백의 좀
 nodes['c8_04'] = {
-    "joint": True, "type": "battle", "boss": "blank_moth", "win": "c8_05", "lose": "c8_04L",
+    "joint": True, "type": "battle", "revive": True, "boss": "blank_moth", "win": "c8_05", "lose": "c8_04L",
     "title": "허백의 좀", "place": "서울 탑 74층 · 『백지의 정원』 · 찢긴 하늘 아래", "bgm": B29,
     "clock": {"day": 65, "h": 9},
     "text": [
@@ -597,7 +597,7 @@ nodes['c8_13'] = {
 
 # ================================================================ 함께: 곽진호
 nodes['c8_14'] = {
-    "joint": True, "type": "battle", "boss": "jinho_duel", "win": "c8_15", "lose": "c8_14L",
+    "joint": True, "type": "battle", "revive": True, "boss": "jinho_duel", "win": "c8_15", "lose": "c8_14L",
     "title": "형의 계단", "place": "서울 탑 74층 · 시계탑 앞", "bgm": B39,
     "clock": {"day": 66, "h": 8},
     "here": ["백선호", "오태성"],

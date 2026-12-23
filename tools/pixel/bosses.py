@@ -771,7 +771,53 @@ def jinho_duel():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel)
+def echo_tide():
+    """9장 원효대교: 탑의 메아리. 딱정벌레 껍질, 똑같은 팔 둘, 붉은 갈기, 깜박이는 거짓 코어가 한 덩어리"""
+    s = SC.S['bridge_night'](); s.t = dict(s.t, amb=.6)
+    cx = 205
+    s.fill(((s.X - cx) / 43) ** 2 + ((s.Y - 62) / 33) ** 2 < 1, hexc('120e10'))
+    body = ((s.X - cx) / 40) ** 2 + ((s.Y - 62) / 30) ** 2 < 1; s.fill(body, hexc('3a3230'))
+    shell = body & (s.Y < 60) & (((s.X - cx) / 38) ** 2 + ((s.Y - 50) / 20) ** 2 < 1)
+    s.fill(shell, hexc('5a4a2a')); s.fill(shell & (np.abs(s.X - cx) < 1), hexc('2a2218')); s.fill(shell & (s.noise(4, 3, 2, seed=3) > .6), hexc('8a6a3a'), .7)  # 갑충 껍질
+    for sg in (-1, 1):  # 똑같은 팔 둘
+        s.fill(s.line([(cx + sg * 34, 58), (cx + sg * 56, 40), (cx + sg * 64, 22)], 4), hexc('a8a8b0'))
+        s.fill(s.disc(cx + sg * 64, 20, 5), hexc('c8c8d0'))
+    mane = (np.hypot(s.X - cx, (s.Y - 46) * 1.3) < 46) & ~body & (s.Y < 62) & (s.noise(6, 4, 2, seed=8) > .45)
+    s.fill(mane, hexc('c8401a'), .75); s.glowfill(mane & (s.Y < 30), hexc('ff7a30'), .5)  # 붉은 갈기
+    s.fill(s.disc(cx, 66, 7), hexc('2a0a0a')); s.glowfill(s.disc(cx, 66, 4), hexc('ff3a3a'), 1.2)  # 거짓 코어
+    for k in range(4):
+        x = cx + (k - 1.5) * 18; s.fill(s.disc(x, 80, 2), hexc('f4f4f2'), .7, lit=False)  # 종이 부스러기
+    s.lamps += [(cx, 66, 70, hexc('ff5a3a'), .8), (cx, 30, 80, hexc('ff8a40'), .5)]
+    return s
+
+
+def oh_forger():
+    """9장 75층 문턱: 기록 위조자 오태성. 안경을 벗은 눈, 반쯤 종이가 된 몸, 피부 위를 기는 남의 글씨, 허공에 쓰는 손가락"""
+    s = SC.S['spire_top'](); s.t = dict(s.t, amb=.6)
+    cx = 262
+    sil = s.poly([(cx - 18, 93), (cx - 14, 52), (cx - 18, 42), (cx + 18, 42), (cx + 14, 52), (cx + 18, 93)]) | s.disc(cx, 35, 9)
+    s.fill(sil, hexc('1a1c28'))  # 어두운 테두리 (하얀 하늘과 떨어지게)
+    s.fill(s.line([(cx - 12, 50), (cx - 26, 40), (cx - 30, 28)], 4), hexc('1a1c28'))
+    b = s.poly([(cx - 16, 92), (cx - 12, 52), (cx - 16, 44), (cx + 16, 44), (cx + 12, 52), (cx + 16, 92)])
+    s.fill(b, hexc('6a6a70')); s.fill(b & (s.X > cx), hexc('e8e6e0'))  # 반쯤 종이가 된 몸
+    for y in range(48, 92, 3): s.fill(b & (np.abs(s.Y - y) < .5) & (s.noise(2, 1, 1, seed=y) > .4), hexc('2a2a30'), .6)  # 남의 글씨
+    s.fill(s.disc(cx, 36, 7), hexc('d8c4b0')); s.fill(s.disc(cx, 36, 7) & (s.X > cx + 1), hexc('ece8e0'))
+    s.fill(s.disc(cx, 31, 7) & (s.Y < 32), hexc('c8c8cc'))  # 백발 섞인 머리
+    s.fill(s.rect(cx - 4, 35, cx - 2, 36) | s.rect(cx + 2, 35, cx + 4, 36), hexc('2a2a2a'))  # 안경 없는 눈
+    s.fill(s.line([(cx - 12, 50), (cx - 26, 40), (cx - 30, 28)], 2), hexc('6a6a70'))
+    s.glowfill(s.disc(cx - 30, 27, 1.5), hexc('ffffff'), 1.4)  # 허공에 쓰는 손끝
+    r = np.random.default_rng(91)
+    for i in range(7):  # 허공의 위조 문장
+        y = 20 + i * 6; x0 = cx - 120 + r.integers(0, 20)
+        s.glowfill(s.rect(x0, y, x0 + r.integers(30, 70), y + 1) & (s.noise(3, 1, 1, seed=i) > .35), hexc('e8f0ff'), .7)
+    s.fill(s.line([(cx + 12, 52), (cx + 18, 70), (cx + 14, 80)], 2), hexc('e8e6e0'))
+    s.fill(s.rect(cx + 12, 76, cx + 17, 79), hexc('f4f4f4'))  # 붕대
+    s.fill(s.disc(cx - 40, 90, 3) | s.disc(cx - 34, 90, 3), hexc('1a1a1e'), .9); s.fill(s.rect(cx - 37, 89, cx - 37, 90), hexc('1a1a1e'))  # 떨어진 안경
+    s.lamps.append((cx - 30, 27, 60, hexc('f4f8ff'), .7))
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger)
 
 
 if __name__ == '__main__':

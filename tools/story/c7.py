@@ -491,7 +491,7 @@ nodes['c7_10'] = {
 }
 
 nodes['c7_11'] = {
-    "joint": True, "type": "battle", "boss": "grey_coats", "win": "c7_12", "lose": "c7_11L",
+    "joint": True, "type": "battle", "revive": True, "boss": "grey_coats", "win": "c7_12", "lose": "c7_11L",
     "title": "회색 코트 추격조", "place": "과천 · 게이트연구원 지하 3층 표본 보관실", "bgm": B39,
     "clock": {"day": 54, "h": 23},
     "here": ["김유리"],
@@ -797,7 +797,7 @@ nodes['c7_19'] = {
 }
 
 nodes['c7_20'] = {
-    "joint": True, "type": "battle", "boss": "seoa_duel", "win": "c7_21", "lose": "c7_20L",
+    "joint": True, "type": "battle", "revive": True, "boss": "seoa_duel", "win": "c7_21", "lose": "c7_20L",
     "title": "백은의 사수", "place": "서울 · 강변북로 고가도로", "bgm": B30,
     "clock": {"day": 59, "h": 22},
     "here": ["한서아"],

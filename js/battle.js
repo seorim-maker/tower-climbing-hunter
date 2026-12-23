@@ -546,6 +546,9 @@ export class Battle {
     else for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
     b.res = resonanceOf(this, decl);
     for (const r of b.res) this.mark(`공명! ${RESONANCE[r.type].name} · ${this.unit(r.from).name} → ${this.unit(r.to).name}`);
+    for (const r of b.res) { this.gauge('resonance'); this.gauge(`resonance:${r.type}`); }
+    { const fb = this.def.forge && this.unit('boss');
+      if (b.res.length && fb?.status?.forged) { this.mark(String(this.def.forge.tear || '공명이 위조된 「{skill}」을 찢는다.').replaceAll('{skill}', fb.status.forged)); delete fb.status.forged; } }
     if (b.res.length) this.pop(this.unit(b.res[0].to), '공명!', 'buff');
     this.host.emit();
     await sleep(450);
@@ -1280,6 +1283,16 @@ export class Battle {
       default: this.line(`${tag}!`);
     }
     this.gauge(`skill:${sk.fx}`);
+    // 22차 9장: 같은 사람이 같은 기술을 연달아 쓰면 'skill:repeat', 아니면 'skill:fresh'. forge 보스는 연달아 쓴 기술을 베껴 다음 공격에 싣는다
+    b.lastSk ||= {};
+    const rep = b.lastSk[u.id] === sk.id;
+    b.lastSk[u.id] = sk.id;
+    this.gauge(rep ? 'skill:repeat' : 'skill:fresh');
+    const fb = this.def.forge && this.unit('boss');
+    if (rep && fb && !fb.dead) {
+      fb.status.forged = sk.name;
+      this.mark(String(this.def.forge.text || '{boss}이(가) 「{skill}」의 기록을 베낀다.').replaceAll('{skill}', sk.name).replaceAll('{boss}', this.nm(fb)));
+    }
   }
 
   revealAim() {
@@ -1439,7 +1452,9 @@ export class Battle {
     }
     if (boss.status.stun) { this.line(`${this.nm(boss)}: 움직이지 못한다.`); return; }
     this.announce(boss, it.text || '공격');
-    const mult = boss.status.charged ? 2 : 1;
+    const forged = it.type !== 'charge' && this.def.forge && boss.status.forged;
+    const mult = (boss.status.charged ? 2 : 1) * (forged ? (this.def.forge.mult || 1.5) : 1);
+    if (forged) { this.line(`${this.nm(boss)}: 위조된 「${boss.status.forged}」이(가) 실려 있다! (피해 ${this.def.forge.mult || 1.5}배)`); delete boss.status.forged; }
     if (it.type === 'charge') { boss.status.charged = 1; this.line(`${this.nm(boss)}: ${it.text || '힘을 모은다'}`); return; }
     if (it.type === 'area') {
       delete boss.status.charged;

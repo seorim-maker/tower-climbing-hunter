@@ -2461,6 +2461,7 @@
   "c7_11": {
    "joint": true,
    "type": "battle",
+   "revive": true,
    "boss": "grey_coats",
    "win": "c7_12",
    "lose": "c7_11L",
@@ -3466,6 +3467,7 @@
   "c7_20": {
    "joint": true,
    "type": "battle",
+   "revive": true,
    "boss": "seoa_duel",
    "win": "c7_21",
    "lose": "c7_20L",

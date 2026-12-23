@@ -1442,6 +1442,7 @@
   "c8_04": {
    "joint": true,
    "type": "battle",
+   "revive": true,
    "boss": "blank_moth",
    "win": "c8_05",
    "lose": "c8_04L",
@@ -2780,6 +2781,7 @@
   "c8_14": {
    "joint": true,
    "type": "battle",
+   "revive": true,
    "boss": "jinho_duel",
    "win": "c8_15",
    "lose": "c8_14L",
@@ -5319,7 +5321,7 @@
      }
     }
    ],
-   "next": "c8_wip"
+   "next": "c9_01"
   },
   "c8_wip": {
    "joint": true,
@@ -5331,7 +5333,7 @@
     "지휘실의 모든 화면이 같은 붉은빛으로 바뀐다.",
     "(Part 2 「8장」까지 열렸습니다. 9장은 만드는 중입니다. 다음에 이어서 하면 여기서 ‘계속’을 눌러 9장으로 갑니다.)"
    ],
-   "end": "Part 2 · 8장 「멈춘 74층, 2년 전의 정답」"
+   "next": "c9_01"
   }
  }
 }

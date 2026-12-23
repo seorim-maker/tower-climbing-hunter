@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -127,6 +127,12 @@ const SCENE_RULES = [
     [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
+  // 20차 새 데모 Part 2 · 9장 (S급 게이트의 밤, 백색의 첨탑, 하늘의 흰 고리)
+  ...['c9'].flatMap((c) => [
+    [/주차장/, 'crack_dusk', c], [/지휘실/, 'war_room', c], [/S급 게이트/, 'gate_open', c], [/원효대교/, 'bridge_night', c],
+    [/75층 문턱/, 'spire_top', c], [/백색의 첨탑/, 'spire_stairs', c], [/백탑 광장/, 'spire_base', c], [/허백의 조류/, 'void_tide', c],
+    [/측정 불가/, 'ex_ring', c], [/7월 3일 새벽/, 'ex_dawn', c], [/의료원/, 'clinic', c], [/서울/, 'ring_day', c],
   ]),
   // 20차 새 데모 Part 2 · 8장 (74층 백지의 정원, 갈라진 서울 하늘)
   ...['c8'].flatMap((c) => [
@@ -1318,7 +1324,7 @@ const STATUS_WORD = {
   empower: '강화', haste: '가속', shield: '보호막', charged: '힘 모음', stun: '정지', boon: '버프', bane: '디버프',
   feast: '든든함', divine: '천상의 기운', sick: '배탈', cover: '엄호', focus: '집중', weak: '무뎌짐', cramp: '경련', faint: '기절', panic: '공황', inherit: '계승',
   sear: '가열', heavy: '중압', chill: '냉기', leap: '도약',
-  steady: '조율', tuned: '맞물림', cap: '적정선', night: '암전 시야', hidden: '기척 없음', peeled: '그림자 박리',
+  steady: '조율', tuned: '맞물림', cap: '적정선', night: '암전 시야', hidden: '기척 없음', peeled: '그림자 박리', forged: '위조본',
 };
 
 function battleView(s, me, ch, act) {

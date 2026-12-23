@@ -2832,6 +2832,215 @@ def crack_night():
     for x in (120, 280): s.glowfill(s.rect(x, 86, x + 5, 88), hexc(['ff3a3a', '3a6aff'][x % 2]), 1.0)
     return s
 
+# ---------------------------------------------------------------- 22차 Part 2 · 9장 (서울 하늘이 갈라지다)
+# 색 원칙: 밤의 서울(cracknight·gatenight) 위로 빛깔 없는 하양. 허백은 tidewhite. 9장 뒤 일상은 하늘에 흰 고리(crack* 테마 재사용)
+def gate_tear(s, cx, cy, w, h, seed=1, k=1.0, falls=True):
+    r = np.random.default_rng(seed)
+    ang = np.arctan2((s.Y - cy) / max(h, 1), (s.X - cx) / max(w, 1)); rad = np.hypot((s.X - cx) / w, (s.Y - cy) / h)
+    edge = 1 + .18 * np.sin(ang * 7 + seed) + .1 * np.sin(ang * 13 + seed * 2)
+    m = rad < edge
+    s.fill(m, hexc('fbfbfa'), lit=False); s.glowfill(m & (rad < edge * .7), hexc('ffffff'), 1.2 * k)
+    s.fill(m & (rad > edge * .86), hexc('d8dce8'), .8, lit=False)
+    s.lamps.append((cx, cy, int(w * 1.6), hexc('eef2ff'), .7 * k))
+    if falls:
+        for _ in range(26):  # 거꾸로 쏟아지는 탑의 것들
+            x = cx + r.normal(0, w * .45); y0 = cy + h * .6
+            pts = [(x, y0)]
+            for j in range(4): x += r.normal(0, 4); y0 += r.uniform(6, 14); pts.append((x, y0))
+            s.fill(s.line(pts), hexc(['f4f4f0', 'd8e0c0', 'e8d8b8', 'c8d0e0'][r.integers(0, 4)]), .35, lit=False)
+    return m
+
+def white_ring(s, cx, cy, rx, ry, k=1.0, width=1.4):
+    d = np.abs(np.hypot((s.X - cx) / rx, (s.Y - cy) / ry) - 1) * min(rx, ry)
+    s.glowfill(d < width, hexc('ffffff'), 1.1 * k); s.fill((d < width * 3) & ~(d < width), hexc('e8f0ff'), .18 * k, lit=False)
+
+def spiral_stairs(s, x, base, top, w0=16, w1=6, seed=1, col='f4f4f2', shade='b8bcc8'):
+    n = int((base - top) / 4)
+    for i in range(n):
+        t = i / max(n - 1, 1); y = base - i * 4; w = w0 + (w1 - w0) * t
+        ph = np.sin(i * .9 + seed)
+        x0 = x + ph * w * .6 - w * .5
+        s.fill(s.rect(x0, y - 2, x0 + w, y), hexc(col)); s.fill(s.rect(x0, y - .6, x0 + w, y), hexc(shade))
+    s.glowfill(s.rect(x - 2, top, x + 2, base) & (s.noise(1, 6, 1, seed=seed) > .7), hexc('ffffff'), .4)
+
+def frozen_tear(s, cx, cy, w, h, seed=1, k=.6):
+    m = gate_tear(s, cx, cy, w, h, seed, k * .6, falls=False)
+    r = np.random.default_rng(seed)
+    for _ in range(9):  # 하얗게 굳은 조류의 끝
+        x = cx + r.normal(0, w * .5); y = cy + h * .5
+        s.fill(s.poly([(x - 3, y), (x + 3, y), (x + r.normal(0, 3), y + r.uniform(8, 18))]), hexc('f4f6fa'), .75, lit=False)
+    return m
+
+@scene
+def gate_open():
+    s = Scene('gatenight', 2801); s.sky(horizon=60, cloud_y=(30, 46)); s.skyline(60, 34, 2801, .5, 'b2', .1, wins=60)
+    white_tower(s, 330, 12, -4, 60, .35)
+    gate_tear(s, 205, 20, 120, 16, 2801)
+    s.skyline(72, 46, 2802, .2, 'b1', .05, wins=90)
+    for x, y in ((90, 66), (160, 70), (270, 64), (360, 68)):  # 침식 자리
+        s.fill(np.hypot((s.X - x) / 10, (s.Y - y) / 4) < 1, hexc('f4f4f2'), .85, lit=False)
+    s.ground(78); s.fill(s.rect(0, 84, W, H), hexc('1a1e2c'))
+    for x in (40, 150, 260, 370): s.lamp(x, 70, 26, .7)
+    s.people([(x, 92, 1.3) for x in (120, 134, 300, 314, 328)], col='0a0c14')
+    for x in (126, 306, 320): s.fill(s.line([(x, 80), (x + 2, 76)]), hexc('0a0c14'))
+    return s
+
+@scene
+def bridge_night():
+    s = Scene('cracknight', 2811); s.sky(horizon=50, cloud_y=(20, 34))
+    gate_tear(s, 230, 12, 110, 12, 2811, .8)
+    s.skyline(50, 34, 2811, .55, 'b2', .1, wins=40)
+    s.fill(s.rect(0, 50, W, 62), s.vgrad([(50, hexc('1a2840')), (62, hexc('0e1626'))]), lit=False)  # 강
+    s.fill(s.rect(0, 52, W, 62) & (s.noise(20, 2, 2, seed=5) > .6), hexc('e8f0ff'), .15, lit=False)
+    deck = s.poly([(0, H), (150, 60), (260, 60), (W, H)]); s.fill(deck, hexc('2a2c34'))
+    for k in (-1, 0, 1):
+        s.fill(s.line([(205 + k * 18, 60), (205 + k * 150, H)]) & (s.Y.astype(int) % 6 < 3), hexc('c8c4a8'), .6)
+    s.fill(s.line([(150, 60), (0, H)], 2) | s.line([(260, 60), (W, H)], 2), hexc('5a5e6a'))  # 난간
+    fold = s.poly([(170, 74), (205, 58), (240, 74)]); s.fill(fold, hexc('3a3c44')); s.fill(s.line([(170, 74), (205, 58), (240, 74)]), hexc('8a8c94'))  # 접힌 아스팔트
+    s.fill(fold & (s.Y > 70), hexc('f4f4f2'), .5, lit=False)
+    r = np.random.default_rng(2811)
+    for i, (x, y, sc) in enumerate(((90, 84, 1.0), (130, 72, .7), (300, 80, .9), (340, 94, 1.2), (270, 70, .6), (60, 98, 1.3))):
+        c = ['8a2a2a', '2a4a8a', 'c8c8c8', '3a3a3a', 'e8d870', '2a6a4a'][i]
+        car = s.rect(x - 10 * sc, y - 5 * sc, x + 10 * sc, y); s.fill(car, hexc(c)); s.fill(s.rect(x - 6 * sc, y - 8 * sc, x + 6 * sc, y - 5 * sc), hexc(c))
+        s.fill(s.rect(x - 5 * sc, y - 7.5 * sc, x + 5 * sc, y - 5.5 * sc), hexc('8ab0d0'), .6)
+        s.glowfill(s.disc(x - 8 * sc, y - 2 * sc, 1) | s.disc(x + 8 * sc, y - 2 * sc, 1), hexc('ffe8a0'), .8)
+        if i % 2 == 0: s.fill(s.poly([(x + 10 * sc, y - 5 * sc), (x + 16 * sc, y - 7 * sc), (x + 16 * sc, y - 1 * sc), (x + 10 * sc, y)]), hexc(c), .8)  # 열린 문
+    for x in (180, 196, 222, 236): s.fill(s.poly([(x, 74), (x + 3, 66), (x + 6, 74)]), hexc(['8a6a3a', 'a8a8b0', '8a2a1a', 'e8e8f0'][(x // 8) % 4]), .9)  # 기어오르는 것들
+    s.lamp(150, 52, 24, .7, post=False); s.lamp(260, 52, 24, .7, post=False)
+    return s
+
+@scene
+def spire_base():
+    s = Scene('cracknight', 2821); s.sky(horizon=62, cloud_y=(30, 44))
+    gate_tear(s, 205, 10, 130, 12, 2821, .9, falls=False)
+    s.skyline(62, 40, 2821, .5, 'b2', .1, wins=50)
+    white_tower(s, 340, 18, -4, 72, .4)
+    s.fill(s.rect(0, 72, W, H), hexc('2a2c36'))
+    for y in range(74, H, 5): s.fill(s.rect(0, y, W, y + 1), hexc('3a3c46'), .6)
+    for x in range(0, W, 14): s.fill(s.poly([(x, 72), (x + 1, 72), (x - 20 + x * .1, H), (x - 21 + x * .1, H)]), hexc('3a3c46'), .3)
+    spiral_stairs(s, 205, 84, 14, 22, 6, 2821)
+    s.people([(205, 14, .7)], col='6a6a70'); s.glowfill(s.disc(206, 8, .8), hexc('ffffff'), 1.0)  # 꼭대기 안경알
+    s.people([(178, 88, 1.3)], col='6a6a6e')  # 첫 계단에 앉은 회색 코트
+    s.glowfill(s.line([(180, 84), (188, 82)]), hexc('b8b8c0'), .6)
+    for x in (60, 360): s.lamp(x, 66, 28, .8)
+    s.people([(222, 98, 1.6), (238, 98, 1.6)], col='0a0c14')
+    return s
+
+@scene
+def spire_stairs():
+    s = Scene('cracknight', 2831); s.sky(horizon=96, clouds=False)
+    gate_tear(s, 205, -6, 170, 18, 2831, 1.0, falls=False)
+    s.fill(s.rect(0, 80, W, H), hexc('0a0e1a'), lit=False)
+    r = np.random.default_rng(2831)
+    for _ in range(260):  # 아득히 아래 서울의 불빛
+        x, y = r.integers(0, W), r.integers(82, H)
+        s.glowfill(s.rect(x, y, x + 1, y + 1), hexc(['ffe0a0', 'ffd890', 'e8f0ff'][r.integers(0, 3)]), .5)
+    s.fill(s.line([(0, 90), (120, 88), (205, 92), (300, 87), (W, 90)], 2), hexc('1a2a44'), lit=False)  # 한강
+    for x, y in ((80, 86), (300, 94)): s.fill(np.hypot((s.X - x) / 8, (s.Y - y) / 2) < 1, hexc('f4f4f2'), .8, lit=False)
+    for k in range(7):  # 앞쪽 계단 조각들 (나선)
+        y = 96 - k * 11; x = 205 + np.sin(k * 1.1) * 90
+        s.fill(s.rect(x - 34, y - 4, x + 34, y), hexc('f4f4f2')); s.fill(s.rect(x - 34, y - 1, x + 34, y), hexc('b8bcc8'))
+    s.people([(205 + np.sin(1.1) * 90, 85, 1.2), (205 + np.sin(1.1) * 90 + 14, 85, 1.2)], col='0a0c14')
+    return s
+
+@scene
+def spire_top():
+    s = Scene('gatenight', 2841); s.sky(horizon=96, clouds=False)
+    gate_tear(s, 205, 8, 190, 30, 2841, 1.1, falls=False)
+    plat = ((s.X - 205) / 150) ** 2 + ((s.Y - 96) / 14) ** 2 < 1; s.fill(plat, hexc('e8e8e6')); s.fill(plat & (s.Y < 86), hexc('f8f8f6'))
+    s.fill(plat & (np.abs(np.hypot((s.X - 205) / 150, (s.Y - 96) / 14) - .92) < .02), hexc('a8acb8'))
+    door = s.rect(192, 40, 218, 86); s.fill(door, hexc('fbfbfa')); s.glowfill(s.rect(195, 43, 215, 86), hexc('ffffff'), 1.0)
+    s.fill(s.rect(190, 38, 220, 40) | s.rect(190, 38, 192, 86) | s.rect(218, 38, 220, 64), hexc('1a1a1e'))  # 반쯤 부서진 쇠틀
+    s.fill(s.poly([(218, 64), (222, 70), (220, 74)]), hexc('1a1a1e'))
+    for k in range(3): s.fill(s.rect(150 + k * 50, 92, 162 + k * 50, 93), hexc('c8ccd8'), .5)
+    s.fill(s.rect(0, 0, W, H) & ~plat & (s.Y > 88), hexc('0a0e1a'), .7, lit=False)
+    return s
+
+@scene
+def void_tide():
+    s = Scene('tidewhite', 2851); s.sky(horizon=80, cloud_y=(30, 50))
+    r = np.random.default_rng(2851)
+    for _ in range(8):  # 반쯤 지워진 구름
+        x, y = r.integers(20, W - 20), r.integers(26, 54)
+        c = np.hypot((s.X - x) / 22, (s.Y - y) / 5) < 1; s.fill(c & (s.X < x + r.integers(-10, 10)), hexc('9aa4b8'), .55, lit=False)
+    s.skyline(86, 62, 2851, .3, 'b2', .1, wins=0)
+    s.fill(s.rect(312, 30, 316, 86), hexc('5a5e6a')); s.fill(s.rect(310, 30, 318, 31), hexc('f4f4f2'))  # 끝이 지워진 송신탑
+    for k in range(6): s.fill(s.rect(305 + k * 2, 38 + k * 8, 323 - k * 2, 39 + k * 8), hexc('5a5e6a'))
+    s.fill(s.rect(300, 18, 330, 30), hexc('fbfbfa'), lit=False)
+    plat = ((s.X - 205) / 160) ** 2 + ((s.Y - 104) / 16) ** 2 < 1; s.fill(plat, hexc('c8cad0'))
+    s.fill(plat & (s.X > 330), hexc('fbfbfa'), lit=False)  # 지워진 단 가장자리
+    door = s.rect(194, 46, 216, 92); s.fill(door, hexc('ffffff'), lit=False)
+    for k in range(9):  # 위로 흐르는 그림자
+        s.fill(s.poly([(150 + k, 96 - k * 7), (156 + k, 96 - k * 7), (154 + k * 2, 88 - k * 7)]), hexc('1a1a24'), .7 - k * .05, lit=False)
+    s.people([(158, 52, 1.4)], col='1a1a24')  # 떠오르는 사람
+    s.people([(110, 98, 1.6)], col='2a2c36')
+    return s
+
+@scene
+def ex_ring():
+    s = Scene('cracknight', 2861); s.sky(horizon=70, cloud_y=(40, 52))
+    white_ring(s, 205, 30, 220, 30, 1.2, 1.6)
+    white_ring(s, 205, 30, 200, 26, .5, .8)
+    frozen_tear(s, 205, 22, 120, 14, 2861, .8)
+    s.skyline(70, 46, 2861, .5, 'b2', .1, wins=80)
+    s.lamps.append((205, 30, 260, hexc('f4f8ff'), .7))
+    s.skyline(84, 60, 2862, .2, 'b1', .05, wins=120)
+    plat = ((s.X - 205) / 90) ** 2 + ((s.Y - 106) / 10) ** 2 < 1; s.fill(plat, hexc('e8e8e6'))
+    s.people([(196, 100, 1.5), (214, 100, 1.5)], col='0a0c14')
+    s.glowfill(np.abs(np.hypot((s.X - 196) / 14, (s.Y - 88) / 14) - 1) < .08, hexc('ffffff'), 1.2)  # 등 뒤의 고리
+    return s
+
+@scene
+def ex_dawn():
+    s = Scene('junedawn', 2871); s.sky(horizon=62, cloud_y=(20, 36))
+    white_ring(s, 205, 28, 230, 30, .55, 1.2)
+    frozen_tear(s, 205, 22, 110, 12, 2871, .5)
+    s.skyline(62, 36, 2871, .55, 'b2', .1, wins=10)
+    white_tower(s, 330, 16, -4, 62, .35)
+    s.fill(s.rect(0, 62, W, 72), s.vgrad([(62, hexc('a8a0a8')), (72, hexc('8a8494'))]), lit=False)
+    s.ground(72); s.fill(s.rect(0, 76, W, H), hexc('6a6a72'))
+    r = np.random.default_rng(2871)
+    for _ in range(40): x, y = r.integers(150, 260), r.integers(80, 96); s.fill(s.rect(x, y, x + r.integers(3, 8), y + 2), hexc('e8e8e6'), .8)  # 무너진 첨탑 잔해
+    s.people([(120, 92, 1.4), (300, 94, 1.4)], col='2a2a36'); s.people([(80, 96, 1.0)], col='5a5a62')
+    s.fill(s.rect(60, 94, 100, 96), hexc('6a5040'))  # 벤치에서 자는 사람
+    s.people([(190, 98, 1.6), (206, 98, 1.6)], col='1a1a26')
+    return s
+
+def ring_city(s, seed, k, wins, ground_col):
+    s.sky(horizon=62, cloud_y=(14, 30))
+    white_ring(s, 205, 26, 240, 30, .5 * k, 1.2)
+    frozen_tear(s, 220, 20, 100, 10, seed, .45 * k)
+    s.skyline(62, 30, seed, .5, 'b2', .1, wins=wins)
+    white_tower(s, 300, 12, -4, 62, .3)
+    s.skyline(72, 44, seed + 1, .2, 'b1', .05, wins=wins * 2)
+    s.ground(72); s.fill(s.rect(0, 80, W, H), hexc(ground_col))
+
+@scene
+def ring_day():
+    s = Scene('crackday', 2881); ring_city(s, 2881, 1.0, 10, '6a6c72')
+    s.fill(s.rect(0, 79, W, 80), hexc('c8c8cc'))
+    for i, x in enumerate((40, 150, 360)): leafy_tree(s, x, 80, 26, 2890 + i)
+    s.people([(x, 78, 1.2) for x in (70, 92, 190, 230, 270, 320)], col='3a3a4a')
+    s.fill(s.rect(240, 70, 300, 80), hexc('e8c860'), .35)  # 공사 펜스
+    return s
+
+@scene
+def ring_dusk():
+    s = Scene('crackdusk', 2901); ring_city(s, 2901, 1.2, 30, 'a8a0a0')
+    for x in range(0, W, 12): s.fill(s.rect(x, 70, x + 1, 80), hexc('3a3a4a'))
+    s.fill(s.rect(0, 70, W, 71), hexc('3a3a4a'))
+    s.lamp(80, 60, 34, .8); s.lamp(330, 60, 34, .8)
+    s.fill(s.rect(140, 82, 200, 86), hexc('8a4a3a'), .7); s.fill(s.rect(220, 84, 270, 88), hexc('3a6a8a'), .7)  # 돗자리
+    s.people([(160, 84, 1.1), (176, 84, 1.0), (236, 86, 1.1)], col='1a1a26')
+    return s
+
+@scene
+def ring_night():
+    s = Scene('cracknight', 2911); ring_city(s, 2911, 1.8, 60, '24283a')
+    s.lamps.append((205, 28, 240, hexc('e8f0ff'), .45))
+    for x in (60, 180, 330): s.lamp(x, 68, 30, .8)
+    return s
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, f in S.items():
