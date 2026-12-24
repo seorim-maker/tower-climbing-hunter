@@ -1500,8 +1500,9 @@ data = {
 }
 
 # 6월 18일 새벽부터 비가 온다. 지하에 있어도 하늘은 비다
-for n_ in C.nodes.values():
-    n_.setdefault("weather", "cloud" if n_["id"] in ("c11_01", "t111") else "rain")
+for k_, n_ in C.nodes.items():
+    if not n_.get("weather"):
+        n_["weather"] = "overcast" if k_ in ("c11_01", "t111", "h111") else "rain"
 
 if __name__ == "__main__":
     dump("c11", data)

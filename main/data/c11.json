@@ -2631,7 +2631,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_05": {
    "joint": true,
@@ -2928,7 +2929,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "t112": {
    "split": true,
@@ -3024,7 +3026,8 @@
      "text": "움직일 때마다 석고 가루가 유리 틈으로 떨어진다. 몇 알이다. 몇 알이 어디에 떨어졌는지는 여기서 보이지 않는다.",
      "page": 1
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "h112": {
    "split": true,
@@ -3079,7 +3082,8 @@
      "text": "촛불이 전부 곧게 서 있다. 노먼이 손수건으로 목덜미를 누른다. “여기 덥지 않습니까? 환기가… 이상하네. 관리실에 말해야겠어요.”",
      "page": 1
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "c11_06": {
    "joint": true,
@@ -3380,7 +3384,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_07": {
    "joint": true,
@@ -3765,7 +3770,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_08": {
    "joint": true,
@@ -4108,7 +4114,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_09": {
    "joint": true,
@@ -4431,7 +4438,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_10": {
    "joint": true,
@@ -4852,7 +4860,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_11": {
    "joint": true,
@@ -5120,7 +5129,8 @@
      "text": "횡단보도에서 정한 뜻이 있다. 지금부터 들리는 말은 전부 거짓말이다. 셋 다 기억한다.",
      "page": 1
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "c11_12": {
    "joint": true,
@@ -5147,7 +5157,8 @@
    "here": [
     "베러티 로빈"
    ],
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_12L": {
    "joint": true,
@@ -5203,7 +5214,8 @@
    "here": [
     "베러티 로빈"
    ],
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "c11_13": {
    "joint": true,
@@ -5312,7 +5324,8 @@
      "text": "공기 중의 돌가루가 가라앉는 속도를 센다. 이십사 초가 아니라 이십이 초다. 저 시계는 이 초 늦다.",
      "page": 1
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "c11_14": {
    "joint": true,
@@ -5792,7 +5805,8 @@
      ]
     }
    },
-   "signal": false
+   "signal": false,
+   "weather": "rain"
   },
   "t113": {
    "split": true,
@@ -5845,7 +5859,8 @@
      "text": "빌린 모자가 의자 하나를 차지하고 물을 뚝뚝 떨어뜨린다. 안쪽에 이름이 적혀 있다. ‘E. 하퍼.’ 전에 외투를 맡던 사람이다. 베러티가 그 이름을 수첩에 옮겨 적는다. 찾아볼 이름이 하나 늘었다.",
      "page": 0
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "h113": {
    "split": true,
@@ -5903,7 +5918,8 @@
      "text": "“잔 깨지는 소리 좋더라. 근데 소리가 먼저 났어. 떨어지는 게 나중이고.” 고개를 갸웃한다. “이상하지?”",
      "page": 1
     }
-   ]
+   ],
+   "weather": "rain"
   },
   "c11_15": {
    "joint": true,
@@ -6784,6 +6800,7 @@
      "page": 2
     }
    ],
+   "weather": "rain",
    "end": "11챕터 「배신자의 티타임」",
    "endNote": "지금은 여기까지 만들었습니다. 다음 챕터가 나오면 이 자리에서 그대로 이어집니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수도 있어요."
   }
