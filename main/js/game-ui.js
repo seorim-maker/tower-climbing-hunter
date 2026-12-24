@@ -1110,7 +1110,7 @@ export function renderMenus(tab, s, me, ch, act) {
         el('div', { class: 'stats4' }, STAT_KEYS.map((k) => el('div', {}, el('b', {}, String(c.stats[k])), STATS[k].name)),
           el('div', {}, el('b', {}, String(c.int ?? 5)), '지능'),
           c.free ? el('div', { class: 'free' }, el('b', {}, String(c.free.value)), `${c.free.name} (자유)`) : null,
-          ...Object.entries(c.extra || {}).map(([k, v]) => el('div', {}, el('b', {}, String(v)), k === 'cook' ? '요리' : k))),
+          ...Object.entries(c.extra || {}).filter(([k]) => k !== c.free?.key).map(([k, v]) => el('div', {}, el('b', {}, String(v)), k === 'cook' ? '요리' : k))),
         el('p', { class: 'hint' }, `능력치는 최대 ${STAT_MAX}. 판정은 d20 + 능력치의 절반. 목표는 보통 15 · 어려움 22 · 매우 어려움 28 · 극한 33. 지능은 ‘힌트 찾기’에, 자유 스탯은 그 능력이 쓰이는 이야기 속 판정에 쓴다. 참고로 같은 등급 헌터의 평균은 E 2 · D 6 · C 12 · B 20 · A 28 · S 38, 일반인은 1이다.`),
         el('dl', {}, el('dt', {}, '돈'), el('dd', {}, `${fmtG(p.gold ?? 0)} G (1 G = 1만 원)`), el('dt', {}, '포만도'), el('dd', {}, `${Math.round(p.food ?? 100)} / ${FOOD_MAX}${(p.food ?? 100) <= HUNGRY ? ' · 배가 고파 쉬어도 체력이 돌아오지 않는다' : ''}`),
           p.vars?.afterOver ? el('dt', {}, '과부하 후유증') : null, p.vars?.afterOver ? el('dd', { class: 'warn' }, `「${AFTER_NAMES[p.vars.afterOver.lv]}」 · 다음 전투 ${p.vars.afterOver.left}번까지 · ${AFTER_DESC[p.vars.afterOver.lv].split('. ').slice(1).join('. ')}`) : null,
@@ -1259,17 +1259,32 @@ function memoTab(s, me, ch, act) {
     el('span', { class: 'memo-day' }, clockLabel({ day: m.day || 1, hour: 9 }).date.replace(/ \(.\)/, '')),
     el('span', { class: 'memo-t' }, m.imp ? '★ ' : '', m.t),
     m.own ? el('button', { type: 'button', class: 'memo-del', title: '지우기', on: { click: () => act({ type: 'memo-del', idx: i }) } }, '×') : null);
-  // 최신순 (방금 알게 된 것이 맨 위)
-  const imp = memos.map((m, i) => [m, i]).filter(([m]) => m.imp).reverse();
-  const rest = memos.map((m, i) => [m, i]).filter(([m]) => !m.imp).reverse();
+  // 적힌 장면으로 챕터를 찾는다. 어느 챕터에도 속하지 않는 일상 메모는 바로 앞 메모의 챕터를 따른다
+  let last = null;
+  const withChap = memos.map((m, i) => { last = ch.nodes[m.at]?.chap || last; return { m, i, chap: last }; });
+  // 최신순 (방금 알게 된 것이 맨 위). 지금 챕터의 것만 펼쳐 두고, 지난 챕터의 것은 챕터별로 접어 둔다
+  const group = (keep) => {
+    const list = withChap.filter(({ m }) => keep(m)).reverse();
+    const now = list.filter((x) => x.chap === last);
+    const past = [...new Set(list.filter((x) => x.chap !== last).map((x) => x.chap))];
+    const ul = (xs) => el('ul', { class: 'memo-list' }, xs.map(({ m, i }) => row(m, i)));
+    return [now.length ? ul(now) : null, ...past.map((c) => {
+      const xs = list.filter((x) => x.chap === c);
+      const id = `${c}:${keep({ imp: true }) ? 'imp' : 'rest'}`;
+      return el('details', { class: 'memo-past', open: ui.memoOpen?.[id] ? '' : null, on: { toggle: (e) => { (ui.memoOpen ||= {})[id] = e.target.open; } } },
+        el('summary', {}, `${ch.chapters?.[c]?.floor || '지난 이야기'} · ${xs.length}개`), ul(xs));
+    })].filter(Boolean);
+  };
+  const imp = memos.some((m) => m.imp);
+  const rest = memos.some((m) => !m.imp);
   return el('div', { class: 'panel' }, el('h2', {}, '메모'),
-    el('p', { class: 'hint' }, '이야기에서 알게 된 정보가 저절로 적힌다. 최신순. ★ 중요한 정보에는 핵심 단서와 비밀만 올라간다. 직접 적어 둘 수도 있다 (내가 쓴 메모만 지울 수 있다).'),
+    el('p', { class: 'hint' }, '이야기에서 알게 된 정보가 저절로 적힌다. 최신순. 지난 챕터에서 적은 것은 챕터 이름을 누르면 펼쳐진다. ★ 중요한 정보에는 핵심 단서와 비밀만 올라간다. 직접 적어 둘 수도 있다 (내가 쓴 메모만 지울 수 있다).'),
     form,
-    imp.length ? [el('h3', {}, '★ 중요한 정보'), el('ul', { class: 'memo-list' }, imp.map(([m, i]) => row(m, i)))] : null,
+    imp ? [el('h3', {}, '★ 중요한 정보'), ...group((m) => m.imp)] : null,
     (p.docs || []).length ? [el('h3', {}, '보관한 문서 (NPC가 보여 준 것)'), el('div', { class: 'doc-list' }, [...p.docs].reverse().map((d) =>
       el('details', { class: 'doc-item' }, el('summary', {}, `${d.title} · ${d.from}`), docCard(d.title, d.text, `${d.from}이(가) 보여 준 것`))))] : null,
     el('h3', {}, '알게 된 것'),
-    rest.length ? el('ul', { class: 'memo-list' }, rest.map(([m, i]) => row(m, i))) : el('p', { class: 'hint' }, '아직 없다.'));
+    rest ? group((m) => !m.imp) : el('p', { class: 'hint' }, '아직 없다.'));
 }
 
 // ---------- 상점 ----------
