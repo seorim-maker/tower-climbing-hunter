@@ -187,6 +187,7 @@ if later:
 # ---- 이야기 규칙
 QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
 SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
+KNOWN_FROM = {'무결점 서고': 'c2'}  # 강태하도 이 챕터부터 아는 말
 PRON = re.compile(r'그녀|그이|그 여자')
 
 
@@ -208,6 +209,7 @@ def only_h(c):
 
 
 allow = set(camp.get('allowWords') or [])
+chapter_of = {k: i for i, c in enumerate(order) for k in c['nodes']}
 for k, n in nodes.items():
     owner = n.get('owner') or ('hanryeong' if re.match(r'^(h\d|e\d_h)', k) else None)
     for c in n.get('choices') or []:
@@ -223,7 +225,8 @@ for k, n in nodes.items():
             seen.append([c.get('label'), c.get('results')])
     for t in texts(seen):
         m = SECRET.search(t)
-        if m and m.group(0) not in allow and n.get('type') != 'talk':
+        known = m and m.group(0) in KNOWN_FROM and chapter_of.get(k, 0) >= camp['chapters'].index(KNOWN_FROM[m.group(0)])
+        if m and not known and m.group(0) not in allow and n.get('type') != 'talk':
             warns.append(f'{k}: 강태하에게 보이는 글에 「{m.group(0)}」')
         if PRON.search(t):
             warns.append(f'{k}: 대명사 {PRON.search(t).group(0)}')

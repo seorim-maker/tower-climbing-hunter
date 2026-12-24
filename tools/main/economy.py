@@ -114,7 +114,7 @@ auction = {
     "tickMs": 1100,
     "rivals": [
         {"name": "뉴욕에서 온 대리인 (12번)", "deep": True, "eager": 0.6},
-        {"name": "태산 길드 구매팀 (4번)", "eager": 0.4},
+        {"name": "태산 길드 구매팀 (8번)", "eager": 0.4},
         {"name": "상하이 무역상 (31번)", "deep": True, "eager": 0.5},
         {"name": "얼굴을 안 보이는 전화 입찰 (77번)", "eager": 0.3},
     ],

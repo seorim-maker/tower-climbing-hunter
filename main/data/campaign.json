@@ -4,7 +4,8 @@
  "common": "common",
  "news": "news",
  "chapters": [
-  "c1"
+  "c1",
+  "c2"
  ],
  "start": {
   "taeha": "t01",

@@ -93,6 +93,60 @@ def gate_blossom():
     for x in (54, 78, 340, 364): s.fill(s.disc(x - 10, 94, 2.6), hexc('e6c6ac'))
     return s
 
+# ----- 2챕터: 흰 가면 -----
+def mask_man(s, x, y, k, lean=0.0, free=(0, 0), glow=.35):
+    """검은 정장, 흰 장갑, 눈 자리에 검은 줄 하나만 그어진 흰 가면. y는 발끝, k=1이면 키 80쯤"""
+    P = lambda pts: s.poly([(x + (px + lean * (-py) / 60) * k, y + py * k) for px, py in pts])
+    s.fill(P([(-11, 0), (-9, -32), (-1, -32), (-2, 0)]) | P([(2, 0), (1, -32), (9, -32), (12, 0)]), hexc('15161e')); s.fill(P([(-13, 0), (-13, -4), (-1, -4), (-1, 0)]) | P([(1, 0), (1, -4), (14, -4), (14, 0)]), hexc('0b0b11'))
+    s.fill(P([(-13, -24), (-16, -58), (-9, -63), (9, -63), (16, -58), (13, -24)]), hexc('1c1d27')); s.fill(P([(4, -24), (6, -62), (9, -63), (16, -58), (13, -24)]), hexc('12131b'))
+    s.fill(P([(-5, -62), (5, -62), (0, -42)]), hexc('e8ecf4')); s.fill(P([(-1.6, -61), (1.6, -61), (2.2, -48), (0, -43), (-2.2, -48)]), hexc('0d0d14')); s.fill(P([(-9, -63), (-5, -62), (0, -42), (-4, -46)]) | P([(9, -63), (5, -62), (0, -42), (4, -46)]), hexc('2c2e3c'))
+    hx, hy = x + lean * 72 / 60 * k, y - 72 * k
+    s.fill(((s.X - hx) / (9.4 * k)) ** 2 + ((s.Y - hy) / (11.6 * k)) ** 2 < 1, hexc('0e0e16')); m = ((s.X - hx) / (7.6 * k)) ** 2 + ((s.Y - hy - 1 * k) / (10 * k)) ** 2 < 1
+    s.fill(m, hexc('f4f6fc'), lit=False); s.fill(m & (s.X > hx + 3 * k), hexc('c4cce0'), lit=False); s.fill(m & (np.abs(s.Y - hy + .6 * k) < 1.15 * k), hexc('0a0a12'), lit=False); s.emis = np.where(m[..., None], hexc('dfe6ff') * glow, s.emis)
+    return hx, hy
+
+def arm(s, pts, w, glove=True):
+    s.fill(s.line(pts, w), hexc('1c1d27')); gx, gy = pts[-1]
+    if glove: s.fill(s.disc(gx, gy, w * .62), hexc('f4f6fc'), lit=False)
+
+def big_blade(s, pts, edge, seed=1):
+    """문짝만 한 종이 재단기 날. edge: 날이 선 변 (희게 빛난다), 나머지는 푸른 쇳빛"""
+    m = s.poly(pts); s.fill(m, hexc('8a98b4'), lit=False); n = s.noise(40, 2, 2, seed=seed); s.fill(m & (n > .55), hexc('a4b2cc'), .9, lit=False)
+    (ax, ay), (bx, by) = edge; L = np.hypot(bx - ax, by - ay); d = np.abs((by - ay) * (s.X - ax) - (bx - ax) * (s.Y - ay)) / L  # 날 선 변까지의 거리
+    s.fill(m & (d < 11), hexc('d4def0'), lit=False); s.fill(m & (d < 4), hexc('ffffff'), lit=False); s.fill(m & (np.abs(d - 11.5) < .8), hexc('5c6884'), lit=False)
+    far = d[m].max(); cx, cy = np.mean([p[0] for p in pts]), np.mean([p[1] for p in pts]); ux, uy = (bx - ax) / L, (by - ay) / L
+    for t in (-.3, 0, .3):  # 나사 구멍
+        q = (np.abs(d - far * .72) < 2.2) & (np.abs((s.X - cx) * ux + (s.Y - cy) * uy - t * L) < 2.2) & m; s.fill(q, hexc('2a3044'), lit=False)
+    s.emis = np.where((m & (d < 4))[..., None], hexc('dfe8ff') * .5, s.emis); return m
+
+@boss
+def mask_exec():
+    """불 꺼진 경매장 무대: 재단기 날을 든 흰 가면과 가위를 든 재단사 셋"""
+    import scenes_main2 as M2
+    s = M2.night_hall(521, .5); s.fill(np.ones((H, W), bool), hexc('1c1220')); M2.glass_roof(s, 30, stars=110, seed=521, frame='7a644a')
+    for x0, x1 in ((102, 170), (240, 342)): M2.hole(s, x0, x1, 30, seed=x0); s.fill(s.poly([(x0, 30), (x1, 30), (x1 + 34, 92), (x0 - 34, 92)]), hexc('b0c0ff'), .10, lit=False)
+    for i, x in enumerate(range(0, W, 13)): s.fill(s.rect(x, 30, x + 13, 78), hexc('5a1628') * (1 - .24 * (i % 2)), .92)
+    s.fill(s.rect(0, 78, W, H), hexc('4c2e22')); [s.fill(s.line([(VX + k * 14, 78), (VX + k * 34, H)]), hexc('341e16')) for k in range(-14, 15)]; s.fill(s.rect(0, 78, W, 79.4), hexc('8a5a3a'))
+    for x in (14, 396): s.glowfill(s.rect(x - 5, 40, x + 5, 43), hexc('ff4a3a'), 1.2); s.lamps.append((x, 43, 80, hexc('ff5a4a'), .7))
+    for x, y, k in ((338, 90, .62), (372, 94, .68), (306, 87, .56)):  # 재단사
+        hx, hy = mask_man(s, x, y, k, glow=.25); arm(s, [(x - 12 * k, y - 56 * k), (x - 22 * k, y - 40 * k), (x - 28 * k, y - 50 * k)], 4)
+        gx, gy = x - 28 * k, y - 50 * k; s.fill(s.line([(gx, gy), (gx - 12, gy - 9)], 2) | s.line([(gx, gy), (gx - 14, gy - 3)], 2), hexc('e8eef8'), lit=False)
+    big_blade(s, [(150, 6), (196, 2), (214, 66), (168, 74)], [(150, 6), (168, 74)], 521); s.fill(s.line([(196, 2), (214, 66)], 4), hexc('2a2c38'))
+    mask_man(s, 244, 99, 1.12, lean=-4); arm(s, [(228, 36), (216, 46), (207, 38)], 7); arm(s, [(262, 38), (238, 60), (212, 60)], 7)
+    s.fill(s.poly([(140, 84), (166, 76), (206, 84), (180, 92)]), hexc('f4f0ea'), .35, lit=False); scraps(s, 170, (90, 10, 330, 98), seed=521, size=2)
+    M2.box3(s, (40,), 92, 1.1); fig(s, 66, 97, 2.5, **TAE); fig(s, 92, 96, 2.6, **HAN); fx = 122; fig(s, fx, 95, 2.4, **M2.YUAN); s.fill(s.line([(fx + 6, 88), (fx + 28, 52)], 2), hexc('c8b8a0')); s.glowfill(s.poly([(fx + 26, 54), (fx + 30, 55), (fx + 34, 42)]), hexc('ffffff'), 1.8); s.fill(s.poly([(fx + 24, 57), (fx + 14, 54), (fx + 22, 62)]), hexc('e83a3a')); s.lamps.append((fx + 30, 48, 70, hexc('f4f6ff'), 1.1)); s.indoor = True; return s
+
+@boss
+def mask_run():
+    """지하 하역장: 상자를 끼고 트럭으로 달리는 흰 가면"""
+    import scenes_main2 as M2
+    s = M2.auction_dock(); s.fill(np.ones((H, W), bool), hexc('0a0a14'), .25); s.lamps.append((230, 60, 110, hexc('ffeccc'), .8))
+    big_blade(s, [(112, 60), (160, 44), (176, 84), (124, 97)], [(112, 60), (124, 97)], 523); s.fill(s.line([(160, 44), (176, 84)], 4), hexc('2a2c38'))
+    for i in range(5): s.fill(s.rect(60 + i * 9, 58 + i * 8, 108 + i * 3, 59 + i * 8), hexc('dfe6f4'), .5, lit=False)
+    mask_man(s, 204, 98, 1.02, lean=12); arm(s, [(200, 42), (186, 58), (172, 64)], 7); arm(s, [(226, 42), (240, 56), (230, 66)], 7); M2.box3(s, (238,), 72, 1.15)
+    scraps(s, 120, (60, 50, 260, 100), seed=523, size=2); s.lamps.append((214, 26, 50, hexc('f4f6ff'), .6))
+    fig(s, 40, 97, 2.6, **TAE); fig(s, 70, 95, 2.7, **HAN); s.indoor = True; return s
+
 def main():
     os.makedirs(sys.argv[1], exist_ok=True)
     for name, f in B.items():

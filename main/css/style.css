@@ -1110,3 +1110,13 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .logo small { font-size: 13px; font-weight: 400; color: var(--quiet); margin-left: 6px; }
 .tk-mark.player { background: var(--blue); color: var(--white); border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
 @media (max-width: 720px) { .wt-row { grid-template-columns: 66px 42px 1fr; } .wt-row .wt-s { display: none; } }
+
+/* 본 게임: 함께 싸우는 사람 */
+.ally-box { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; padding: 8px 10px; border: 1px solid #b9c7dd; border-left: 4px solid #4a78b8; border-radius: 8px; background: #f3f7fd; }
+.ally-box p { margin: 0 0 6px; }
+.ally-face { flex: 0 0 44px; width: 44px; height: 44px; image-rendering: pixelated; border-radius: 6px; }
+.ally-body { flex: 1; min-width: 0; }
+.ally-now { font-weight: 700; color: #274a7c; }
+.ally-acts button { text-align: left; }
+.ally-acts button.on { outline: 2px solid #274a7c; font-weight: 700; }
+.ally-acts button small { display: block; font-weight: 400; opacity: .8; }

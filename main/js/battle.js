@@ -33,6 +33,7 @@ const ENEMY_HP = 20; // 예전 보스 체력 → 새 체력 배율
 const ENEMY_DMG = 5; // 예전 피해 주사위 → 새 피해 배율
 const ENEMY_DC = 12; // 적 방어도 = 예전 방어도 + 이것
 const ENEMY_HIT = 9; // 적 명중 = 예전 명중 + 이것
+const HP_MUL = 1.35; // 18차(유림 "너무 쉬움"): 적 체력 배율
 const DEFAULT_VEIL = 5;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const statOf = (c, k) => Number(c.stats?.[k]) || 0;
@@ -362,14 +363,7 @@ export class Battle {
     if (!pvp) {
       // 17차(유림): 전투 전체 체력을 높이고 난이도를 조금 올렸다. 적 명중 +1
       // 18차(유림 "너무 쉬움"): 적 체력 ×1.35, 적 명중 +2, 적 피해 ×1.15
-      const HP_MUL = 1.35;
-      const mk = (def, kind, id) => ({
-        id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at),
-        hp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL), maxHp: Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL),
-        dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT + 2, agi: def.agi ?? 3,
-        range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
-        weak: def.weak || [], status: {}, elite: Boolean(def.elite),
-      });
+      const mk = (def, kind, id) => this.makeFoe(def, kind, id);
       const boss = mk(bossDef, 'boss', 'boss');
       if (bossDef.disguise) boss.disguised = true;
       units.push(boss);
@@ -406,6 +400,11 @@ export class Battle {
       blind: !pvp && Boolean(bossDef.blind), signals: pvp ? null : (bossDef.signals || null), sigLog: [],
       // 22차 Part 2: 거짓 알림(lies) · 소거와 덮어쓰기(erase)
       alert: null, alertStreak: 0, erased: [], eraseMode: !pvp && Boolean(bossDef.erase),
+      // 본 게임: 함께 싸우는 사람 (allies) — 라운드마다 하나씩 움직이고, 무엇을 할지는 두 사람이 부탁할 수 있다
+      allies: pvp ? [] : (bossDef.allies || []).filter((a) => !a.if || check(a.if)).map((a) => ({
+        id: a.id, name: a.name, note: a.note || '', plan: null, by: null, turn: 0, cool: {},
+        acts: a.acts.filter((x) => !x.if || check(x.if)).map((x) => ({ id: x.id, label: x.label, desc: x.desc || '' })),
+      })),
     };
     if (!pvp && bossDef.laws?.length) { s.battle.law = bossDef.laws[0]; s.battle.lawNext = bossDef.laws[1 % bossDef.laws.length]; s.battle.lawIdx = 0; }
     this.foodLines(units);
@@ -431,6 +430,16 @@ export class Battle {
     this.observe();
     this.host.s.phase = 'battle';
     this.host.emit();
+  }
+
+  makeFoe(def, kind, id) {
+    const hp = Math.round((def.hpRaw ?? def.hp * ENEMY_HP) * HP_MUL);
+    return {
+      id, side: 'enemy', kind, name: def.name, zone: zoneOfCell(def.at), hp, maxHp: hp,
+      dc: (def.def ?? 10) + ENEMY_DC, tags: def.tags || [], hit: (def.hit ?? 4) + ENEMY_HIT + 2, agi: def.agi ?? 3,
+      range: rangeZ(def.range ?? 1), move: def.move ? 1 : 0, dmgN: def.dmg?.[0] ?? 1, dmgPlus: def.dmg?.[1] ?? 0,
+      weak: def.weak || [], status: {}, elite: Boolean(def.elite),
+    };
   }
 
   makePlayerUnit(r, pvp) {
@@ -485,6 +494,7 @@ export class Battle {
     b.snaps = (b.snaps || []).concat(Object.fromEntries(this.players().map((x) => [x.id, { hp: x.hp }]))).slice(-4);
     this.rollAlert();
     this.rollErase();
+    this.planAllies();
     if (!b.pvp && boss && !boss.dead) {
       if (b.broken > 0) {
         b.intent = { type: 'none', tell: '장막이 무너졌다. 아무것도 하지 못한다.', text: '' };
@@ -538,6 +548,49 @@ export class Battle {
       // 22차 Part 2: 감각이 지워진 사람은 예고를 못 본다 (동료에게 물어봐야 한다)
       const blindBy = this.erasedOf(u.id, 'sense');
       b.obs[u.id] = blindBy ? [{ t: `${blindBy.label}이(가) 하얗게 지워졌다. 이번 예고는 내 화면에 보이지 않는다. 동료에게 물어보자.`, kind: 'zone' }] : lines;
+    }
+  }
+
+  // ---------- 본 게임: 함께 싸우는 사람 ----------
+  allyDef(id) { return (this.def.allies || []).find((a) => a.id === id) || null; }
+
+  // 부탁이 없으면 정해진 순서(order)대로, 쉬는 중인 행동은 건너뛴다
+  planAllies() {
+    const b = this.b;
+    for (const a of b.allies || []) {
+      const ready = a.acts.filter((x) => (a.cool[x.id] || 0) <= b.round);
+      const order = (this.allyDef(a.id)?.order || a.acts.map((x) => x.id)).filter((id) => ready.some((x) => x.id === id));
+      a.plan = order.length ? order[a.turn % order.length] : (ready[0]?.id || null);
+      a.by = null;
+    }
+  }
+
+  async alliesAct() {
+    const b = this.b;
+    for (const a of b.allies || []) {
+      const act = this.allyDef(a.id)?.acts.find((x) => x.id === a.plan);
+      const boss = this.unit('boss');
+      if (!act || !boss || boss.dead) continue;
+      a.turn += 1;
+      a.cool[act.id] = b.round + 1 + (act.wait ?? 1);
+      this.mark(`${a.name}: ${act.label}`);
+      const says = Array.isArray(act.text?.[0]) ? act.text[(a.turn - 1) % act.text.length] : [].concat(act.text || []);
+      for (const t of says) this.desc(t);
+      this.narrate(says);
+      const fx = act.fx || {};
+      const foes = b.units.filter((x) => x.kind === 'minion' && !x.dead);
+      if (fx.sweep) for (const m of foes) { const d = this.damage(m, fx.sweep); this.line(`→ ${m.name}에게 ${d} 피해.`); }
+      if (fx.pin && foes.length) { foes[0].status.stun = 1; this.line(`→ ${foes[0].name}은(는) 이번 라운드에 움직이지 못한다.`); }
+      if (fx.dmg && !boss.dead) { const d = this.damage(boss, b.veil > 0 && b.broken <= 0 ? fx.dmg / 2 : fx.dmg * (b.broken > 0 ? 2 : 1)); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
+      if (fx.veil && !boss.dead) this.cutVeil(fx.veil, null);
+      if (fx.weaken && !boss.dead) { boss.status.weak = Math.max(boss.status.weak || 0, 1); this.line(`→ ${this.nm(boss)}의 공격이 무뎌진다 (이번 라운드 명중 -3, 피해 절반).`); }
+      if (fx.expose && !boss.dead) { boss.status.mark = Math.max(boss.status.mark || 0, 2); this.line(`→ ${this.nm(boss)}의 약점이 드러났다. 다음 라운드까지 명중 +4, 피해 1.5배.`); }
+      if (fx.cover) { for (const x of this.livingPlayers()) x.status.cover = 1; this.line('→ 이번 라운드 두 사람이 받는 피해 0.7배.'); }
+      if (fx.heal) for (const x of this.livingPlayers()) { const h = Math.min(fx.heal, x.maxHp - x.hp); if (h > 0) { x.hp += h; this.pop(x, `+${h}`, 'heal'); this.line(`→ ${x.name} HP +${h}`); } }
+      if (fx.reveal) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
+      this.gauge(`ally:${act.id}`);
+      this.host.emit();
+      await sleep(300);
     }
   }
 
@@ -719,6 +772,13 @@ export class Battle {
       b.alert.votes[role] = a.wipe ? 'wipe' : 'keep';
       return this.host.emit();
     }
+    if (a.type === 'b-ally' && b.step === 'declare') {
+      const al = (b.allies || []).find((x) => x.id === a.ally);
+      if (!al || !al.acts.some((x) => x.id === a.act) || (al.cool[a.act] || 0) > b.round) return;
+      al.plan = a.act;
+      al.by = role;
+      return this.host.emit();
+    }
     if (a.type === 'b-undo' && b.step === 'declare') {
       delete b.decl[role];
       return this.host.emit();
@@ -792,6 +852,8 @@ export class Battle {
     if (this.isOver()) return this.endNow();
     // 대련: 적 행동 없음
     if (b.pvp) return this.finishRound();
+    await this.alliesAct();
+    if (this.isOver()) return this.endNow();
     // (다) 보스·잡몹 행동 → 맞을 피해는 미뤄 둔다 (긴급 개입 뒤에 들어간다)
     b.pending = [];
     const lured = order.filter((u) => decl[u.id]?.sub?.kind === 'lure' && !u.dead);
@@ -2001,6 +2063,8 @@ export class Battle {
       }
     }
     this.gauge('round');
+    // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
+    for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');
     // 본 게임: 도화선(fuse) 물건이 남아 있는 동안만 오르는 눈금, 다 떼어 내면 'round:clear'
     if (b.units.some((x) => x.kind === 'object' && x.fuse)) this.gauge(b.units.some((x) => x.kind === 'object' && x.fuse && !x.dead) ? 'round:fuse' : 'round:clear');
     this.gaugeBursts();
@@ -2079,6 +2143,10 @@ export class Battle {
       for (const t of [].concat(ph.text || [])) this.desc(t);
       if (ph.text) this.narrate(ph.text);
       if (ph.pattern) { b.pattern = ph.pattern; b.patternIdx = 0; }
+      for (const m of ph.spawn || []) {
+        if (m.unless && this.checkFor('host', m.unless)) { if (m.goneNote) this.line(m.goneNote); continue; }
+        b.units.push(this.makeFoe(m, 'minion', `m${b.units.length}`));
+      }
       if (ph.erosion) { b.erosion = ph.erosion; this.mark('정신을 갉는 기운이 번진다. 이제부터 라운드마다 침식이 쌓인다.'); }
       if (ph.hit) boss.hit += ph.hit;
       if (ph.def) boss.dc += ph.def;

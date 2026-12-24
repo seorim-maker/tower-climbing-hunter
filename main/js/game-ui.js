@@ -1379,6 +1379,18 @@ function battleView(s, me, ch, act) {
   // 20차: 전투 게이지 · 지금 법칙
   if (b.gauges?.length) head.push(el('div', { class: 'gauges' }, b.gauges.map((g) => el('div', { class: `gauge ${g.good === 'down' ? 'down' : 'up'}`, 'data-tip': g.hint || null, tabindex: g.hint ? '0' : null },
     el('span', { class: 'g-label' }, g.label), el('span', { class: 'g-bar' }, el('i', { style: `width:${Math.round((g.v / (g.max || 100)) * 100)}%` })), el('b', {}, `${g.v}${(g.max || 100) === 100 ? '%' : ''}`)))));
+  // 본 게임: 함께 싸우는 사람 — 이번 라운드에 무엇을 할지 부탁한다
+  for (const a of b.allies || []) {
+    const now = a.acts.find((x) => x.id === a.plan);
+    const can = b.step === 'declare' && meU && !meU.dead && !b.over;
+    head.push(el('div', { class: 'ally-box' }, face(a.name, 'ally-face'),
+      el('div', { class: 'ally-body' },
+        el('p', {}, el('b', {}, a.name), a.note ? el('span', { class: 'hint' }, ` ${a.note}`) : null, el('span', { class: 'ally-now' }, ` 이번 라운드: ${now ? now.label : '숨을 고른다'}`), el('span', { class: 'hint' }, a.by ? ` (${s.players[a.by]?.char?.name || ''}의 부탁)` : ' (스스로 판단)')),
+        el('div', { class: 'battle-actions ally-acts' }, a.acts.map((x) => {
+          const rest = (a.cool?.[x.id] || 0) > b.round;
+          return el('button', { type: 'button', class: `small${a.plan === x.id ? ' on' : ''}`, disabled: !can || rest, title: rest ? '방금 했다. 한 라운드 쉬어야 한다.' : x.desc, on: { click: () => act({ type: 'b-ally', ally: a.id, act: x.id }) } }, x.label, x.desc ? el('small', {}, ` ${x.desc}${rest ? ' · 쉬는 중' : ''}`) : null);
+        })))));
+  }
   if (b.law) head.push(el('div', { class: 'law-box' }, el('b', {}, `법칙 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.lawNext && b.lawNext !== b.law ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
 
   // ----- 전선 (1~5번 칸) -----

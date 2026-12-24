@@ -638,6 +638,7 @@ export class GameHost {
       case 'b-decl':
       case 'b-share':
       case 'b-alert':
+      case 'b-ally':
       case 'b-undo':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
@@ -2080,7 +2081,7 @@ export class GameHost {
       if (choice.narr) this.journal(o, { k: 'choice', t: fillText(choice.narr, this.s, o) });
       this.journalLines(o, r.lines);
       const sharedFx = choice.results?.[r.roll.outcome === 'fail' || r.roll.outcome === 'critFail' ? 'fail' : 'success'] || {};
-      if (sharedFx.flag || sharedFx.know || sharedFx.rel) this.applyEffects(o, { know: sharedFx.know, rel: sharedFx.rel });
+      if (sharedFx.know || sharedFx.rel || sharedFx.memo) this.applyEffects(o, { know: sharedFx.know, rel: sharedFx.rel, memo: sharedFx.memo });
     }
     r.actor = plan.role;
     j.shared = r;
