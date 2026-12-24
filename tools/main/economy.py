@@ -13,11 +13,11 @@ equipment = {
     # 무기
     "knife1": eq("관리국 다용도 나이프", "weapon", 1, "헌터 자격시험 합격 때 받는 나이프. 택배 상자를 뜯는 데 제일 많이 쓴다.", "knife", hit=1),
     "tickleDagger": eq("간지럼 단검", "weapon", 1, "거꾸로 벼려진 실패작. 베이면 아프지 않고 몹시 간지럽다. 이상하게 정이 간다.", "tickle", hit=1, mdef=1),
-    "baton2": eq("카본 강화 단봉", "weapon", 2, "이상재난대응본부 납품용. 가볍고 단단하다.", "baton", hit=2, dmg=0.05),
+    "baton2": eq("강화 합금 장검", "weapon", 2, "이상재난대응본부 납품용. 가볍고, 이가 잘 나가지 않는다.", "longsword", hit=2, dmg=0.05),
     "focus2": eq("마력 제어 장갑", "weapon", 2, "서울산 제어 칩이 손목에 들어 있다. 손끝으로 마력을 모으기 쉽다.", "glove", hit=1, mp=2),
     "riftDagger3": eq("마석강 단검", "weapon", 3, "B급 게이트에서 캔 금속을 마석과 함께 벼렸다. 마력이 칼날을 타고 흐른다.", "dagger", hit=3, dmg=0.1),
     "conductor3": eq("공명 지휘봉", "weapon", 3, "끝에 마석이 박힌 짧은 지휘봉. 휘두르는 쪽으로 이능력이 멀리 뻗는다.", "wand", hit=2, range=1),
-    "ironBaton4": eq("흑철 단봉 「묵묵」", "weapon", 4, "고철민이 벼린 검은 단봉. 장식이 하나도 없다. 부딪치면 소리가 나지 않는다.", "fang", hit=4, dmg=0.2),
+    "ironBaton4": eq("흑철 장검 「묵묵」", "weapon", 4, "고철민이 벼린 검은 장검. 장식이 하나도 없다. 부딪쳐도 소리가 나지 않는다.", "blackSword", hit=4, dmg=0.2),
     "threadGlove4": eq("무형실 장갑", "weapon", 4, "상하이 마력 비단실로 짠 얇은 장갑. 낀 줄도 모르게 손에 붙는다.", "glove", hit=3, mdef=3, range=1),
     "firstIron5": eq("명장 작 「첫쇠」", "weapon", 5, "개탑 첫해, 고철민이 마석강이라는 걸 처음 만져 보고 벼린 칼. 본인은 부끄러운 물건이라고 한다.", "dawn", hit=6, dmg=0.35, range=1, move=1),
     # 방어구

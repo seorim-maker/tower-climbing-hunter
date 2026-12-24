@@ -75,12 +75,14 @@ def finish(s, path, **kw):
     return out
 kit.Scene.finish = finish
 
-def fig(s, x, y, k=2.0, hair='2a2a34', coat='3a4256', legs='23242e', skin='e6c6ac', bag=None, arm=None, vivid=False):
+def fig(s, x, y, k=2.0, hair='2a2a34', coat='3a4256', legs='23242e', skin='e6c6ac', bag=None, arm=None, vivid=False, sword=False):
     """작은 사람 (색 있는 옷과 머리). y는 발끝. vivid: 머리색이 붉은 조명에 묻히지 않게 한다"""
     h = 9.5 * k
     s.fill(s.rect(x - 1.25 * k, y - 3.8 * k, x - .1 * k, y) | s.rect(x + .15 * k, y - 3.8 * k, x + 1.3 * k, y), hexc(legs))
     s.fill(s.poly([(x - 1.9 * k, y - 3.2 * k), (x - 1.6 * k, y - 6.9 * k), (x + 1.6 * k, y - 6.9 * k), (x + 1.9 * k, y - 3.2 * k)]), hexc(coat))
     s.fill(s.poly([(x + .5 * k, y - 3.2 * k), (x + .6 * k, y - 6.9 * k), (x + 1.6 * k, y - 6.9 * k), (x + 1.9 * k, y - 3.2 * k)]), hexc(coat) * .8)
+    if sword:  # 허리에 찬 장검 (강태하)
+        s.fill(s.line([(x - .6 * k, y - 4.9 * k), (x - 3.6 * k, y - 1.7 * k)], max(1, int(k * .5))), hexc('2a2a34')); s.fill(s.line([(x - .6 * k, y - 4.9 * k), (x + .5 * k, y - 6.1 * k)], max(1, int(k * .5))), hexc('b8865a'))
     if arm == 'up': s.fill(s.line([(x + 1.4 * k, y - 6.4 * k), (x + 2.6 * k, y - 9.4 * k)], max(1, int(k * .6))), hexc(coat) * .9)
     if arm == 'out': s.fill(s.line([(x + 1.4 * k, y - 6.2 * k), (x + 3.4 * k, y - 6.0 * k)], max(1, int(k * .6))), hexc(coat) * .9)
     s.fill(s.disc(x, y - 8.1 * k, 1.25 * k), hexc(skin))
