@@ -901,7 +901,8 @@ export class GameHost {
     }
     // 두 사람 모두에게 (예: '두 PC 모두 침식 +20%')
     if (r.both) for (const rr of this.alive()) this.applyEffects(rr, { ...r.both });
-    for (const f of [].concat(r.flag || [])) this.s.flags[f] = true;
+    // 플래그 이름의 {char}는 그 일을 한 사람의 id로 바뀐다 (한 사람 몫의 표시)
+    for (const f of [].concat(r.flag || [])) this.s.flags[String(f).replace('{char}', p.charId)] = true;
     for (const k of [].concat(r.know || [])) p.know[k] = true;
     for (const it of [].concat(r.item || [])) {
       this.addItem(role, it, 1);

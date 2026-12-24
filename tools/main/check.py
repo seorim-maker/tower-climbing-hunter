@@ -1,0 +1,265 @@
+"""본 게임 데이터 검사. 끊긴 장면, 없는 NPC·보스·물건·그림, 켜지지 않는 플래그·지식, 막다른 장면,
+그리고 이야기 규칙(선택지에 대사 금지, 강태하에게 보이면 안 되는 낱말, 신한령 대명사)을 본다.
+python3 tools/main/check.py"""
+import json
+import os
+import re
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'main'))
+DATA = os.path.join(ROOT, 'data')
+
+
+def load(name):
+    return json.load(open(os.path.join(DATA, name + '.json')))
+
+
+camp = load('campaign')
+chars = [c['id'] for c in load('characters')['list']]
+common = load(camp['common'])
+news = load(camp['news'])
+assets = open(os.path.join(ROOT, 'js', 'assets.js')).read()
+errors, warns, arts = [], [], {}
+nodes, npcs, bosses, items = dict(common.get('nodes', {})), dict(common['npcs']), dict(common['bosses']), dict(common['items'])
+order = []
+for cid in camp['chapters']:
+    c = load(cid)
+    order.append(c)
+    for k, n in c['nodes'].items():
+        if k in nodes:
+            errors.append(f'장면 이름 겹침 {k}')
+        nodes[k] = n
+    for key, store in (('npcs', npcs), ('bosses', bosses), ('items', items)):
+        for k, v in c.get(key, {}).items():
+            if k in store and store[k] != v:
+                errors.append(f'{key}.{k} 이름이 겹치는데 내용이 다름 ({cid})')
+            store[k] = v
+
+lst = lambda v: [] if v is None else v if isinstance(v, list) else [v]
+set_flags, set_know, used_flags, used_know = set(), set(), {}, {}
+set_vars, used_vars = set(), {}
+ENGINE_FLAG = re.compile(r'^(shared_|equip_|title_)')
+
+
+def cond(c, where):
+    if not isinstance(c, dict):
+        return
+    for k, v in c.items():
+        if k in ('any', 'all'):
+            for s in v:
+                cond(s, where)
+        elif k == 'not':
+            cond(v, where)
+        elif k in ('flag', 'noFlag', 'flags'):
+            for f in lst(v):
+                used_flags.setdefault(f, where)
+        elif k in ('know', 'noKnow'):
+            for f in lst(v):
+                used_know.setdefault(f, where)
+        elif k in ('varMin', 'varMax'):
+            for vv in v:
+                used_vars.setdefault(vv, where)
+        elif k in ('item', 'noItem'):
+            for it in lst(v):
+                if it not in items:
+                    errors.append(f'{where}: 조건 물건 없음 {it}')
+
+
+COND_KEYS = ('if', 'autoIf', 'unless', 'see')
+SKIP = ('specialIf',)
+
+
+def walk(x, where):
+    """어디에 있든 조건은 조건으로, 효과는 효과로 모은다"""
+    if isinstance(x, list):
+        for y in x:
+            walk(y, where)
+        return
+    if not isinstance(x, dict):
+        return
+    for f in lst(x.get('flag')):
+        if isinstance(f, str):
+            for g in ([f.replace('{char}', c) for c in chars] if '{char}' in f else [f]):
+                set_flags.add(g)
+    for f in lst(x.get('know')):
+        if isinstance(f, str):
+            set_know.add(f)
+    for key in ('item', 'take', 'give'):
+        for it in lst(x.get(key)):
+            if isinstance(it, str) and it not in items and 'price' not in x:
+                errors.append(f'{where}: 물건 없음 {it}')
+    for key in ('add', 'set', 'addBoth'):
+        if isinstance(x.get(key), dict):
+            set_vars.update(x[key])
+    for k, v in x.items():
+        if k in COND_KEYS:
+            cond(v, where)
+        else:
+            walk(v, where if k in ('results', 'opts', 'choices', 'lines', 'text', 'effects', 'fx') else f'{where}/{k}' if where.count('/') < 2 else where)
+
+
+def targets(v):
+    if v is None:
+        return []
+    if isinstance(v, str):
+        return [v]
+    if isinstance(v, list):
+        return [t for x in v for t in targets(x.get('to') if isinstance(x, dict) else x)]
+    if isinstance(v, dict):
+        return [t for x in v.values() for t in targets(x)]
+    return []
+
+
+def outs(k, n):
+    out = []
+    for key in ('next', 'win', 'lose', 'ok', 'fail'):
+        out += targets(n.get(key))
+    for c in n.get('choices') or []:
+        for r in (c.get('results') or {}).values():
+            out += targets(r.get('to'))
+    for sl in n.get('slots') or []:
+        out += targets(sl.get('to'))
+    if n.get('type') == 'talk':
+        npc = npcs.get(n['npc']) if isinstance(n.get('npc'), str) else n.get('npc')
+        if not npc:
+            errors.append(f'{k}: NPC 없음 {n.get("npc")}')
+        else:
+            if not npc.get('exits'):
+                errors.append(f'{k}: 대화에서 나가는 길이 없음')
+            for e in npc.get('exits', []):
+                out += targets(e.get('to'))
+            for g in npc.get('gifts') or {}:
+                if g not in items:
+                    errors.append(f'{k}: 선물 물건 없음 {g}')
+    if n.get('rewind'):
+        out += targets(n['rewind'].get('to'))
+    return [t for t in out if not t.startswith('@')]
+
+
+for k, n in nodes.items():
+    walk(n, k)
+    for t in outs(k, n):
+        if t not in nodes:
+            errors.append(f'{k}: 없는 장면으로 이어짐 {t}')
+    if n.get('type') == 'battle' and n.get('boss') not in bosses:
+        errors.append(f'{k}: 보스 없음 {n.get("boss")}')
+    if not (outs(k, n) or n.get('type') in ('end', 'talk') or n.get('end')):
+        errors.append(f'{k}: 막다른 장면')
+    for c in n.get('choices') or []:
+        if not n.get('next') and any(not r.get('to') for r in c['results'].values()):
+            errors.append(f'{k}: 선택 {c["id"]} 뒤가 없음')
+    if n.get('choices'):  # 어떤 플래그든 고를 것이 하나는 있어야 한다
+        for ch in chars:
+            if n.get('split') and not any(isinstance(c.get('if'), dict) and c['if'].get('char') for c in n['choices']):
+                continue
+            free = [c for c in n['choices'] if not c.get('if') or c['if'] == {"char": ch}]
+            if not free and not n.get('split'):
+                warns.append(f'{k}: {ch}가 조건 없이 고를 수 있는 것이 없음')
+    if n.get('art'):
+        arts.setdefault(n['art'], k)
+    for a in (n.get('hubArt') or {}).values() if isinstance(n.get('hubArt'), dict) else []:
+        arts.setdefault(a, k)
+for name in ('npcs', 'bosses'):
+    for k, v in (npcs if name == 'npcs' else bosses).items():
+        walk(v, f'{name}/{k}')
+for key in ('daily', 'gateEvents', 'smith', 'dept', 'auction', 'drops', 'luck', 'shop'):
+    walk(common.get(key), key)
+for c in order:
+    walk(c.get('people'), c['id'])
+for x in news['items'] + [r for w in news['world'] for r in w['rows']]:
+    cond(x.get('if'), 'news/' + x.get('id', 'world'))
+for sp in common['map']['spots'].values():
+    if sp.get('bg'):
+        arts.setdefault(os.path.basename(sp['bg']), 'map')
+for k, b in bosses.items():
+    if not b.get('pvp') and f"'{b.get('img', k)}'" not in assets and f'"{b.get("img", k)}"' not in assets:
+        warns.append(f'보스 그림 없음 {b.get("img", k)}')
+
+# ---- 일상 활동이 아는 곳에 붙어 있나
+spots = set(common['map']['spots']) | {'home', 'partnerHome'}
+for op in common['daily']['options']:
+    if op.get('spot') and op['spot'] not in spots:
+        errors.append(f'일상 {op["id"]}: 지도에 없는 곳 {op["spot"]}')
+hubs = {k for k, n in nodes.items() if n.get('type') == 'hub'}
+later = sorted({h for s in common['daily'].get('surprises', []) for h in s.get('hubs', []) if h not in hubs})
+if later:
+    warns.append(f'돌발·기사가 기다리는 허브: {later}')
+
+# ---- 이야기 규칙
+QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
+SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
+PRON = re.compile(r'그녀|그이|그 여자')
+
+
+def texts(x):
+    if isinstance(x, str):
+        yield x
+    elif isinstance(x, list):
+        for y in x:
+            yield from texts(y)
+    elif isinstance(x, dict):
+        for v in x.values():
+            yield from texts(v)
+
+
+def only_h(c):
+    """이 조각이 신한령에게만 보이는가"""
+    s = json.dumps(c or {}, ensure_ascii=False)
+    return '"char": "hanryeong"' in s and '"any"' not in s
+
+
+allow = set(camp.get('allowWords') or [])
+for k, n in nodes.items():
+    owner = n.get('owner') or ('hanryeong' if re.match(r'^(h\d|e\d_h)', k) else None)
+    for c in n.get('choices') or []:
+        if QUOTE.search(c['label']):
+            warns.append(f'{k}/{c["id"]}: 선택지에 따옴표 대사? {c["label"]}')
+    if owner == 'hanryeong':
+        continue
+    seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent')]
+    seen += [v for v in n.get('views') or [] if not only_h(v.get('if'))]
+    for c in n.get('choices') or []:
+        seen.append(c.get('seen'))
+        if not only_h(c.get('if')):
+            seen.append([c.get('label'), c.get('results')])
+    for t in texts(seen):
+        m = SECRET.search(t)
+        if m and m.group(0) not in allow and n.get('type') != 'talk':
+            warns.append(f'{k}: 강태하에게 보이는 글에 「{m.group(0)}」')
+        if PRON.search(t):
+            warns.append(f'{k}: 대명사 {PRON.search(t).group(0)}')
+
+# ---- 도달 가능성
+seen, stack = set(), list(camp['start'].values())
+while stack:
+    k = stack.pop()
+    if k in seen or k not in nodes:
+        continue
+    seen.add(k)
+    stack += outs(k, nodes[k])
+unreach = [k for k in nodes if k not in seen and k not in common.get('nodes', {})]
+
+for f, w in sorted(used_flags.items()):
+    if f not in set_flags and not ENGINE_FLAG.match(f):
+        warns.append(f'플래그 {f}: 켜는 곳이 없음 ({w})')
+for f, w in sorted(used_know.items()):
+    if f not in set_know:
+        warns.append(f'지식 {f}: 얻는 곳이 없음 ({w})')
+for v, w in sorted(used_vars.items()):
+    if v not in set_vars:
+        warns.append(f'변수 {v}: 바꾸는 곳이 없음 ({w})')
+no_art = sorted(a for a in arts if f"'{a}'" not in assets and f'"{a}"' not in assets)
+icons = set(os.listdir(os.path.join(ROOT, 'img', 'items')))
+no_icon = sorted({i.get('icon') or re.sub(r'_(g?\d)$', '', k) for k, i in items.items() if (i.get('icon') or re.sub(r'_(g?\d)$', '', k)) + '.png' not in icons})
+
+print('chapters', camp['chapters'], '장면', len(nodes), '물건', len(items), '돌발', len(common['daily'].get('surprises', [])), '기사', len(news['items']))
+for w in warns:
+    print('WARN ', w)
+if no_art:
+    print('그림 없음', len(no_art), ' '.join(no_art))
+if no_icon:
+    print('아이콘 없음', len(no_icon), ' '.join(no_icon))
+if unreach:
+    print('UNREACHABLE', unreach)
+for e in errors:
+    print('ERROR', e)
+print('OK' if not errors else f'{len(errors)} errors')

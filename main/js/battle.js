@@ -267,7 +267,7 @@ export class Battle {
     const b = this.b;
     (this.def.gaugeBurst || []).forEach((g, i) => {
       b.burst ||= {};
-      if (b.burst[i]) return;
+      if (b.burst[i] && !g.repeat) return; // repeat: 눈금이 다시 차면 또 터진다
       const v = this.gaugeOf(g.id);
       if (v == null || (g.min != null && v < g.min) || (g.max != null && v > g.max)) return;
       b.burst[i] = true;

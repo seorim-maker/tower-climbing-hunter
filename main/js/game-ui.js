@@ -121,7 +121,7 @@ function sceneArt(node) {
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
 // 이야기 변수 이름 (결과 표시용). '_'로 시작하는 변수는 숨긴다
 const VAR_OWNER = { rep: 'taeha', mask: 'hanryeong' };
-const VAR_NAMES = { rep: '평판', mask: '들킴', memory: '기억', note: '각주', debt: '빚', china: '중국 우호도' };
+const VAR_NAMES = { rep: '평판', mask: '의심', memory: '기억', note: '각주', debt: '빚', china: '중국 우호도' };
 export { FACES };
 const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)

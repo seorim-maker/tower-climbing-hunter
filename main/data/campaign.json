@@ -1,0 +1,20 @@
+{
+ "id": "main1",
+ "title": "백층의 서약",
+ "common": "common",
+ "news": "news",
+ "chapters": [
+  "c1"
+ ],
+ "start": {
+  "taeha": "t01",
+  "hanryeong": "h01"
+ },
+ "calendar": {
+  "m": 3,
+  "d": 8,
+  "wd": 0
+ },
+ "demo": "Part 1",
+ "part1End": "c5_end"
+}
