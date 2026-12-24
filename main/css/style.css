@@ -61,7 +61,7 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .portrait { width: 60px; height: 60px; border-radius: 8px; border: 2px solid var(--blue); display: grid; place-items: center; font-size: 26px; font-weight: 700; color: var(--white);
   background: repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 4px), linear-gradient(160deg, #6a7fc4, var(--blue-dark)); }
 .portrait.small { width: 44px; height: 44px; font-size: 19px; }
-.nameplate { display: inline-block; background: var(--blue); color: var(--white); font-weight: 700; padding: 1px 12px; border-radius: 6px; font-size: 16px; }
+.nameplate { display: inline-flex; align-items: center; white-space: nowrap; background: var(--blue); color: var(--white); font-weight: 700; padding: 1px 12px; border-radius: 6px; font-size: 16px; }
 .hud-mid { min-width: 0; }
 .hud-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
 .hud-place { font-size: 12px; color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -79,8 +79,10 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 
 /* ---------- 패널 공통 ---------- */
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
-.world-intro { padding: 18px 4px 10px; color: var(--sub); max-width: 760px; }
+.world-intro { padding: 18px 4px 10px; color: var(--sub); }
 .world-intro p { margin-bottom: 8px; }
+.world-intro .title-art { display: block; width: 100%; image-rendering: pixelated; border-radius: 12px; margin-bottom: 14px; }
+.world-intro details summary { cursor: pointer; color: var(--blue-dark); font-weight: 700; margin-bottom: 8px; width: max-content; }
 .screen#screen-lobby, .screen#screen-room { max-width: 860px; margin: 0 auto; }
 .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
 .lobby-box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }

@@ -35,7 +35,7 @@ MAP = {
                     "desc": "개탑 20주년 특별전이 열리는 기록관. 사진, 신문, 도감, 다큐멘터리 상영관. 평일 오전에는 조용하다."},
         "jongno": {"name": "종로 철과 마석의 골목", "cat": "out", "x": 57, "y": 12, "bg": "img/scenes/forge", "bgm": B_FORGE,
                    "desc": "신식 장비센터 뒤편의 장인 거리. 야광 도색, 장신구 세공, 폐마석 노점. 맨 안쪽에 「흑철방」."},
-        "riverside": {"name": "여의도 한강공원", "cat": "out", "x": 44, "y": 43, "bg": "img/scenes/riverside_day", "bgm": B_SPRING,
+        "riverside": {"name": "여의도 한강공원", "cat": "out", "x": 44, "y": 43, "bg": "img/scenes/hangang_park", "bgm": B_SPRING,
                       "desc": "서울 탑이 제일 가까이 보이는 둔치. 밤이면 마석 등불을 단 노점이 선다."},
         "obelisk": {"name": "오벨리스크 프라자", "cat": "out", "x": 64, "y": 44, "bg": "img/scenes/obelisk_hall", "bgm": B_STOREFRONT,
                     "desc": "한강이 내려다보이는 백 층짜리 헌터 백화점. 층마다 들어갈 수 있는 등급이 다르다."},

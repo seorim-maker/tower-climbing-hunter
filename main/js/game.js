@@ -136,14 +136,15 @@ export function shopFor(s, ch, role) {
 
 export function clockLabel(c) {
   const day = c?.day ?? 1;
-  const hour = c?.hour ?? 9;
+  const exact = c?.hour ?? 9, mins = Math.round((exact % 1) * 12) * 5;  // 10.1 → 10시 5분 (5분 단위)
+  const hour = Math.floor(exact) + (mins === 60 ? 1 : 0), min = mins % 60;
   let m = CAL.m, d = CAL.d + day - 1;
   while (d > MONTH_DAYS[m]) { d -= MONTH_DAYS[m]; m = (m + 1) % 12; }
   const wd = '월화수목금토일'[(CAL.wd + day - 1) % 7];
   const part = hour < 5 ? '새벽' : hour < 12 ? '오전' : hour < 18 ? '오후' : '밤';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
   const dn = hour >= 6 && hour < 18 ? '낮' : hour >= 18 && hour < 20 ? '저녁' : '밤';
-  return { date: `${m + 1}월 ${d}일 (${wd})`, time: `${part} ${h12}시`, dn, day };
+  return { date: `${m + 1}월 ${d}일 (${wd})`, time: `${part} ${h12}시${min ? ` ${min}분` : ''}`, dn, day };
 }
 
 // 두 사람 중 누구라도 아는 것 (전투 보정 등)

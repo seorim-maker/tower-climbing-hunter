@@ -109,7 +109,11 @@ document.addEventListener('pointerdown', () => bgm.unlock(), { once: true });
 
 loadJson('data/characters.json').then((c) => {
   state.chars = c;
-  $('lobby-world').replaceChildren(...c.world.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+  const para = (t) => Object.assign(document.createElement('p'), { textContent: t });
+  const more = document.createElement('details');
+  more.append(Object.assign(document.createElement('summary'), { textContent: '세계 이야기 더 보기' }), ...c.world.slice(1).map(para));
+  const art = Object.assign(document.createElement('img'), { src: 'img/scenes/title_main.png', alt: '', className: 'title-art' });
+  $('lobby-world').replaceChildren(art, para(c.world[0]), more);
 }).catch((err) => lobbyError(err.message));
 show('lobby');
 

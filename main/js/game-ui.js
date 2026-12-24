@@ -115,6 +115,13 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
+function spotArt(bg, part) {
+  if (!bg) return null;
+  const dir = bg.slice(0, bg.lastIndexOf('/') + 1), base = bg.slice(dir.length).replace(/_day$/, '');
+  const want = { eve: ['_dusk', '_night'], night: ['_night', '_dusk'] }[part] || [];
+  const found = want.map((x) => base + x).find((n) => SCENES.has(n));
+  return found ? dir + found : bg;
+}
 function sceneArt(node) {
   return SCENES.has(node?.art) ? node.art : null;
 }
@@ -150,8 +157,9 @@ function plate(node, ch, s, me) {
   const hh = s?.players?.[me]?.clock?.hour ?? 12;
   const part = hh >= 6 && hh < 17 ? 'day' : hh < 19 && hh >= 17 ? 'eve' : 'night';
   const hubArt = node?.type === 'hub' && !SCENES.has(node?.art) ? (node.hubArt?.[part] || { day: 'seoul_spring', eve: 'seoul_spring_dusk', night: 'seoul_spring_night' }[part]) : null;
-  // 제작 패키지 그림: 노드의 bg가 파일 경로(backgrounds/… 또는 bosses/…)
-  const bgName = (node?.type === 'hub' && hubSpot(s, me, ch)?.bg) || node?.bgBy?.[s?.players?.[me]?.charId] || node?.bg;
+  // 일상에서 다녀온 장소의 그림: 저녁·밤 그림이 따로 있으면(이름_dusk, 이름_night) 내 시계에 맞춰 고른다
+  const spotBg = node?.type === 'hub' ? spotArt(hubSpot(s, me, ch)?.bg, part) : null;
+  const bgName = spotBg || node?.bgBy?.[s?.players?.[me]?.charId] || node?.bg;
   const bgFile = bgName ? `${bgName}${/\.png$/.test(bgName) ? '' : '.png'}` : null;
   const scene = boss || bgFile ? null : hubArt || sceneArt(node);
   const px = boss || !!scene || !!bgFile;
