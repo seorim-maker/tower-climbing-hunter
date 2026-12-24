@@ -729,7 +729,7 @@ export class Battle {
     }
   }
 
-  // 같은 라운드에 어둠의 기술(덧칠)과 조율(덮어쓰기)이 만나면 지워진 것이 전부 더 진하게 돌아온다
+  // 같은 라운드에 신한령의 힘(붙들기)과 강태하의 조율(다시 쓰기)이 만나면 지워진 것이 전부 더 진하게 돌아온다
   resolveRewrite(decl) {
     const b = this.b;
     if (!this.def.erase) return;
@@ -760,7 +760,7 @@ export class Battle {
     } else if (M && b.erased.length) {
       const e = b.erased[b.erased.length - 1];
       this.restoreErased([e]);
-      this.line(`→ 덮어쓰기: ${e.name}의 ${e.label}이(가) 흐릿하게 돌아온다. (어둠이 먼저 칠했다면 더 진하게 돌아왔을 것이다)`);
+      this.line(`→ 덮어쓰기: ${e.name}의 ${e.label}이(가) 흐릿하게 돌아온다. (같은 라운드에 보이지 않는 힘이 함께 붙들었다면 전부 더 진하게 돌아왔을 것이다)`);
       this.gauge('restore');
     }
   }

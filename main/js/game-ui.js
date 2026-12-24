@@ -1,7 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
+import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc, hasFace } from './dom.js';
@@ -510,6 +510,52 @@ function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   return out;
 }
 
+// 맞대어 보기: 위에 질문, 가운데 탁자(두 사람 모두에게 보임), 아래에 내 손에 쥔 단서(나에게만 보임)
+function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const b = j?.board || newBoard();
+  const partner = s.players[other(me)];
+  const mine = s.players[me];
+  const send = (op, id) => act({ type: 'board', op, id });
+  const cardOf = (id) => node.board.cards.find((c) => c.id === id);
+  const asks = boardAsks(node, ctxUnion(s));
+  const ready = b.q && b.sel.length === 2;
+  const doneN = asks.filter((q) => b.solved[q.id]).length;
+  const cardBody = (c) => [el('span', { class: 'bd-name' }, c.name), el('span', { class: 'bd-text' }, fillText(c.text, s, me))];
+
+  const questions = el('div', { class: 'bd-asks' }, asks.map((q) => (b.solved[q.id]
+    ? el('div', { class: 'bd-ask solved' }, el('span', { class: 'bd-q' }, `✓ ${q.q}`), [].concat(q.text).map((t) => el('p', {}, fillText(t, s, me))))
+    : el('button', { type: 'button', class: `bd-ask${b.q === q.id ? ' on' : ''}`, on: { click: () => send('ask', q.id) } }, el('span', { class: 'bd-q' }, `? ${q.q}`)))));
+
+  const table = el('div', { class: 'bd-table' }, b.laid.length
+    ? b.laid.map((id) => {
+      const c = cardOf(id);
+      const owner = c.by === mine.charId ? mine : partner;
+      return el('button', { type: 'button', class: `bd-card${b.sel.includes(id) ? ' on' : ''}${owner === mine ? ' mine' : ''}`, on: { click: () => send('sel', id) } },
+        el('span', { class: 'bd-by' }, owner.char.name), ...cardBody(c));
+    })
+    : el('p', { class: 'hint' }, '아직 비어 있다. 아래에서 내 단서를 골라 내려놓으면 두 사람 모두에게 보인다.'));
+
+  const hand = boardHand(node, b, mine.charId, ctx);
+  const open = ui.boardOpen;
+  const handBox = el('div', { class: 'bd-hand' }, hand.map((c) => el('div', { class: `bd-card hand${open === c.id ? ' on' : ''}` },
+    el('button', { type: 'button', class: 'bd-flip', on: { click: () => { ui.boardOpen = open === c.id ? null : c.id; ui.rerender?.(); } } }, ...cardBody(c)),
+    open === c.id ? el('div', { class: 'bd-lay' },
+      c.warn ? el('p', { class: 'bd-warn' }, fillText(c.warn, s, me)) : null,
+      el('button', { type: 'button', class: 'primary', on: { click: () => { ui.boardOpen = null; send('lay', c.id); } } }, '탁자에 내려놓는다')) : null)));
+
+  return [
+    el('p', { class: 'mode-note' }, '맞대어 보기: 단서를 내려놓고, 질문 하나와 단서 두 장을 고른 뒤 맞대어 보세요. 내려놓지 않은 단서는 상대에게 보이지 않습니다. 한 번 내려놓으면 도로 가져올 수 없어요.'),
+    questions,
+    el('div', { class: 'bd-head' }, '탁자 위'), table,
+    b.note && !b.note.ok ? el('div', { class: 'bd-note' }, b.note.lines.map((t) => el('p', {}, fillText(t, s, me)))) : null,
+    el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !ready, on: { click: () => send('try') } },
+      ready ? '두 장을 맞대어 본다' : !b.q ? '질문을 하나 고르세요' : `단서를 두 장 고르세요 (${b.sel.length} / 2)`)),
+    hand.length ? el('div', { class: 'bd-head' }, `내 손에 있는 단서 ${hand.length}장 (나에게만 보인다)`) : null, hand.length ? handBox : null,
+    goBtn(doneN === asks.length ? '탁자를 정리한다' : `여기까지만 맞춰 보고 정리한다 (${doneN} / ${asks.length})`),
+    j?.done?.[other(me)] && !j?.done?.[me] ? waitNote(`${partner.char.name}은(는) 이쯤에서 정리하고 싶어 한다.`) : null,
+  ].filter(Boolean);
+}
+
 // 하루 고르기: 일이 없는 날, 각자 어떻게 보낼지 고른다. 초대는 받는 쪽이 거절할 수 있다.
 const DAY_GROUPS = [['home', '집에서'], ['out', '밖으로'], ['work', '헌터 일']];
 function dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote) {
@@ -718,6 +764,8 @@ export function renderGame(root, s, me, ch, act) {
       else bottom.append(el('p', { class: 'status-line' }, `정해진 이름: 「${j.named}」`), goBtn());
     } else if (node.type === 'assign') {
       bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'board') {
+      bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
       bottom.append(...dayPanel(node, j, s, me, ch, ctx, act, goBtn, waitNote));
     } else if (node.choices?.length) {

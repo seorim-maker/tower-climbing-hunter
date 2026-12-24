@@ -142,10 +142,10 @@ export function mapOf(ch, node) {
 }
 
 // 지금 고를 수 있는 일상 활동 (공통 + 그 장면에만 있는 것)
-// 공통 활동은 maps(기본 ['seoul'])에 그 지도 이름이 있어야 뜬다
+// 공통 활동은 maps(기본 ['seoul'])에 그 지도 이름이 있어야 뜬다. 허브에 only: [id…]가 있으면 그 활동만 남는다 (수사하는 날처럼 놀러 갈 수 없는 때)
 export function hubOptions(ch, node, ctx, p) {
   const mapId = node?.map || 'seoul';
-  const common = (ch.daily?.options || []).filter((o) => (o.maps || ['seoul']).includes(mapId));
+  const common = (ch.daily?.options || []).filter((o) => (o.maps || ['seoul']).includes(mapId) && (!node?.only || node.only.includes(o.id)));
   const list = [...common, ...(node?.extra || []).map((o) => ({ ...o, once: o.once ?? true, hours: o.hours ?? 4 }))];
   const day = p?.clock?.day ?? 1;
   const grade = p?.char?.grade || 'E';

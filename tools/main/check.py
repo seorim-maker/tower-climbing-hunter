@@ -157,6 +157,19 @@ for k, n in nodes.items():
             free = [c for c in n['choices'] if not c.get('if') or c['if'] == {"char": ch}]
             if not free and not n.get('split'):
                 warns.append(f'{k}: {ch}가 조건 없이 고를 수 있는 것이 없음')
+    if n.get('type') == 'board':  # 질문마다 맞는 짝이 있고, 그 짝은 두 사람이 한 장씩 나눠 가져야 한다
+        cards = {c['id']: c for c in n['board']['cards']}
+        set_flags.update('laid_' + c for c in cards)
+        for q in n['board']['asks']:
+            for pr in q['pairs']:
+                if any(c not in cards for c in pr):
+                    errors.append(f'{k}/{q["id"]}: 없는 단서 {pr}')
+                elif len({cards[c]['by'] for c in pr}) != 2:
+                    errors.append(f'{k}/{q["id"]}: 짝 {pr}을(를) 한 사람이 다 쥐고 있음')
+            if not any(all(not cards[c].get('if') for c in pr) for pr in q['pairs'] if all(c in cards for c in pr)):
+                warns.append(f'{k}/{q["id"]}: 조건 없이 풀 수 있는 짝이 없음')
+        if n['board'].get('clean'):
+            set_flags.add(n['board']['clean']['flag'])
     if n.get('art'):
         arts.setdefault(n['art'], k)
     for a in (n.get('hubArt') or {}).values() if isinstance(n.get('hubArt'), dict) else []:
@@ -190,7 +203,7 @@ if later:
 # ---- 이야기 규칙
 QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
 SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
-KNOWN_FROM = {'무결점 서고': 'c2'}  # 강태하도 이 챕터부터 아는 말
+KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5'}  # 강태하도 이 챕터부터 아는 말
 PRON = re.compile(r'그녀|그이|그 여자')
 
 

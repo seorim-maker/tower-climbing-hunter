@@ -425,6 +425,28 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .here-row span.here-face { display: grid; font-size: 15px; line-height: 1; color: var(--blue); }
 .here-face { width: 32px; height: 32px; image-rendering: pixelated; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; color: var(--blue); }
 
+/* 맞대어 보기: 질문 / 탁자 / 내 손 */
+.bd-asks { display: grid; gap: 6px; margin: 8px 0; }
+.bd-ask { text-align: left; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; padding: 9px 12px; }
+.bd-ask.on { border: 2px solid var(--blue); background: var(--blue-soft); }
+.bd-ask.solved { border-style: dashed; background: var(--panel-2); }
+.bd-ask.solved p { margin: 4px 0 0; font-size: 14px; }
+.bd-q { font-weight: 700; color: var(--ink); }
+.bd-head { font-size: 12px; color: var(--blue); font-weight: 700; margin: 12px 0 4px; }
+.bd-table, .bd-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; align-items: start; }
+.bd-table { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 64px; }
+.bd-card { display: flex; flex-direction: column; gap: 3px; text-align: left; background: var(--panel); border: 1px solid var(--line-strong); border-left: 4px solid var(--quiet); border-radius: 6px; padding: 9px 11px; }
+.bd-card.mine { border-left-color: var(--blue); }
+.bd-card.on { outline: 2px solid var(--blue); background: var(--blue-soft); }
+.bd-card.hand { border-style: dashed; padding: 0; }
+.bd-flip { display: flex; flex-direction: column; gap: 3px; text-align: left; background: none; border: 0; padding: 9px 11px; width: 100%; }
+.bd-by { font-size: 11px; color: var(--sub); }
+.bd-name { font-weight: 700; color: var(--ink); }
+.bd-text { font-size: 13px; line-height: 1.55; font-weight: 400; color: var(--text); }
+.bd-lay { padding: 0 11px 10px; }
+.bd-warn { font-size: 12px; color: #8a2d2d; margin: 0 0 6px; }
+.bd-note { border-left: 3px solid #b08a3e; padding: 4px 12px; margin: 8px 0; font-size: 14px; }
+
 /* 흩어지기: 각자 맡을 곳 고르기 */
 .assign { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
 .as-slot { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }

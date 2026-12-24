@@ -6198,22 +6198,15 @@
     "h": 22
    },
    "nextLabel": "토요일 아침 · 약속이 있는 날",
-   "next": "c4_wip",
+   "next": {
+    "taeha": "t51",
+    "hanryeong": "h51"
+   },
    "art": "seoul_bloom",
    "urgent": [
     "금요일 밤 열 시. 축제의 마지막 불꽃이 진다. 벚꽃 잎이 한꺼번에 떨어진다. 바람도 없는데.",
     "이야기로 돌아간다."
    ]
-  },
-  "c4_wip": {
-   "joint": true,
-   "title": "4챕터 끝",
-   "place": "서울 · 3월 27일 토요일",
-   "bgm": "bgm_46_seoul_night_lights",
-   "text": [
-    "3월 27일 토요일. 이야기는 다음 챕터로 이어진다."
-   ],
-   "end": "Part 1 · 4챕터 「자정이 오지 않는 도시」"
   }
  }
 }

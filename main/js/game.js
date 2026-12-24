@@ -244,6 +244,11 @@ export function dayOptionsFor(ch, node, ctx) {
   return list.filter((o) => meets(o.if, ctx) && (o.cost ? (ctx.gold || 0) >= o.cost : true));
 }
 
+// 맞대어 보기 판의 처음 상태 / 아직 손에 쥔 단서 / 지금 물을 수 있는 질문
+export const newBoard = () => ({ laid: [], sel: [], q: null, solved: {}, miss: 0, note: null });
+export const boardHand = (node, b, charId, ctx) => node.board.cards.filter((c) => c.by === charId && !b.laid.includes(c.id) && meets(c.if, ctx));
+export const boardAsks = (node, ctx) => node.board.asks.filter((q) => meets(q.if, ctx));
+
 export function assignReady(node, claims, alive, ctxOf) {
   if (!alive.length || !alive.every((r) => claims[r])) return false;
   const picked = alive.map((r) => claims[r]);
@@ -597,6 +602,7 @@ export class GameHost {
       case 'jsplit': return this.onJointSplit(role);
       case 'jgo': return this.onJointGo(role);
       case 'claim': return this.onClaim(role, a.slot);
+      case 'board': return this.onBoard(role, a.op, a.id);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
@@ -2288,6 +2294,63 @@ export class GameHost {
       if (sl.effects) this.applyEffects(r, sl.effects);
       this.enter(r, this.resolveNext(sl.to, r));
     }
+    this.emit();
+  }
+
+  // ---------- 맞대어 보기: 각자 쥔 단서를 탁자에 내려놓고, 질문 하나에 두 장을 맞대어 답을 찾는다 ----------
+  // node.board = { cards: [{id, by, name, text, if?, warn?, fx?, onLay?}], asks: [{id, q, pairs: [[a, b]], text, fx, near?, wrong?, if?}], clean?: {max, flag} }
+  // 한 번 내려놓은 단서는 도로 가져갈 수 없다 (들은 말은 잊히지 않으니까). 안 내려놓은 단서는 상대가 있는 줄도 모른다
+
+  onBoard(role, op, id) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead) return;
+    const node = this.node(j.node);
+    if (node.type !== 'board') return;
+    const b = (j.board ||= newBoard());
+    const ask = node.board.asks.find((x) => x.id === b.q);
+    if (op === 'lay') {
+      const c = boardHand(node, b, p.charId, this.ctx(role)).find((x) => x.id === id);
+      if (!c) return;
+      b.laid.push(c.id);
+      b.note = null;
+      this.s.flags[`laid_${c.id}`] = true;
+      const o = other(role);
+      for (const r of this.alive()) this.journal(r, { k: 'choice', t: `${p.char.name}이(가) 단서를 내려놓았다: ${c.name}` });
+      if (c.fx) this.applyEffects(role, c.fx);
+      if (c.onLay && !this.s.players[o].dead) this.applyEffects(o, c.onLay);
+    } else if (op === 'ask') {
+      const q = boardAsks(node, ctxUnion(this.s)).find((x) => x.id === id);
+      if (!q || b.solved[q.id]) return;
+      b.q = b.q === id ? null : id;
+      b.note = null;
+    } else if (op === 'sel') {
+      if (!b.laid.includes(id)) return;
+      b.sel = b.sel.includes(id) ? b.sel.filter((x) => x !== id) : [...b.sel, id].slice(-2);
+      b.note = null;
+    } else if (op === 'try') {
+      if (!ask || b.sel.length !== 2 || b.solved[ask.id]) return;
+      const hit = ask.pairs.some((pr) => pr.every((x) => b.sel.includes(x)));
+      if (hit) {
+        b.solved[ask.id] = true;
+        b.note = { ok: true, ask: ask.id };
+        for (const r of this.alive()) {
+          this.journal(r, { k: 'choice', t: `두 단서가 맞물렸다: ${ask.q}` });
+          this.journalLines(r, ask.text);
+          this.applyEffects(r, ask.fx || {});
+        }
+        const clean = node.board.clean;
+        if (clean && b.miss <= clean.max && boardAsks(node, ctxUnion(this.s)).every((x) => b.solved[x.id])) this.s.flags[clean.flag] = true;
+        b.q = null;
+      } else {
+        b.miss += 1;
+        const near = b.sel.map((x) => ask.near?.[x]).find(Boolean);
+        const half = ask.pairs.some((pr) => pr.some((x) => b.sel.includes(x)));
+        b.note = { ok: false, ask: ask.id, lines: [].concat(near || (half ? '한 장은 맞는 자리에 놓인 것 같다. 다른 한 장이 겉돈다.' : ask.wrong || '두 장이 서로를 모르는 척한다. 이 질문의 답은 아닌 것 같다.')) };
+      }
+      b.sel = [];
+    } else return;
+    j.done = {};
     this.emit();
   }
 
