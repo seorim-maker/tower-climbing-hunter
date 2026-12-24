@@ -72,6 +72,8 @@ const BGM_FALLBACK = {
   bgm_68_main_ending: 'bgm_34_after_rain_hangang',
 };
 const BGM_MISSING = new Set();
+// wav가 아닌 곡 (긴 가사 곡은 스테레오 mp3가 더 작고 좋다)
+const BGM_EXT = { bgm_67_main_title: 'mp3' };
 
 class Bgm {
   constructor() {
@@ -160,7 +162,7 @@ class Bgm {
     }
     const old = this.audio;
     if (old) { old._dead = true; this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); }); }
-    const a = new Audio(`../bgm/${name}.wav`);
+    const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || 'wav'}`);
     a.loop = true;
     a.preload = 'auto';
     if (BGM_FALLBACK[name]) a.addEventListener('error', () => { BGM_MISSING.add(name); if (this.audio === a) { this.fileName = null; this.playFile(BGM_FALLBACK[name]); } }, { once: true });
