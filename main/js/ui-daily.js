@@ -5,7 +5,7 @@ import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGR
 import { rollView, chapOf, chatLog } from './game-ui.js';
 import {
   absH, partOf, isOpen, hubNode, hubOptions, eqFx, fxText, emptyEquip, equippedIds, SLOT_NAMES, MEALS,
-  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, mapOf, smithTrust, smithGiftOf,
+  canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, mapOf, smithTrust, smithGiftOf, orderFee,
 } from './daily.js';
 import { POSITIONS, STAT_MAX, COND } from './rules.js';
 
@@ -565,11 +565,12 @@ function placePanel(s, me, ch, act) {
             const it = ch.items[o.item] || { name: o.item };
             const needs = Object.entries(o.needs || {});
             const have = needs.every(([k, n]) => haveItem(p, k) >= n);
+            const fee = orderFee(w, o, s, me);
             return el('div', { class: 'inv-item' }, itemIcon(o.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
               el('div', {}, el('div', { class: 'nm' }, it.name, itemTags(it, ch)),
                 el('div', { class: 'ds' }, it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null,
-                  `재료: ${needs.map(([k, n]) => `${ch.items[k]?.name || k} ${haveItem(p, k)}/${n}`).join(', ')} · 의뢰비 ${fmtG(o.fee)} G · ${o.days}일 걸림`)),
-              el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !can || !have || (p.gold ?? 0) < o.fee, on: { click: () => act({ type: 'order', smith: id, idx: i }) } }, '의뢰한다')));
+                  `재료: ${needs.map(([k, n]) => `${ch.items[k]?.name || k} ${haveItem(p, k)}/${n}`).join(', ')} · 의뢰비 ${fmtG(fee)} G${fee < o.fee ? ` (원래 ${fmtG(o.fee)} G)` : ''} · ${o.days}일 걸림`)),
+              el('div', { class: 'inv-btns' }, el('button', { type: 'button', class: 'primary', disabled: !can || !have || (p.gold ?? 0) < fee, on: { click: () => act({ type: 'order', smith: id, idx: i }) } }, '의뢰한다')));
           })));
       }));
   }

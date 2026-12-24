@@ -125,6 +125,11 @@ export function smithTrust(ch, p, q) {
   if (q && !q.dead && q.charId === tr.char && q.hub?.place?.id === 'smith') return 'withFav';
   return null;
 }
+// 의뢰비: 이야기에서 신세를 갚은 대장장이는 깎아 준다 (smiths.<id>.off = {if, pct, line})
+export function orderFee(sm, o, s, role) {
+  const off = sm?.off && meets(sm.off.if, ctxFor(s, role)) ? sm.off.pct : 0;
+  return Math.round((o.fee * (100 - off)) / 100);
+}
 // 명장 마음을 돌릴 수 있는 물건 (손으로 만든 음식 등)
 export function smithGiftOf(ch, p) {
   const keys = ch.smith?.smiths?.yoon?.trust?.gifts || [];
@@ -1066,14 +1071,15 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (p.hub?.place?.id !== 'smith' || !o) return;
       if (sm.picky && !this.yoonTrust(role)) return;
       for (const [id, n] of Object.entries(o.needs || {})) if (haveItem(p, id) < n) return;
-      if ((p.gold || 0) < o.fee) return;
+      const fee = orderFee(sm, o, this.s, role);
+      if ((p.gold || 0) < fee) return;
       for (const [id, n] of Object.entries(o.needs || {})) for (let i = 0; i < n; i++) this.takeItem(p, id);
-      p.gold -= o.fee;
+      p.gold -= fee;
       const ready = p.clock.day + o.days;
       (p.orders ||= []).push({ item: o.item, smith: smithId, ready, told: false });
       const name = this.itemName(o.item);
       const when = clockLabel({ day: ready, hour: 10 }).date;
-      this.journal(role, { k: 'sys', t: `${sm.name}에게 「${name}」을(를) 맡겼다. 의뢰비 ${fmtG(o.fee)} G. ${when}부터 찾을 수 있다.` });
+      this.journal(role, { k: 'sys', t: `${sm.name}에게 「${name}」을(를) 맡겼다. 의뢰비 ${fmtG(fee)} G. ${when}부터 찾을 수 있다.` });
       p.hub.res = { label: `${sm.name}에게 의뢰`, lines: [sm.took || `${sm.name}이(가) 재료를 받아 작업대에 올린다.`, `「${name}」 · ${when}부터 수령`] };
       this.toast(`의뢰 완료: ${name} (${when})`, role);
       this.emit();

@@ -857,7 +857,7 @@ export class GameHost {
       this.toast(`비밀 정보: ${sec.title}`, role);
       p.memos.push({ t: `[비밀] ${sec.title}`, imp: true, at: p.at, sec: sec.id, day: p.clock?.day ?? 1 });
     }
-    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, gold: r.gold || 0, food: r.food || 0, item: r.item || null, vars: r.add || r.addBoth || null }, to: r.to || null, choiceId: choice.id, openSecrets: Boolean(r.openSecrets) };
+    return { roll, lines, fx: { hp: r.hp || 0, mp: r.mp || 0, gold: r.gold || 0, food: r.food || 0, item: r.item || null, vars: r.add || r.addBoth ? { ...(r.addBoth || {}), ...(r.add || {}) } : null }, to: r.to || null, choiceId: choice.id, openSecrets: Boolean(r.openSecrets) };
   }
 
   // 효과: hp, mp, flag, know, item(들), take, title

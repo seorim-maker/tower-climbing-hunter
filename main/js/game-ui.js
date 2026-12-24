@@ -921,7 +921,8 @@ export function renderHud(s, me, ch) {
   // 게이지: 장의 meter (하나 또는 여럿). char가 있으면 그 캐릭터 화면에만 보인다
   const meters = [].concat(chap.meter || []);
   for (const m of meters) ui.meterNames = { ...(ui.meterNames || {}), [m.var]: m.label };
-  const myMeters = meters.filter((m) => !m.char || m.char === p.charId);
+  const meterCtx = ctxFor(s, me);
+  const myMeters = meters.filter((m) => (!m.char || m.char === p.charId) && meets(m.if, meterCtx));
   const food = Math.round(p.food ?? FOOD_MAX);
   // 전투 중에는 전투 수치(새 공식)를 보여 준다
   const bu = s.phase && s.battle?.units?.find((u) => u.id === me);

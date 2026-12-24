@@ -87,7 +87,7 @@ smith = {
                    {"item": "coldPlate4", "needs": {"frostOre": 1, "riftSteel": 2}, "fee": 45000, "days": 3},
                ]},
         "yoon": {"name": "고철민", "title": "흑철방 주인 · 종로 명장", "desc": "쉰넷. 팔뚝에 화상 자국, 말수가 적고 빗자루를 잘 휘두른다. 물건을 팔 때보다 안 팔 때가 더 많다.",
-                 "picky": True,
+                 "picky": True, "off": {"if": {"flag": "ev3_done"}, "pct": 20},
                  "took": "고철민이 재료를 손바닥에 올려 무게를 잰다. 한참. “…날짜 맞춰 와.”",
                  "handed": "고철민이 천으로 싼 것을 작업대에 올린다. “쓰다 부러지면 가져와. 버리지 말고.”",
                  "orders": [
