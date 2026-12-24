@@ -148,7 +148,7 @@ for k, n in nodes.items():
     if not (outs(k, n) or n.get('type') in ('end', 'talk') or n.get('end')):
         errors.append(f'{k}: 막다른 장면')
     for c in n.get('choices') or []:
-        if not n.get('next') and any(not r.get('to') for r in c['results'].values()):
+        if not n.get('next') and not n.get('end') and any(not r.get('to') for r in c['results'].values()):
             errors.append(f'{k}: 선택 {c["id"]} 뒤가 없음')
     if n.get('choices'):  # 어떤 플래그든 고를 것이 하나는 있어야 한다
         for ch in chars:

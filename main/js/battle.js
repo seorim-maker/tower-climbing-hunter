@@ -2248,7 +2248,7 @@ export class Battle {
     for (const g of b.gauges || []) for (const r of ['host', 'guest']) { const p = this.host.s.players[r]; if (p) { p.vars = p.vars || {}; p.vars[`g_${g.id}`] = g.v; } }
     for (const f of this.def.gaugeFlags || []) {
       const v = this.gaugeOf(f.id);
-      if (v == null) continue;
+      if (v == null || (f.win && b.over !== 'win')) continue; // win: 이겼을 때만
       // over: 다른 눈금보다 by만큼 넘게 앞설 때 / near: 다른 눈금과 by 안쪽으로 비슷할 때
       const w = f.over || f.near ? this.gaugeOf(f.over || f.near) : null;
       if (f.over && (w == null || v - w <= (f.by ?? 0))) continue;

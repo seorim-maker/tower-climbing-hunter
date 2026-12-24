@@ -1161,4 +1161,5 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .zone-note { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted, #6b7280); }
 .zone.wet.water { background: linear-gradient(180deg, transparent 0 34%, rgba(60, 128, 176, 0.20) 34% 100%), var(--panel-2); border-color: #3c80b0; }
 .zone.wet.red { background: linear-gradient(180deg, transparent 0 20%, rgba(176, 54, 54, 0.18) 20% 100%), var(--panel-2); border-color: #a83a3a; }
+.zone.wet.light { background: linear-gradient(180deg, rgba(255, 224, 130, 0.42), rgba(255, 224, 130, 0.12)), var(--panel-2); border-color: #c99a2e; }
 .zone.wet.void { background: linear-gradient(180deg, transparent 0 20%, rgba(40, 34, 60, 0.24) 20% 100%), var(--panel-2); border-color: #4a4066; }

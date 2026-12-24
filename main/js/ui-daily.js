@@ -346,6 +346,7 @@ function mapView(s, me, ch, node, act) {
   // 활동을 자리별로 모은다
   const bySpot = {};
   for (const o of opts) (bySpot[spotOf(ch, o, p, q, node)] ||= []).push(o);
+  const homeWord = node.map ? '방' : '집';   // 서울 밖에서는 숙소라 ‘방’으로 부른다
   const myHome = map.homes?.[p.charId];
   const theirHome = map.homes?.[q.charId];
   const catOf = (id) => (id === myHome || id === theirHome ? 'home' : spots[id]?.cat || 'out');
@@ -364,7 +365,7 @@ function mapView(s, me, ch, node, act) {
     const list = bySpot[id] || [];
     const openNow = list.some((o) => !whyNot(o, s, me, ch));
     const today = list.some((o) => extraIds.has(o.id));
-    const name = id === myHome ? `${sp.name} (내 집)` : id === theirHome ? `${sp.name} (${q.char.name}의 집)` : sp.name;
+    const name = id === myHome ? `${sp.name} (내 ${homeWord})` : id === theirHome ? `${sp.name} (${q.char.name}의 ${homeWord})` : sp.name;
     canvas.append(el('button', {
       type: 'button', class: `pin ${sp.cat === 'story' ? 'story' : cat}${cat === dui.cat || sp.cat === 'story' ? ' lit' : ' dim'}${dui.spot === id ? ' on' : ''}${openNow ? '' : ' shut'}${today ? ' today' : ''}${edge(sp.x)}`,
       style: pos(sp.x, sp.y), title: sp.desc || name, 'aria-label': name,
@@ -404,7 +405,7 @@ function mapView(s, me, ch, node, act) {
   else if (dui.spot) {
     const sp = spots[dui.spot] || { name: dui.spot };
     const list = (bySpot[dui.spot] || []).slice().sort((a, b) => (extraIds.has(b.id) ? 1 : 0) - (extraIds.has(a.id) ? 1 : 0));
-    const label = dui.spot === myHome ? `${sp.name} · 내 집` : dui.spot === theirHome ? `${sp.name} · ${q.char.name}의 집` : sp.name;
+    const label = dui.spot === myHome ? `${sp.name} · 내 ${homeWord}` : dui.spot === theirHome ? `${sp.name} · ${q.char.name}의 ${homeWord}` : sp.name;
     side = el('div', { class: 'map-side' }, el('h3', {}, label), sp.desc ? el('p', { class: 'hint' }, sp.desc) : null,
       list.length ? el('div', { class: 'day-opts one' }, list.map((o) => optBtn(o, s, me, ch, act, { today: extraIds.has(o.id) }))) : el('p', { class: 'hint' }, '지금은 이곳에서 할 일이 없다.'),
       el('button', { type: 'button', class: 'ghost back', on: { click: () => { dui.spot = null; dui.rerender?.(); } } }, '← 지도로'));
@@ -415,7 +416,7 @@ function mapView(s, me, ch, node, act) {
       el('div', { class: 'spot-list' }, here.map(([id, sp]) => {
         const list = bySpot[id] || [];
         const n = list.filter((o) => !whyNot(o, s, me, ch)).length;
-        const name = id === myHome ? `${sp.name} · 내 집` : id === theirHome ? `${sp.name} · ${q.char.name}의 집` : sp.name;
+        const name = id === myHome ? `${sp.name} · 내 ${homeWord}` : id === theirHome ? `${sp.name} · ${q.char.name}의 ${homeWord}` : sp.name;
         return el('button', { type: 'button', class: `spot-btn${n ? '' : ' shut'}`, on: { click: () => pick(id) } },
           el('b', {}, name), el('span', { class: 'ck' }, n ? `할 일 ${n}` : '지금은 닫힘'));
       }), dui.cat === 'work' && evOk ? el('button', { type: 'button', class: 'spot-btn gate', on: { click: () => pick('gate', 'work') } }, el('b', {}, `${ev.grade}급 게이트 · ${ev.place || ''}`), el('span', { class: 'ck' }, p.gateDone?.[day] || s.gatesClosed?.[ev.id] ? '닫힘' : '긴급')) : null));
