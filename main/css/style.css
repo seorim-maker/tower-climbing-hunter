@@ -1150,3 +1150,9 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .ally-acts button { text-align: left; }
 .ally-acts button.on { outline: 2px solid #274a7c; font-weight: 700; }
 .ally-acts button small { display: block; font-weight: 400; opacity: .8; }
+
+/* 좁은 화면: 시계 칸을 한 줄로 넓혀 음악 단추와 겹치지 않게 한다 */
+@media (max-width: 560px) {
+  .hud-clock { grid-column: 1 / 3; border-left: none; padding-left: 0; }
+  .clock-dn { flex: 0 0 30px; }
+}
