@@ -899,7 +899,7 @@ C.agree('c4_19', '보고서의 빈칸', HQ + ' · 국장실', B_HAND, 16, 16.8, 
         "펜이 한참 만에 내려간다. 네 글자를 쓰는 데 일 분이 걸린다. 쓰고 나서 위장약을 두 알 먹는다.",
         T("베러티 로빈", "제 이름으로 쓴 첫 번째 거짓말입니다. 유효 기간은 이달 말까지로 하겠습니다. 그때까지 아무것도 나오지 않으면 제가 고쳐 쓰겠습니다."),
     ], fx={"flag": "rep_blank", "rel": {"verity": 1}}),
-], {"taeha": "t46", "hanryeong": "h46"}, art="hq_director", here=["한정우", "베러티 로빈", "맹해성"],
+], {"taeha": "t46", "hanryeong": "h46"}, art="director_office", here=["한정우", "베러티 로빈", "맹해성"],
     views=[
         {"if": kn("ghostEntry"), "text": "‘새벽 네 시 십 분. 64층 조명 점검 1명.’ 신한령이 명부에서 본 줄을 말하자 한정우의 펜이 멈춘다. 그 시각 당직표가 책상에 올라온다. 당직자의 이름은 있다. 그런데 그런 직원은 없다."},
         {"if": {"all": [IS_T, kn("threeKnocks")]}, "text": "왕의 증언을 전한다. 문 없는 벽의 노크 세 번. 한정우가 찻잔을 든다. 잔이 받침에 부딪쳐 소리가 난다. “…세 번이라고.” 그 이상은 묻지 않는다."},
@@ -1184,7 +1184,7 @@ VER_ALLY = {
 
 bosses = {
     "wood_guard": {
-        "name": "나무 병정 대장", "at": "E2", "hpRaw": 760, "veil": 4, "def": 12, "hit": 7, "agi": 4, "move": 1, "range": 2, "dmg": [2, 3],
+        "name": "나무 병정 대장", "at": "E2", "hpRaw": 860, "veil": 4, "def": 12, "hit": 8, "agi": 4, "move": 1, "range": 2, "dmg": [2, 3],
         "tags": ["construct"], "weak": ["fire"], "img": "wood_guard", "elite": True,
         "startHost": "D6", "startGuest": "F6", "bgm": B_RUSH,
         "intro": ["대장이 북을 한 번 친다. 병정들이 한꺼번에 무릎을 굽힌다. 총검이 전부 이쪽을 향한다. 등의 태엽 열쇠가 끼릭끼릭 돌아간다.",
@@ -1239,7 +1239,7 @@ bosses = {
     },
     # 지문(laws)을 읽는 적. 지문마다 지울 수 있는 기술(by)이 적혀 있다 → battle.js cutLaw
     "fake_master": {
-        "name": "가짜 극단장", "at": "E2", "hpRaw": 1180, "veil": 5, "def": 13, "hit": 8, "agi": 5, "move": 1, "range": 4, "dmg": [2, 4],
+        "name": "가짜 극단장", "at": "E2", "hpRaw": 1350, "veil": 5, "def": 13, "hit": 9, "agi": 5, "move": 1, "range": 4, "dmg": [2, 4],
         "tags": ["human", "paper"], "weak": ["fire"], "img": "fake_master", "elite": True, "nonLethal": True,
         "downText": "{name}이(가) 쓰러졌다. 숨은 붙어 있다.",
         "startHost": "D6", "startGuest": "F6", "bgm": B_CURTAIN, "lawWord": "지문", "lawCutVeil": 1,
@@ -1263,8 +1263,8 @@ bosses = {
             {"id": "house", "label": "객석", "start": 25, "max": 100, "good": "up", "hint": "주민들이 제정신으로 돌아온 정도. 막아 주고, 구하고, 박자를 맞추면 오른다. 80이 되면 객석이 우리 편이 된다."},
         ],
         "gaugeRules": {
-            "law:cut": {"script": -13, "house": 5}, "law:kept": {"script": 9},
-            "resonance": {"script": -4, "house": 5}, "round:minion": {"script": 2}, "hit:minion": {"house": 2},
+            "law:cut": {"script": -11, "house": 4}, "law:kept": {"script": 13},
+            "resonance": {"script": -2, "house": 3}, "round:minion": {"script": 2}, "hit:minion": {"house": 2},
             "boss:area": {"house": -9}, "boss:area:buffered": {"house": -2},
             "skill:proof": {"script": -5}, "skill:pry": {"script": -3}, "skill:bind": {"house": 5}, "skill:annotate": {"house": 3}, "skill:net": {"house": 4},
             "skill:crush": {"script": -3, "house": -3}, "ult:undo": {"house": 18, "script": -10}, "ult:zero": {"script": -18, "house": -8},

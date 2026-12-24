@@ -871,10 +871,10 @@
   "wood_guard": {
    "name": "나무 병정 대장",
    "at": "E2",
-   "hpRaw": 760,
+   "hpRaw": 860,
    "veil": 4,
    "def": 12,
-   "hit": 7,
+   "hit": 8,
    "agi": 4,
    "move": 1,
    "range": 2,
@@ -1288,10 +1288,10 @@
   "fake_master": {
    "name": "가짜 극단장",
    "at": "E2",
-   "hpRaw": 1180,
+   "hpRaw": 1350,
    "veil": 5,
    "def": 13,
-   "hit": 8,
+   "hit": 9,
    "agi": 5,
    "move": 1,
    "range": 4,
@@ -1406,15 +1406,15 @@
    ],
    "gaugeRules": {
     "law:cut": {
-     "script": -13,
-     "house": 5
+     "script": -11,
+     "house": 4
     },
     "law:kept": {
-     "script": 9
+     "script": 13
     },
     "resonance": {
-     "script": -4,
-     "house": 5
+     "script": -2,
+     "house": 3
     },
     "round:minion": {
      "script": 2
@@ -5910,7 +5910,7 @@
     "taeha": "t46",
     "hanryeong": "h46"
    },
-   "art": "hq_director",
+   "art": "director_office",
    "here": [
     "한정우",
     "베러티 로빈",

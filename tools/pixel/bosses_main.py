@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from main_kit import *
 import scenes_main1 as M1
 import scenes_main3 as M3
+import scenes_main4 as M4
 from scenes import tear, bare_tree
 B = {}
 def boss(f): B[f.__name__] = f; return f
@@ -170,6 +171,41 @@ def tide_crab():
     for _ in range(40): x = r.uniform(cx - 104, cx + 104); y = r.uniform(70, 82); s.fill(s.rect(x, y, x + 1.4, y + r.uniform(6, 20)), hexc('e8fff6'), .7, lit=False)
     for x, y, k in ((128, 94, 1.5), (156, 98, 1.7), (292, 96, 1.6), (322, 92, 1.3), (346, 98, 1.7), (384, 95, 1.4)): M3.crablet(s, x, y, k)
     fig(s, 28, 97, 2.6, **TAE); fig(s, 52, 96, 2.7, **HAN); M3.yuan(s, 78, 97, 2.4); M3.lin(s, 100, 98, 2.5); return s
+
+@boss
+def wood_guard():
+    """나무 병정 대장: 천장에 닿는 검은 모자, 목에 건 큰 북, 등에서 도는 태엽 열쇠, 총검을 겨눈 병정들"""
+    s = Scene('taleq', 541); s.t = dict(s.t, amb=.62); s.room(bx0=120, bx1=300, by0=4, by1=60, windows=0, floor_kind='tiles'); s.glowfill(s.rect(180, 18, 236, 60), hexc('ffd890'), .35); s.lamps.append((208, 34, 130, hexc('ffd890'), .9)); cx = 214
+    for i, k in enumerate((1.8, 2.5, 3.3)): d = 58 + i * 36; [M4.soldier(s, cx + a * d, 64 + i * 13, k) for a in (-1, 1)]
+    key = s.disc(cx + 52, 30, 13) | s.disc(cx + 52, 52, 13); s.fill(s.rect(cx + 26, 38, cx + 50, 44), hexc('c8963a')); s.fill(key, hexc('f0c04a')); s.fill(key & (s.X > cx + 56), hexc('c8963a')); s.fill(s.disc(cx + 53, 30, 6) | s.disc(cx + 53, 52, 6), hexc('5a3a2a'))  # 등의 태엽 열쇠
+    for q in (19, 23): s.fill((np.abs(np.hypot(s.X - cx - 52, s.Y - 41) - q - 6) < .7) & (s.X > cx + 56) & (np.abs(s.Y - 41) < 14), hexc('fff0c0'), .6, lit=False)
+    s.fill(s.rect(cx - 22, 82, cx - 4, H) | s.rect(cx + 4, 82, cx + 22, H), hexc('f0ece0')); s.fill(s.rect(cx - 30, 38, cx + 30, 84), hexc('c8343c')); s.fill(s.rect(cx + 14, 38, cx + 30, 84), hexc('a02830'))
+    [s.fill(s.rect(cx - 24 + j * 5, 44 + j, cx + 24 - j * 5, 45.6 + j), hexc('f4d88a')) for j in (0, 6, 12)]; [s.fill(s.poly([(cx + a * 30 - 7, 40), (cx + a * 30 + 7, 40), (cx + a * 30 + 9, 46), (cx + a * 30 - 9, 46)]), hexc('ffd85a')) for a in (-1, 1)]; [s.fill(s.rect(cx + a * 30 + j * 4 - 8, 46, cx + a * 30 + j * 4 - 6, 50), hexc('e8b84a')) for a in (-1, 1) for j in range(5)]
+    s.fill(s.poly([(cx - 34, 48), (cx - 28, 48), (cx - 34, 62), (cx - 50, 56), (cx - 47, 50), (cx - 37, 55)]), hexc('b82c36')); s.fill(s.line([(cx - 50, 53), (cx - 22, 66)], 2), hexc('e8d8b8')); s.fill(s.disc(cx - 21, 67, 3), hexc('f4ecd8')); s.fill(s.poly([(cx + 30, 48), (cx + 37, 50), (cx + 46, 30), (cx + 40, 28)]), hexc('b82c36')); s.fill(s.line([(cx + 43, 28), (cx + 22, 12)], 2), hexc('e8d8b8')); s.fill(s.disc(cx + 21, 11, 3), hexc('f4ecd8'))
+    s.fill(s.rect(cx - 25, 66, cx + 25, 92), hexc('3a5a9a')); s.fill(((s.X - cx) / 25) ** 2 + ((s.Y - 67) / 5) ** 2 < 1, hexc('fbf4e4')); s.fill(s.rect(cx - 26, 68, cx + 26, 71) | s.rect(cx - 26, 89, cx + 26, 92), hexc('ffd85a')); [s.fill(s.line([(cx - 24 + i * 12, 72), (cx - 18 + i * 12, 88)], 1) | s.line([(cx - 18 + i * 12, 88), (cx - 12 + i * 12, 72)], 1), hexc('f4ecd8')) for i in range(4)]
+    s.fill(s.rect(cx - 15, 20, cx + 15, 40), hexc('f0d0a8')); s.fill(s.rect(cx + 8, 20, cx + 15, 40), hexc('d8b088')); [s.fill(s.disc(cx + a * 6, 26, 2.4), hexc('1c1a26'), lit=False) for a in (-1, 1)]; [s.glowfill(s.disc(cx + a * 6 - .8, 25.2, .9), hexc('ffffff'), .6) for a in (-1, 1)]; [s.fill(s.disc(cx + a * 10.5, 31, 2.8), hexc('e85a5a'), lit=False) for a in (-1, 1)]; s.fill(s.rect(cx - 8, 33, cx + 8, 40), hexc('fbf4e4')); [s.fill(s.rect(cx - 8, y, cx + 8, y + .9) | s.rect(cx - 8 + (y - 33) * 1.4, 33, cx - 7.2 + (y - 33) * 1.4, 40), hexc('4a3028')) for y in (33, 36, 39)]; s.fill(s.rect(cx - 9.6, 32, cx - 8, 40) | s.rect(cx + 8, 32, cx + 9.6, 40), hexc('4a3028'))
+    s.fill(s.poly([(cx - 17, 20), (cx - 19, -6), (cx + 21, -6), (cx + 17, 20)]), hexc('1c1a26')); s.fill(s.rect(cx - 18, 16, cx + 18, 20), hexc('ffd85a')); s.fill(s.disc(cx, 8, 5), hexc('ffd85a')); s.fill(s.line([(cx - 14, 0), (cx - 13, 14)], 1), hexc('4a4a5e'))
+    M4.party(s, 30, 97, 2.6, gap=21, order='thvs'); return s
+
+@boss
+def fake_master():
+    """가짜 극단장: 무대 한가운데의 붉은 연미복, 하얀 대본에서 쏟아지는 문장, 옷걸이째 선 빈 연미복 두 벌"""
+    s = Scene('taleq', 543); s.t = dict(s.t, amb=.74); M4.stage(s, 543, 66, back='1e1838'); r = rnd(543); cx = 214
+    for i in range(5): x = 104 + i * 52; s.fill(s.poly([(x - 14, 66), (x, 22), (x + 14, 66)]), hexc('3a5a4a')); s.fill(s.rect(x - 1, 60, x + 1, 68), hexc('6a4a34'))  # 판자 숲
+    for x in (134, 300):  # 빈 연미복
+        s.fill(s.rect(x - .5, 0, x + .7, 32), hexc('fff0c8'), .7, lit=False); s.fill(s.line([(x - 14, 40), (x, 33), (x + 14, 40)], 2), hexc('c89a60')); s.fill(s.poly([(x - 15, 39), (x + 15, 39), (x + 11, 66), (x + 16, 88), (x + 4, 76), (x - 4, 76), (x - 16, 88), (x - 11, 66)]), hexc('b02834')); s.fill(s.poly([(x - 5, 39), (x + 5, 39), (x, 62)]), hexc('1a1424')); [s.fill(s.poly([(x + a * 15, 40), (x + a * 25, 56), (x + a * 19, 60), (x + a * 11, 48)]), hexc('98202c')) for a in (-1, 1)]; [s.fill(s.poly([(x + a * 21, 57), (x + a * 25, 57), (x + a * 25, 76)]), hexc('f4f8ff'), lit=False) for a in (-1, 1)]
+    M4.spot(s, cx, 90, 44, k=.36)
+    for a in (-1, 1):
+        for j in range(5):  # 대본에서 풀려 나오는 하얀 문장
+            pts = [(cx + a * (20 + t * 130), 42 - j * 7 + 9 * np.sin(t * 5 + j * 1.3) - t * 10) for t in np.linspace(0, 1, 14)]
+            for i, (x, y) in enumerate(pts): (i + j) % 4 and s.glowfill(s.rect(x, y, x + 6, y + 2.2), hexc('f4f8ff'), .7 * (1 - i / 22))
+    s.fill(s.poly([(cx - 14, 60), (cx + 14, 60), (cx + 25, 93), (cx + 8, 82), (cx - 8, 82), (cx - 25, 93)]), hexc('8a1e2a')); s.fill(s.rect(cx - 9, 72, cx - 1, 95) | s.rect(cx + 2, 72, cx + 10, 95), hexc('17181f')); s.fill(s.poly([(cx - 17, 40), (cx + 17, 40), (cx + 13, 73), (cx - 13, 73)]), hexc('d0303c')); s.fill(s.poly([(cx + 5, 40), (cx + 17, 40), (cx + 13, 73), (cx + 6, 73)]), hexc('a82430')); s.fill(s.poly([(cx - 6, 40), (cx + 6, 40), (cx, 60)]), hexc('fbf4e8')); s.fill(s.poly([(cx - 5, 41), (cx + 5, 41), (cx, 45)]), hexc('17181f')); [s.fill(s.disc(cx + a * 6, y, 1.2), hexc('ffd85a'), lit=False) for a in (-1, 1) for y in (60, 66)]
+    s.fill(s.poly([(cx - 17, 41), (cx - 11, 43), (cx - 20, 60), (cx - 32, 55), (cx - 30, 50), (cx - 22, 53)]), hexc('b82834')); s.fill(s.poly([(cx + 17, 41), (cx + 12, 46), (cx + 34, 32), (cx + 31, 27)]), hexc('b82834')); s.fill(s.disc(cx + 34, 28, 3.4), hexc('fbfbfb')); s.fill(s.line([(cx + 35, 27), (cx + 58, 6)], 2), hexc('fff4dc'), lit=False); s.glowfill(s.disc(cx + 58, 6, 1.8), hexc('ffffff'), 1.2)
+    s.glowfill(s.poly([(cx - 52, 44), (cx - 32, 49), (cx - 32, 63), (cx - 54, 58)]), hexc('f8faff'), .55); s.glowfill(s.poly([(cx - 32, 49), (cx - 14, 43), (cx - 12, 57), (cx - 32, 63)]), hexc('dfe6f8'), .45); [s.fill(s.line([(cx - 50, 48 + j * 3), (cx - 35, 51.6 + j * 3)]), hexc('6a7290'), lit=False) for j in range(3)]; s.lamps.append((cx - 32, 52, 50, hexc('e8f0ff'), .8))
+    s.fill(s.disc(cx, 30, 10), hexc('fbeee2')); s.fill((s.disc(cx, 30, 10)) & (s.X > cx + 4), hexc('dcc4b8')); [s.glowfill(s.rect(cx + a * 4 - 1.6, 27, cx + a * 4 + 1.8, 30), hexc('f8faff'), 1.0) for a in (-1, 1)]; s.fill(s.line([(cx - 14, 30), (cx - 8, 35), (cx, 33.6), (cx + 8, 35), (cx + 14, 30)], 2), hexc('17181f'), lit=False)
+    s.fill(s.rect(cx - 17, 19, cx + 17, 23), hexc('17181f'), lit=False); s.fill(s.poly([(cx - 11, 20), (cx - 13, -6), (cx + 13, -6), (cx + 11, 20)]), hexc('22222c')); s.fill(s.rect(cx - 11.4, 14, cx + 11.4, 18), hexc('e8b84a')); s.fill(s.line([(cx - 9, -2), (cx - 8, 13)], 1), hexc('5a5a6e'))
+    for _ in range(44): x, y = r.uniform(120, 312), r.uniform(26, 92); s.fill(s.poly([(x, y), (x + 4, y - 1), (x + 5, y + 2), (x + 1, y + 3)]), hexc('fbfcff'), .9, lit=False)
+    M4.party(s, 24, 86, 2.7, gap=21, order='thvs'); M4.heads(s, 97, 1, 543); return s
 
 def main():
     os.makedirs(sys.argv[1], exist_ok=True)
