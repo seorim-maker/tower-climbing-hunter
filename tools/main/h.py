@@ -258,7 +258,8 @@ def link_next(name, data):
 
 def split_views(data):
     """한 묘사에 문단(빈 줄)이 여럿이면 문단마다 따로 넣는다"""
-    for n in data.get('nodes', {}).values():
+    every = [x for n in data.get('nodes', {}).values() for x in [n, *(n.get('apart') or {}).values()]]
+    for n in every:
         out = []
         for v in n.get('views') or []:
             parts = [x.strip() for x in v['text'].split('\n\n') if x.strip()]

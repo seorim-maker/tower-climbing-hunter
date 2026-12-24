@@ -176,6 +176,9 @@ for k, n in nodes.items():
             set_flags.add(n['board']['clean']['flag'])
     if n.get('art'):
         arts.setdefault(n['art'], k)
+    for side in (n.get('apart') or {}).values():  # 같은 시각, 다른 자리: 두 사람의 그림이 다르다
+        if side.get('art'):
+            arts.setdefault(side['art'], k)
     for a in (n.get('hubArt') or {}).values() if isinstance(n.get('hubArt'), dict) else []:
         arts.setdefault(a, k)
 for name in ('npcs', 'bosses'):
@@ -263,6 +266,8 @@ for k, n in nodes.items():
         continue
     seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent')]
     seen += [v for v in n.get('views') or [] if not only_h(v.get('if'))]
+    mine = (n.get('apart') or {}).get('taeha') or {}  # 신한령 쪽(apart.hanryeong)은 강태하에게 보이지 않는다
+    seen += [mine.get('text'), mine.get('title'), mine.get('place'), [v for v in mine.get('views') or [] if not only_h(v.get('if'))]]
     for c in n.get('choices') or []:
         seen.append(c.get('seen'))
         if not only_h(c.get('if')):

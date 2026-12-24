@@ -9,8 +9,9 @@ import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 import { koFix } from './ko.js';
 import { faceSrc } from './dom.js';
+import { SaveBox, StateSender, StateReceiver } from './saves.js';
 
-const PROTOCOL_VERSION = 101; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
+const PROTOCOL_VERSION = 102; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
 const SAVE_KEY = 'tower-hunter-main.saves.v1'; // 본 게임 저장. 데모(tower-hunter.saves.v2)와 섞이지 않는다
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,8 @@ const state = {
   partnerReady: false,
   game: null, // 방장만
   gameState: null,
-  jSent: null, // 방장: 동료에게 일지를 어디까지 보냈는지
+  sender: new StateSender(), // 방장: 동료에게 어디까지 보냈는지
+  receiver: new StateReceiver(), // 참가자: 지금까지 받은 것
   tab: 'story',
   lastToast: null,
   introShown: false,
@@ -273,19 +275,11 @@ function renderRoom() {
 
 // ---------- 저장 / 불러오기 ----------
 
-function readSaves() {
-  try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch { return {}; }
-}
-function writeSave(slot, save) {
-  const all = readSaves();
-  all[slot] = save;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); return true; } catch { return false; }
-}
-function clearSave(slot) {
-  const all = readSaves();
-  delete all[slot];
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(all)); } catch { /* 저장소를 못 쓰면 그대로 둔다 */ }
-}
+const saveBox = new SaveBox(SAVE_KEY, SLOTS.map(([k]) => k));
+saveBox.onFail = () => { if (saveBox.warned) return; saveBox.warned = true; showToast('저장 공간이 가득 차서 자동 저장을 못 했어요. 설정에서 안 쓰는 슬롯을 지워 주세요.'); };
+saveBox.init().then(() => renderResume());
+const readSaves = () => saveBox.all();
+
 // 실수로 누르지 않게 한 번 더 묻는 확인창 (브라우저 confirm 대신 게임 안 창)
 function askConfirm(title, text, okLabel, danger = false) {
   return new Promise((resolve) => {
@@ -337,7 +331,7 @@ function saveTime(sv) {
 // 상태가 바뀔 때마다 자동 저장 (전투 도중도 그대로)
 function autosave(s) {
   if (s.over === 'dead' || s.test) return;
-  writeSave('auto', makeSave(s));
+  saveBox.put('auto', makeSave(s));
 }
 
 function saveRow(slot, name, sv, buttons) {
@@ -385,7 +379,7 @@ function requestLoad(save) {
 }
 
 async function loadGame(save, requester) {
-  let s = save.s;
+  let s = structuredClone(save.s); // 저장해 둔 것은 그대로 두고 베껴서 이어 간다
   if (s.players[requester]?.charId !== save.mine) s = swapRoles(s);
   if (!state.chapter) state.chapter = await getCampaign();
   // 이전 데모의 저장: 지금 이야기에 없는 장면이면 불러오지 않는다
@@ -409,7 +403,7 @@ async function loadGame(save, requester) {
     state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
   }
   state.introShown = true;
-  state.jSent = null;
+  state.sender.reset();
   state.game.load(s);
   state.link?.send({ t: 'loaded', who: requester });
   markPhoneRead();
@@ -435,7 +429,7 @@ function renderSettings() {
       buttons.push(btn('저장', async () => {
         if (!s) return showToast('아직 저장할 수 있는 시점이 없어요.');
         if (!await askConfirm(`${name}에 저장할까요?`, saves[k] ? `지금 들어 있는 저장(${saveInfo(saves[k])})을 덮어써요.` : '지금 시점을 이 슬롯에 저장해요.', '저장')) return;
-        writeSave(k, makeSave(s));
+        saveBox.put(k, structuredClone(makeSave(s)));
         showToast(`${name}에 저장했어요.`);
         renderSettings();
       }));
@@ -471,7 +465,7 @@ function renderSettings() {
 function delBtn(k, name, sv, after) {
   return btn('지우기', async () => {
     if (!await askConfirm(`${name}을 지울까요?`, `${saveInfo(sv)} 저장이 사라지고 되돌릴 수 없어요.`, '지우기', true)) return;
-    clearSave(k);
+    saveBox.del(k);
     showToast(`${name}을 비웠어요.`);
     after();
   }, !sv, 'danger');
@@ -767,7 +761,7 @@ async function startGame(test = null, part2 = undefined) {
   const chapter = await getCampaign();
   state.chapter = chapter;
   const chars = { host: charById(state.myPick), guest: charById(state.partnerPick) };
-  state.jSent = null;
+  state.sender.reset();
   state.game = new GameHost(chapter, chars, state.dice, publishState);
   state.game.npcAI = hostAI;
   state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
@@ -981,38 +975,9 @@ $('btn-room-test')?.addEventListener('click', () => {
 });
 for (const id of ['solo-boss', 'room-boss']) { const sel = $(id); if (sel) testBossOptions(sel).catch(() => {}); }
 
-// 일지(journal)는 덧붙기만 한다. 동료에게는 지난번에 보낸 뒤로 늘어난 부분만 보낸다.
-// 층이 쌓일수록 상태가 커지기 때문에, 매번 전부 보내면 전투 중에 화면이 늦게 따라온다.
-function packState(s) {
-  const sent = state.jSent;
-  const players = {};
-  const jt = {};
-  for (const r of ['host', 'guest']) {
-    const { journal, ...rest } = s.players[r];
-    const from = sent && sent[r] <= journal.length ? sent[r] : 0;
-    jt[r] = { from, add: journal.slice(from) };
-    players[r] = rest;
-  }
-  state.jSent = { host: s.players.host.journal.length, guest: s.players.guest.journal.length };
-  return { t: 'state', s: { ...s, players }, jt };
-}
-
-// 참가자: 받은 조각을 내가 가진 일지 뒤에 붙인다. 앞부분이 비면 처음부터 다시 받는다.
-function unpackState(msg) {
-  const s = msg.s;
-  if (!msg.jt) return s;
-  for (const r of ['host', 'guest']) {
-    const d = msg.jt[r];
-    const mine = state.gameState?.players?.[r]?.journal || [];
-    if (!d || d.from > mine.length) return null;
-    s.players[r].journal = d.from === mine.length ? mine.concat(d.add) : mine.slice(0, d.from).concat(d.add);
-  }
-  return s;
-}
-
 function publishState(s) {
   state.gameState = s;
-  if (state.link?.isOpen) state.link.send(packState(s));
+  if (state.link?.isOpen) state.link.send(state.sender.pack(s));
   renderGameScreen();
 }
 
@@ -1129,7 +1094,7 @@ function onMessage(msg) {
       break;
     case 'state': {
       if (state.link?.role !== 'guest') return;
-      const s = unpackState(msg);
+      const s = state.receiver.unpack(msg);
       if (!s) { state.link.send({ t: 'resync' }); break; }
       state.gameState = s;
       renderGameScreen();
@@ -1137,7 +1102,7 @@ function onMessage(msg) {
       break;
     }
     case 'resync':
-      if (state.link?.role === 'host' && state.gameState) { state.jSent = null; publishState(state.gameState); }
+      if (state.link?.role === 'host' && state.gameState) { state.sender.reset(); publishState(state.gameState); }
       break;
     case 'act':
       if (state.link?.role === 'host') state.game?.act('guest', msg.a);

@@ -1,7 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
-import { other, meets, ctxFor, pagesOf, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
+import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc, hasFace } from './dom.js';
@@ -31,7 +31,7 @@ export function signalOf(s, ch, role) {
 export function moodFor(s, me, ch) {
   if (s.over === 'dead') return 'elegy';
   const p = s.players[me];
-  const node = ch?.nodes[p.at];
+  const node = sceneFor(ch?.nodes[p.at], p.charId);
   // 이야기 전투는 그 장면의 곡을 그대로 이어 간다 (앞 장면 분위기가 전투에서 식지 않게). 일상 게이트 전투는 보스 곡
   const sceneBgm = node?.type === 'battle' ? node.bgm : null;
   if (s.phase) return sceneBgm || s.battle?.bgm || 'boss';
@@ -283,7 +283,7 @@ function sceneHead(node, s, me, kind) {
   const prep = node.type !== 'hub' && !node.harsh && typeof node.prep === 'string' ? node.prep : null;
   return el('div', { class: 'scene-head' },
     el('h2', {}, node.title || ''),
-    el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : node?.split ? '따로 장면 · 나만 보는 화면' : joint ? '함께 장면' : '개인'),
+    el('span', { class: `kind ${node?.type === 'hub' ? 'hub' : joint ? 'joint' : 'solo'}` }, node?.type === 'hub' ? '일상' : node?.split ? '따로 장면 · 나만 보는 화면' : node?.apart ? '같은 시각 · 다른 자리' : joint ? '함께 장면' : '개인'),
     prev,
     node.showKnown ? knownPanel(p.char, true) : null,
     node.partSave ? el('div', { class: 'prep-warn part1-export' }, el('b', {}, `Part ${node.partSave} 마감 `), '지금 상태를 파일로 받아 두면, 나중에 로비의 ‘세이브 파일로 이어서 시작’에서 다음 파트부터 이어 갈 수 있어요. ',
@@ -633,7 +633,7 @@ export function renderGame(root, s, me, ch, act) {
   ui.act = act;
   const p = s.players[me];
   const partner = s.players[other(me)];
-  const node = ch.nodes[p.at];
+  const node = sceneFor(ch.nodes[p.at], p.charId);
   const ctx = ctxFor(s, me);
   const card = $('story');
   const focusId = document.activeElement?.id;
@@ -668,7 +668,7 @@ export function renderGame(root, s, me, ch, act) {
       el('div', { class: 'carry-head' }, `방금 고른 것 · ${fillText(p.carry.label || '', s, me)}`), rollView(p.carry, s, me, undefined, { label: false })) : null;
     put(card, sceneHead(node, s, me), carry, el('div', { class: 'wait-card' },
       el('div', { class: 'big' }, '⋯'),
-      el('p', {}, `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
+      el('p', {}, node.apart ? `${partner.char.name}은(는) 다른 자리에 있다. 저쪽의 시각이 따라오면 이어진다…` : `여기서 ${partner.char.name}와(과) 합류한다. 동료가 도착하기를 기다리는 중…`),
       el('p', { class: 'hint' }, '기다리는 동안 메시지를 보내거나 기록을 읽어 보세요. 신호가 없는 곳에서는 메시지가 가지 않습니다.')));
     return;
   }
@@ -742,7 +742,7 @@ export function renderGame(root, s, me, ch, act) {
     }
     const doneMe = j?.done?.[me];
     const waitNote = (txt) => el('p', { class: 'status-line' }, txt);
-    const goBtn = (label = '계속') => continueBtn(doneMe ? '동료를 기다리는 중…' : label, () => act({ type: 'jgo' }), doneMe);
+    const goBtn = (label = '계속') => continueBtn(doneMe ? (node.apart ? '저쪽의 시각이 따라오기를 기다리는 중…' : '동료를 기다리는 중…') : label, () => act({ type: 'jgo' }), doneMe);
     if (p.at === 'test-end') {
       bottom.append(el('p', { class: 'note' }, '위쪽 막대에서 보스를 고르고 ‘다시 시작’을 누르면 한 번 더 붙어 볼 수 있어요.'));
     } else if (p.stage === 'battle-intro') {
@@ -772,7 +772,8 @@ export function renderGame(root, s, me, ch, act) {
       const agree = node.mode === 'agree';
       bottom.append(el('p', { class: 'mode-note' }, agree
         ? '함께 정하는 선택: 같은 것을 골라야 진행됩니다. 의견이 갈리면 한쪽이 강행할 수 있어요 (층마다 2회, 판정 -4).'
-        : '각자 고르는 선택: 서로 다른 것을 골라도 됩니다. 결과는 각자에게만 보입니다.'));
+        : node.apart ? '같은 시각, 다른 자리: 상대가 무엇을 보고 고르는지 보이지 않습니다. 대신 여기서 낸 소리와 불빛이 저쪽에 닿기도 합니다.'
+          : '각자 고르는 선택: 서로 다른 것을 골라도 됩니다. 결과는 각자에게만 보입니다.'));
       const myPick = j?.picks?.[me];
       const theirPick = j?.picks?.[other(me)];
       if (agree) {
@@ -804,7 +805,7 @@ export function renderGame(root, s, me, ch, act) {
           bottom.append(el('div', { class: 'roll-box' }, rollView(mine, s, me)));
         }
         const theirs = j?.res?.[other(me)];
-        if (!partner.dead) bottom.append(waitNote(theirs && !theirs.pending ? theirs.public : `${partner.char.name}은(는) 아직 무엇을 할지 고르는 중이다.`));
+        if (!partner.dead) bottom.append(waitNote(node.apart ? '저쪽에서도 같은 시각이 흐르고 있다.' : theirs && !theirs.pending ? theirs.public : `${partner.char.name}은(는) 아직 무엇을 할지 고르는 중이다.`));
         if (mine && !mine.pending) bottom.append(goBtn());
       }
     } else {
@@ -835,11 +836,11 @@ function refocus() {
 function renderHere(s, me, ch) {
   const box = $('here');
   const p = s.players[me];
-  const node = ch.nodes[p.at];
+  const node = sceneFor(ch.nodes[p.at], p.charId);
   const chap = chapOf(ch, node);
   const names = (p.stage === 'battle' && s.battle) ? [] : (node?.hereBy?.[p.charId] || node?.here || chap.places?.[node?.place] || []);
   const partner = s.players[other(me)];
-  const withPartner = !partner.dead && partner.at === p.at && (node?.joint || node?.type === 'battle');
+  const withPartner = !partner.dead && partner.at === p.at && !node?.apart && (node?.joint || node?.type === 'battle');
   const list = [...(withPartner ? [partner.char.name] : []), ...names.filter((n) => n !== p.char.name && n !== partner.char.name)];
   box.hidden = !list.length;
   if (!list.length) return;
@@ -887,7 +888,7 @@ function renderVoice(s, me, ch) {
   const node = ch.nodes[p.at];
   $('vm-say').classList.toggle('on', ui.voice === 'say');
   $('vm-think').classList.toggle('on', ui.voice === 'think');
-  const inJoint = s.joint && s.joint.node === p.at;
+  const inJoint = s.joint && s.joint.node === p.at && !node?.apart;
   const talking = node?.type === 'talk' && (node.joint ? inJoint : p.stage === 'read');
   let hint;
   const fighting = p.stage === 'battle' && s.battle;

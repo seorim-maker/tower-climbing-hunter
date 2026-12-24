@@ -195,6 +195,13 @@ function keyHit(text, key) {
   return String(text).toLowerCase().split(/[\s,.!?~…'"“”‘’()]+/).some((w) => w.startsWith(k) && JOSA.test(w.slice(k.length)));
 }
 
+// 같은 시각, 다른 자리 (본 게임 11챕터): node.apart = { taeha: {title, place, art, bgm, text, views, here, effects…}, hanryeong: {…} }
+// 함께 넘어가는 장면이지만 두 사람은 서로 다른 곳에 있다. 자기 자리의 글만 보이고, 상대가 고른 것과 하는 말은 보이지 않는다.
+export function sceneFor(node, charId) {
+  const mine = node?.apart?.[charId];
+  return mine ? { ...node, ...mine } : node;
+}
+
 // 노드의 본문 + 조건이 맞는 묘사를 페이지 배열로 만든다. (각 페이지는 문자열/대사 객체 배열)
 export function pagesOf(lines, views, ctx) {
   const pages = [[]];
@@ -670,7 +677,7 @@ export class GameHost {
 
   enter(role, id) {
     const p = this.s.players[role];
-    const node = this.node(id);
+    const node = sceneFor(this.node(id), p.charId);
     if (!node) throw new Error(`없는 장면: ${id}`);
     // 층(챕터)이 바뀌면 지난 층의 기록을 한 장으로 묶고, 강행 횟수를 되돌린다
     const prev = p.at ? this.node(p.at) : null;
@@ -1264,7 +1271,7 @@ export class GameHost {
     }
     const node = this.node(p.at);
     if (node?.type === 'talk' && this.talkActive(role)) return this.talkSay(role, t);
-    if (this.s.joint?.node === p.at) {
+    if (this.s.joint?.node === p.at && !node?.apart) {
       this.sayJoint(role, t);
       return this.emit();
     }

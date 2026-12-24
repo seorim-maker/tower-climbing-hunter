@@ -252,7 +252,9 @@ export class Battle {
   gauge(evt) {
     const b = this.b;
     if (!b?.gauges?.length) return;
-    const rule = this.def.gaugeRules?.[evt];
+    const rules = this.def.gaugeRules || {};
+    // `사건@법칙id`가 있으면 그 법칙이 살아 있는 라운드에는 그 값을 쓴다 ({}면 오르내리지 않음)
+    const rule = (b.law?.id && !b.lawCut && rules[`${evt}@${b.law.id}`]) || rules[evt];
     if (!rule) return;
     for (const [id, d] of Object.entries(rule)) {
       const g = b.gauges.find((x) => x.id === id);
@@ -1676,6 +1678,7 @@ export class Battle {
       default: this.line(`${tag}!`);
     }
     this.gauge(`skill:${sk.fx}`);
+    if (t?.kind === 'player' && t.id !== u.id) this.gauge('aid'); // 옆 사람을 대놓고 돕는 기술
     // 22차 9장: 같은 사람이 같은 기술을 연달아 쓰면 'skill:repeat', 아니면 'skill:fresh'. forge 보스는 연달아 쓴 기술을 베껴 다음 공격에 싣는다
     b.lastSk ||= {};
     const rep = b.lastSk[u.id] === sk.id;
