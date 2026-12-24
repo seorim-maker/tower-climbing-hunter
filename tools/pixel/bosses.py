@@ -896,7 +896,24 @@ def liam_prophet():
     return s
 
 
-_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger, sky_legion, nga_last, liam_prophet)
+def blank_tide12():
+    """12장 허백의 화신: 정해진 모양이 없는 하얀 소용돌이. 가운데에 이름 없는 심장, 가장자리에서 지워지는 것들"""
+    s = SC.Scene('cross', 1201); s.sky(horizon=70, clouds=False); SC.vortex(s, 205, 44, reach=205, core=15, k=.07, squash=1.7, arms=5)
+    r = np.random.default_rng(1201)
+    for k in range(9):  # 뻗어 내려오는 가닥
+        x0 = 205 + (k - 4) * 30; pts = [(x0, 60)]
+        for j in range(1, 6): pts.append((x0 + (k - 4) * j * 5 + np.sin(j * 1.7 + k) * 6, 60 + j * 8))
+        m = s.line(pts); s.fill(m | np.roll(m, 1, 1) | np.roll(m, -1, 1), hexc('f4f6fd'), lit=False); s.fill(np.roll(m, 2, 1), hexc('9aa4cc'), .8, lit=False)
+    for k in range(60):  # 지워지는 조각들 (탑·창·글자)
+        a = r.uniform(0, 6.28); d = r.uniform(95, 200); x, y = 205 + np.cos(a) * d, 44 + np.sin(a) * d * .5; w = r.uniform(1, 5)
+        s.fill(s.rect(x, y, x + w, y + w * .7), hexc(['1a2150', '6a78b8', 'ffd890', '8ac8f0'][k % 4]), r.uniform(.4, .95), lit=False)
+    s.lamps.append((205, 44, 120, hexc('ffffff'), .8)); s.fill(s.disc(205, 44, 15), hexc('ffffff'), lit=False); s.fill(np.abs(np.hypot(s.X - 205, s.Y - 44) - 15) < 1, hexc('b4bce0'), lit=False)
+    s.fill(s.rect(196, 43, 215, 45), hexc('c4cae6'), lit=False)  # 이름 자리: 빈칸
+    s.fill(s.poly([(150, 96), (260, 96), (270, H), (140, H)]), hexc('c8cde2')); s.people([(190, 98, 1.5), (220, 98, 1.5)], col='0c0f20')
+    return s
+
+
+_NEW20 = (beetle_king, veil_raiders, marcus_sun, twin_colossus, red_mane, red_lion, false_core, grey_coats, seoa_duel, blank_moth, jinho_duel, echo_tide, oh_forger, sky_legion, nga_last, liam_prophet, blank_tide12)
 
 
 if __name__ == '__main__':

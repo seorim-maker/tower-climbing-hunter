@@ -178,6 +178,7 @@ export function fillText(text, s, me) {
   return koFix(String(text ?? '')
     .replaceAll('{me}', mine?.name ?? '')
     .replaceAll('{partner}', theirs?.name ?? '')
+    .replace(/\{name:(\w+)(?:\|([^}]*))?\}/g, (_m, k, d) => s.names?.[k] || d || '')
     .replaceAll('{ability}', mine?.abilityName ?? '')
     .replaceAll('{skill}', mine?.skillName ?? ''));
 }
@@ -495,7 +496,7 @@ export class GameHost {
     for (const item of lines) {
       if (item === PAGE_BREAK) continue;
       if (typeof item === 'string') this.journal(role, { k: 'text', t: fillText(item, this.s, role) });
-      else this.journal(role, { k: item.who === '탑의 목소리' ? 'sys' : 'npc', who: item.who, t: fillText(item.text, this.s, role) });
+      else this.journal(role, { k: item.who === '탑의 목소리' ? 'sys' : 'npc', who: fillText(item.who, this.s, role), t: fillText(item.text, this.s, role) });
     }
   }
 
@@ -579,11 +580,13 @@ export class GameHost {
 
   async handle(role, a) {
     const p = this.s.players[role];
-    if (this.s.over && !['speak', 'chat', 'read', 'memo', 'memo-del'].includes(a.type)) return;
+    if (this.s.over && !['speak', 'chat', 'read', 'memo', 'memo-del', 'rewind'].includes(a.type)) return;
     switch (a.type) {
       case 'go': return this.onGo(role);
       case 'choose': return this.onChoose(role, a.choice);
       case 'say': return this.onSay(role, a.text);
+      case 'name': return this.onNaming(role, a.text);
+      case 'rewind': return this.onRewind(role);
       case 'speak': return this.onSpeak(role, a.mode, a.text);
       case 'give': return this.onGive(role, a.item);
       case 'npc-gift': return this.onNpcGift(role, a.item);
@@ -1156,6 +1159,49 @@ export class GameHost {
     }
   }
 
+  // 'naming' 장면: 두 사람이 같은 이름을 적으면 그 이름이 이야기에 남는다 ({name:열쇠}로 본문에 들어간다)
+  onNaming(role, text) {
+    const p = this.s.players[role];
+    const j = this.s.joint;
+    if (!j || j.node !== p.at || p.dead || j.named) return;
+    const node = this.node(j.node);
+    if (node.type !== 'naming') return;
+    const t = String(text || '').replace(/[\s{}<>]+/g, ' ').trim().slice(0, node.max || 10);
+    if (!t) return;
+    j.names = { ...(j.names || {}), [role]: t };
+    const alive = this.alive();
+    if (alive.every((r) => j.names[r] === t)) {
+      this.s.names = { ...(this.s.names || {}), [node.key]: t };
+      j.named = t;
+      for (const r of alive) this.journal(r, { k: 'choice', t: fillText(node.okNarr || '두 사람이 이름을 적었다.', this.s, r) });
+    }
+    this.emit();
+  }
+
+  // 엔딩에서 마지막 선택으로 되돌아가기: 두 사람이 모두 누르면 그 장면부터 다시 (node.rewind = {to, clock, clear, take})
+  onRewind(role) {
+    const p = this.s.players[role];
+    const R = this.node(p.at)?.rewind;
+    if (!R || p.stage !== 'end') return;
+    this.s.rewind = { ...(this.s.rewind || {}), [role]: true };
+    const alive = this.alive();
+    if (!alive.every((r) => this.s.rewind[r] && this.s.players[r].stage === 'end')) return this.emit();
+    this.s.rewind = null;
+    this.s.over = null;
+    this.s.joint = null;
+    for (const f of R.clear || []) delete this.s.flags[f];
+    for (const r of alive) {
+      const q = this.s.players[r];
+      for (const it of R.take || []) { delete q.items[it]; }
+      q.clock = { ...q.clock, ...R.clock };
+      // 고른 뒤의 장면들은 처음 보는 것처럼 다시 흐른다
+      for (const k of Object.keys(q.clockDone || {})) if ((R.again || []).some((x) => k.startsWith(x))) delete q.clockDone[k];
+      this.journal(r, { k: 'sys', t: '마지막 장의 잉크가 마르기 전으로 돌아왔다.' });
+    }
+    for (const r of alive) this.enter(r, R.to);
+    this.emit();
+  }
+
   jointSayFx(role, fx) {
     const lines = [].concat(fx.lines || []).map((x) => fillText(x, this.s, role));
     this.journalLines(role, lines);
@@ -1215,6 +1261,14 @@ export class GameHost {
     }
     // 일상에서 함께 있는 자리 (우연한 만남, 집): 서로에게 들린다
     if (this.roomSay?.(role, t)) return this.emit();
+    // 같은 엔딩 화면에 나란히 있을 때도 서로에게 들린다
+    const o = other(role), q = this.s.players[o];
+    if (p.stage === 'end' && q.stage === 'end' && q.at === p.at && !q.dead) {
+      this.journal(role, { k: 'say', who: p.char.name, t });
+      this.journal(o, { k: 'heard', who: p.char.name, t });
+      this.toast(`${p.char.name}: ${t.slice(0, 80)}`, o);
+      return this.emit();
+    }
     // 혼자 있을 때 소리 내어 한 말
     this.journal(role, { k: 'say', who: p.char.name, t, alone: true });
     this.emit();
@@ -1890,6 +1944,8 @@ export class GameHost {
     ck.hour = hour;
     // 시간이 지나면 배가 고파진다 (자는 동안은 덜)
     if (!p.dead) p.food = Math.max(0, (p.food ?? 0) - Math.min(hours, 14) * FOOD_PER_HOUR - Math.max(0, hours - 14) * 0.5);
+    // 며칠을 건너뛰는 이야기에서는 그동안 밥을 챙겨 먹은 것으로 본다
+    if (!p.dead && (c.fed || hours >= 48)) p.food = Math.max(p.food, 70);
     // 좋은 컨디션은 하루쯤 간다
     if (p.cond === 'good' && p.condUntil && absH(ck) >= p.condUntil) {
       p.cond = 'normal'; p.condWhy = ''; p.condUntil = null;
@@ -2042,6 +2098,7 @@ export class GameHost {
       return this.emit();
     }
     if (node.type === 'talk') return;
+    if (node.type === 'naming' && !j.named) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
     if (node.type === 'say' && !j.saidBy[role]) {

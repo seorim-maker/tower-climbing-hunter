@@ -79,7 +79,7 @@ const ARTS = {
 };
 
 // 픽셀 아트 장면 (img/scenes/<키>.png, 410x102). 노드의 art 키가 여기 있으면 장소 규칙보다 먼저 쓴다.
-const PX_ART = new Set(['banquet_hall', 'ending_dawn', 'ny78_sewn']);
+const PX_ART = new Set(['banquet_hall', 'ending_dawn', 'ny78_sewn', 'autumn_room2', 'autumn_room_one', 'autumn_room2_one']);
 // 보스전 장면은 보스 그림(img/bosses/<보스 id>.png)을 먼저 쓴다
 // 날씨별 하늘 아이콘 (낮 / 저녁 / 밤)
 const WEATHER = {
@@ -114,7 +114,7 @@ export function scrollToMine() {
   const last = all[all.length - 1];
   requestAnimationFrame(() => last.scrollIntoView({ block: 'nearest' }));
 }
-const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'sky_legion', 'nga_last', 'liam_prophet', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
+const PX_BOSS = new Set(['beetle_king', 'veil_raiders', 'marcus_sun', 'twin_colossus', 'red_mane', 'red_lion', 'false_core', 'grey_coats', 'seoa_duel', 'blank_moth', 'jinho_duel', 'echo_tide', 'oh_forger', 'sky_legion', 'nga_last', 'liam_prophet', 'blank_tide12', 'lizard_pack', 'red_lord', 'alexandr', 'crown_herald', 'scorpion_swarm', 'oblivion_scribe', 'aged_heart', 'sous_chef', 'spilled_course', 'false_table', 'zero_hunger', 'stair_maitre', 'sommelier', 'rian']);
 // 장소 → 배경 그림. 위에서부터 처음 맞는 줄을 쓴다. [장소 정규식, 그림, 챕터(생략 가능)]
 const SCENE_RULES = [
   // 20차 새 데모 Part 1 (1~6장)
@@ -127,6 +127,17 @@ const SCENE_RULES = [
     [/물 도시|거울 탑/, 'mirror_city', c], [/쌍둥이 (해상 )?게이트 (안|·)/, 'mirror_sea', c], [/태평양 13호|해경|쌍둥이 게이트 앞/, 'ship_deck', c],
     [/공항/, 'airport', c], [/기내/, 'plane_cabin', c], [/침식 게이트/, 'red_rift', c], [/콩고 경계선/, 'congo_border', c],
     [/해안 초소/, 'brittany_post', c], [/등대 꼭대기/, 'lighthouse_top', c], [/동기화 폐허/, 'ruins_floating', c], [/서울/, 'seoul_april', c],
+  ]),
+  // 20차 새 데모 Part 2 · 12장 (새벽의 여백, 일곱 기둥의 교차점, 돌아온 뒤의 늦가을)
+  ...['c12'].flatMap((c) => [
+    [/백 번째 칸/, 'margin_step', c], [/하얀 들판/, 'margin_plain', c], [/비어 있는 책상/, 'margin_desk', c], [/소용돌이 가장자리/, 'margin_edge', c],
+    [/마지막 계단참/, 'cross_rest', c], [/소용돌이의 아래/, 'cross_under', c], [/벌어진 소용돌이|꺼진 불/, 'heart_open', c], [/심장 앞에서/, 'heart_close', c],
+    [/다시 켜지는 불/, 'heart_lights', c], [/하얀 심장/, 'strike_world', c], [/마지막 장 앞/, 'seal_page', c], [/별이 보이는/, 'star_quiet', c],
+    [/내려가는 계단|닫히는 문/, 'door_close', c], [/교차점 · 흑백/, 'mono_dawn', c], [/교차점/, 'cross_seven', c],
+    [/더블린/, 'rain_twin', c], [/저녁 여섯 시/, 'plaza_return', c], [/대강당/, 'hall_empty', c],
+    [/작은 청사 · 옥상/, 'mono_roof', c], [/작은 청사 · 8월/, 'mono_line', c], [/작은 청사|흑백의 새벽/, 'mono_office', c],
+    [/불 꺼진 탑이 보이는 밤/, 'dim_night', c], [/불 꺼진 탑/, 'autumn_dim', c], [/마포농수산시장/, 'autumn_market', c], [/투룸 골목/, 'autumn_alley', c],
+    [/투룸/, 'autumn_room', c], [/맑은 밤/, 'autumn_night', c], [/서울/, 'autumn_day', c],
   ]),
   // 20차 새 데모 Part 2 · 11장 (돌입하는 날의 회색 새벽, 거짓 100층 회랑)
   ...['c11'].flatMap((c) => [
@@ -260,7 +271,7 @@ function line(item, s, me) {
   if (item.who === '알림') return el('p', { class: 'sys alarm' }, el('span', { class: 'who' }, '시스템 알림'), ...alertText(fillText(item.text, s, me), item.fake));
   if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
   const f = face(item.who);
-  return el('p', { class: f ? 'dlg has-face' : 'dlg' }, f, el('span', { class: 'dlg-body' }, el('span', { class: 'who' }, item.who), el('span', { class: 'line' }, fillText(item.text, s, me))));
+  return el('p', { class: f ? 'dlg has-face' : 'dlg' }, f, el('span', { class: 'dlg-body' }, el('span', { class: 'who' }, fillText(item.who, s, me)), el('span', { class: 'line' }, fillText(item.text, s, me))));
 }
 
 function bar(cur, max, cls = '', label = '') {
@@ -456,6 +467,23 @@ function sayBox(key, prompt, onSay, onSkip) {
       count,
       onSkip ? el('button', { type: 'button', class: 'say-skip', on: { click: onSkip } }, '말하지 않는다') : null,
       el('button', { type: 'button', class: 'primary say-send', on: { click: send } }, '말한다')));
+}
+
+// 'naming' 장면: 두 사람이 같은 이름을 적어야 정해진다
+function namingBox(node, j, s, me, act) {
+  const dk = `naming:${j?.node}`;
+  const mine = j?.names?.[me], theirs = j?.names?.[other(me)];
+  const them = s.players[other(me)].char.name;
+  const input = el('input', { id: 'name-input', maxlength: String(node.max || 10), autocomplete: 'off', placeholder: node.placeholder || '이름' });
+  input.value = ui.drafts[dk] ?? mine ?? '';
+  input.addEventListener('input', () => { ui.drafts[dk] = input.value; });
+  const send = (e) => { e?.preventDefault(); const t = input.value.trim(); if (t) act({ type: 'name', text: t }); };
+  return el('div', { class: 'code-box naming-box' },
+    el('div', { class: 'hint' }, fillText(node.prompt || '이름을 적어 주세요.', s, me)),
+    el('form', { on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, mine ? '다시 적는다' : '적는다')),
+    mine ? el('p', { class: 'status-line' }, `내가 적은 이름: 「${mine}」`) : null,
+    theirs ? el('p', { class: 'status-line' }, `${them}이(가) 적은 이름: 「${theirs}」 `, theirs !== mine ? el('button', { type: 'button', class: 'primary', on: { click: () => { ui.drafts[dk] = theirs; act({ type: 'name', text: theirs }); } } }, '이 이름으로 한다') : null) : el('p', { class: 'status-line' }, `${them}은(는) 아직 적지 않았다.`),
+    el('p', { class: 'hint' }, '두 사람이 같은 이름을 적으면 정해집니다. 대사칸의 ‘말하기’로 의논할 수 있어요.'));
 }
 
 // 'code' 장면: 답을 직접 입력한다 (답은 대개 동료 쪽에 있다)
@@ -678,7 +706,9 @@ export function renderGame(root, s, me, ch, act) {
     put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, el('div', {},
       partner.stage !== 'end' && !partner.dead ? el('p', { class: 'status-line' }, `${partner.char.name}의 이야기는 아직 이어지는 중이다.`) : null,
       s.over === 'clear' ? logButton(s, ch) : null,
-      el('p', { class: 'note' }, '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
+      el('p', { class: 'note' }, node.endNote || '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
+      node.rewind ? el('div', {}, continueBtn(s.rewind?.[me] ? '동료를 기다리는 중…' : (node.rewind.label || '마지막 선택으로 돌아간다'), () => act({ type: 'rewind' }), Boolean(s.rewind?.[me])),
+        s.rewind?.[other(me)] && !s.rewind?.[me] ? el('p', { class: 'status-line' }, `${partner.char.name}이(가) 마지막 선택으로 돌아가고 싶어 한다.`) : null) : null,
       continueBtn('처음부터 다시', () => act({ type: 'reload' })))));
     return;
   }
@@ -745,6 +775,9 @@ export function renderGame(root, s, me, ch, act) {
         bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘말하기’로 이어서 말할 수 있어요.'));
         bottom.append(goBtn());
       }
+    } else if (node.type === 'naming') {
+      if (!j?.named) bottom.append(namingBox(node, j, s, me, act));
+      else bottom.append(el('p', { class: 'status-line' }, `정해진 이름: 「${j.named}」`), goBtn());
     } else if (node.type === 'assign') {
       bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -877,7 +910,7 @@ function renderVoice(s, me, ch) {
   else if (ui.voice === 'think') hint = fighting ? '생각: 내 화면에만 말풍선으로 떠오르고 기록에 남습니다.' : '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
   else if (fighting) hint = `말하기: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
   else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
-  else if (inJoint) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
+  else if (inJoint || (p.stage === 'end' && s.players[other(me)].stage === 'end' && s.players[other(me)].at === p.at)) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
   else if (s.room?.roles?.includes(me) && s.players[me].stage === 'hub') hint = `말하기: ${s.room.label}. 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
   else hint = '말하기: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
   $('voice-hint').textContent = hint;
