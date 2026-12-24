@@ -9,7 +9,7 @@ def scene(f): S2[f.__name__] = f; return f
 WHITE = dict(hair='1a1a1e', coat='17181f', legs='121318', skin='f6f6fa')      # 흰 가면, 검은 정장
 KEUM = dict(hair='241a1e', coat='1c1820', legs='17141a')                       # 황금주
 YUAN = dict(hair='2a2022', coat='e8ecf2', legs='2a2a36')                       # 차유안 (청운 길드 흰 재킷)
-HANJ = dict(hair='a8a8b0', coat='27345c', legs='1e2030')                       # 한정우
+HANJ = dict(hair='a8a8b0', coat='27345c', legs='1e2030')                       # 한기수
 JO = dict(hair='6a4232', coat='f0e4c8', legs='3a3040')                         # 세라피나 조
 
 def night_hall(seed=211, amb=.5):

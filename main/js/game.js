@@ -12,7 +12,7 @@ export { koFix };
 import { GRADES, derive, statVal, statName, checkBonus, dcName, COND, hpScale } from './rules.js';
 import { Battle } from './battle.js';
 import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
-import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE } from './cast.js';
+import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
 
@@ -786,7 +786,7 @@ export class GameHost {
     const p = this.s.players[role];
     const roll = { label: fillText(choice.label, this.s, role) };
     let outcome = 'success';
-    // 조건을 채웠으면 굴리지 않고 자동 성공 (예: 강재호 신뢰도 2 이상, 역폭주 차단코드)
+    // 조건을 채웠으면 굴리지 않고 자동 성공 (예: 강성구 신뢰도 2 이상, 역폭주 차단코드)
     const auto = choice.stat && choice.autoIf && meets(choice.autoIf, this.ctx(role));
     if (auto) { roll.auto = choice.autoWhy || '조건 충족'; this.journal(role, { k: 'roll', t: `자동 성공 (${roll.auto})` }); }
     if (choice.stat && !auto) {
@@ -2562,7 +2562,7 @@ export class GameHost {
   load(saved) {
     if (this.battle) this.battle.stopped = true;
     this.battle = null;
-    const s = structuredClone(saved);
+    const s = renameSaved(structuredClone(saved));
     s.toast = null;
     s.chat = s.chat || [];
     for (const r of ROLES) {

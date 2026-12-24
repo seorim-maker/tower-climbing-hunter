@@ -49,7 +49,7 @@ items = {
     "plush": {"name": "인형뽑기 곰", "desc": "눈이 조금 비뚤다. 그게 귀엽다.", "gift": True},
     "fountainPen": {"name": "만년필", "desc": "보고서를 손으로 쓰는 사람은 이제 드물다. 그래서 더 좋은 선물이 된다.", "gift": True},
     "mug": {"name": "관리국 머그컵", "desc": "‘오늘도 무사히 퇴근’. 직원들이 제일 많이 산다.", "gift": True},
-    "photocard": {"name": "헌터 포토카드", "desc": "무작위 한 장. 이번 달 표지는 태산 길드장 백도현이다.", "gift": True},
+    "photocard": {"name": "헌터 포토카드", "desc": "무작위 한 장. 이번 달 표지는 태산 길드장 백승욱이다.", "gift": True},
     "towerMini": {"name": "20주년 흰 탑 모형", "desc": "개탑 20주년 기념품. 꼭대기는 일부러 안 만들었다고 한다.", "gift": True},
     "candle": {"name": "무화과 향초", "desc": "불을 붙이면 방이 조금 덜 조용해진다.", "gift": True},
     "wine": {"name": "포도주", "desc": "D급 게이트 언덕에서 난 포도로 담갔다. 축하 선물로 유명하다.", "gift": True},

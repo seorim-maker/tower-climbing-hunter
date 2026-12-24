@@ -15,9 +15,9 @@ kit.TH.update({
               cloud=('5a2444', 'ff9a7a'), haze='a84a50', amb=.78, ambc=(1.06, .86, .86), lamp='ffc890', win='ffd0a0', sea=('3a1c3c', '8a3c4c', 'ffb48a'),
               b1='5a3048', b2='47263e', b3='2a1628', ground='54404c', wall='8a5a60', wall2='6a444c', floor='54383e', ceil='2e1a24', trim='c84a48'),
 })
-KANG = dict(hair='3a2c26', coat='f0f0ec', legs='3a4252')                         # 강도윤: 부스스한 머리, 흰 가운
-SEO = dict(hair='16161e', coat='2c2e3a', legs='20222c', skin='ecdcd0')           # 서하연: 무늬 없는 먹색 제복
-YUNJ = dict(hair='1c1a20', coat='e07a34', legs='2a2e3a', skin='c89a78')           # 윤재호: 형광 띠 점퍼
+KANG = dict(hair='3a2c26', coat='f0f0ec', legs='3a4252')                         # 강인섭: 부스스한 머리, 흰 가운
+SEO = dict(hair='16161e', coat='2c2e3a', legs='20222c', skin='ecdcd0')           # 탁이진: 무늬 없는 먹색 제복
+YUNJ = dict(hair='1c1a20', coat='e07a34', legs='2a2e3a', skin='c89a78')           # 윤성구: 형광 띠 점퍼
 RED = 'ff4a3c'
 
 FONT = {'6': ('111', '100', '111', '101', '111'), '5': ('111', '100', '111', '001', '111')}
