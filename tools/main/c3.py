@@ -28,7 +28,7 @@ SCORE = [
      "desc": "강가의 시민과 양쪽 대원이 얼마나 안전했는가. 줄과 선을 챙기면 오르고, 힘을 함부로 쓰면 내려간다.", "hint": "네 칸을 고르게 채우는 것이 제일 좋다."},
     {"var": "d_care", "label": "동료 배려", "short": "🤝", "max": 20, "unit": " / 20", "if": OPEN,
      "desc": "두 나라 팀이 한 팀처럼 보였는가. 상대를 챙기면 오르고, 약점을 들추면 내려간다.", "hint": "지나치게 양보하면 ‘한국 국격’ 기사가 난다. 네 칸을 고르게 채우는 것이 제일 좋다."},
-    {"var": "d_secret", "label": "상하이의 비밀", "short": "🐉", "max": 20, "unit": " / 20", "if": OPEN,
+    {"var": "d_secret", "label": "비밀 탐색", "short": "🐉", "max": 20, "unit": " / 20", "if": OPEN,
      "desc": "손님이 말하지 않은 것을 얼마나 알아냈는가. 중계 화면에는 나오지 않는 칸.", "hint": "알아내는 방법에 따라 배려가 깎이기도 하고, 거꾸로 배려가 비밀을 열어 주기도 한다."},
 ]
 
@@ -1868,7 +1868,7 @@ data = {
 if __name__ == '__main__':
     import os
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'c4.py')):
-        C.nodes['h3c']['next'] = 'c4_01'
+        C.nodes['h3c']['next'] = {"taeha": "t41", "hanryeong": "h41"}
         del C.nodes['c3_wip']
     else:
         C.nodes['c3_wip']['end'] = "Part 1 · 3챕터 「상하이에서 온 웃는 얼굴」"

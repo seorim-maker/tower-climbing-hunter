@@ -292,7 +292,26 @@ export class Battle {
     });
   }
   gaugeOf(id) { return this.b?.gauges?.find((x) => x.id === id)?.v ?? null; }
-  lawFx() { return this.b?.law?.fx || {}; }
+  lawFx() { return this.b?.lawCut ? {} : this.b?.law?.fx || {}; }
+
+  // 본 게임: 지문을 읽는 적. 법칙(law)에 by가 있으면, 맞는 기술을 쓴 사람이 그 라운드의 법칙을 지운다
+  // law.by = { 기술 fx: '지울 때 나오는 글' }
+  cutLaw(decl, order) {
+    const b = this.b;
+    const by = b.law?.by;
+    if (!by || b.lawCut) return;
+    for (const u of order) {
+      const m = decl[u.id]?.main;
+      const fx = m?.kind === 'skill' && !m.gone ? kitSkill(this.host.s.players[u.id].char, m.id)?.fx : m?.kind === 'ult' ? this.host.s.players[u.id].char.ult?.kind : null;
+      if (!fx || !by[fx]) continue;
+      b.lawCut = u.id;
+      this.mark(`${this.def.lawWord || '법칙'} 「${b.law.name}」을(를) ${u.name}이(가) 지운다. 이번 라운드 효과 없음.`);
+      this.desc(by[fx]);
+      if (this.def.lawCutVeil && this.unit('boss') && !this.unit('boss').dead) this.cutVeil(this.def.lawCutVeil, u);
+      this.gauge('law:cut');
+      return;
+    }
+  }
 
   // ---------- 보정 ----------
   hitMod(u) {
@@ -398,7 +417,7 @@ export class Battle {
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
       // 20차: 전투 게이지 (대피율·안전도·여론·정체 은폐도 등), 라운드마다 바뀌는 법칙
       gauges: pvp ? [] : (bossDef.gauges || []).map((g) => ({ id: g.id, label: g.label, v: g.start ?? 0, max: g.max ?? 100, good: g.good || 'up', hint: g.hint || null })),
-      law: null, lawNext: null, lawIdx: 0,
+      law: null, lawNext: null, lawIdx: 0, lawCut: null, lawWord: bossDef.lawWord || null,
       // 20차: 갈라진 시야 — 동료 선언이 보이지 않고(blind), 라운드마다 감각 신호 하나만 보낸다(signals)
       blind: !pvp && Boolean(bossDef.blind), signals: pvp ? null : (bossDef.signals || null), sigLog: [],
       // 22차 Part 2: 거짓 알림(lies) · 소거와 덮어쓰기(erase)
@@ -538,8 +557,8 @@ export class Battle {
       }
       const law = b.law;
       if (law) {
-        lines.unshift({ t: `지금 법칙: 「${law.name}」 ${law.text || ''}`, kind: 'zone' });
-        if (b.lawNext && b.lawNext !== law) lines.push({ t: `다음 라운드 법칙 예고: 「${b.lawNext.name}」 ${b.lawNext.tell || ''}`, kind: 'zone' });
+        lines.unshift({ t: `지금 ${this.def.lawWord || '법칙'}: 「${law.name}」 ${law.text || ''}${law.how ? ` ${law.how}` : ''}`, kind: 'zone' });
+        if (b.lawNext && b.lawNext !== law) lines.push({ t: `다음 라운드 ${this.def.lawWord || '법칙'} 예고: 「${b.lawNext.name}」 ${b.lawNext.tell || ''}`, kind: 'zone' });
       }
       // 20차: 그 캐릭터 눈에만 보이는 것 (sightBy {charId: [{if, t}]})
       for (const sgt of [].concat(this.def.sightBy?.[this.host.s.players[u.id]?.char?.id] || [])) {
@@ -812,6 +831,7 @@ export class Battle {
     if (b.blind) this.line('(거울에 갈려 서로의 선언이 보이지 않는다. 보낸 신호만 건너간다.)');
     else for (const u of order) this.line(`${u.name}의 선언: ${this.declText(u, decl[u.id])}`);
     this.resolveAlert(decl);
+    this.cutLaw(decl, order);
     if (this.isOver()) return this.endNow();
     // 하얗게 지워진 기술은 손이 기억하지 못한다
     for (const u of order) {
@@ -1171,7 +1191,7 @@ export class Battle {
     const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? 0.5 : 1)) : 1;
     const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
     const lf = this.lawFx();
-    const lawF = u.darkCore && lf.darkDmg ? lf.darkDmg : 1;
+    const lawF = (u.darkCore && lf.darkDmg ? lf.darkDmg : 1) * (lf.spot ? (u.charId === lf.spot ? 1.3 : 0.6) : 1);
     let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
@@ -1937,7 +1957,7 @@ export class Battle {
     }
     let raw = 0;
     for (let i = 0; i < e.dmgN; i++) raw += await this.roll(6);
-    let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * (b.pvp ? 1 : 1.15) * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1));
+    let dmg = Math.round((raw + e.dmgPlus) * ENEMY_DMG * (b.pvp ? 1 : 1.15) * mult * (e.status.weak ? 0.5 : 1) * (e.status.bane ? 0.5 : 1) * (this.lawFx().foeDmg || 1));
     // 원소 피해와 전식 저항 (화상 · 냉기)
     const elem = this.b.intent?.elem || (e.tags || []).find((t) => t === 'fire' || t === 'cold');
     if (elem === 'fire' && v.dish?.rounds > 0 && v.dish.fireRes) dmg = Math.round(dmg * 0.6);
@@ -2109,10 +2129,12 @@ export class Battle {
     // 든든한 체질(패시브): 라운드마다 조금씩 기운을 되찾는다
     for (const u of this.players()) if (u.passive === 'hearty' && !u.dead && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(6, u.maxHp - u.hp); u.hp += h; this.line(`→ 든든한 체질: ${u.name} 체력 +${h}`); }
     if (this.def.laws?.length) {
+      if (!b.lawCut) this.gauge('law:kept');
+      b.lawCut = null;
       b.lawIdx = (b.lawIdx || 0) + 1;
       b.law = this.def.laws[b.lawIdx % this.def.laws.length];
       b.lawNext = this.def.laws[(b.lawIdx + 1) % this.def.laws.length];
-      this.mark(`법칙이 바뀐다: 「${b.law.name}」 ${b.law.text || ''}`);
+      this.mark(`${this.def.lawWord ? `다음 ${this.def.lawWord}` : '법칙이 바뀐다'}: 「${b.law.name}」 ${b.law.text || ''}`);
       if (b.law.narr) this.desc(b.law.narr);
     }
     if (this.def.reveal && b.round === this.def.reveal.round) {

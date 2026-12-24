@@ -935,7 +935,7 @@ export function renderHud(s, me, ch) {
         bar(food, FOOD_MAX, `food${food <= HUNGRY ? ' low' : ''}`, `${food} / ${FOOD_MAX}${food <= HUNGRY ? ' · 배고픔' : ''}`)),
       ...myMeters.flatMap((m) => {
         // 예전 저장(상한 전)에 100을 넘은 값이 남아 있어도 게이지는 0~최댓값으로 보여 준다
-        const mv = Math.max(0, Math.min(m.max ?? 100, p.vars?.[m.var] ?? 0));
+        const mv = m.flags ? m.flags.filter((f) => s.flags[f]).length : Math.max(0, Math.min(m.max ?? 100, p.vars?.[m.var] ?? 0));
         const tip = [m.desc, m.hint].filter(Boolean).join('\n');
         return [
           el('div', { class: 'bar-row meter-row', 'data-tip': tip || null, tabindex: tip ? '0' : null, 'aria-label': tip ? `${m.label} ${mv}. ${tip}` : null }, el('span', {}, m.short || '◇'),
@@ -1392,7 +1392,7 @@ function battleView(s, me, ch, act) {
           return el('button', { type: 'button', class: `small${a.plan === x.id ? ' on' : ''}`, disabled: !can || rest, title: rest ? '방금 했다. 한 라운드 쉬어야 한다.' : x.desc, on: { click: () => act({ type: 'b-ally', ally: a.id, act: x.id }) } }, x.label, x.desc ? el('small', {}, ` ${x.desc}${rest ? ' · 쉬는 중' : ''}`) : null);
         })))));
   }
-  if (b.law) head.push(el('div', { class: 'law-box' }, el('b', {}, `법칙 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.lawNext && b.lawNext !== b.law ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
+  if (b.law) head.push(el('div', { class: `law-box${b.lawCut ? ' cut' : ''}` }, el('b', {}, `${b.lawWord || '법칙'} 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.law.how ? el('em', {}, ` ${b.law.how}`) : null, b.lawNext && b.lawNext !== b.law ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
 
   // ----- 전선 (1~5번 칸) -----
   const unitCard = (u) => {

@@ -202,7 +202,8 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 /* ---------- 오른쪽: 상태, 대사칸, 전투 기록, 메시지 ---------- */
 .hotbar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
 .bars { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; min-width: 0; }
-.bar-row { display: grid; grid-template-columns: 26px 1fr; gap: 6px; align-items: center; color: var(--blue-dark); }
+.food-row > span:first-child { font-size: 11px; letter-spacing: -0.5px; white-space: nowrap; }
+.bar-row { display: grid; grid-template-columns: 30px 1fr; gap: 6px; align-items: center; color: var(--blue-dark); }
 .bar { height: 16px; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 3px; overflow: hidden; position: relative; }
 .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), #6f84c9); transition: width 0.3s; }
 .bar.mp > span { background: linear-gradient(90deg, #8fa0d8, #b4c0e6); }
@@ -421,6 +422,7 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .here-row { display: grid; grid-template-columns: 32px 1fr; gap: 8px; align-items: center; font-size: 13px; }
 .here-row b { display: block; }
 .here-row span { display: block; font-size: 11px; color: var(--quiet); line-height: 1.4; }
+.here-row span.here-face { display: grid; font-size: 15px; line-height: 1; color: var(--blue); }
 .here-face { width: 32px; height: 32px; image-rendering: pixelated; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; color: var(--blue); }
 
 /* 흩어지기: 각자 맡을 곳 고르기 */
@@ -1035,10 +1037,12 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 /* 20차: 전투 게이지 · 법칙 */
 .gauges { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
 .gauge { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
-.gauge .g-label { color: var(--muted, #aab); }
-.gauge .g-bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.gauge .g-label { color: var(--sub); }
+.gauge .g-bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
 .gauge .g-bar i { display: block; height: 100%; background: #6fcf97; }
 .gauge.down .g-bar i { background: #eb7a6a; }
+.law-box.cut b, .law-box.cut span { text-decoration: line-through; opacity: 0.6; }
+.law-box em { font-style: normal; color: var(--blue); font-weight: 700; }
 .law-box { margin: 6px 0; padding: 6px 10px; border-left: 3px solid #b48cff; background: rgba(180,140,255,.08); font-size: 13px; }
 
 /* 저장·불러오기·지우기 확인창 */

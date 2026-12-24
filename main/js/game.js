@@ -63,6 +63,8 @@ export function meets(cond, ctx) {
   if (cond.noKnow && ctx.know?.[cond.noKnow]) return false;
   if (cond.item && !(ctx.items?.[cond.item] > 0)) return false;
   if (cond.noItem && ctx.items?.[cond.noItem] > 0) return false;
+  // 플래그 여러 개 가운데 몇 개나 켜졌는가: flagMin {of:[…], n}
+  if (cond.flagMin && cond.flagMin.of.filter((f) => ctx.flags?.[f]).length < cond.flagMin.n) return false;
   if (cond.varMin) for (const [k, v] of Object.entries(cond.varMin)) if ((ctx.vars?.[k] ?? 0) < v) return false;
   if (cond.varMax) for (const [k, v] of Object.entries(cond.varMax)) if ((ctx.vars?.[k] ?? 0) > v) return false;
   if (cond.char && ctx.charId !== cond.char) return false;

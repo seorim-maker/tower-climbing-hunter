@@ -52,6 +52,9 @@ def cond(c, where):
         elif k in ('flag', 'noFlag', 'flags'):
             for f in lst(v):
                 used_flags.setdefault(f, where)
+        elif k == 'flagMin':
+            for f in v['of']:
+                used_flags.setdefault(f, where)
         elif k in ('know', 'noKnow'):
             for f in lst(v):
                 used_know.setdefault(f, where)
