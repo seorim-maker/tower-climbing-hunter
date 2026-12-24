@@ -2869,7 +2869,7 @@
     "taeha": "t52",
     "hanryeong": "h52"
    },
-   "art": "lab_corridor",
+   "art": "lab_corridor_tape",
    "here": [
     "한정우",
     "윤재호",
@@ -3000,7 +3000,7 @@
     }
    ],
    "next": "t53",
-   "art": "lab_murder",
+   "art": "lab_scene",
    "here": [
     "감식반"
    ],
@@ -3164,7 +3164,7 @@
     }
    ],
    "next": "h53",
-   "art": "lab_murder",
+   "art": "lab_scene",
    "here": [
     "감식반"
    ],

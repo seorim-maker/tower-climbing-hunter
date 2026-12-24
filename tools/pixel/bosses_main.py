@@ -5,6 +5,7 @@ from main_kit import *
 import scenes_main1 as M1
 import scenes_main3 as M3
 import scenes_main4 as M4
+import scenes_main5 as M5
 from scenes import tear, bare_tree
 B = {}
 def boss(f): B[f.__name__] = f; return f
@@ -206,6 +207,25 @@ def fake_master():
     s.fill(s.rect(cx - 17, 19, cx + 17, 23), hexc('17181f'), lit=False); s.fill(s.poly([(cx - 11, 20), (cx - 13, -6), (cx + 13, -6), (cx + 11, 20)]), hexc('22222c')); s.fill(s.rect(cx - 11.4, 14, cx + 11.4, 18), hexc('e8b84a')); s.fill(s.line([(cx - 9, -2), (cx - 8, 13)], 1), hexc('5a5a6e'))
     for _ in range(44): x, y = r.uniform(120, 312), r.uniform(26, 92); s.fill(s.poly([(x, y), (x + 4, y - 1), (x + 5, y + 2), (x + 1, y + 3)]), hexc('fbfcff'), .9, lit=False)
     M4.party(s, 24, 86, 2.7, gap=21, order='thvs'); M4.heads(s, 97, 1, 543); return s
+
+@boss
+def door_hand():
+    """교각에 그려진 하얀 문에서 뻗어 나온 거대한 손: 잉크 낀 손톱, 펜촉 같은 칼, 지운 자리마다 하얘지는 공기"""
+    s = Scene('spn', 545); s.t = dict(s.t, amb=.36); s.sky(horizon=54, clouds=False); s.skyline(54, 18, 545, .3, 'b2', .1, wins=200); river(s, 54, 76, .5); s.fill(s.rect(0, 76, W, H), hexc('343c48')); s.fill(s.rect(0, 76, W, 78), hexc('5a6478')); s.fill(s.rect(0, 0, W, 8), hexc('1e2432')); s.fill(s.rect(0, 7, W, 9), hexc('4a5268'))
+    s.fill(s.rect(262, 8, 402, 96), hexc('6a7488')); s.fill(s.rect(380, 8, 402, 96), hexc('4a5266')); s.fill(s.rect(262, 8, 402, 96) & (s.noise(11, 6, 2, seed=545) > .62), hexc('5a6478')); [s.fill(s.rect(262, y, 402, y + 1), hexc('4a5266')) for y in (32, 62)]
+    s.glowfill(s.rect(290, 12, 368, 92) & ~s.rect(293, 15, 365, 92), hexc('ffffff'), 1.5); s.fill(s.rect(293, 15, 365, 92), hexc('080a12'), lit=False)
+    s.fill(s.poly([(365, 15), (384, 9), (384, 99), (365, 92)]), hexc('e4e8f0'), lit=False); [s.fill(s.poly([(368, y), (381, y - 3), (381, y + 21), (368, y + 20)]), hexc('ccd2de'), lit=False) for y in (24, 56)]; [s.glowfill(s.rect(362, y, 369, y + 5), hexc('ffffff'), 1.2) for y in (26, 74)]; s.fill(np.abs(np.hypot(s.X - 371, s.Y - 52) - 2.6) < 1, hexc('4a5266'), lit=False); s.lamps.append((328, 50, 150, hexc('eef2ff'), 1.1))
+    for i, (x0, y0, x1, y1, w) in enumerate(((66, 22, 176, 12, 7), (40, 46, 150, 40, 5), (90, 66, 196, 74, 6))):  # 지운 자리
+        t = np.clip((s.X - x0) / (x1 - x0), 0, 1); yc = y0 + (y1 - y0) * t + 2 * np.sin(s.X / 9 + i); m = (np.abs(s.Y - yc) < w * (.35 + .65 * t)) & (s.X > x0) & (s.X < x1); s.glowfill(m, hexc('f4f7ff'), .55); s.fill(m & (s.noise(10, 1, 2, seed=546 + i) > .6), hexc('c8d2ea'), .8, lit=False)
+    sk, sh = hexc('f0dccb'), hexc('c8a898'); s.fill(s.poly([(340, 34), (292, 30), (262, 36), (262, 60), (292, 66), (340, 70)]), hexc('1c1e2a'), lit=False); s.fill(s.poly([(340, 34), (292, 30), (262, 36), (262, 41), (292, 36), (340, 40)]), hexc('3a3e54'), lit=False); s.fill(s.rect(256, 35, 264, 61), hexc('f4f6fc'), lit=False); [s.fill(s.rect(294 + i * 6, 15, 365, 92), hexc('080a12'), .22, lit=False) for i in range(8)]
+    s.fill(s.poly([(258, 38), (232, 32), (208, 36), (202, 52), (212, 64), (236, 64), (258, 58)]), sk, lit=False); s.fill(s.poly([(258, 52), (234, 58), (212, 58), (212, 64), (236, 64), (258, 58)]), sh, lit=False)
+    F = ([(214, 38), (190, 30), (172, 36)], [(208, 44), (180, 40), (162, 48)], [(206, 51), (182, 52), (166, 59)], [(212, 59), (192, 64), (180, 70)])
+    for i, pts in enumerate(F):
+        s.fill(s.line(pts, 9 if i < 3 else 7), sk, lit=False); s.fill(s.line([(x, y + 3) for x, y in pts], 3), sh, lit=False); x, y = pts[1]; s.fill(s.rect(x - 2, y - 3, x + 3, y - 2), sh, lit=False); x, y = pts[-1]; s.fill(s.disc(x - 1, y, 4), sk, lit=False); s.fill(s.poly([(x - 6, y - 3), (x - 1, y - 4), (x - 1, y + 1), (x - 6, y + 2)]), hexc('0a0a14'), lit=False)
+    s.fill(s.line([(236, 38), (214, 26), (196, 24)], 8), sk, lit=False); s.fill(s.poly([(191, 21), (196, 20), (197, 26), (191, 26)]), hexc('0a0a14'), lit=False)
+    s.fill(s.poly([(222, 20), (226, 25), (150, 60), (146, 54)]), hexc('17181f'), lit=False); s.fill(s.line([(223, 21), (148, 55)], 1), hexc('6a7088'), lit=False); s.fill(s.poly([(150, 52), (154, 61), (112, 82)]), hexc('e8eef8'), lit=False); s.fill(s.line([(148, 58), (116, 80)], 1), hexc('4a5266'), lit=False); s.fill(s.disc(143, 62, 1.6), hexc('17181f'), lit=False); s.glowfill(s.disc(113, 81, 1.8), hexc('ffffff'), 1.4)  # 펜촉 칼
+    r = rnd(545); [s.fill(s.disc(r.uniform(100, 250), r.uniform(60, 96), r.uniform(.8, 2.2)), hexc('06070d'), lit=False) for _ in range(26)]; scraps(s, 90, (60, 14, 330, 98), 545, size=2)
+    fig(s, 34, 97, 2.9, **TAE); fig(s, 64, 96, 3.0, **HAN); M5.seo(s, 94, 97, 2.7); s.lamps.append((66, 80, 60, hexc('dfe8ff'), 1.0)); return s
 
 def main():
     os.makedirs(sys.argv[1], exist_ok=True)
