@@ -1014,7 +1014,7 @@ function ultCutin(s) {
   put(box, el('div', { class: 'uc-flash' }),
     el('div', { class: 'uc-band' },
       el('div', { class: 'uc-lines' }),
-      el('img', { class: 'uc-face', src: faceSrc(c.charId), alt: '' }),
+      hasFace(c.charId) ? el('img', { class: 'uc-face', src: faceSrc(c.charId), alt: '' }) : null,
       el('div', { class: 'uc-text' },
         el('div', { class: 'uc-sub' }, `${c.who} · ${sub}`),
         el('div', { class: 'uc-name' }, `「${c.name}」`),

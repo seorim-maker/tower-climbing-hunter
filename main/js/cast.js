@@ -22,11 +22,11 @@ const PEOPLE = {
   hwangkj: ['황금주'],
   yunjh: ['윤재호'],
   sumei: ['쑤메이'],
-  maskman: ['강무진'],
+  maskman: ['강무진', '흰 가면'],
   f65_gatekeeper: ['문지기'],
   f65_clockmaker: ['시계공'],
   f65_clown: ['광대'],
-  f65_master: ['극단장'],
+  f65_master: ['극단장', '가짜 극단장'],
   f65_king: ['마왕'],
 };
 // 이름(별칭 포함) → 두상 id. 그림이 있는 사람만
