@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>탑을등반하는헌터 · 백층의 서약</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="../fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="../js/vendor/peerjs.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="app">
+    <div class="top-sticky">
+    <!-- 게임 중 상단 HUD -->
+    <header id="hud" class="hud" hidden>
+      <div id="hud-portrait" class="portrait"></div>
+      <div class="hud-mid">
+        <div id="hud-name" class="nameplate"></div>
+        <div id="hud-sub" class="hud-sub"></div>
+        <div id="hud-place" class="hud-place"></div>
+      </div>
+      <div id="hud-stats" class="hud-stats"></div>
+      <div id="hud-clock" class="hud-clock"></div>
+      <div class="hud-tools">
+        <span class="bgm-wrap">
+          <button id="bgm-toggle" class="icon-btn" type="button" aria-label="배경음악 켜기/끄기">♪</button>
+          <span class="bgm-pop"><input id="bgm-volume-2" type="range" min="0" max="1" step="0.05" aria-label="배경음악 볼륨"><output id="bgm-vol-num">50</output></span>
+        </span>
+        <span id="conn-status" class="conn-dot" data-state="none" title="연결 안 됨"></span>
+      </div>
+    </header>
+
+    <!-- 게임 밖 상단 -->
+    <header id="titlebar" class="titlebar">
+      <div class="logo">탑을등반하는헌터 <small>백층의 서약</small></div>
+      <div class="titlebar-tools">
+        <button id="bgm-toggle-2" class="icon-btn" type="button" aria-label="배경음악 켜기/끄기">♪</button>
+        <input id="bgm-volume" type="range" min="0" max="1" step="0.05" aria-label="배경음악 볼륨">
+        <span id="conn-label" class="conn-label">연결 안 됨</span>
+      </div>
+    </header>
+
+    <nav id="tabs" class="tabs" hidden>
+      <button type="button" data-tab="story" class="on">스토리</button>
+      <button type="button" data-tab="daily">일상</button>
+      <button type="button" data-tab="inv">아이템</button>
+      <button type="button" data-tab="memo">메모</button>
+      <button type="button" data-tab="rec">기록</button>
+      <button type="button" data-tab="shop">상점</button>
+      <button type="button" data-tab="stat">상태</button>
+      <button type="button" data-tab="set">설정</button>
+    </nav>
+    </div>
+
+    <main id="main">
+      <!-- 1. 연결 -->
+      <section id="screen-lobby" class="screen">
+        <div id="lobby-world" class="world-intro"></div>
+        <div class="panel">
+          <h2>파티 만들기</h2>
+          <p class="hint">두 사람이 함께하는 게임입니다. 한 명이 방을 만들고, 다른 한 명이 코드로 들어오세요.</p>
+          <div class="lobby-grid">
+            <div class="lobby-box">
+              <h3>방 만들기</h3>
+              <button id="btn-host" class="primary" type="button">방 코드 받기</button>
+              <div id="host-code-box" hidden>
+                <p class="hint">상대에게 이 코드를 알려 주세요.</p>
+                <div id="host-code" class="room-code"></div>
+                <button id="btn-copy-code" type="button">코드 복사</button>
+              </div>
+            </div>
+            <div class="lobby-box">
+              <h3>방 참가</h3>
+              <input id="join-code" placeholder="방 코드 6자리" maxlength="8" autocomplete="off">
+              <button id="btn-join" class="primary" type="button">참가</button>
+            </div>
+          </div>
+          <p id="lobby-error" class="error-line" hidden></p>
+          <details class="manual">
+            <summary>서버 없이 연결하기 (방 코드가 안 될 때)</summary>
+            <p class="hint">연결 코드를 메신저로 주고받아 직접 연결해요.</p>
+            <div class="lobby-grid">
+              <div class="lobby-box">
+                <h4>방장</h4>
+                <button id="btn-manual-host" type="button">1. 초대 코드 만들기</button>
+                <textarea id="manual-offer-out" readonly placeholder="초대 코드를 복사해서 상대에게 보내세요."></textarea>
+                <textarea id="manual-answer-in" placeholder="2. 상대의 응답 코드를 붙여 넣으세요."></textarea>
+                <button id="btn-manual-finish" type="button">3. 연결</button>
+              </div>
+              <div class="lobby-box">
+                <h4>참가자</h4>
+                <textarea id="manual-offer-in" placeholder="1. 방장의 초대 코드를 붙여 넣으세요."></textarea>
+                <button id="btn-manual-join" type="button">2. 응답 코드 만들기</button>
+                <textarea id="manual-answer-out" readonly placeholder="응답 코드를 복사해서 방장에게 보내세요."></textarea>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="panel test-panel">
+          <h3>혼자 이야기 (두 사람 번갈아)</h3>
+          <p class="hint">연결 없이 한 컴퓨터에서 강태하·신한령을 번갈아 합니다. 위쪽의 「강태하 화면 보기 / 신한령 화면 보기」로 바꾸고, 바꿀 때마다 가림막이 떠서 상대만 아는 비밀이 바로 보이지 않아요.</p>
+          <div class="row">
+            <button id="btn-solo-story" class="primary" type="button">처음부터 (1장)</button>
+          </div>
+        </div>
+        <div class="panel test-panel test-only" hidden>
+          <h3>전투 시험장</h3>
+          <p class="hint"><b>둘이 온라인으로:</b> 위에서 평소처럼 방을 만들어 연결하고 캐릭터를 둘 다 고르면, 그 화면의 「둘이 시험 전투」 버튼으로 이야기 없이 바로 전투에 들어갈 수 있어요 (방장이 누름).</p>
+          <p class="hint"><b>혼자:</b> 연결 없이 두 캐릭터를 번갈아 조작해요. 시험 전투는 저장되지 않고, 쓰러져도 죽지 않아요.</p>
+          <div class="row">
+            <select id="solo-boss"></select>
+            <label><input type="checkbox" id="solo-all"> 이야기 단서·물건을 다 가진 상태</label>
+            <button id="btn-solo-test" class="primary" type="button">혼자 시험 전투 시작</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 캐릭터 고르기 -->
+      <section id="screen-room" class="screen" hidden>
+        <div class="panel">
+          <h2>누구로 오를까</h2>
+          <p class="hint">두 캐릭터 중 한 명씩 고르세요. 둘 다 고르고 준비하면 이야기가 시작됩니다.</p>
+          <div id="char-cards" class="char-cards"></div>
+          <div class="room-actions">
+            <button id="btn-ready" class="primary" type="button" disabled>준비 완료</button>
+            <span id="ready-state" class="hint"></span>
+          </div>
+          <div class="room-actions test-panel room-test test-only" hidden>
+            <b>전투 시험장 (둘이 온라인)</b>
+            <span class="hint">이야기 없이 전투만:</span>
+            <select id="room-boss"></select>
+            <label><input type="checkbox" id="room-all"> 단서·물건 다 가진 상태</label>
+            <button id="btn-room-test" class="primary" type="button" disabled>둘이 시험 전투</button>
+            <span id="room-test-note" class="hint"></span>
+          </div>
+        </div>
+        <div id="resume-box" class="panel" hidden>
+          <h3>이어하기</h3>
+          <p class="hint">저장된 진행이 있어요. 동료와 연결된 상태에서 누르면 두 사람 모두 그 시점으로 돌아갑니다. 캐릭터는 저장할 때 맡았던 그대로예요.</p>
+          <div id="resume-list" class="save-list"></div>
+        </div>
+        <div class="panel">
+          <h3>메시지</h3>
+          <div id="room-phone-slot"></div>
+        </div>
+      </section>
+
+      <!-- 3. 게임 -->
+      <section id="screen-game" class="screen game-layout" hidden>
+        <aside id="battle-side" class="battle-side" hidden></aside>
+        <div class="game-main">
+          <div id="tab-story" class="tab-page">
+            <div id="plate" class="plate"></div>
+            <div id="story" class="story-card"></div>
+          </div>
+          <div id="tab-daily" class="tab-page" hidden></div>
+          <div id="tab-inv" class="tab-page" hidden></div>
+          <div id="tab-memo" class="tab-page" hidden></div>
+          <div id="tab-rec" class="tab-page" hidden></div>
+          <div id="tab-shop" class="tab-page" hidden></div>
+          <div id="tab-stat" class="tab-page" hidden></div>
+          <div id="tab-set" class="tab-page" hidden></div>
+        </div>
+        <aside class="side">
+          <div id="hotbar" class="hotbar"></div>
+          <div id="here" class="here" hidden></div>
+          <div id="voice" class="voice"></div>
+          <div id="side-log" class="side-log" hidden></div>
+          <div id="battle-status" class="battle-status" hidden></div>
+          <div id="game-phone-slot"></div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- 게임 시작 때 한 번 보여 주는 세계관 안내 -->
+  <div id="intro" class="intro" hidden>
+    <div class="intro-card">
+      <div class="intro-head">백층의 서약</div>
+      <div id="intro-body"></div>
+      <button id="intro-close" class="primary" type="button">2027년 봄, 서울로</button>
+    </div>
+  </div>
+  <div id="day-flash" class="day-flash" hidden></div>
+  <div id="ult-cutin" class="ult-cutin" hidden aria-live="polite"></div>
+  <div id="gift-banner" class="gift-banner" hidden></div>
+  <div id="profile-modal" class="profile-modal" hidden></div>
+  <div id="pay-modal" class="profile-modal" hidden></div>
+  <div id="pop-layer" class="pop-layer" aria-hidden="true"></div>
+
+  <!-- 폰 (대기실과 게임에서 함께 쓴다) -->
+  <div id="phone" class="phone">
+    <div class="phone-bar"><button type="button" id="phone-back" class="phone-back" hidden>‹ 목록</button><span id="phone-who">메시지</span><span id="phone-signal" class="signal"></span></div>
+    <div id="phone-list" class="phone-list" hidden></div>
+    <div id="phone-log" class="phone-log" aria-live="polite" data-keep="phone" data-stick="1"></div>
+    <form id="phone-form" class="phone-form">
+      <input id="phone-input" maxlength="300" placeholder="메시지 보내기" autocomplete="off">
+      <button type="submit">전송</button>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>
