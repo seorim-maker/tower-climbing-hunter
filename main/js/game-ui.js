@@ -1449,7 +1449,7 @@ function battleView(s, me, ch, act) {
     } else panel.push(declForm());
     if (partnerU && !partnerU.dead) panel.push(el('p', { class: 'hint partner-decl' }, `${partnerU.name}: ${pDecl ? `선언 완료 · ${b.pvp ? '[???]' : declLine(partnerU, pDecl)}` : '고르는 중…'}`));
   } else if (!alive) {
-    panel.push(el('p', { class: 'intent-line' }, '쓰러져 있다.'));
+    panel.push(el('p', { class: 'intent-line' }, '쓰러져 있다.'), meU?.down && !b.pvp ? el('p', { class: 'hint' }, '숨은 붙어 있다. 동료가 이기면 함께 일어나고, 지더라도 이야기는 이어진다.') : null);
   } else panel.push(el('p', { class: 'intent-line' }, '③ 해결 중…'));
   if (b.res?.length && b.step !== 'declare') panel.push(el('div', { class: 'res-line' }, b.res.map((r) => el('span', { class: 'tag res' }, `공명 ${RESONANCE[r.type].name}`))));
 

@@ -84,10 +84,10 @@ def fig(s, x, y, k=2.0, hair='2a2a34', coat='3a4256', legs='23242e', skin='e6c6a
     if arm == 'up': s.fill(s.line([(x + 1.4 * k, y - 6.4 * k), (x + 2.6 * k, y - 9.4 * k)], max(1, int(k * .6))), hexc(coat) * .9)
     if arm == 'out': s.fill(s.line([(x + 1.4 * k, y - 6.2 * k), (x + 3.4 * k, y - 6.0 * k)], max(1, int(k * .6))), hexc(coat) * .9)
     s.fill(s.disc(x, y - 8.1 * k, 1.25 * k), hexc(skin))
-    glow = (hair[0] == 'f' and hair[2] == 'f') or (vivid and s.t['amb'] < .8)  # 백발과 녹색 머리는 어두운 곳에서도 보인다
+    glow = (hair[0] == 'f' and hair[2] == 'f') or vivid  # 백발과 녹색 머리는 어떤 조명에서도 제 색으로 보인다
     top = (s.disc(x, y - 8.5 * k, 1.35 * k) & (s.Y < y - 8.2 * k)) | s.rect(x - 1.35 * k, y - 8.8 * k, x - .7 * k, y - 7.4 * k)
     c = hexc(hair) * (max(.62, min(1, s.t['amb'] * 1.35)) if vivid else 1); s.fill(top, c, lit=not glow)
-    if vivid and glow: s.__dict__.setdefault('keep', []).append((top, c))
+    if glow: s.__dict__.setdefault('keep', []).append((top, c))
     if bag: s.fill(s.rect(x + 1.6 * k, y - 4.2 * k, x + 2.9 * k, y - 2.6 * k), hexc(bag))
 
 TAE = dict(hair='4a9e68', coat='2c3f66', legs='20242e', vivid=True)           # 녹색 머리, 관리국 점퍼

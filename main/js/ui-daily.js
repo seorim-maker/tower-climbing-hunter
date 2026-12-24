@@ -565,7 +565,7 @@ function placePanel(s, me, ch, act) {
             const it = ch.items[o.item] || { name: o.item };
             const needs = Object.entries(o.needs || {});
             const have = needs.every(([k, n]) => haveItem(p, k) >= n);
-            const fee = orderFee(w, o, s, me);
+            const fee = orderFee(w, o, (c) => meets(c, ctxFor(s, me)));
             return el('div', { class: 'inv-item' }, itemIcon(o.item, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
               el('div', {}, el('div', { class: 'nm' }, it.name, itemTags(it, ch)),
                 el('div', { class: 'ds' }, it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null,

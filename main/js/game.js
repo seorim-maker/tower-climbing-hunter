@@ -2434,7 +2434,7 @@ export class GameHost {
       // 22차 Part 2: 두 사람이 함께 있어야 하는 이야기 전투(node.revive)는 이긴 뒤 쓰러진 사람도 구조되어 함께 간다
       if (node.revive) for (const r of ROLES) {
         const p = this.s.players[r];
-        if (p.dead) { p.dead = false; p.hp = Math.max(1, Math.round(p.maxHp * 0.2)); p.stage = 'read'; this.journal(r, { k: 'sys', t: '쓰러졌다가 싸움이 끝난 뒤 동료 곁에서 정신을 차렸다.' }); }
+        if (p.dead || this.s.battle?.units?.some((u) => u.id === r && u.down)) { p.dead = false; p.hp = Math.max(1, Math.round(p.maxHp * 0.2)); p.stage = 'read'; this.journal(r, { k: 'sys', t: '쓰러졌다가 싸움이 끝난 뒤 동료 곁에서 정신을 차렸다.' }); }
       }
       for (const r of this.alive()) {
         this.journal(r, { k: 'sys', t: boss.winText || `${boss.name} 토벌.` });

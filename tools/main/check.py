@@ -241,6 +241,9 @@ while stack:
     stack += outs(k, nodes[k])
 unreach = [k for k in nodes if k not in seen and k not in common.get('nodes', {})]
 
+# 전투가 끝나면 눈금 값이 g_<id> 변수로 남는다
+set_vars.update(f"g_{g['id']}" for b in bosses.values() for g in b.get('gauges', []))
+
 for f, w in sorted(used_flags.items()):
     if f not in set_flags and not ENGINE_FLAG.match(f):
         warns.append(f'플래그 {f}: 켜는 곳이 없음 ({w})')

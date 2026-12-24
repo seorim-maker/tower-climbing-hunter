@@ -3,6 +3,7 @@ import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from main_kit import *
 import scenes_main1 as M1
+import scenes_main3 as M3
 from scenes import tear, bare_tree
 B = {}
 def boss(f): B[f.__name__] = f; return f
@@ -146,6 +147,29 @@ def mask_run():
     mask_man(s, 204, 98, 1.02, lean=12); arm(s, [(200, 42), (186, 58), (172, 64)], 7); arm(s, [(226, 42), (240, 56), (230, 66)], 7); M2.box3(s, (238,), 72, 1.15)
     scraps(s, 120, (60, 50, 260, 100), seed=523, size=2); s.lamps.append((214, 26, 50, hexc('f4f6ff'), .6))
     fig(s, 40, 97, 2.6, **TAE); fig(s, 70, 95, 2.7, **HAN); s.indoor = True; return s
+
+@boss
+def tide_crab():
+    """두 강의 참게: 하늘의 강 아래 치켜든 두 집게, 등딱지에 켜진 물결 네 겹과 매듭, 발밑의 새끼 게 떼"""
+    s = Scene('tide', 531); s.t = dict(s.t, amb=.74); s.sky(horizon=56, clouds=False); M3.sky_river(s, 20, 531, 1.1); s.fill(s.rect(0, 60, W, H), s.vgrad([(60, hexc('5a9490')), (H, hexc('163e46'))]), lit=False); s.fill(s.rect(0, 60, W, H) & (s.noise(20, 1, 2, seed=532) > .6), hexc('dff8ec'), .6, lit=False); M3.fog(s, 26, 66, .5, 533)
+    cx = 224
+    for a in (-1, 1):
+        for i in range(4): s.fill(s.line([(cx + a * 78, 56 + i * 4), (cx + a * (118 + i * 12), 40 + i * 9), (cx + a * (138 + i * 15), 84 + i * 3)], 6), hexc('5e4228')); s.fill(s.line([(cx + a * 78, 55 + i * 4), (cx + a * (118 + i * 12), 38 + i * 9), (cx + a * (136 + i * 15), 80 + i * 3)], 1), hexc('a8804e'))
+    s.fill(s.line([(cx - 72, 60), (cx - 112, 62), (cx - 126, 40)], 13), hexc('7a5836')); s.fill(s.line([(cx - 72, 56), (cx - 112, 57), (cx - 124, 40)], 2), hexc('b88e5a'))
+    s.fill(s.poly([(cx - 148, 48), (cx - 160, 16), (cx - 142, -8), (cx - 130, 20), (cx - 118, -2), (cx - 104, 24), (cx - 112, 50)]), hexc('b8703e')); s.fill(s.poly([(cx - 144, 42), (cx - 154, 17), (cx - 142, 0), (cx - 134, 28)]), hexc('e09c62'))
+    for i in range(5): s.fill(s.poly([(cx - 133 + i * 1.2, 20 - i * 4), (cx - 127 + i * 1.4, 18 - i * 4), (cx - 130 + i * 1.4, 23 - i * 4)]), hexc('f4ead0'))
+    s.fill(s.line([(cx + 74, 60), (cx + 104, 58), (cx + 112, 44)], 10), hexc('7a5836')); s.fill(s.poly([(cx + 98, 50), (cx + 92, 26), (cx + 106, 14), (cx + 112, 32), (cx + 122, 18), (cx + 130, 38), (cx + 120, 54)]), hexc('b8703e')); s.fill(s.poly([(cx + 101, 44), (cx + 97, 27), (cx + 106, 19), (cx + 109, 38)]), hexc('e09c62'))
+    for x, y in ((cx - 110, 60), (cx + 104, 58)): s.glowfill(np.abs(np.hypot(s.X - x, s.Y - y) - 4) < 1.1, hexc('7af4e0'), 1.0); s.glowfill(s.disc(x, y, 1.4), hexc('ffffff'), 1.0)
+    sh = ((s.X - cx) / 88) ** 2 + ((s.Y - 54) / 33) ** 2 < 1; s.fill(sh, hexc('664c2e')); s.fill(((s.X - cx + 2) / 82) ** 2 + ((s.Y - 49) / 27) ** 2 < 1, hexc('886842')); s.fill(((s.X - cx + 6) / 62) ** 2 + ((s.Y - 38) / 13) ** 2 < 1, hexc('a88656')); s.fill(sh & (s.noise(6, 4, 2, seed=534) > .67), hexc('56663a'), .75)
+    for i in range(9): a = np.pi * (.08 + .105 * i); x, y = cx + 88 * np.cos(a), 54 - 33 * np.sin(a); s.fill(s.poly([(x - 4, y + 3), (x + 4, y + 3), (x + 5 * np.cos(a), y - 6)]), hexc('8a6a40'))
+    M3.waves4(s, cx - 6, 46, 44, k=2.1, pw=1.15)
+    for i in range(7): x = cx - 46 + i * 15; (s.glowfill(s.disc(x, 66, 1.8), hexc('ffd890'), .55) if i % 2 == 0 else s.glowfill(s.line([(x - 3, 69), (x + 3, 63)], 2), hexc('ffd890'), .55))  # 밑에 비치는 서울 탑의 점과 빗금
+    s.lamps.append((cx, 46, 130, hexc('8affe8'), .8))
+    for a in (-1, 1): s.fill(s.rect(cx + a * 16 - 2, 74, cx + a * 16 + 2, 84), hexc('4e3822')); s.fill(s.disc(cx + a * 16, 74, 4.4), hexc('14151b'), lit=False); s.glowfill(s.disc(cx + a * 16 - 1.2, 72.8, 1.5), hexc('fff4d0'), 1.2)
+    s.fill(s.poly([(cx - 14, 84), (cx + 14, 84), (cx + 9, 91), (cx - 9, 91)]), hexc('3a2a1c')); r = rnd(535)
+    for _ in range(40): x = r.uniform(cx - 104, cx + 104); y = r.uniform(70, 82); s.fill(s.rect(x, y, x + 1.4, y + r.uniform(6, 20)), hexc('e8fff6'), .7, lit=False)
+    for x, y, k in ((128, 94, 1.5), (156, 98, 1.7), (292, 96, 1.6), (322, 92, 1.3), (346, 98, 1.7), (384, 95, 1.4)): M3.crablet(s, x, y, k)
+    fig(s, 28, 97, 2.6, **TAE); fig(s, 52, 96, 2.7, **HAN); M3.yuan(s, 78, 97, 2.4); M3.lin(s, 100, 98, 2.5); return s
 
 def main():
     os.makedirs(sys.argv[1], exist_ok=True)

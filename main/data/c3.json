@@ -29,8 +29,8 @@
    "var": "d_fight",
    "label": "몬스터 처리",
    "short": "⚔",
-   "max": 10,
-   "unit": " / 10",
+   "max": 20,
+   "unit": " / 20",
    "if": {
     "all": [
      {
@@ -48,8 +48,8 @@
    "var": "d_safe",
    "label": "피해 최소화",
    "short": "⛑",
-   "max": 10,
-   "unit": " / 10",
+   "max": 20,
+   "unit": " / 20",
    "if": {
     "all": [
      {
@@ -67,8 +67,8 @@
    "var": "d_care",
    "label": "동료 배려",
    "short": "🤝",
-   "max": 10,
-   "unit": " / 10",
+   "max": 20,
+   "unit": " / 20",
    "if": {
     "all": [
      {
@@ -86,8 +86,8 @@
    "var": "d_secret",
    "label": "상하이의 비밀",
    "short": "🐉",
-   "max": 10,
-   "unit": " / 10",
+   "max": 20,
+   "unit": " / 20",
    "if": {
     "all": [
      {
@@ -1571,7 +1571,7 @@
   "tide_crab": {
    "name": "두 강의 참게",
    "at": "E2",
-   "hpRaw": 900,
+   "hpRaw": 1200,
    "veil": 5,
    "def": 13,
    "hit": 8,
@@ -1580,7 +1580,7 @@
    "range": 2,
    "dmg": [
     2,
-    5
+    4
    ],
    "tags": [
     "beast",
@@ -1612,7 +1612,7 @@
      "range": 1,
      "dmg": [
       1,
-      2
+      1
      ]
     },
     {
@@ -1626,7 +1626,7 @@
      "range": 1,
      "dmg": [
       1,
-      2
+      1
      ],
      "unless": {
       "flag": "tide_slack"
@@ -1700,27 +1700,27 @@
    ],
    "gaugeRules": {
     "hit:boss": {
-     "fight": 3
+     "fight": 2
     },
     "hit:object": {
-     "fight": 3
+     "fight": 2
     },
     "hit:minion": {
      "fight": 1,
-     "safe": 5
+     "safe": 4
     },
     "round:minion": {
-     "safe": -4
+     "safe": -5
     },
     "boss:area": {
-     "safe": -9
+     "safe": -12
     },
     "boss:area:buffered": {
-     "safe": -3
+     "safe": -4
     },
     "resonance": {
-     "care": 6,
-     "secret": 3
+     "care": 4,
+     "secret": 2
     },
     "skill:pry": {
      "secret": 10
@@ -1755,15 +1755,15 @@
      "secret": 3
     },
     "ally:swap": {
-     "care": 6,
-     "safe": 8
+     "care": 5,
+     "safe": 6
     },
     "ally:dragon": {
      "fight": -8,
      "safe": -6
     },
     "ally:guard": {
-     "safe": 10
+     "safe": 7
     },
     "ally:steam": {
      "care": 3
@@ -1933,7 +1933,7 @@
     {
      "if": {
       "varMin": {
-       "d_safe": 7
+       "d_safe": 11
       }
      },
      "gauge": {
@@ -2118,7 +2118,7 @@
       {
        "id": "swap",
        "label": "자리 바꾸기",
-       "desc": "안전 +8, 배려 +6, 이번 라운드 두 사람이 받는 피해 0.7배",
+       "desc": "안전 +6, 배려 +5, 이번 라운드 두 사람이 받는 피해 0.7배",
        "wait": 1,
        "text": [
         [
@@ -2184,7 +2184,7 @@
       {
        "id": "guard",
        "label": "불의 둑 쌓기",
-       "desc": "모든 새끼 게 떼에게 피해, 안전 +10",
+       "desc": "모든 새끼 게 떼에게 피해, 안전 +7",
        "wait": 0,
        "text": [
         [
@@ -2273,7 +2273,7 @@
        "range": 1,
        "dmg": [
         1,
-        2
+        1
        ]
       }
      ],
@@ -2929,9 +2929,9 @@
    "effects": {
     "flag": "d_open",
     "set": {
-     "d_fight": 3,
-     "d_safe": 3,
-     "d_care": 3,
+     "d_fight": 4,
+     "d_safe": 4,
+     "d_care": 2,
      "d_secret": 0
     }
    },
@@ -3070,7 +3070,7 @@
         "쑤메이가 짧게 기침한다. 린샤오가 어깨를 으쓱하고 바둑돌을 다시 돌린다. 돌이 도는 속도가 아까보다 느리다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 2
@@ -3902,7 +3902,7 @@
         "세계에서 제일 비싼 외교 회담의 결론이 반반이다. 규칙이 화면에 적힌다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "rule_core",
        "memo": {
@@ -4268,7 +4268,7 @@
         "기록기 옆면에 작은 창이 있다. 가는 줄 두 개가 나란히 흘러간다. 류민이 얼른 손바닥으로 가린다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "know": "twoLines",
        "memo": {
@@ -4473,7 +4473,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 2
+        "d_care": 1
        }
       }
      }
@@ -4495,7 +4495,7 @@
        ],
        "addBoth": {
         "d_fight": -1,
-        "d_care": 2,
+        "d_care": 1,
         "d_secret": 1
        }
       }
@@ -4823,7 +4823,7 @@
        ],
        "addBoth": {
         "d_safe": 2,
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "t_saved",
        "know": "hugeShell",
@@ -4838,7 +4838,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "t_saved",
        "hp": -24,
@@ -4865,7 +4865,7 @@
        ],
        "addBoth": {
         "d_safe": 3,
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "t_saved",
        "know": "hugeShell",
@@ -4880,7 +4880,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "t_saved",
        "hp": -14,
@@ -4911,7 +4911,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 3
+        "d_care": 2
        },
        "flag": "t_saved",
        "know": "ryuName",
@@ -4926,7 +4926,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "t_saved",
        "hp": -12,
@@ -4995,7 +4995,7 @@
         "저우란이 방패 위에서 몸을 돌려 고개를 숙인다. 인사가 아니라 보고할 때의 각도다. 이 일은 위로 올라갈 것이다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 3
@@ -5177,7 +5177,7 @@
        ],
        "addBoth": {
         "d_safe": 1,
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 2
@@ -5414,7 +5414,7 @@
         }
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 3
@@ -5486,7 +5486,7 @@
        ],
        "addBoth": {
         "d_fight": 1,
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 2
@@ -6014,7 +6014,7 @@
         "바깥 화면에는 ‘안개로 인한 전파 장애’라고 뜬다. 해설자가 다시 갈대의 종류를 설명하기 시작한다."
        ],
        "addBoth": {
-        "d_care": 3
+        "d_care": 2
        },
        "flag": "feed_trust",
        "rel": {
@@ -6166,7 +6166,7 @@
         }
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "linxiao": 1,
@@ -6320,7 +6320,7 @@
         "말해 놓고 차유안이 제일 놀란다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "rel": {
         "yuan": 1
@@ -6411,7 +6411,7 @@
         "걸리면 이틀 묶였다가 나올 것이다. 요즘은 다 그렇다."
        ],
        "addBoth": {
-        "d_care": 2
+        "d_care": 1
        },
        "flag": "crab_leg"
       }
@@ -6486,7 +6486,7 @@
     {
      "if": {
       "varMin": {
-       "g_care": 60
+       "g_care": 80
       }
      },
      "effects": {
@@ -6498,7 +6498,7 @@
     {
      "if": {
       "varMin": {
-       "g_care": 35
+       "g_care": 50
       }
      },
      "effects": {
@@ -6665,10 +6665,10 @@
     {
      "if": {
       "varMin": {
-       "d_fight": 5,
-       "d_safe": 5,
-       "d_care": 5,
-       "d_secret": 5
+       "d_fight": 9,
+       "d_safe": 9,
+       "d_care": 9,
+       "d_secret": 9
       }
      },
      "effects": {
@@ -6680,12 +6680,12 @@
       "all": [
        {
         "varMin": {
-         "d_fight": 7
+         "d_fight": 14
         }
        },
        {
         "varMax": {
-         "d_safe": 4
+         "d_safe": 8
         }
        }
       ]
@@ -6699,12 +6699,12 @@
       "all": [
        {
         "varMin": {
-         "d_care": 7
+         "d_care": 14
         }
        },
        {
         "varMax": {
-         "d_fight": 4
+         "d_fight": 7
         }
        }
       ]
@@ -6716,7 +6716,7 @@
     {
      "if": {
       "varMin": {
-       "d_safe": 7
+       "d_safe": 14
       }
      },
      "effects": {
@@ -6726,7 +6726,7 @@
     {
      "if": {
       "varMin": {
-       "d_secret": 7
+       "d_secret": 14
       }
      },
      "effects": {
@@ -6741,7 +6741,7 @@
        },
        {
         "varMin": {
-         "d_safe": 7
+         "d_safe": 14
         }
        }
       ]
@@ -6760,7 +6760,7 @@
        },
        {
         "varMax": {
-         "d_safe": 3
+         "d_safe": 7
         }
        }
       ]
@@ -6779,10 +6779,10 @@
        },
        {
         "varMin": {
-         "d_fight": 5,
-         "d_safe": 5,
-         "d_care": 5,
-         "d_secret": 5
+         "d_fight": 9,
+         "d_safe": 9,
+         "d_care": 9,
+         "d_secret": 9
         }
        }
       ]
@@ -6798,7 +6798,7 @@
     {
      "if": {
       "varMin": {
-       "d_fight": 7
+       "d_fight": 14
       }
      },
      "text": "‘몬스터 처리’ 별 다섯. 해설자가 이쪽 이름을 세 번 틀리지 않고 읽는다.",
@@ -6809,12 +6809,12 @@
       "all": [
        {
         "varMin": {
-         "d_fight": 4
+         "d_fight": 8
         }
        },
        {
         "varMax": {
-         "d_fight": 6
+         "d_fight": 13
         }
        }
       ]
@@ -6825,7 +6825,7 @@
     {
      "if": {
       "varMax": {
-       "d_fight": 3
+       "d_fight": 7
       }
      },
      "text": "‘몬스터 처리’ 별 셋. ‘한국은 구경하러 갔느냐’는 댓글이 맨 위에 있다.",
@@ -6834,7 +6834,7 @@
     {
      "if": {
       "varMin": {
-       "d_safe": 7
+       "d_safe": 14
       }
      },
      "text": "‘피해 최소화’ 별 다섯. 다친 시민 0명. 쏟아진 컵라면 0개.",
@@ -6845,12 +6845,12 @@
       "all": [
        {
         "varMin": {
-         "d_safe": 4
+         "d_safe": 8
         }
        },
        {
         "varMax": {
-         "d_safe": 6
+         "d_safe": 13
         }
        }
       ]
@@ -6861,7 +6861,7 @@
     {
      "if": {
       "varMax": {
-       "d_safe": 3
+       "d_safe": 7
       }
      },
      "text": "‘피해 최소화’ 별 둘. 강둑이 두 번 흔들렸고 컵라면 삼백 개가 엎어졌다. 데인 사람이 다섯.",
@@ -6870,7 +6870,7 @@
     {
      "if": {
       "varMin": {
-       "d_care": 7
+       "d_care": 14
       }
      },
      "text": "‘동료 배려’ 별 다섯. 구명줄을 묶는 장면과 게딱지 위의 붕대 이야기가 벌써 만화가 되었다.",
@@ -6881,12 +6881,12 @@
       "all": [
        {
         "varMin": {
-         "d_care": 4
+         "d_care": 8
         }
        },
        {
         "varMax": {
-         "d_care": 6
+         "d_care": 13
         }
        }
       ]
@@ -6897,7 +6897,7 @@
     {
      "if": {
       "varMax": {
-       "d_care": 3
+       "d_care": 7
       }
      },
      "text": "‘동료 배려’ 별 둘. ‘손님 대접이 이래서야’라는 사설이 두 나라에서 동시에 나왔다.",
@@ -6906,7 +6906,7 @@
     {
      "if": {
       "varMin": {
-       "d_secret": 7
+       "d_secret": 14
       }
      },
      "text": "네 번째 칸은 화면에 없다. 두 사람만 안다. 가득 찼다.",
@@ -6915,7 +6915,7 @@
     {
      "if": {
       "varMax": {
-       "d_secret": 3
+       "d_secret": 7
       }
      },
      "text": "네 번째 칸은 화면에 없다. 두 사람만 안다. 거의 비어 있다. 저 천막 안에 아직 묻지 않은 것이 많다.",

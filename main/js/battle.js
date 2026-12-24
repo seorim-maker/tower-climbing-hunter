@@ -356,6 +356,9 @@ export class Battle {
     const s = this.host.s;
     const roles = ['host', 'guest'].filter((r) => s.players[r].hp > 0 && !s.players[r].dead);
     const pvp = Boolean(bossDef.pvp);
+    // 본 게임: 이겨도 져도 이야기가 이어지는 싸움에서는 죽지 않고 쓰러진다 (남은 사람이 싸우는 것을 끝까지 본다)
+    const node = this.host.node(s.battleNode);
+    this.rescue = !pvp && Boolean(node?.revive || node?.lose);
     const units = [];
     for (const r of roles) units.push(this.makePlayerUnit(r, pvp));
     if (pvp) { units[0].zone = 1; if (units[1]) units[1].zone = 2; }
@@ -1279,7 +1282,10 @@ export class Battle {
       t.down = true;
       this.line(b.pvp ? `${t.name}이(가) 쓰러져 정신을 잃었다.` : (this.def.downText ? this.def.downText.replaceAll('{name}', t.name) : `${t.name}이(가) 쓰러졌다. 결계가 마지막 일격을 막는다.`));
     } else if (t.kind === 'player') {
-      if (this.host.s.test) {
+      if (this.rescue) {
+        t.down = true;
+        this.line(`${t.name}이(가) 쓰러졌다. 숨은 붙어 있다.`);
+      } else if (this.host.s.test) {
         t.down = true; // 시험 전투: 실제로 죽지는 않는다
         this.line(`${t.name}이(가) 숨을 거뒀다. (시험 전투라 실제로 죽지는 않는다)`);
       } else {
