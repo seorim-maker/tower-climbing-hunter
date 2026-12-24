@@ -271,6 +271,7 @@ export class Battle {
       if (b.burst[i] && !g.repeat) return; // repeat: 눈금이 다시 차면 또 터진다
       const v = this.gaugeOf(g.id);
       if (v == null || (g.min != null && v < g.min) || (g.max != null && v > g.max)) return;
+      if ((g.fx?.veil || 0) < 0 && (b.broken > 0 || (this.def.layers && b.layers <= 0))) return; // 이미 벗겨진 장막은 또 터뜨릴 수 없다. 다시 덮일 때까지 눈금을 쥐고 기다린다
       b.burst[i] = true;
       const boss = this.unit('boss');
       const fx = g.fx || {};
@@ -413,6 +414,7 @@ export class Battle {
       used: {}, cardDefs: pvp ? [] : cardsOf(bossDef),
       survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
       immortal: Boolean(bossDef.immortal),
+      layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
       // 20차: 전투 게이지 (대피율·안전도·여론·정체 은폐도 등), 라운드마다 바뀌는 법칙
@@ -445,7 +447,7 @@ export class Battle {
       this.mark('대련: 서로의 선언은 보이지 않는다 (은밀 선언).');
     } else {
       if (bossDef.intro) { for (const t of [].concat(bossDef.intro)) this.desc(t); this.narrate(bossDef.intro); }
-      this.mark(`${bossDef.name}의 장막 ${veil}칸. 장막이 남아 있으면 받는 피해가 절반이다. 장막을 다 깎으면 BREAK.`);
+      this.mark(`${bossDef.name}의 장막 ${veil}칸${bossDef.layers ? ` × ${bossDef.layers}겹` : ''}. 장막이 남아 있으면 받는 피해가 ${bossDef.veilCut ? `${Math.round(bossDef.veilCut * 100)}%로 준다` : '절반이다'}. 장막을 다 깎으면 BREAK.${bossDef.layers ? ' 겹을 다 벗기면 다시 덮이지 않는다.' : ''}`);
       if (s.battle.erosion) this.mark('이 적은 정신을 갉아먹는다. 침식이 쌓이면 헛것이 보이고, 가득 차면 공황에 빠질 수 있다.');
     }
     this.line(`── 라운드 1 ──`);
@@ -603,7 +605,7 @@ export class Battle {
       const foes = b.units.filter((x) => x.kind === 'minion' && !x.dead);
       if (fx.sweep) for (const m of foes) { const d = this.damage(m, fx.sweep); this.line(`→ ${m.name}에게 ${d} 피해.`); }
       if (fx.pin && foes.length) { foes[0].status.stun = 1; this.line(`→ ${foes[0].name}은(는) 이번 라운드에 움직이지 못한다.`); }
-      if (fx.dmg && !boss.dead) { const d = this.damage(boss, b.veil > 0 && b.broken <= 0 ? fx.dmg / 2 : fx.dmg * (b.broken > 0 ? 2 : 1)); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
+      if (fx.dmg && !boss.dead) { const d = this.damage(boss, b.veil > 0 && b.broken <= 0 ? fx.dmg * (this.def.veilCut ?? 0.5) : fx.dmg * (b.broken > 0 ? 2 : 1)); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
       if (fx.veil && !boss.dead) this.cutVeil(fx.veil, null);
       if (fx.weaken && !boss.dead) { boss.status.weak = Math.max(boss.status.weak || 0, 1); this.line(`→ ${this.nm(boss)}의 공격이 무뎌진다 (이번 라운드 명중 -3, 피해 절반).`); }
       if (fx.expose && !boss.dead) { boss.status.mark = Math.max(boss.status.mark || 0, 2); this.line(`→ ${this.nm(boss)}의 약점이 드러났다. 다음 라운드까지 명중 +4, 피해 1.5배.`); }
@@ -1188,7 +1190,7 @@ export class Battle {
     const crit = r.res === 'crit' ? 1.5 : 1;
     const isBoss = t.kind === 'boss';
     const pierce = ignoreVeil || o.pierce || bonus.pierce;
-    const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? 0.5 : 1)) : 1;
+    const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? this.def.veilCut ?? 0.5 : 1)) : 1; // veilCut: 장막이 있는 동안 받는 피해 비율 (기본 절반)
     const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
     const lf = this.lawFx();
     const lawF = (u.darkCore && lf.darkDmg ? lf.darkDmg : 1) * (lf.spot ? (u.charId === lf.spot ? 1.3 : 0.6) : 1);
@@ -1196,7 +1198,7 @@ export class Battle {
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
     const held = isBoss && dealt < dmg && b.phaseHold != null;
-    const tags = [r.res === 'crit' ? '대성공!' : '', veilF === 0.5 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
+    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
     if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     this.checkDown(t);
@@ -1214,6 +1216,7 @@ export class Battle {
     const b = this.b;
     t.hp = 0; t.dead = true; t.seen = true;
     this.pop(t, '허상!', 'ko');
+    this.gauge('decoy'); // 본 게임: 가짜를 깨면 움직이는 눈금
     for (const x of [].concat(this.def.decoyText || `${t.label || t.name}은(는) 허상이었다. 깨지는 순간 균열이 되튄다!`)) this.desc(x.replaceAll('{name}', t.label || t.name).replaceAll('{who}', u.name));
     const back = Math.max(1, Math.round(u.maxHp * (this.def.decoyBack ?? 0.12)));
     this.damage(u, back, true);
@@ -1237,7 +1240,13 @@ export class Battle {
     if (b.intent) b.intent = { ...b.intent, canceled: true };
     this.pop(boss, 'BREAK!', 'crit');
     this.mark(`BREAK! ${this.nm(boss)}의 장막이 무너졌다. 예고가 취소되고, 다음 라운드까지 아무것도 하지 못하며 받는 피해 2배.`);
-    this.narrate(this.def.breakText || `${this.nm(boss)}의 장막이 찢어진다!`);
+    const bt = this.def.breakText;
+    if (this.def.layers) {
+      const n = this.def.layers - b.layers; // 몇 번째 겹인가 (0부터)
+      b.layers = Math.max(0, b.layers - 1);
+      this.mark(b.layers ? `한 겹이 벗겨졌다. 남은 장막 ${b.layers}겹.` : '마지막 겹이 벗겨졌다. 이제 장막이 다시 덮이지 않는다.');
+      this.narrate((Array.isArray(bt) ? bt[Math.min(n, bt.length - 1)] : bt) || `${this.nm(boss)}의 장막이 한 겹 벗겨진다!`);
+    } else this.narrate(bt || `${this.nm(boss)}의 장막이 찢어진다!`);
   }
 
   // 실제로 들어간 피해
@@ -2122,8 +2131,8 @@ export class Battle {
     if (b.broken > 0) {
       b.broken -= 1;
       if (b.broken === 0) {
-        b.veil = b.veilMax;
-        this.mark(`${this.nm(boss)}의 장막이 다시 덮인다. 장막 ${b.veil}칸.`);
+        if (this.def.layers && b.layers <= 0) { b.veilMax = 0; b.veil = 0; }
+        else { b.veil = b.veilMax; this.mark(`${this.nm(boss)}의 장막이 다시 덮인다. 장막 ${b.veil}칸${b.layers ? ` (남은 ${b.layers}겹)` : ''}.`); }
       }
     }
     if (b.feastRes > 0) b.feastRes -= 1;
@@ -2194,7 +2203,7 @@ export class Battle {
       if (ph.def) boss.dc += ph.def;
       if (ph.range) boss.range = rangeZ(ph.range);
       if (ph.veil != null) { b.veilMax = ph.veil; b.veil = ph.veil; }
-      else if (b.broken <= 0) { b.veil = b.veilMax; this.line(`→ 장막이 다시 ${b.veil}칸으로.`); }
+      else if (b.broken <= 0 && b.veilMax > 0) { b.veil = b.veilMax; this.line(`→ 장막이 다시 ${b.veil}칸으로.`); }
     });
   }
 

@@ -1408,7 +1408,7 @@ function battleView(s, me, ch, act) {
   const redraw = () => ui.rerender?.();
 
   // ----- 위쪽: 보스 · 장막 · 예고 -----
-  const veilPips = boss && !b.pvp ? el('span', { class: 'veil-pips', title: '장막' }, '장막 ', ...Array.from({ length: b.veilMax }, (_, i) => el('i', { class: i < b.veil ? 'on' : '' })), b.broken > 0 ? el('b', { class: 'break-tag' }, 'BREAK') : null) : null;
+  const veilPips = boss && !b.pvp ? el('span', { class: 'veil-pips', title: '장막' }, b.layers ? `장막 ${b.layers}겹 ` : '장막 ', ...Array.from({ length: b.veilMax }, (_, i) => el('i', { class: i < b.veil ? 'on' : '' })), b.broken > 0 ? el('b', { class: 'break-tag' }, 'BREAK') : null) : null;
   const head = [
     el('div', { class: 'scene-head' }, el('h2', {}, b.name), el('span', { class: 'kind joint' }, b.pvp ? '대련' : '공통'), el('span', { class: 'hint', style: 'margin-left:auto' }, `라운드 ${b.round}${b.survive ? ` · ${b.surviveLabel || '버티기'} ${Math.min(b.round, b.survive)}/${b.survive}` : ''}`)),
     boss ? el('div', { class: 'boss-bar' }, bar(bossShown ? boss.hp : boss.maxHp, boss.maxHp, 'boss', bossShown

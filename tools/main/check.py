@@ -69,6 +69,7 @@ def cond(c, where):
 
 COND_KEYS = ('if', 'autoIf', 'unless', 'see')
 SKIP = ('specialIf',)
+STATS = {'str', 'agi', 'mind', 'sense', 'int', 'cook', 'luck', 'insight', 'trace', 'doc'}   # rules.js STAT_NAMES
 
 
 def walk(x, where):
@@ -90,6 +91,9 @@ def walk(x, where):
         for it in lst(x.get(key)):
             if isinstance(it, str) and it not in items and 'price' not in x:
                 errors.append(f'{where}: 물건 없음 {it}')
+    for st in lst(x.get('stat')):
+        if isinstance(st, str) and st not in STATS:
+            errors.append(f'{where}: 없는 능력치 {st}')
     for key in ('add', 'set', 'addBoth'):
         if isinstance(x.get(key), dict):
             set_vars.update(x[key])
