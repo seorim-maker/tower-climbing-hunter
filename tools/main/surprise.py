@@ -2,7 +2,7 @@
 하루에 한 번, 같은 돌발은 한 번만 (daily.js surpriseFor). 기획서 12 대백과의 짧은 사건들을 옮기고,
 나라 사이의 눈치와 체면(서명 부스, 전달식, 탑 없는 나라의 바이어)을 길거리에서 마주치게 했다.
 선택지는 행동·의도만. 결과는 일어난 일과 다른 사람의 반응만. 밝혀지지 않은 진실은 흘리지 않는다."""
-from h import ch, memo, IS_T, IS_H
+from h import ch, memo, extras, IS_T, IS_H
 
 ALL = ["h1", "h1b", "h2", "h3a", "h3b", "h3c", "h4"]
 EARLY = ["h1", "h1b", "h2"]
@@ -620,6 +620,15 @@ HANRYEONG = [
 
 
 SURPRISES = BOTH + TAEHA + HANRYEONG
+# 철을 타지 않는 것들은 6챕터 뒤의 서울 허브(xN.py의 SEOUL_HUBS)에서도 아직 못 본 만큼 이어서 나온다
+ANYTIME = ("sv_pigeon sv_goblin sv_rainbow sv_mille sv_punch sv_dogs sv_ambulance sv_lift sv_scout sv_bbq sv_nap sv_chicken sv_classmate sv_face "
+           "sv_banchan sv_fitness sv_carry sv_vending sv_gate sv_lucky sv_tag sv_tourist sv_vote sv_papa sv_sugar sv_wrongbox sv_fake sv_gondola sv_baduk sv_taxi").split()
+for hubs in extras('SEOUL_HUBS'):
+    for s in SURPRISES:
+        if s["id"] in ANYTIME:
+            s["hubs"] = [*s["hubs"], *hubs]
+for f in extras('surprises'):
+    SURPRISES = SURPRISES + f(sv, o)
 
 if __name__ == '__main__':
     for who, cond in (('강태하', IS_H), ('신한령', IS_T)):

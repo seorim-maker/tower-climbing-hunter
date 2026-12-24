@@ -191,10 +191,34 @@ for k, b in bosses.items():
         warns.append(f'보스 그림 없음 {b.get("img", k)}')
 
 # ---- 일상 활동이 아는 곳에 붙어 있나
-spots = set(common['map']['spots']) | {'home', 'partnerHome'}
+spots = {'seoul': set(common['map']['spots']) | {'home', 'partnerHome'}}
+for m, v in (common.get('maps') or {}).items():
+    spots[m] = set(v['spots']) | {'home', 'partnerHome'}
+    for sp in v['spots'].values():
+        if sp.get('bg'):
+            arts.setdefault(os.path.basename(sp['bg']), f'map {m}')
+    for who, h in v.get('homes', {}).items():
+        if h not in v['spots']:
+            errors.append(f'지도 {m}: {who}의 숙소 {h}이(가) 없음')
 for op in common['daily']['options']:
-    if op.get('spot') and op['spot'] not in spots:
-        errors.append(f'일상 {op["id"]}: 지도에 없는 곳 {op["spot"]}')
+    for m in op.get('maps') or ['seoul']:
+        if m not in spots:
+            errors.append(f'일상 {op["id"]}: 없는 지도 {m}')
+        elif op.get('spot') and op['spot'] not in spots[m]:
+            errors.append(f'일상 {op["id"]}: 지도({m})에 없는 곳 {op["spot"]}')
+for k, n in nodes.items():
+    if n.get('type') == 'hub':
+        if n.get('map') and n['map'] not in spots:
+            errors.append(f'{k}: 없는 지도 {n["map"]}')
+        for op in n.get('extra') or []:
+            if op.get('spot') and op['spot'] not in spots.get(n.get('map') or 'seoul', set()):
+                errors.append(f'{k} extra {op["id"]}: 지도에 없는 곳 {op["spot"]}')
+        for kind in ('main', 'world', 'life', 'sns'):
+            have = sum(1 for x in news['items'] if x['kind'] == kind and k in x['hubs'])
+            if have < 2:
+                warns.append(f'{k}: {kind} 기사가 {have}개뿐')
+        if not any(k in s.get('hubs', []) for s in common['daily'].get('surprises', [])):
+            warns.append(f'{k}: 돌발이 없음')
 hubs = {k for k, n in nodes.items() if n.get('type') == 'hub'}
 later = sorted({h for s in common['daily'].get('surprises', []) for h in s.get('hubs', []) if h not in hubs})
 if later:

@@ -88,7 +88,7 @@ options = [
      "desc": "다음 날 아침까지 푹 잔다. 체력과 MP가 모두 돌아오고, 컨디션이 나쁘면 나아질 수 있다.", "narr": "{me}은(는) 잠자리에 들었다.",
      "scenes": [
          {"if": IS_T, "lines": ["알람을 다섯 개 맞춘다. 2분 간격. 그래도 첫 번째에 일어나는 날은 드물다.", "머리가 베개에 닿는다. 골목 가로등이 커튼에 노란 줄을 긋는다. 거기까지다."]},
-         {"if": IS_T, "lines": ["창문을 반 뼘 열어 둔다. 3월 밤공기가 발끝에 닿는다. 멀리서 막차가 지나간다."]},
+         {"if": IS_T, "lines": ["창문을 반 뼘 열어 둔다. 밤공기가 발끝에 닿는다. 멀리서 막차가 지나간다."]},
          {"if": IS_H, "lines": ["새벽 네 시. 노트북 세 대가 꺼지고 한 대가 남는다. 뉴욕 장이 끝날 시간이다.", "마지막 화면이 꺼지면 방이 조용해진다. 두 시간이면 충분하다. 나머지 시간은 아침이 오는 걸 구경하면 된다."]},
          {"if": IS_H, "lines": ["침대맡에 사탕 접시. 조명이 저절로 어두워진다. 커튼은 일부러 닫지 않는다. 탑의 흰빛이 바닥에 길게 눕는다."]},
          {"when": "rain", "lines": ["빗소리. 일정하고, 낮고, 끝이 없다."]},
@@ -542,7 +542,7 @@ together = [
                   ["공포 영화. 문이 삐걱 열린다. 귀신이 나온다. 진짜 게이트를 본 사람들에게는 귀신의 걸음이 조금 느리다.", "(두 사람이 대화로 이어 간다.)"]],
      "fx": {"rest": True, "food": 8, "add": {"bond": 1}}},
     {"id": "t_walk", "label": "바람을 쐬러 나간다", "hours": 2, "desc": "집 앞에서 강변까지.",
-     "lines": ["골목 끝에서 강바람이 먼저 온다. 3월 바람은 아직 끝이 차다.", "가로등 사이로 둘의 그림자가 길어졌다 짧아진다. 강 건너 흰 탑이 걸음마다 조금씩 옆으로 비킨다.", "(무슨 이야기를 할지는 두 사람이 대화로 정한다.)"],
+     "lines": ["골목 끝에서 강바람이 먼저 온다.", "가로등 사이로 둘의 그림자가 길어졌다 짧아진다. 강 건너 흰 탑이 걸음마다 조금씩 옆으로 비킨다.", "(무슨 이야기를 할지는 두 사람이 대화로 정한다.)"],
      "fx": {"rest": True, "hp": 4, "add": {"bond": 1}}},
     {"id": "t_board", "label": "보드게임을 한판 한다", "hours": 2, "desc": "두 시간. 진 사람이 설거지다.",
      "variants": [["상자에서 게임판을 꺼낸다. 도시를 사고 통행료를 받는 게임. 칸 하나가 ‘서울 탑 앞’인데 제일 비싸다.", "두 시간 뒤, 돈이 한쪽으로만 흐르고 있다. (어느 쪽인지, 봐줄지 말지는 두 사람이 정한다.)"],
@@ -569,8 +569,21 @@ review = [
 
 from daily_npc import TALK_OPTIONS  # noqa: E402
 from daily_ev import EVENTS  # noqa: E402
+from daily_ev import ev, op as ev_op  # noqa: E402
+from h import extras  # noqa: E402
 options.extend(TALK_OPTIONS)
 options.extend(EVENTS)
+# 6챕터부터는 xN.py가 더한다: 새 활동(OPTIONS), 오늘만(events), 있던 활동의 새 장면(SCENES), 단서 맞춰 보기(REVIEW)
+for f in extras('events'):
+    options.extend(f(ev, ev_op))
+for x in extras('OPTIONS'):
+    options.extend(x)
+for x in extras('SCENES'):
+    for oid, scenes in x.items():
+        o = next(o for o in options if o["id"] == oid)
+        o["scenes"] = [*scenes, *(o.get("scenes") or [])]
+for x in extras('REVIEW'):
+    review.extend(x)
 
 daily = {
     "options": options,

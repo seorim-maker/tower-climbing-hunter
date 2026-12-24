@@ -3,7 +3,7 @@
 기획서 13의 금기: 종이 조각의 뜻, 비밀 조직, 강태하의 능력, 범인, 앞으로 올 재난의 확정 예고는 쓰지 않는다. 소문까지만."""
 import json
 import os
-from h import DATA, IS_T, IS_H
+from h import DATA, IS_T, IS_H, extras
 
 ITEMS = []
 
@@ -538,6 +538,16 @@ WORLD = [
         {"line": "스물여섯 나라가 조의를 보냈다. 일본은 서쪽 항구 네 곳을 말없이 비웠다.", "if": C5},
         {"line": "서울산 안정제 수출 할당이 조금 늘었다. 병원들이 먼저 줄을 섰다.", "if": {"flag": "quotaHelp"}}]},
 ]
+
+# 6챕터부터는 xN.py가 자기 허브의 기사와 세계판 줄을 더한다 (같은 도시는 조건이 맞는 마지막 줄이 보인다)
+def add_world(name, r):
+    next(w for w in WORLD if w["name"] == name)["rows"].append(r)
+
+
+for f in extras('news'):
+    f(N, M, W, L, S, no, yes)
+for f in extras('world'):
+    f(add_world, row)
 
 if __name__ == '__main__':
     ids = [x["id"] for x in ITEMS]

@@ -1466,8 +1466,10 @@ function battleView(s, me, ch, act) {
       tokenIcon(u, s), el('span', { class: 'zu-name' }, nm(u)), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, u.over) : null);
   };
   const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
-  const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
-    el('div', { class: 'zone-name' }, zn),
+  const sink = b.law && !b.lawCut ? b.law.fx?.sink : null;
+  const wet = (z) => Boolean(sink) && !(sink.dry || []).includes(z);
+  const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
+    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
 
   // ----- 아래: 선언 / 개입 / 결과 -----

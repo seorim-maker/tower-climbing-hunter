@@ -355,7 +355,7 @@ function mapView(s, me, ch, node, act) {
   const pick = (id, cat) => { dui.spot = id; if (cat && cat !== 'story') dui.cat = cat; dui.rerender?.(); };
 
   const canvas = el('div', { class: 'map-canvas' });
-  canvas.innerHTML = MAP_SVGS[node.map] || MAP_SVG;
+  canvas.innerHTML = MAP_SVGS[node.map] || ch.maps?.[node.map]?.svg || MAP_SVG;
   const pos = (x, y) => `left:${x}%;top:${(y / 62) * 100}%`;
   // 지도 가장자리 핀은 이름표가 안쪽으로 펼쳐지게 (잘리지 않게)
   const edge = (x) => (x < 22 ? ' edge-l' : x > 78 ? ' edge-r' : '');

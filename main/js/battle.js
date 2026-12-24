@@ -2088,6 +2088,20 @@ export class Battle {
         this.mark(this.def.twinRegen || `한쪽 코어만 부서졌다. 맞은편 거울에서 물결이 건너와 다시 붙는다. (${dead.map((o) => o.name).join(', ')} HP 절반으로 재생)`);
       }
     }
+    // 본 게임: 물때·붉은 구역. law.fx.sink = { dry: [안전한 칸], pct(최대 체력 비율), hit: 다칠 때 글, safe: 다 피했을 때 글 }
+    const sink = this.lawFx().sink;
+    if (sink) {
+      const wet = this.livingPlayers().filter((u) => !(sink.dry || []).includes(u.zone));
+      if (wet.length && sink.hit) this.desc(sink.hit);
+      for (const u of wet) {
+        const d = this.damage(u, Math.max(1, Math.round(u.maxHp * (sink.pct ?? 0.08))), true, true);
+        this.line(`→ ${u.name}: ${b.law.name} ${d} 피해. HP ${u.hp}/${u.maxHp}`);
+        this.checkDown(u);
+      }
+      if (!wet.length && sink.safe) this.desc(sink.safe);
+      this.gauge(wet.length ? 'sink:wet' : 'sink:dry');
+      if (this.isOver()) return this.endNow();
+    }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
     for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');
@@ -2235,6 +2249,10 @@ export class Battle {
     for (const f of this.def.gaugeFlags || []) {
       const v = this.gaugeOf(f.id);
       if (v == null) continue;
+      // over: 다른 눈금보다 by만큼 넘게 앞설 때 / near: 다른 눈금과 by 안쪽으로 비슷할 때
+      const w = f.over || f.near ? this.gaugeOf(f.over || f.near) : null;
+      if (f.over && (w == null || v - w <= (f.by ?? 0))) continue;
+      if (f.near && (w == null || Math.abs(v - w) > (f.by ?? 0))) continue;
       if ((f.min == null || v >= f.min) && (f.max == null || v <= f.max)) this.host.s.flags[f.flag] = true;
     }
     b.step = 'over';

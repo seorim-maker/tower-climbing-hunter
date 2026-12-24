@@ -13,12 +13,35 @@ PB = '---'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 DATA = os.path.join(ROOT, 'main', 'data')
 IS_T, IS_H = {"char": "taeha"}, {"char": "hanryeong"}
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def made():
+    """만들어 둔 챕터 번호 (cN.py가 있는 것)"""
+    return [i for i in range(1, 33) if os.path.exists(os.path.join(HERE, f'c{i}.py'))]
+
+
+def extras(name):
+    """xN.py(챕터 N이 일상에 더하는 것: 기사·돌발·지도·활동)에서 name을 챕터 순서대로 꺼낸다"""
+    import importlib
+    out = []
+    for i in range(1, 33):
+        if os.path.exists(os.path.join(HERE, f'x{i}.py')):
+            v = getattr(importlib.import_module(f'x{i}'), name, None)
+            if v is not None:
+                out.append(v)
+    return out
+
 
 # 브금 이름 (파일이 오기 전에는 main/js/bgm.js가 비슷한 연주로 대신한다)
 B_SPRING, B_NIGHT, B_RUSH, B_RANK, B_SMILE, B_MARGIN = ("bgm_45_spring_seoul", "bgm_46_seoul_night_lights", "bgm_47_gate_rush",
                                                          "bgm_48_rank_break", "bgm_49_smiling_calamity", "bgm_50_margin_notes")
 B_BLANK, B_HAND, B_STORY, B_CURTAIN, B_QUIET = ("bgm_51_blank_page", "bgm_52_handshake", "bgm_53_storybook_city",
                                                 "bgm_54_curtain_call", "bgm_55_quiet_evidence")
+B_FOG, B_NEON, B_HARBOUR, B_RED, B_RAIL, B_UNSENT = ("bgm_56_fog_sea", "bgm_57_neon_river", "bgm_58_harbour_sun",
+                                                     "bgm_59_red_border", "bgm_60_winter_rail", "bgm_61_unsent_words")
+B_ISLE, B_TEA, B_BANNERS, B_LULLABY, B_LASTPAGE = ("bgm_62_fog_island", "bgm_63_perfect_tea", "bgm_64_seven_banners",
+                                                   "bgm_65_lullaby_village", "bgm_66_last_page")
 B_TITLE, B_END = "bgm_67_main_title", "bgm_68_main_ending"
 B_STOREFRONT, B_FORGE, B_AUCTION, B_PURSUIT, B_TABLE = ("bgm_26_maneria_store", "bgm_27_forge_workshop", "bgm_28_pandora_auction",
                                                          "bgm_36_night_pursuit", "bgm_38_quiet_table")
@@ -194,6 +217,45 @@ class Chapter:
         return self._put(nid, n, nxt, kw)
 
 
+def away(map_id, rest_t, rest_h, sleep_t, sleep_h, wake=None):
+    """서울 밖 지도(허브 map)의 숙소 활동: 쉬기·자기·단서 맞추기·상대 방 두드리기. 장면 글은 챕터가 준다 (각각 [{lines, when?, if?}…])"""
+    m = [map_id]
+    rest = {"group": "home", "spot": "home", "maps": m, "label": "숙소에서 쉰다", "hours": 3, "desc": "세 시간. 체력과 MP가 절반쯤 돌아온다.",
+            "narr": "{me}은(는) 숙소에서 쉬었다.", "scenesDone": ["커튼을 치면 어느 나라 방이든 비슷해진다. 별일 없는 몇 시간이 지나간다."]}
+    return [
+        {"id": f"{map_id}_rest_t", "if": IS_T, **rest, "scenes": rest_t, "results": {"success": ch(["몸이 한결 풀린다."], rest=True)}},
+        {"id": f"{map_id}_rest_h", "if": IS_H, **rest, "scenes": rest_h, "results": {"success": ch(["몸이 한결 가볍다."], rest=True)}},
+        {"id": f"{map_id}_sleep", "group": "home", "spot": "home", "maps": m, "label": "잠자리에 든다", "sleep": 8, "open": [18, 6],
+         "desc": "다음 날 아침까지 푹 잔다. 체력과 MP가 모두 돌아오고, 컨디션이 나쁘면 나아질 수 있다.", "narr": "{me}은(는) 잠자리에 들었다.",
+         "scenes": [dict(x, **{"if": IS_T}) for x in sleep_t] + [dict(x, **{"if": IS_H}) for x in sleep_h],
+         "results": {"success": ch(wake or ["아침. 몸이 가볍다."], healFull=True)}},
+        {"id": f"{map_id}_review", "group": "home", "spot": "home", "maps": m, "label": "모은 단서를 펼쳐 놓고 맞춰 본다", "hours": 1, "review": True, "stat": "int", "dc": 14,
+         "desc": "한 시간. 메모와 물건을 늘어놓고 이어지는 것이 있는지 본다. 이어지면 새 메모가 남는다.", "narr": "{me}은(는) 모은 것들을 펼쳐 놓았다.",
+         "scenes": [{"lines": ["숙소 침대 위에 메모를 펼친다. 호텔 메모지가 모자라서 영수증 뒷면까지 쓴다."]}],
+         "results": {"success": ch(["정리한 것을 다시 접어 둔다. 머릿속이 조금 가지런하다."], mp=3), "fail": ch(["한참 들여다봤다. 눈이 먼저 지친다."])}},
+        {"id": f"{map_id}_visit", "group": "home", "spot": "partnerHome", "maps": m, "label": "{partner}의 방문을 두드린다", "invite": "visit",
+         "desc": "연락 없이 찾아가 문을 두드린다. 문을 열어 줄지는 {partner}이(가) 정한다.", "narr": "{me}은(는) {partner}의 방문 앞에 섰다."},
+    ]
+
+
+def link_next(name, data):
+    """cN_end 장면을 다음에 만들어 둔 챕터의 첫 장면(cM_01)에 잇는다. 다음 챕터가 아직 없으면 거기서 잠시 멈추는 끝이 된다.
+    챕터를 새로 만들면 앞 챕터를 고치지 않아도 이어진다"""
+    m = re.fullmatch(r'c(\d+)', name)
+    last = data.get('nodes', {}).get(f'{name}_end') if m else None
+    if not last:
+        return
+    after = [i for i in made() if i > int(m[1])]
+    if after:
+        for k in ('end', 'endNote'):
+            last.pop(k, None)
+        last['next'] = f'c{after[0]}_01'
+    else:
+        last.pop('next', None)
+        last.setdefault('end', f"{m[1]}챕터 「{data.get('title', '')}」")
+        last.setdefault('endNote', '지금은 여기까지 만들었습니다. 다음 챕터가 나오면 이 자리에서 그대로 이어집니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수도 있어요.')
+
+
 def split_views(data):
     """한 묘사에 문단(빈 줄)이 여럿이면 문단마다 따로 넣는다"""
     for n in data.get('nodes', {}).values():
@@ -210,6 +272,7 @@ def split_views(data):
 
 
 def dump(name, data):
+    link_next(name, data)
     split_views(data)
     os.makedirs(DATA, exist_ok=True)
     path = os.path.join(DATA, name + '.json')

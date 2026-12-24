@@ -3,11 +3,9 @@ python3 campaign.py [c1,c2,...] (안 주면 만들어 둔 챕터 전부)"""
 import json
 import os
 import sys
-from h import DATA
+from h import DATA, made
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-made = [f'c{i}' for i in range(1, 33) if os.path.exists(os.path.join(HERE, f'c{i}.py'))]
-CH = sys.argv[1].split(',') if len(sys.argv) > 1 else made
+CH = sys.argv[1].split(',') if len(sys.argv) > 1 else [f'c{i}' for i in made()]
 camp = {
     "id": "main1",
     "title": "백층의 서약",
