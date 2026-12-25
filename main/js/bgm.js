@@ -56,12 +56,10 @@ const MOODS = {
 
 // 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
 // 음원은 데모와 같은 폴더(../bgm)를 같이 쓴다. 새 곡이 오면 그 이름으로 파일만 넣으면 된다
-const BGM_FALLBACK = {
-  bgm_68_main_ending: 'bgm_34_after_rain_hangang',
-};
+const BGM_FALLBACK = {};
 const BGM_MISSING = new Set();
 // wav가 아닌 곡 (긴 가사 곡은 스테레오 mp3가 더 작고 좋다)
-const BGM_EXT = { bgm_67_main_title: 'mp3' };
+const BGM_EXT = { bgm_67_main_title: 'mp3', bgm_68_main_ending: 'mp3' };
 
 class Bgm {
   constructor() {
