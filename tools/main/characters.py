@@ -17,7 +17,7 @@ world = [
 taeha = {
     "id": "taeha", "name": "강태하", "age": 26, "grade": "A", "position": "supporter", "skillType": "attune",
     "abilityName": "이종 마력 동조 및 조율", "skillName": "행간 파고들기",
-    "stats": {"str": 26, "agi": 28, "mind": 31, "sense": 30}, "int": 27,
+    "stats": {"str": 31, "agi": 28, "mind": 36, "sense": 30}, "int": 27,
     "free": {"key": "cook", "name": "요리 (취미)", "value": 32},
     "title": "A급 근접 서브 딜러 겸 서포터 · 특수계 · 대한헌터관리국 현장대응팀",
     "mark": "태", "face": "taeha",

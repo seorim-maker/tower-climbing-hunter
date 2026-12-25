@@ -19,9 +19,9 @@
    "abilityName": "이종 마력 동조 및 조율",
    "skillName": "행간 파고들기",
    "stats": {
-    "str": 26,
+    "str": 31,
     "agi": 28,
-    "mind": 31,
+    "mind": 36,
     "sense": 30
    },
    "int": 27,
