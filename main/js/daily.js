@@ -569,7 +569,7 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       this.journal(o, { k: 'sys', t: `그 시각, 같은 곳에서 ${p.char.name}과(와) 마주쳤다.` });
       this.journalLines(o, theirs);
       if (q.hub) q.hub.meetNote = { label: fillText(opt.label, this.s, o), lines: theirs };
-      this.toast(`${p.char.name}과(와) 우연히 마주쳤다. 대사칸의 ‘말하기’가 서로에게 들린다`, o);
+      this.toast(`${p.char.name}과(와) 우연히 마주쳤다. 대사칸의 ‘대사’가 서로에게 들린다`, o);
       this.roomOpen('meet', [role, o], fillText(opt.label, this.s, role).replace(/에 간다$|을 걷는다$|를 본다$/, ''));
       p.vars.met = (p.vars.met || 0) + 1;
       q.vars.met = (q.vars.met || 0) + 1;

@@ -1594,7 +1594,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_75_two_rhythms",
    "intro": [
     "참게가 두 집게를 치켜든다. 하나는 돛대만 하고, 하나는 그 반이다. 등딱지의 물결이 바깥에서 안으로 켜진다. 하나, 둘, 셋, 넷, 매듭.",
     "새끼 게 떼가 어미의 다리 사이에서 쏟아져 나온다. 한 마리가 솥뚜껑만 하다. 거꾸로 흐르는 물이 전부 이쪽으로 기운다."
@@ -1944,6 +1944,54 @@
     }
    ],
    "specials": [
+    {
+     "id": "spotT",
+     "spot": "물때 맞추기",
+     "cut": "두 강이 같은 숨을 쉰다.",
+     "low": 0.55,
+     "label": "물이 바뀌는 한 박자에 등딱지의 무늬 두 개를 하나로 맞춘다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 9% 피해, 약점 노출 2라운드, 비밀 +15, 안전 +10, 배려 +8",
+     "fx": {
+      "dmgPct": 9,
+      "expose": 2,
+      "gauge": {
+       "secret": 15,
+       "safe": 10,
+       "care": 8
+      }
+     },
+     "text": [
+      "¶ 물결과 빗금이 엇갈려 떨린다. {me}이(가) 등딱지에 손을 얹고 기다린다. 하나, 둘. 셋에서 손가락 하나만 옮긴다.",
+      "¶ 두 무늬가 겹친다. 떨림이 멎고 게의 다리 여덟 개가 한꺼번에 힘을 잃는다. 두 나라의 기록기가 처음으로 똑같은 줄을 그린다. 어느 쪽도 그 종이를 먼저 뜯지 못한다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "썰물",
+     "cut": "하늘의 강이 땅에 닿는다.",
+     "low": 0.55,
+     "label": "강 하나를 통째로 들어 올렸다가 게의 등에 내려놓는다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 12% 피해, 장막 -2, 처리 +15",
+     "fx": {
+      "dmgPct": 12,
+      "veil": 2,
+      "gauge": {
+       "fight": 15
+      }
+     },
+     "text": [
+      "¶ {me}이(가) 위를 본다. 거꾸로 흐르던 강이 한 번 출렁이더니 폭 십 미터쯤이 떨어져 나온다. 물인데 모서리가 있다.",
+      "¶ 네모난 강이 등딱지에 내려앉는다. 새끼 게들은 어느새 옆으로 치워져 있다. 한 마리도 젖지 않았다. 어미만 배를 바닥에 붙이고 엎드린다."
+     ]
+    },
     {
      "id": "rub",
      "label": "수첩 종이를 등딱지에 대고 무늬를 문질러 뜬다",
@@ -4558,7 +4606,7 @@
    "mode": "each",
    "title": "거꾸로 흐르는 나루",
    "place": "한강 하류 게이트 · 안쪽",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_73_first_alarm",
    "clock": {
     "day": 11,
     "h": 10.0
@@ -5556,7 +5604,7 @@
    "mode": "agree",
    "title": "물이 서는 때",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 11,
     "h": 10.9
@@ -5725,7 +5773,7 @@
    "mode": "each",
    "title": "우리 동네 무늬",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_75_two_rhythms",
    "clock": {
     "day": 11,
     "h": 11.3
@@ -5949,7 +5997,7 @@
    "mode": "agree",
    "title": "십 분",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_75_two_rhythms",
    "clock": {
     "day": 11,
     "h": 11.35
@@ -6093,7 +6141,7 @@
    "boss": "tide_crab",
    "title": "두 강의 참게",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_75_two_rhythms",
    "text": [
     "빨간 불이 다 꺼졌다. 이제 보는 사람이 없다. 린샤오가 제복 소매를 걷어 올린다. 영상에서는 한 번도 걷은 적이 없는 소매다. 팔에 흉터가 여러 줄 있다.",
     {
@@ -6120,7 +6168,7 @@
    "mode": "each",
    "title": "반으로 접힌 강",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_75_two_rhythms",
    "clock": {
     "day": 11,
     "h": 11.6
@@ -6203,7 +6251,7 @@
    "mode": "each",
    "title": "빚을 세는 사람들",
    "place": "한강 하류 게이트 · 안쪽 · 가라앉은 나루",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_81_after_the_noise",
    "clock": {
     "day": 11,
     "h": 11.8
@@ -6986,7 +7034,7 @@
    "split": true,
    "title": "보고서의 마지막 줄",
    "place": "서울 · 대한헌터관리국 · 국장실",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 11,
     "h": 22.6
@@ -7099,7 +7147,7 @@
    "split": true,
    "title": "좋아하지 않을 소식",
    "place": "서울 · 성수동 강변 · 48층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 11,
     "h": 21.0

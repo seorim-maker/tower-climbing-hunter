@@ -1,0 +1,157 @@
+"""장면별 브금 배치표 (25차 피드백 7·8번: 돌려쓰지 않기, 클라이맥스 노래는 뒤 장면까지 이어 가기).
+
+장면 글(cN.py)에 적힌 곡보다 이 표가 우선한다. h.dump가 챕터를 쓸 때 덮어쓴다.
+번호는 bgm/ 파일 번호. '노드/캐릭터'는 apart 장면에서 그 사람 쪽 곡만 바꾼다.
+"""
+
+SONGS = {n[4:6]: n for n in """
+bgm_24_snow_stairs bgm_31_world_front bgm_32_veil_ruins bgm_33_last_battle bgm_34_after_rain_hangang bgm_35_white_garden
+bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_pursuit bgm_37_seoul_crisis bgm_38_quiet_table bgm_39_named_foe
+bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
+bgm_51_blank_page bgm_52_handshake bgm_53_storybook_city bgm_54_curtain_call bgm_55_quiet_evidence bgm_56_fog_sea
+bgm_57_neon_river bgm_58_harbour_sun bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
+bgm_68_main_ending
+bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
+bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
+bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
+""".split()}
+
+# 새 곡이 오기 전에 대신 틀 곡 (main/js/bgm.js BGM_FALLBACK과 같아야 한다. check.py가 견준다)
+FALLBACK = {"73": "47", "74": "39", "75": "31", "76": "32", "77": "56", "78": "39", "79": "56", "80": "33", "81": "34",
+            "82": "48", "83": "35", "84": "37", "85": "36", "86": "61", "87": "45", "88": "38", "89": "61", "90": "45"}
+
+PLAN = {
+    "c1": """
+        73 t02 t03 t04 t05 h03 h04 e1_01
+        81 c1_03L c1_05
+        83 h12
+        52 c1_07""",
+    "c2": """
+        50 t23
+        46 h23 c2_05
+        83 h24 h28
+        74 c2_09a
+        81 c2_09aL c2_09bL""",
+    "c3": """
+        73 c3_07
+        88 c3_08 t39
+        75 c3_09 c3_10 c3_11 c3_11L
+        81 c3_12
+        83 h38""",
+    "c4": """
+        53 c4_02 c4_12b
+        83 h43 h46
+        88 c4_07 c4_13
+        81 c4_10L
+        61 c4_11
+        50 t44
+        54 c4_15L c4_16""",
+    "c5": """
+        55 c5_06
+        83 h55 h57
+        88 c5_11
+        76 c5_12 c5_12L c5_13
+        81 t57""",
+    "c6": """
+        81 c6_06L
+        89 c6_07 c6_08
+        77 c6_12 c6_13 c6_13L c6_14
+        83 h63
+        50 t65""",
+    "c7": """
+        50 t72b
+        78 c7_13 c7_14 c7_14L
+        36 c7_17L
+        81 c7_19
+        83 h73""",
+    "c8": """
+        58 c8_07 c8_11
+        79 c8_12 c8_13 c8_14 c8_15 c8_15L
+        80 c8_16 c8_17 c8_17L c8_18
+        89 c8_19
+        61 t84 t86
+        38 t85
+        83 h83 c8_23 h86""",
+    "c9": """
+        52 c9_02 c9_04
+        47 c9_03 c9_03L
+        82 c9_14 c9_15 c9_15L
+        81 c9_16
+        61 c9_17 c9_18
+        46 t93
+        88 c9_20 c9_21 c9_22 c9_24
+        64 c9_26
+        52 h9
+        83 h91 h95""",
+    "c10": """
+        52 c10_01 c10_02
+        89 t101 c10_03 c10_14 c10_15
+        81 c10_04L
+        88 c10_07
+        83 h102 h103
+        84 c10_09 c10_10 c10_11 c10_12 c10_12L
+        51 c10_16""",
+    "c11": """
+        88 c11_01 c11_02 c11_03
+        50 t111
+        83 h111
+        85 c11_03b c11_04 c11_05 c11_06 c11_07 t112
+        85 c11_04/taeha c11_05/taeha c11_06/taeha c11_07/taeha
+        36 c11_08 c11_09 c11_10
+        63 c11_11
+        48 c11_12 c11_12L
+        38 t113
+        86 c11_15 c11_16 c11_17 c11_18""",
+}
+
+# 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
+BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48"}
+
+# 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
+SUMMER = {"h9b", "h10"}
+
+# 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
+SPOTS = {
+    "taehaHome": "38", "hanHome": "45/46", "mangwon": "90/46", "yeonnam": "90/46", "riverside": "90/46", "pub7": "46/38",
+    "arena": "45/46", "bureau": "45/38", "command": "55/88", "clinic": "55", "lab": "55", "archive": "55",
+    "jongno": "27", "obelisk": "26", "apex": "28",
+    "sh_room7": "38", "sh_room17": "38", "sh_park": "90/57", "sh_night": "90/57", "sh_buro": "55", "sh_file": "55", "sh_clinic": "55",
+    "syd_room_e": "38", "syd_room_w": "38", "syd_garden": "90/58", "syd_fish": "90/58",
+    "ny_room_t": "38", "ny_room_h": "38", "ny_gym": "55", "ny_library": "55", "ny_bagel": "90/46", "ny_park": "90/46", "ny_gukbap": "90/46",
+    "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
+}
+
+
+def apply_map(m):
+    """일상 지도 하나의 장소 곡 (common.py)"""
+    for sid, spot in m["spots"].items():
+        if sid in SPOTS:
+            day, _, night = SPOTS[sid].partition("/")
+            spot["bgm"] = SONGS[day]
+            if night:
+                spot["bgmNight"] = SONGS[night]
+
+
+def apply(name, data):
+    if name == "common":
+        for m in [data["map"], *data["maps"].values()]:
+            apply_map(m)
+        for boss in data["bosses"].values():
+            if boss.get("bgm") == "bgm_29_gate_battle":
+                boss["bgm"] = SONGS["47"]
+        return
+    nodes = data.get("nodes") or {}
+    for line in PLAN.get(name, "").split("\n"):
+        song, *ids = line.split() or [None]
+        for nid in ids:
+            nid, _, who = nid.partition("/")
+            if nid not in nodes:
+                raise SystemExit(f"bgm_plan {name}: 없는 장면 {nid}")
+            target = nodes[nid]["apart"][who] if who else nodes[nid]
+            target["bgm"] = SONGS[song]
+    for nid in SUMMER & set(nodes):
+        nodes[nid]["bgmSwap"] = {SONGS["45"]: SONGS["87"]}
+    for bid, boss in (data.get("bosses") or {}).items():
+        if bid in BOSSES:
+            boss["bgm"] = SONGS[BOSSES[bid]]

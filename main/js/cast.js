@@ -47,11 +47,26 @@ const PEOPLE = {
   f65_gatekeeper: ['문지기'],
   f65_clockmaker: ['시계공'],
   f65_clown: ['광대'],
-  f65_master: ['극단장', '가짜 극단장'],
+  f65_master_peeled: ['가짜 극단장'],
+  f65_master: ['극단장'],
   f65_king: ['마왕'],
 };
 // 이름(별칭 포함) → 두상 id. 그림이 있는 사람만
 export const FACES = Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => PORTRAITS.has(id)).flatMap(([id, names]) => names.map((n) => [n, id])));
+// 이야기 도중 겉모습이 바뀐 사람: 플래그가 켜지면 그때부터 새 두상으로 (img가 아직 없으면 원래 두상 그대로).
+// 그림은 tools/pixel/portrait_looks.py. 장면 안에서 한 줄만 바꿀 때는 대사에 face를 적는다 (h.py T(..., face=))
+const LOOKS = [
+  { id: 'penghao', img: 'penghao_shirt', flags: ['coat_given', 'c6_done'] },
+  { id: 'f65_king', img: 'f65_king_gold', flags: ['crown_right'] },
+  { id: 'f65_master', img: 'f65_master_peeled', flags: ['caught_fake'] },
+  { id: 'verity', img: 'verity_half', flags: ['ver_half'], until: ['ver_glasses'] },
+];
+export function applyLooks(flags = {}) {
+  for (const [id, names] of Object.entries(PEOPLE)) {
+    const look = LOOKS.findLast((l) => l.id === id && PORTRAITS.has(l.img) && l.flags.some((f) => flags[f]) && !l.until?.some((f) => flags[f]));
+    if (look || PORTRAITS.has(id)) for (const n of names) FACES[n] = look ? look.img : id;
+  }
+}
 // 신뢰도 이름표 (상태 창)
 export const NPC_NAMES = Object.fromEntries(Object.entries(PEOPLE).filter(([id]) => !['taeha', 'hanryeong'].includes(id)).map(([id, names]) => [id, names[0]]));
 // 선물: NPC 이름 → 신뢰도(p.rel, 캐릭터마다) 열쇠

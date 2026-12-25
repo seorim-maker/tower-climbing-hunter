@@ -7,7 +7,7 @@
 """
 from h import memo, IS_T, IS_H, B_SPRING, B_STOREFRONT, B_FORGE, B_AUCTION, B_TABLE, B_QUIET
 
-TALKNOTE = "(대사칸의 ‘말하기’로 자유롭게 말을 걸어 보세요. 괄호 ( ) 안에 쓰면 행동으로 읽힙니다.)"
+TALKNOTE = "(대사칸의 ‘대사’로 자유롭게 말을 걸어 보세요. 괄호 ( ) 안에 쓰면 행동으로 읽힙니다.)"
 C1, C2, C3, C4 = {"flag": "c1_done"}, {"flag": "c2_done"}, {"flag": "c3_done"}, {"flag": "c4_done"}
 ALIVE = {"noFlag": "c5_murder"}
 

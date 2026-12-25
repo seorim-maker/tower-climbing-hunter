@@ -924,7 +924,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_48_rank_break",
    "lawWord": "벽의 그림들",
    "lawCutVeil": 1,
    "intro": [
@@ -1209,6 +1209,52 @@
    ],
    "specials": [
     {
+     "id": "spotT",
+     "spot": "덧칠 제거",
+     "cut": "돌이 제 자세를 기억해 낸다.",
+     "low": 0.55,
+     "label": "넘어지는 척 기사의 발목에 남은 옛 끌 자국을 바로잡는다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 11% 피해, 이번 라운드 행동 취소, 벽의 눈 -14",
+     "fx": {
+      "dmgPct": 11,
+      "stun": 1,
+      "gauge": {
+       "eyes": -14
+      }
+     },
+     "text": [
+      "¶ {me}이(가) 미끄러진다. 벽의 그림들이 보기에는 그렇다. 바닥을 짚은 손이 기사의 발목을 스친다. 누가 급하게 고친 끌 자국이 거기 있다.",
+      "¶ 자국 하나가 바로 선다. 기사의 무릎이 원래 깎인 각도를 떠올린다. 원래는 한쪽 무릎을 꿇은 조각이었던 모양이다. 삼백 킬로그램이 갑자기 꿇는다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "우연한 샹들리에",
+     "cut": "떨어질 것은 떨어진다.",
+     "low": 0.55,
+     "label": "천장 어딘가의 나사 하나를 보지도 않고 푼다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 13% 피해, 약점 노출 2라운드, 벽의 눈 -10",
+     "fx": {
+      "dmgPct": 13,
+      "expose": 2,
+      "gauge": {
+       "eyes": -10
+      }
+     },
+     "text": [
+      "¶ {me}은(는) 찻잔을 보고 있다. 그림 서른한 점이 전부 증언할 수 있다. 손은 무릎 위에 있었다.",
+      "¶ 천장에서 나사가 하나 돈다. 반 바퀴. 청동 샹들리에가 기사의 투구 위로, 자로 잰 것처럼 떨어진다. 오래된 건물에서는 이런 일이 있다. 그림 하나가 눈을 깜빡인다."
+     ]
+    },
+    {
      "id": "rage",
      "label": "빗나간 척 기사까지 함께 후려친다",
      "if": {
@@ -1446,7 +1492,7 @@
    "mode": "each",
    "title": "숨 쉬는 바닥",
    "place": "맨해튼 웨스트 47번가 · 베러티의 아파트",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 102,
     "h": 21
@@ -1656,7 +1702,7 @@
    "split": true,
    "title": "소파 침대",
    "place": "맨해튼 웨스트 47번가 · 베러티의 아파트 · 거실",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_50_margin_notes",
    "clock": {
     "day": 102,
     "h": 23.5
@@ -1757,7 +1803,7 @@
    "split": true,
    "title": "두 번째 카드",
    "place": "맨해튼 웨스트 47번가 · 베러티의 아파트 · 손님방",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 102,
     "h": 23.5
@@ -1902,7 +1948,7 @@
    "mode": "agree",
    "title": "각설탕 넷",
    "place": "맨해튼 어퍼 이스트 사이드 · 맞은편 식당",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 103,
     "h": 15
@@ -2044,7 +2090,7 @@
    "mode": "agree",
    "title": "두 번, 쉬고, 한 번",
    "place": "맨해튼 매디슨 애비뉴 · 횡단보도",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 103,
     "h": 20.2
@@ -2135,7 +2181,7 @@
    "mode": "each",
    "title": "파란불",
    "place": "맨해튼 매디슨 애비뉴 · 횡단보도",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 20.3
@@ -2308,7 +2354,7 @@
    "mode": "each",
    "title": "여덟 시 사십이 분",
    "place": "맨해튼 · 비",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 20.7
@@ -2463,7 +2509,7 @@
      "title": "나사 넷",
      "place": "「허드슨 고미술 재단」 뒷골목 · 점검구",
      "art": "tea_alley",
-     "bgm": "bgm_36_night_pursuit",
+     "bgm": "bgm_85_held_breath",
      "here": [
       "베러티 로빈"
      ],
@@ -2639,7 +2685,7 @@
    "mode": "each",
    "title": "아홉 시 육 분",
    "place": "맨해튼 · 비",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 21.1
@@ -2804,7 +2850,7 @@
      "title": "폭 45센티미터",
      "place": "「허드슨 고미술 재단」 · 환풍관",
      "art": "tea_duct",
-     "bgm": "bgm_36_night_pursuit",
+     "bgm": "bgm_85_held_breath",
      "here": [
       "베러티 로빈"
      ],
@@ -2938,7 +2984,7 @@
    "npc": "ver11",
    "title": "유리 위의 기다림",
    "place": "「허드슨 고미술 재단」 · 천장 위 조명실",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 21.4
@@ -3090,7 +3136,7 @@
    "mode": "each",
    "title": "아홉 시 오십일 분",
    "place": "맨해튼 · 비",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 21.85
@@ -3265,7 +3311,7 @@
      "title": "손",
      "place": "「허드슨 고미술 재단」 · 천장 위 조명실",
      "art": "tea_frost",
-     "bgm": "bgm_36_night_pursuit",
+     "bgm": "bgm_85_held_breath",
      "here": [
       "베러티 로빈"
      ],
@@ -3392,7 +3438,7 @@
    "mode": "each",
    "title": "열 시 육 분",
    "place": "맨해튼 · 비",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_85_held_breath",
    "clock": {
     "day": 103,
     "h": 22.1
@@ -3654,7 +3700,7 @@
      "title": "유리",
      "place": "「허드슨 고미술 재단」 · 천장 위 조명실",
      "art": "tea_ceiling",
-     "bgm": "bgm_51_blank_page",
+     "bgm": "bgm_85_held_breath",
      "here": [
       "베러티 로빈"
      ],
@@ -4868,7 +4914,7 @@
    "mode": "each",
    "title": "처음 보는 사이",
    "place": "「허드슨 고미술 재단」 · 지하 3층 전시실",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_63_perfect_tea",
    "clock": {
     "day": 103,
     "h": 22.65
@@ -5025,6 +5071,9 @@
     "베러티 로빈"
    ],
    "signal": false,
+   "effects": {
+    "flag": "ver_half"
+   },
    "effectsIf": [
     {
      "if": {
@@ -5139,7 +5188,7 @@
    "boss": "tea_unknown",
    "title": "작자 미상",
    "place": "「허드슨 고미술 재단」 · 지하 3층 전시실",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_48_rank_break",
    "clock": {
     "day": 103,
     "h": 22.7
@@ -5165,7 +5214,7 @@
    "mode": "each",
    "title": "액자 두 개",
    "place": "「허드슨 고미술 재단」 · 지하 3층 전시실",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_48_rank_break",
    "clock": {
     "day": 103,
     "h": 22.85
@@ -5814,7 +5863,7 @@
    "npc": "lau11",
    "title": "스무 배로 희석한 식초",
    "place": "맨해튼 웨스트 47번가 · 이십사 시간 빨래방",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_38_quiet_table",
    "clock": {
     "day": 103,
     "h": 23.5
@@ -5926,7 +5975,7 @@
    "mode": "each",
    "title": "물탱크 밑",
    "place": "맨해튼 웨스트 47번가 · 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_86_rooftop_rain",
    "clock": {
     "day": 103,
     "h": 23.9
@@ -6281,7 +6330,7 @@
    "type": "say",
    "title": "비가 하는 말 사이",
    "place": "맨해튼 웨스트 47번가 · 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_86_rooftop_rain",
    "clock": {
     "day": 103,
     "h": 23.95
@@ -6343,7 +6392,7 @@
    "mode": "each",
    "title": "두 걸음",
    "place": "맨해튼 웨스트 47번가 · 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_86_rooftop_rain",
    "clock": {
     "day": 103,
     "h": 23.98
@@ -6517,7 +6566,7 @@
    "mode": "each",
    "title": "세 배",
    "place": "맨해튼 웨스트 47번가 · 옥상",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_86_rooftop_rain",
    "clock": {
     "day": 104,
     "h": 0.05

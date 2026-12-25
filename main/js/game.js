@@ -12,6 +12,7 @@ export { koFix };
 import { GRADES, derive, statVal, statName, checkBonus, dcName, COND, hpScale } from './rules.js';
 import { Battle } from './battle.js';
 import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
+import { giftReaction } from './gifts.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -1232,11 +1233,19 @@ export class GameHost {
     if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
   }
 
-  // 나만 보는 대사칸: 생각(think) 또는 말하기(say)
+  // 잡담: 두 플레이어끼리만 보는 말. 어디에 있든 상대에게 가고, NPC(AI 포함)와 이야기에는 아무 영향이 없다
+  onBanter(role, t) {
+    const who = this.s.players[role].char.name;
+    for (const r of ROLES) this.journal(r, { k: 'ooc', role, who, t });
+    this.emit();
+  }
+
+  // 대사칸: 대사(say) / 잡담(ooc) / 생각(think)
   onSpeak(role, mode, text) {
     const p = this.s.players[role];
     const t = String(text || '').trim().slice(0, SAY_MAX);
     if (!t) return;
+    if (mode === 'ooc') return this.onBanter(role, t);
     // 전투 중: 말은 동료에게 들리고(전투 기록과 말풍선), 생각은 나만 본다
     if (this.s.battle && p.stage === 'battle' && !p.dead) {
       const b = this.s.battle;
@@ -1647,7 +1656,8 @@ export class GameHost {
   }
 
   // 대화 중 물건을 NPC에게 아예 선물한다. 물건은 내 손을 떠난다
-  // 좋아하는 물건이면 신뢰도 +2, 아니면 +1 (같은 NPC에게는 하루 한 번만 오른다)
+  // 좋아하는 물건이면 신뢰도 +2, 아니면 +1 (같은 NPC에게는 하루 한 번만 오른다). 반응은 사람마다 다르고(gifts.js),
+  // 적이나 속을 알 수 없는 사람은 무엇을 받아도 신뢰도가 오르지 않는다. 따로 적어 둔 대답(npc.gifts)이 먼저다
   onNpcGift(role, itemId) {
     const p = this.s.players[role];
     const node = this.node(p.at);
@@ -1659,17 +1669,15 @@ export class GameHost {
     const g = npc.gifts?.[itemId] || Object.entries(npc.gifts || {}).find(([k]) => k.endsWith('_') && itemId.startsWith(k))?.[1];
     const key = NPC_REL_KEY[npc.name] || null;
     const likes = Boolean(g) || Boolean(key && NPC_LIKE_RE[key]?.test(name));
-    this.applyEffects(role, { take: itemId });
+    const way = giftReaction(npc.name, name, { likes, food: Boolean(it.food) });
+    if (g || !way.refuse) this.applyEffects(role, { take: itemId });
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) 「${name}」을(를) ${npc.name}에게 선물로 건넨다.` });
     if (g) {
       for (const line of g.reply) this.talkReply(role, line, npc.name);
       if (g.fx) this.applyEffects(role, g.fx);
-    } else if (likes) {
-      this.talkReply(role, `*${npc.name}의 얼굴이 환해진다. 「${name}」을(를) 두 손으로 받아 든다.`, npc.name);
-    } else if (it.food) {
-      this.talkReply(role, `*${npc.name}이(가) 「${name}」을(를) 받아 든다. 먹을 걸 받으면 누구든 조금은 누그러진다.`, npc.name);
     } else {
-      this.talkReply(role, `*${npc.name}이(가) 「${name}」을(를) 받아 들고 잠깐 들여다본다. 고맙다는 듯 고개를 끄덕인다.`, npc.name);
+      this.talkReply(role, way.text, npc.name);
+      if (way.cold) return this.emit();
     }
     st.trust += likes ? 2 : 1;
     const day = p.clock?.day ?? 1;

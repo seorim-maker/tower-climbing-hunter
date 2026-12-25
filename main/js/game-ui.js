@@ -2,13 +2,13 @@
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
-import { Battle, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
+import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc, hasFace } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
 import { MEALS, fxText, equippedIds, eqFx as eqFxOf, mapOf } from './daily.js';
 import { bgm } from './bgm.js';
-import { SCENES, BOSSES } from './assets.js';
+import { SCENES, BOSSES, KEYS } from './assets.js';
 import { FACES } from './cast.js';
 
 const OUTCOME_WORD = { crit: '대성공!', success: '성공', fail: '실패', critFail: '대실패' };
@@ -36,8 +36,19 @@ export function moodFor(s, me, ch) {
   const sceneBgm = node?.type === 'battle' ? node.bgm : null;
   if (s.phase) return sceneBgm || s.battle?.bgm || 'boss';
   if (p.stage === 'battle-intro') return sceneBgm || ch?.bosses?.[node?.boss]?.bgm || 'boss';
-  if (p.stage === 'hub') return hubSpot(s, me, ch)?.bgm || node?.bgm || 'explore';
+  if (p.stage === 'hub') {
+    // 일상: 지금 있는 곳의 곡 (밤 곡이 따로 있으면 밤에는 그것). 철이 바뀌면 허브의 bgmSwap대로 갈아 낀다
+    const spot = hubSpot(s, me, ch);
+    const name = (dayPart(p) === 'night' && spot?.bgmNight) || spot?.bgm || node?.bgm || 'explore';
+    return node?.bgmSwap?.[name] || name;
+  }
   return node?.bgm || 'explore';
+}
+
+// 내 시계로 낮 / 해 질 녘 / 밤
+function dayPart(p) {
+  const hh = p?.clock?.hour ?? 12;
+  return hh >= 6 && hh < 17 ? 'day' : hh < 19 && hh >= 17 ? 'eve' : 'night';
 }
 
 // 일상에서 지금 있는 장소 (그 장소의 배경 그림·음악을 쓴다)
@@ -130,7 +141,10 @@ function sceneArt(node) {
 const VAR_OWNER = { rep: 'taeha', mask: 'hanryeong' };
 const VAR_NAMES = { rep: '평판', mask: '의심', memory: '기억', note: '각주', debt: '빚', china: '중국 우호도' };
 export { FACES };
-const face = (who, cls = 'face') => FACES[who] ? el('img', { class: cls, src: faceSrc(FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
+const face = (who, cls = 'face', id = null) => id || FACES[who] ? el('img', { class: cls, src: faceSrc(id || FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
+// 잡담 한 줄: 두 플레이어끼리만 보는 말. 이야기 속 대사와 헷갈리지 않게 따옴표 없이 다른 색으로
+const oocLine = (x, mine) => el('p', { class: `ooc${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
+  el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} · 잡담`), x.t));
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
 export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {
   const box = el('div', { class: `talk-log chat-log ${cls}`, 'data-keep': keep, 'data-stick': keep ? '1' : null });
@@ -154,8 +168,7 @@ function plate(node, ch, s, me) {
   const box = $('plate');
   const boss = node?.type === 'battle' && BOSSES.has(ch.bosses?.[node.boss]?.img || node.boss);
   // 일상은 사람마다 시간이 다르다: 내 시계에 맞춰 낮 시장 / 해 질 녘 옥상 / 밤 집
-  const hh = s?.players?.[me]?.clock?.hour ?? 12;
-  const part = hh >= 6 && hh < 17 ? 'day' : hh < 19 && hh >= 17 ? 'eve' : 'night';
+  const part = dayPart(s?.players?.[me]);
   const hubArt = node?.type === 'hub' && !SCENES.has(node?.art) ? (node.hubArt?.[part] || { day: 'seoul_spring', eve: 'seoul_spring_dusk', night: 'seoul_spring_night' }[part]) : null;
   // 일상에서 다녀온 장소의 그림: 저녁·밤 그림이 따로 있으면(이름_dusk, 이름_night) 내 시계에 맞춰 고른다
   const spotBg = node?.type === 'hub' ? spotArt(hubSpot(s, me, ch)?.bg, part) : null;
@@ -163,8 +176,13 @@ function plate(node, ch, s, me) {
   const bgFile = bgName ? `${bgName}${/\.png$/.test(bgName) ? '' : '.png'}` : null;
   const scene = boss || bgFile ? null : hubArt || sceneArt(node);
   const px = boss || !!scene || !!bgFile;
+  // 가장 중요한 장면은 같은 이름의 큰 그림(img/keys)이 있으면 그것을 크게 보여 준다
+  const name = bgFile ? null : boss ? ch.bosses?.[node.boss]?.img || node.boss : scene;
+  const key = KEYS.has(name);
   box.classList.toggle('has-px', px);
-  if (px) box.innerHTML = `<img class="px-art" src="${bgFile || (boss ? `img/bosses/${ch.bosses?.[node.boss]?.img || node.boss}.png` : `img/scenes/${scene}.png`)}" alt="" aria-hidden="true">`;
+  box.classList.toggle('key', key);
+  if (key) box.innerHTML = `<img class="px-art" src="img/keys/${name}.png" alt="" aria-hidden="true">`;
+  else if (px) box.innerHTML = `<img class="px-art" src="${bgFile || (boss ? `img/bosses/${ch.bosses?.[node.boss]?.img || node.boss}.png` : `img/scenes/${scene}.png`)}" alt="" aria-hidden="true">`;
   else box.innerHTML = `<svg viewBox="0 0 200 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${art.sky[0]}"/><stop offset="1" stop-color="${art.sky[1]}"/></linearGradient></defs><rect width="200" height="70" fill="url(#sky)"/><path d="${art.shapes}" fill="#121730" opacity="0.92"/></svg>`;
   box.append(el('div', { class: 'pl-text' },
     el('div', { class: 'pl-floor' }, (() => { const c = chapOf(ch, node); return c.kind === 'epilogue' ? `에필로그 · ${c.title}` : c.kind === 'prologue' ? `프롤로그 · ${c.title}` : c.kind === 'interlude' ? `막간 · ${c.title}` : `${c.floor} · ${c.title}`; })()),
@@ -208,7 +226,7 @@ function line(item, s, me) {
   }
   if (item.who === '알림') return el('p', { class: 'sys alarm' }, el('span', { class: 'who' }, '시스템 알림'), ...alertText(fillText(item.text, s, me), item.fake));
   if (item.who === '탑의 목소리') return el('p', { class: 'sys' }, el('span', { class: 'who' }, item.who), fillText(item.text, s, me));
-  const f = face(item.who);
+  const f = face(item.who, 'face', item.face);
   return el('p', { class: f ? 'dlg has-face' : 'dlg' }, f, el('span', { class: 'dlg-body' }, el('span', { class: 'who' }, fillText(item.who, s, me)), el('span', { class: 'line' }, fillText(item.text, s, me))));
 }
 
@@ -394,8 +412,8 @@ function sayBox(key, prompt, onSay, onSkip) {
   const ta = el('textarea', { id: 'say-input', maxlength: String(SAY_MAX), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다. (Enter로 보내기, Shift+Enter로 줄 바꿈)' });
   ta.value = ui.drafts[key] || '';
   const count = el('span', { class: 'say-count' }, `(${ta.value.length})/(${SAY_MAX})`);
-  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; count.textContent = `(${ta.value.length})/(${SAY_MAX})`; });
-  const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; markSend(); onSay(t); };
+  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; noteTyping('say', ta.value.trim()); count.textContent = `(${ta.value.length})/(${SAY_MAX})`; });
+  const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; noteTyping(null); markSend(); onSay(t); };
   // Enter로 보내고, Shift+Enter로 줄을 바꾼다
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
   return el('div', { class: 'say-box' },
@@ -421,7 +439,7 @@ function namingBox(node, j, s, me, act) {
     el('form', { on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, mine ? '다시 적는다' : '적는다')),
     mine ? el('p', { class: 'status-line' }, `내가 적은 이름: 「${mine}」`) : null,
     theirs ? el('p', { class: 'status-line' }, `${them}이(가) 적은 이름: 「${theirs}」 `, theirs !== mine ? el('button', { type: 'button', class: 'primary', on: { click: () => { ui.drafts[dk] = theirs; act({ type: 'name', text: theirs }); } } }, '이 이름으로 한다') : null) : el('p', { class: 'status-line' }, `${them}은(는) 아직 적지 않았다.`),
-    el('p', { class: 'hint' }, '두 사람이 같은 이름을 적으면 정해집니다. 대사칸의 ‘말하기’로 의논할 수 있어요.'));
+    el('p', { class: 'hint' }, '두 사람이 같은 이름을 적으면 정해집니다. 대사칸의 ‘대사’로 의논할 수 있어요.'));
 }
 
 // 'code' 장면: 답을 직접 입력한다 (답은 대개 동료 쪽에 있다)
@@ -457,7 +475,7 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
     else log.append(el('p', {}, face(e.who, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, e.who), fillText(e.t, s, me))));
   }
   if (st?.thinking) log.append(el('p', { class: 'typing' }, face(st.thinking, 'tl-face'), el('span', { class: 'bubble' }, el('span', { class: 'who' }, st.thinking), el('span', { class: 'dots' }, '···'))));
-  if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘말하기’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
+  if (!st?.log?.length) log.append(el('p', { class: 'act' }, `아래 대사칸에서 ‘대사’로 ${npc.name}에게 말을 걸어 보세요. 무엇을 묻고 어떻게 말하느냐에 따라 대답이 달라집니다.`));
   const items = usableItems(s, me, ch).filter(([id]) => !ch.items[id]?.equip || !Object.values(s.players[me].equip || {}).flat().includes(id));
   // 열어 둔 상태를 기억한다 (채팅이 와서 다시 그려도 닫히지 않게)
   // 보여 주기: 물건은 내 손에 남는다 / 선물하기: NPC에게 아예 준다 (좋아하는 물건이면 신뢰가 오른다)
@@ -756,7 +774,7 @@ export function renderGame(root, s, me, ch, act) {
       if (!j?.saidBy?.[me]) {
         bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'jgo' })));
       } else {
-        bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘말하기’로 이어서 말할 수 있어요.'));
+        bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘대사’로 이어서 말할 수 있어요.'));
         bottom.append(goBtn());
       }
     } else if (node.type === 'naming') {
@@ -854,9 +872,57 @@ function renderHere(s, me, ch) {
   })));
 }
 
-// ---------- 나만 보는 대사칸 ----------
+// ---------- 대사칸: 대사 / 잡담 / 생각 ----------
 
-function renderVoice(s, me, ch) {
+// 상대가 치는 중이면 카톡처럼 말풍선에 … 을 띄운다. 게임 상태가 아니라 가벼운 신호로만 오간다.
+// 생각칸은 비밀이므로 치고 있다는 것도 알리지 않는다.
+const TYPING_KEEP = 6000; // 마지막 신호 뒤 이만큼 지나면 … 을 거둔다
+const TYPING_EVERY = 2500; // 계속 치는 동안 다시 알리는 간격
+let typedMode = null;
+let typedAt = 0;
+export function bindTyping(tell, toast) { ui.tellTyping = tell; ui.toast = toast; }
+export function noteTyping(mode, text) {
+  const m = text && mode !== 'think' ? mode : null;
+  if (m === typedMode && (!m || Date.now() - typedAt < TYPING_EVERY)) return;
+  typedMode = m;
+  typedAt = Date.now();
+  ui.tellTyping?.(m);
+}
+export function partnerTyping(mode, who) {
+  clearTimeout(ui.typingOff);
+  ui.typing = mode === 'say' || mode === 'ooc' ? { mode, who } : null;
+  if (ui.typing) ui.typingOff = setTimeout(() => partnerTyping(null), TYPING_KEEP);
+  paintTyping();
+}
+// 화면을 다시 그릴 때마다 부른다. 대사는 두 사람이 이야기하는 창 끝에, 잡담은 잡담 창 끝에, 그런 창이 없으면 대사칸 위에
+export function paintTyping() {
+  document.querySelectorAll('.typing-now').forEach((n) => n.remove());
+  const t = ui.typing;
+  if (!t) return;
+  const seen = (n) => n && n.offsetParent !== null;
+  const log = t.mode === 'ooc' ? $('ooc-log') : [...document.querySelectorAll('.room-log, .said, #battle-lines')].filter(seen).at(-1);
+  const box = seen(log) ? log : $('voice-live');
+  if (!box) return;
+  const stuck = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.append(el('p', { class: `typing-now ${t.mode}`, 'aria-label': `${t.who}이(가) 쓰는 중` }, face(t.who, 'tl-face'),
+    el('span', { class: 'bubble' }, el('span', { class: 'who' }, t.mode === 'ooc' ? `${t.who} · 잡담` : t.who), el('span', { class: 'dots3' }, el('i'), el('i'), el('i')))));
+  if (stuck) box.scrollTop = box.scrollHeight;
+}
+
+// 잡담 기록: 일지에서 뒤에서부터 모은다
+function oocList(p, max = 60) {
+  const out = [];
+  for (let i = p.journal.length - 1; i >= 0 && out.length < max; i -= 1) if (p.journal[i].k === 'ooc') out.unshift(p.journal[i]);
+  return out;
+}
+function setVoice(mode) {
+  ui.voice = mode;
+  noteTyping(mode, $('voice-input')?.value.trim());
+  ui.voiceRefresh?.();
+  $('voice-input')?.focus();
+}
+
+export function renderVoice(s, me, ch) {
   const box = $('voice');
   if (!box.dataset.built) {
     box.dataset.built = '1';
@@ -867,19 +933,22 @@ function renderVoice(s, me, ch) {
       if (!t) return;
       input.value = '';
       count.textContent = `(0)/(${SAY_MAX})`;
-      markSend();
+      noteTyping(null);
+      if (ui.voice !== 'ooc') markSend();
       ui.act?.({ type: 'speak', mode: ui.voice, text: t });
     };
-    input.addEventListener('input', () => { count.textContent = `(${input.value.length})/(${SAY_MAX})`; });
+    input.addEventListener('input', () => { count.textContent = `(${input.value.length})/(${SAY_MAX})`; noteTyping(ui.voice, input.value.trim()); });
     // Enter로 보내고, Shift+Enter로 줄을 바꾼다
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendVoice(); } });
     const form = el('form', { id: 'voice-form', on: { submit: (e) => { e.preventDefault(); sendVoice(); } } }, input,
       el('div', { class: 'voice-send' }, count, el('button', { type: 'submit', class: 'primary' }, '보내기')));
     box.append(
-      el('div', { class: 'voice-head' }, el('b', {}, '대사칸'), el('span', { class: 'hint' }, ' · 동료 화면에는 보이지 않아요'),
+      el('div', { class: 'voice-head' }, el('b', {}, '대사칸'),
         el('div', { class: 'voice-modes' },
-          el('button', { type: 'button', id: 'vm-say', on: { click: () => { ui.voice = 'say'; ui.voiceRefresh?.(); } } }, '말하기'),
-          el('button', { type: 'button', id: 'vm-think', on: { click: () => { ui.voice = 'think'; ui.voiceRefresh?.(); } } }, '생각'))),
+          el('button', { type: 'button', id: 'vm-say', on: { click: () => setVoice('say') } }, '대사'),
+          el('button', { type: 'button', id: 'vm-ooc', on: { click: () => setVoice('ooc') } }, '잡담', el('span', { id: 'ooc-badge', class: 'ooc-badge', hidden: true })),
+          el('button', { type: 'button', id: 'vm-think', on: { click: () => setVoice('think') } }, '생각'))),
+      el('div', { id: 'voice-live', class: 'voice-live chat-log' }),
       form,
       el('div', { class: 'voice-hint', id: 'voice-hint' }));
   }
@@ -887,23 +956,55 @@ function renderVoice(s, me, ch) {
   const p = s.players[me];
   const node = ch.nodes[p.at];
   $('vm-say').classList.toggle('on', ui.voice === 'say');
+  $('vm-ooc').classList.toggle('on', ui.voice === 'ooc');
   $('vm-think').classList.toggle('on', ui.voice === 'think');
+  // 잡담 창: 잡담 탭에서는 전부, 다른 탭에서는 아직 못 읽은 마지막 한 줄만 (누르면 잡담 탭으로)
+  const ooc = oocList(p);
+  const heard = ooc.filter((e) => e.role !== me).length;
+  if (ui.oocSeen === undefined || ui.voice === 'ooc') ui.oocSeen = heard;
+  const fresh = Math.max(0, heard - ui.oocSeen);
+  const oocKey = `${ui.voice === 'ooc'}|${ooc.length}|${ooc.at(-1)?.t || ''}|${fresh}`;
+  const live = $('voice-live');
+  // 대사칸이 화면 밖에 있으면(작은 화면) 알림으로도 알린다
+  if (fresh > (ui.oocFresh || 0) && box.getBoundingClientRect().top > window.innerHeight) {
+    const x = ooc.findLast((e) => e.role !== me);
+    ui.toast?.(`잡담 · ${x.who}: ${x.t.slice(0, 60)}`);
+  }
+  ui.oocFresh = fresh;
+  if (live.dataset.key !== oocKey) {
+    live.dataset.key = oocKey;
+    const last = ooc.findLast((e) => e.role !== me);
+    if (ui.voice === 'ooc') {
+      const log = el('div', { id: 'ooc-log', class: 'ooc-log' }, ooc.length ? ooc.map((e) => oocLine(e, e.role === me)) : el('p', { class: 'act' }, '아직 나눈 잡담이 없어요.'));
+      put(live, log);
+      log.scrollTop = log.scrollHeight;
+    } else if (fresh && last) {
+      const row = oocLine(last, false);
+      row.classList.add('peek');
+      row.title = '누르면 잡담 탭으로';
+      row.addEventListener('click', () => setVoice('ooc'));
+      put(live, row);
+    } else put(live);
+  }
+  $('ooc-badge').hidden = !fresh;
+  $('ooc-badge').textContent = String(fresh);
   const inJoint = s.joint && s.joint.node === p.at && !node?.apart;
   const talking = node?.type === 'talk' && (node.joint ? inJoint : p.stage === 'read');
   let hint;
   const fighting = p.stage === 'battle' && s.battle;
   const loud = chapOf(ch, node)?.thoughtsLoud;
-  if (ui.voice === 'think' && loud) hint = '생각: 이 층에서는 숨긴 말이 소리를 냅니다. 속마음이 동료에게 들려요.';
+  if (ui.voice === 'ooc') hint = '잡담: 두 사람 화면에만 보여요. 떨어져 있어도 전해지고, 이야기 속 인물(NPC)은 듣지 못합니다.';
+  else if (ui.voice === 'think' && loud) hint = '생각: 이 층에서는 숨긴 말이 소리를 냅니다. 속마음이 동료에게 들려요.';
   else if (ui.voice === 'think') hint = fighting ? '생각: 내 화면에만 말풍선으로 떠오르고 기록에 남습니다.' : '생각: 아무에게도 들리지 않고 내 기록에만 남습니다.';
-  else if (fighting) hint = `말하기: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
-  else if (talking) hint = `말하기: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
-  else if (inJoint || (p.stage === 'end' && s.players[other(me)].stage === 'end' && s.players[other(me)].at === p.at)) hint = `말하기: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
-  else if (s.room?.roles?.includes(me) && s.players[me].stage === 'hub') hint = `말하기: ${s.room.label}. 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
-  else hint = '말하기: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
+  else if (fighting) hint = `대사: 전장에서 외칩니다. ${s.players[other(me)].char.name}에게 들리고 말풍선이 떠오릅니다.`;
+  else if (talking) hint = `대사: ${npcOf(node, ch).name}에게 들립니다.${node.joint ? ' 동료도 함께 듣습니다.' : ''}`;
+  else if (inJoint || (p.stage === 'end' && s.players[other(me)].stage === 'end' && s.players[other(me)].at === p.at)) hint = `대사: 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
+  else if (s.room?.roles?.includes(me) && s.players[me].stage === 'hub') hint = `대사: ${s.room.label}. 곁에 있는 ${s.players[other(me)].char.name}에게 들립니다.`;
+  else hint = '대사: 혼자 소리 내어 말합니다. 내 기록에 남아요.';
   $('voice-hint').textContent = hint;
   const input = $('voice-input');
-  input.placeholder = ui.voice === 'think' ? '속으로 생각하기…' : '소리 내어 말하기…';
-  input.disabled = p.dead || s.over === 'dead';
+  input.placeholder = { think: '속으로 생각하기…', ooc: '동료와 잡담하기…' }[ui.voice] || '소리 내어 말하기…';
+  input.disabled = ui.voice !== 'ooc' && (p.dead || s.over === 'dead');
 }
 
 // ---------- 상단과 하단 ----------
@@ -1011,7 +1112,7 @@ function ultCutin(s) {
   ui.cutSeen = key;
   const box = $('ult-cutin');
   if (!box) return;
-  const sub = { blast: '필 살 기', buff: '필살기 · 강화', debuff: '필살기 · 약화' }[c.kind] || '필 살 기';
+  const sub = { blast: '필 살 기', buff: '필살기 · 강화', debuff: '필살기 · 약화', spot: '결정적인 순간' }[c.kind] || '필 살 기';
   put(box, el('div', { class: 'uc-flash' }),
     el('div', { class: 'uc-band' },
       el('div', { class: 'uc-lines' }),
@@ -1356,6 +1457,7 @@ function recBody(entries, mineView) {
       case 'npc': body.append(el('p', { class: 'r-npc' }, el('span', { class: 'who' }, e.who), ` “${e.t}”`)); break;
       case 'say': case 'heard': body.append(el('p', { class: 'r-say' }, `“${e.t}”`, el('span', { class: 'hint' }, ` ― ${e.who}${e.alone ? ', 혼잣말' : ''}`))); break;
       case 'think': body.append(el('p', { class: 'r-think' }, `(${e.t})`)); break;
+      case 'ooc': break; // 잡담은 소설에 싣지 않는다 (잡담 탭에 남는다)
       case 'roll': break; // 소설에는 주사위 숫자를 싣지 않는다
       case 'hint': if (mineView && e.ok) body.append(el('div', { class: 'hint-card' }, el('div', { class: 'hc-head' }, '떠올린 실마리'), (e.body || []).map((t) => el('p', {}, t)))); break;
       case 'sys': body.append(el('p', { class: 'r-sys' }, e.t)); break;
@@ -1524,7 +1626,7 @@ function battleView(s, me, ch, act) {
     const kit = up.char.kit || null;
     const sk = kit ? null : skillOf(up.char);
     const ult = up.char.ult;
-    const cards = (b.cardDefs || []).filter((c) => !b.used?.[c.id] && meets(c.if, ctx));
+    const cards = (b.cardDefs || []).filter((c) => !b.used?.[c.id] && meets(c.if, ctx) && cardLit(c, b));
     const m = D.main;
     const pick = (kind, extra = {}) => { D.main = { ...D.main, kind, id: null, ...extra }; redraw(); };
     const kb = (kind, label, opts = {}) => el('button', { type: 'button', class: `${m.kind === kind && (!opts.id || m.id === opts.id) && (!opts.mode || m.mode === opts.mode) ? 'on' : ''}${opts.cls ? ` ${opts.cls}` : ''}`, disabled: opts.disabled, title: opts.title || '', on: { click: () => pick(kind, opts.extra || {}) } }, label);
@@ -1540,9 +1642,9 @@ function battleView(s, me, ch, act) {
       kb('wait', '대기 (자신)'),
       meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다 (같은 칸까지 돌진)', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);
     const cardRow = cards.length ? el('div', { class: 'battle-actions specials' }, cards.map((c) => el('button', {
-      type: 'button', class: `special${m.kind === 'card' && m.id === c.id ? ' on' : ''}`, title: c.desc,
+      type: 'button', class: `special${c.spot ? ' spot' : ''}${m.kind === 'card' && m.id === c.id ? ' on' : ''}`, title: c.desc,
       on: { click: () => pick('card', { id: c.id }) },
-    }, `✦ ${c.label} (사거리 ${rangeWord(c.range)})`, c.desc ? el('small', {}, ` ${c.desc}`) : null))) : null;
+    }, `${c.spot ? '✹' : '✦'} ${c.label} (사거리 ${rangeWord(c.range)})`, c.desc ? el('small', {}, ` ${c.desc}`) : null))) : null;
     // 대상 고르기
     let tgtRow = null;
     const ksel = m.kind === 'skill' ? kitSkill(up.char, m.id) : null;

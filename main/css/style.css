@@ -322,6 +322,7 @@ textarea { min-height: 70px; resize: vertical; font-size: 12px; }
 .battle-actions button.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .battle-actions button.special { border-color: var(--blue); color: var(--blue-dark); background: var(--blue-soft); }
 .battle-actions.specials button small { color: var(--quiet); font-size: 11px; }
+.battle-actions.specials button.on small { color: #dfe6ff; }
 .intent-line { font-weight: 700; color: var(--ink); margin: 8px 0; }
 .intent-line.mine { color: var(--blue-dark); }
 
@@ -577,6 +578,9 @@ details.r-battle summary { cursor: pointer; font-size: 13px; color: var(--blue-d
   .battle-side { grid-column: 1 / -1; position: static; max-height: 320px; order: 2; }
   .hud-clock { border-left: 0; padding-left: 0; }
 }
+@media (max-width: 960px) {
+  .game-layout.fighting:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* 날씨 (8차) */
 .clock-dn.wx-cloud { background: #e6e9f0; color: #6a7290; }
@@ -666,6 +670,8 @@ button.title-tag.more:hover { background: var(--blue-soft); }
 .ult-cutin .uc-sub { font-size: 15px; letter-spacing: 6px; color: #ffe08a; font-weight: 700; }
 .ult-cutin.k-buff .uc-sub { color: #ffd2c2; }
 .ult-cutin.k-debuff .uc-sub { color: #d6b8ff; }
+.ult-cutin.k-spot .uc-band { height: 230px; margin-top: -115px; background: linear-gradient(90deg, #06131c 0%, #1f6f7d 45%, #06131c 100%); border-color: #bff5ee; box-shadow: 0 0 80px rgba(140, 240, 225, 0.5); }
+.ult-cutin.k-spot .uc-sub { color: #bff5ee; }
 .ult-cutin .uc-name { font-size: 46px; font-weight: 700; letter-spacing: 3px; line-height: 1.15; text-shadow: 0 0 18px rgba(255, 224, 138, 0.9), 3px 3px 0 rgba(0, 0, 0, 0.45); white-space: nowrap; }
 .ult-cutin .uc-line { font-size: 14px; color: #dfe5ff; margin-top: 6px; max-width: 46vw; }
 .ult-cutin.go .uc-flash { animation: ucflash 0.5s ease-out; }
@@ -1163,3 +1169,35 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .zone.wet.red { background: linear-gradient(180deg, transparent 0 20%, rgba(176, 54, 54, 0.18) 20% 100%), var(--panel-2); border-color: #a83a3a; }
 .zone.wet.light { background: linear-gradient(180deg, rgba(255, 224, 130, 0.42), rgba(255, 224, 130, 0.12)), var(--panel-2); border-color: #c99a2e; }
 .zone.wet.void { background: linear-gradient(180deg, transparent 0 20%, rgba(40, 34, 60, 0.24) 20% 100%), var(--panel-2); border-color: #4a4066; }
+
+/* 대사칸: 대사 / 잡담 / 생각, 상대가 치는 중(…) */
+.voice-modes button { position: relative; }
+.ooc-badge { position: absolute; top: -7px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #d2504f; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
+.voice-live { max-height: none; }
+.voice-live:not(:empty) { margin-bottom: 8px; }
+.ooc-log { max-height: 210px; overflow-y: auto; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.voice-live p, .typing-now { display: flex; align-items: flex-end; gap: 6px; margin: 0 0 6px; font-size: 13px; }
+.voice-live p:last-child { margin-bottom: 0; }
+.voice-live p.me { flex-direction: row-reverse; }
+.voice-live p.act { display: block; color: var(--quiet); font-size: 12px; }
+.voice-live .tl-face, .typing-now .tl-face { width: 28px; height: 28px; flex: none; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); image-rendering: pixelated; object-fit: cover; }
+.voice-live .bubble, .typing-now .bubble { display: inline-block; max-width: 82%; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-align: left; overflow-wrap: anywhere; }
+.voice-live .who, .typing-now .who { display: block; font-size: 11px; font-weight: 700; color: var(--blue); }
+.voice-live .ooc .bubble, .typing-now.ooc .bubble { background: #fff6dc; border-color: #ecd9a0; }
+.voice-live .ooc.me .bubble { background: #f6e6b4; }
+.voice-live .ooc .who, .typing-now.ooc .who { color: #8a6a1c; }
+.voice-live .peek { cursor: pointer; }
+.dots3 { display: inline-flex; gap: 4px; padding: 5px 2px 4px; }
+.dots3 i { width: 6px; height: 6px; border-radius: 50%; background: var(--quiet); animation: dots3 1.1s infinite ease-in-out; }
+.dots3 i:nth-child(2) { animation-delay: .16s; }
+.dots3 i:nth-child(3) { animation-delay: .32s; }
+@keyframes dots3 { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots3 i { animation: none; opacity: .7; } }
+
+/* 가장 중요한 장면의 큰 그림: 더 높게, 점이 고르게 보이도록 부드럽게 줄인다 (원본이 3배 크기) */
+.plate.key { aspect-ratio: 16 / 5; border-color: var(--blue-dark); box-shadow: 0 6px 24px rgba(10, 14, 32, 0.28); }
+.plate.key .px-art { image-rendering: auto; }
+.plate.key.has-px::before { top: 0; bottom: auto; height: 40%; background: linear-gradient(to bottom, rgba(6, 8, 20, 0.62), transparent); }
+.plate.key .pl-text { top: 8px; bottom: auto; }
+
+.battle-actions button.special.spot { border-color: #6fd6c8; box-shadow: 0 0 0 1px rgba(111, 214, 200, 0.5), 0 0 14px rgba(111, 214, 200, 0.35); font-weight: 700; }

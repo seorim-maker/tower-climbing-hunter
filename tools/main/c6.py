@@ -460,7 +460,7 @@ C.each('c6_07', '백서른한 명', HALLA + " 갑판", B_FOG, 23, 6.5, [
         "아이다. 목도리 두 개를 아직 두르고 있다. 종이컵 두 개를 앞에 놓고 하나를 이쪽으로 민다. 안에는 물뿐이다. 손님 대접이다.",
         "그림을 그려서 보여 준다. 배, 바다, 문어. 문어가 모자를 쓰고 한 손을 이마에 올렸다. 그 옆에 선이 하나. 아이가 선을 짚고 고개를 젓는다. ‘여기는 안 돼.’",
     ], fx={"know": "seaLine", "mp": 5, "memo": memo("아이의 그림: 모자를 쓴 문어가 경례하고, 그 옆에 선이 하나 있다. ‘여기는 안 돼’라고 한다.", True)}),
-], 'c6_08', art="deck_blankets", weather="clear", here=["맹해성", "베러티 로빈", "차유안"],
+], 'c6_08', art="deck_blankets", weather="clear", here=["맹해성", "베러티 로빈", "차유안"], effects={"flag": "coat_given"},
     effectsIf=[
         {"if": {"varMin": {"c6_boats": 3}}, "effects": {"flag": "boats_all", "memo": memo("황해 어선 열일곱 척, 백서른한 명을 전부 구조했다.", True)}},
         {"if": {"varMax": {"c6_boats": 2}}, "effects": {"flag": "boat_inside", "memo": memo("어선 한 척이 물의 벽 안쪽으로 끌려 들어갔다. 백서른한 명 가운데 여섯이 아직 안에 있다.", True)}},

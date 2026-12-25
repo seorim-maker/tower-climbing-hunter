@@ -11,10 +11,10 @@ def names(sub):
 
 def main():
     out = ["// tools/main/assets.py가 만든 파일. 손으로 고치지 않는다."]
-    for const, sub in (("SCENES", "scenes"), ("BOSSES", "bosses"), ("PORTRAITS", "portraits"), ("ITEM_ICONS", "items")):
+    for const, sub in (("SCENES", "scenes"), ("BOSSES", "bosses"), ("PORTRAITS", "portraits"), ("ITEM_ICONS", "items"), ("KEYS", "keys")):
         out.append(f"export const {const} = new Set({names(sub)});".replace('"', "'"))
     (ROOT / "js" / "assets.js").write_text("\n".join(out) + "\n", encoding="utf-8")
-    print({sub: len(names(sub)) for sub in ("scenes", "bosses", "portraits", "items")})
+    print({sub: len(names(sub)) for sub in ("scenes", "bosses", "portraits", "items", "keys")})
 
 
 if __name__ == "__main__":

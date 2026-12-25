@@ -691,7 +691,7 @@
    "downText": "과녁이 예의 바르게 멈춘다. ‘제압되었습니다. 수고하셨습니다.’",
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_47_gate_rush",
    "lawWord": "규정",
    "lawCutVeil": 1,
    "intro": [
@@ -1232,7 +1232,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_82_fine_print",
    "lawWord": "배심원의 눈길",
    "lawCutVeil": 1,
    "intro": [
@@ -1558,6 +1558,53 @@
     }
    ],
    "specials": [
+    {
+     "id": "spotT",
+     "spot": "이의 있음",
+     "cut": "돌이 처음으로 고개를 끄덕인다.",
+     "low": 0.55,
+     "label": "난간의 돌들이 품은 백 년 치 금을 칼끝으로 하나씩 메운다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 9% 피해, 약점 노출 2라운드, 무죄 +22, 유리벽 +8",
+     "fx": {
+      "dmgPct": 9,
+      "expose": 2,
+      "gauge": {
+       "verdict": 22,
+       "glass": 8
+      }
+     },
+     "text": [
+      "¶ 난간을 따라 걷는다. 비가 백 년 동안 판 금이 돌마다 하나씩 있다. {me}의 칼끝이 지나간 자리에서 금이 아문다. 하나. 둘. 다섯.",
+      "¶ 여섯 번째 돌이 고개를 끄덕인다. 돌이 목을 움직이는 소리는 맷돌 소리와 비슷하다. 배심원장이 망치를 든 채 제 쪽 배심원이 몇인지 다시 센다. 아까보다 적다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "퇴정",
+     "cut": "십이 층 위에 의자가 하나 떠 있다.",
+     "low": 0.55,
+     "label": "배심원장이 앉은 난간만 건물에서 떼어 허공에 띄운다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 12% 피해, 이번 라운드 행동 취소, 무죄 +6",
+     "fx": {
+      "dmgPct": 12,
+      "stun": 1,
+      "gauge": {
+       "verdict": 6
+      }
+     },
+     "text": [
+      "¶ {me}의 손가락 두 개가 가위처럼 닫힌다. 난간이 배심원장의 자리만큼 잘려 나온다. 떨어지지 않는다. 그냥 떠 있다.",
+      "¶ 배심원장이 아래를 본다. 십이 층이다. 날개가 있다는 것을 잠깐 잊은 모양이다. 그러는 사이 {me}이(가) 난간을 오른쪽으로 한 뼘 기울인다."
+     ]
+    },
     {
      "id": "rule1",
      "label": "배심원들에게 규정 제1조를 읽어 준다",
@@ -2081,7 +2128,7 @@
    "mode": "each",
    "title": "방문자 안전 교육",
    "place": "뉴욕 · 국제헌터연맹 본부 지하 4층 훈련장",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_52_handshake",
    "clock": {
     "day": 69,
     "h": 14.0
@@ -2376,7 +2423,7 @@
    "boss": "ny_target4",
    "title": "표준 위협 4형",
    "place": "뉴욕 · 국제헌터연맹 본부 지하 4층 훈련장",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_47_gate_rush",
    "clock": {
     "day": 69,
     "h": 14.5
@@ -2403,7 +2450,7 @@
    "mode": "each",
    "title": "반성문",
    "place": "뉴욕 · 국제헌터연맹 본부 지하 4층 훈련장",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_47_gate_rush",
    "text": [
     "과녁이 두 사람을 정중하게 바닥에 눕힌다. 명찰이 뒤집힌다. ‘시험이 종료되었습니다. 다친 곳은 없으십니까.’ 과녁이 담요를 덮어 준다. 담요에도 조항 번호가 있다.",
     "공기가 두 번 싹둑거리고, 나오미 웰스가 두 사람의 뒷덜미를 하나씩 잡고 서 있다. 언제 꺼냈는지 모르겠다. 제이든이 박수를 친다. “팔십팔 번째! 팔십구 번째! 환영해!”"
@@ -2455,7 +2502,7 @@
    "mode": "each",
    "title": "이수증",
    "place": "뉴욕 · 국제헌터연맹 본부 지하 4층 훈련장",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_52_handshake",
    "clock": {
     "day": 69,
     "h": 15.6
@@ -2676,7 +2723,7 @@
    "type": "hub",
    "title": "이틀 동안의 외국",
    "place": "뉴욕 · 5월 15일 토요일",
-   "bgm": "bgm_64_seven_banners",
+   "bgm": "bgm_52_handshake",
    "clock": {
     "day": 69,
     "h": 16.5
@@ -3047,7 +3094,7 @@
    "split": true,
    "title": "유리로 쓴 편지",
    "place": "뉴욕 · 영빈관 9층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 70,
     "h": 19.8
@@ -4239,7 +4286,7 @@
    "npc": "mesha9",
    "title": "화면 너머",
    "place": "뉴욕 · 국제헌터연맹 본부 12층 작은 응접실",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_46_seoul_night_lights",
    "clock": {
     "day": 71,
     "h": 20.0
@@ -4766,7 +4813,7 @@
    "mode": "each",
    "title": "관할",
    "place": "뉴욕 · 국제헌터연맹 본부 12층 만찬장",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_82_fine_print",
    "clock": {
     "day": 71,
     "h": 21.6
@@ -4987,7 +5034,7 @@
    "boss": "ny_foreman",
    "title": "열두 마리의 배심원",
    "place": "뉴욕 · 국제헌터연맹 본부 12층 외벽 난간",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_82_fine_print",
    "clock": {
     "day": 71,
     "h": 21.7
@@ -5010,7 +5057,7 @@
    "mode": "each",
    "title": "유리가 진 자리",
    "place": "뉴욕 · 국제헌터연맹 본부 12층 만찬장",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_82_fine_print",
    "text": [
     "유리벽이 무너진다. 샴페인과 유리와 바람이 한꺼번에 쏟아진다. 돌 망치가 만찬장 바닥을 두드리기 직전에, 모래로 된 벽이 하나 솟는다. 나세르 엘바디가 두 팔을 벌리고 서 있다. 빵이 든 가방을 멘 채로.",
     {
@@ -5068,7 +5115,7 @@
    "mode": "each",
    "title": "덮은 책",
    "place": "뉴욕 · 국제헌터연맹 본부 12층 만찬장",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_81_after_the_noise",
    "clock": {
     "day": 71,
     "h": 22.4
@@ -5294,7 +5341,7 @@
    "npc": "noah9",
    "title": "접이의자 둘",
    "place": "뉴욕 · 연맹 본부 앞 계단",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_61_unsent_words",
    "clock": {
     "day": 71,
     "h": 23.0
@@ -5367,7 +5414,7 @@
    "type": "say",
    "title": "못다 읽은 원고",
    "place": "뉴욕 · 국제헌터연맹 본부 대회의장",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_61_unsent_words",
    "clock": {
     "day": 71,
     "h": 23.8
@@ -5430,7 +5477,7 @@
    "mode": "each",
    "title": "빨래방 작전 회의",
    "place": "뉴욕 · 24시간 빨래방",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 72,
     "h": 6.0
@@ -5761,7 +5808,7 @@
    "mode": "each",
    "title": "네 개의 조찬",
    "place": "뉴욕 · 영빈관 · 층마다 다른 아침",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 72,
     "h": 7.5
@@ -5950,7 +5997,7 @@
    "mode": "each",
    "title": "문 네 개",
    "place": "뉴욕 · 국제헌터연맹 본부 3층 복도",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 72,
     "h": 9.2
@@ -6365,7 +6412,7 @@
    "mode": "each",
    "title": "여덟 번째 안건까지",
    "place": "뉴욕 · 국제헌터연맹 본부 소회의장",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 72,
     "h": 10.0
@@ -7152,7 +7199,7 @@
    "mode": "each",
    "title": "아홉 번째",
    "place": "뉴욕 · 국제헌터연맹 본부 앞 계단",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_64_seven_banners",
    "clock": {
     "day": 72,
     "h": 12.4
@@ -7519,7 +7566,7 @@
    "split": true,
    "title": "기념품",
    "place": "뉴욕 · 영빈관 9층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 72,
     "h": 15.0
@@ -7928,7 +7975,10 @@
    "urgent": [
     "일요일 저녁 일곱 시 반. 전화가 울린다. 국제전화다.",
     "전화를 받는다."
-   ]
+   ],
+   "bgmSwap": {
+    "bgm_45_spring_seoul": "bgm_87_early_summer"
+   }
   },
   "c9_28": {
    "joint": true,

@@ -3,15 +3,16 @@ import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL, 
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
 import { GameHost, other, swapRoles, addTestNodes, clockLabel } from './game.js';
-import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine } from './game-ui.js';
+import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine, renderVoice, bindTyping, partnerTyping, paintTyping } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 import { koFix } from './ko.js';
 import { faceSrc } from './dom.js';
+import { applyLooks } from './cast.js';
 import { SaveBox, StateSender, StateReceiver } from './saves.js';
 
-const PROTOCOL_VERSION = 102; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
+const PROTOCOL_VERSION = 103; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
 const SAVE_KEY = 'tower-hunter-main.saves.v1'; // 본 게임 저장. 데모(tower-hunter.saves.v2)와 섞이지 않는다
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
@@ -546,7 +547,7 @@ function showIntro() {
   const ul = document.createElement('ul');
   for (const t of [
     '두 사람은 각자의 이야기에서 시작합니다. 제목 옆 ‘개인’은 나만 보는 장면, ‘공통’은 동료와 함께 있는 장면이에요.',
-    '캐릭터의 말은 게임이 정하지 않아요. 오른쪽 대사칸에 직접 쓰세요. ‘생각’은 동료에게 보이지 않습니다.',
+    '캐릭터의 말은 게임이 정하지 않아요. 오른쪽 대사칸에 직접 쓰세요. ‘잡담’은 두 사람끼리만 보는 이야기라 인물들은 듣지 못하고, ‘생각’은 동료에게도 보이지 않습니다.',
     '떨어져 있을 때는 메시지로만 서로의 상황을 알 수 있어요. 신호가 없는 곳도 있습니다.',
     '탑 안에서 죽은 사람은 돌아오지 않습니다.',
   ]) {
@@ -1031,6 +1032,7 @@ async function renderGameScreen(force = false) {
   const prevSt = state.prevSt;
   state.prevSt = st;
   if (state.tab === 'daily' && prevSt && prevSt !== st && (pme.stage !== 'hub' || pme.hub?.forced)) { setTab('story'); return; }
+  applyLooks(s.flags);
   renderHud(s, me, state.chapter);
   renderSignal();
   renderPhone();
@@ -1048,11 +1050,16 @@ async function renderGameScreen(force = false) {
     if (state.lastAt === at) window.scrollTo(0, y);
     state.lastAt = at;
   }
+  if (state.tab !== 'story') renderVoice(s, me, state.chapter); // 다른 메뉴를 보고 있어도 잡담은 바로 보이게
+  paintTyping();
   scrollToMine();
   bgm.play(moodFor(s, me, state.chapter));
 }
 
 // ---------- 메시지 처리 ----------
+
+// 상대에게 '치는 중' 알리기 (대사·잡담만)
+bindTyping((m) => { if (!state.solo) state.link?.send({ t: 'typing', m }); }, (t) => showToast(t));
 
 function onMessage(msg) {
   if (!msg || typeof msg !== 'object') return;
@@ -1077,6 +1084,9 @@ function onMessage(msg) {
       break;
     case 'ai-res':
       if (state.link?.role === 'host') { const f = aiWait.get(msg.id); if (f) { aiWait.delete(msg.id); f(msg.out || null); } }
+      break;
+    case 'typing':
+      if (state.gameState) partnerTyping(msg.m, state.gameState.players[other(state.link.role)]?.char.name || '');
       break;
     case 'pick':
       state.partnerPick = typeof msg.id === 'string' ? msg.id : null;

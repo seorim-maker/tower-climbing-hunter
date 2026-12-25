@@ -54,10 +54,28 @@ const MOODS = {
   boss_curtain: { bpm: 160 },
 };
 
-// 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
+// 의뢰했지만 아직 받지 못한 곡 → 그동안 대신 틀 곡. 파일이 오면 그 줄을 지운다 (tools/main/check.py가 알려 준다)
 // 음원은 데모와 같은 폴더(../bgm)를 같이 쓴다. 새 곡이 오면 그 이름으로 파일만 넣으면 된다
-const BGM_FALLBACK = {};
-const BGM_MISSING = new Set();
+const BGM_FALLBACK = {
+  bgm_73_first_alarm: 'bgm_47_gate_rush',
+  bgm_74_narrow_room: 'bgm_39_named_foe',
+  bgm_75_two_rhythms: 'bgm_31_world_front',
+  bgm_76_odd_rules: 'bgm_32_veil_ruins',
+  bgm_77_old_flag: 'bgm_56_fog_sea',
+  bgm_78_bronze_scale: 'bgm_39_named_foe',
+  bgm_79_deep_pressure: 'bgm_56_fog_sea',
+  bgm_80_golden_shield: 'bgm_33_last_battle',
+  bgm_81_after_the_noise: 'bgm_34_after_rain_hangang',
+  bgm_82_fine_print: 'bgm_48_rank_break',
+  bgm_83_glass_letters: 'bgm_35_white_garden',
+  bgm_84_ten_seconds: 'bgm_37_seoul_crisis',
+  bgm_85_held_breath: 'bgm_36_night_pursuit',
+  bgm_86_rooftop_rain: 'bgm_61_unsent_words',
+  bgm_87_early_summer: 'bgm_45_spring_seoul',
+  bgm_88_night_shift: 'bgm_38_quiet_table',
+  bgm_89_names_aloud: 'bgm_61_unsent_words',
+  bgm_90_market_walk: 'bgm_45_spring_seoul',
+};
 // wav가 아닌 곡 (긴 가사 곡은 스테레오 mp3가 더 작고 좋다)
 const BGM_EXT = {
   bgm_67_main_title: 'mp3', bgm_68_main_ending: 'mp3',
@@ -139,8 +157,8 @@ class Bgm {
 
   // 음원 파일(bgm/<이름>.wav)로 트는 곡: <audio loop>로 장면마다 바꾼다
   playFile(name) {
-    // 아직 받지 못한 곡(의뢰 중)은 비슷한 곡으로 대신 튼다
-    if (BGM_MISSING.has(name) && BGM_FALLBACK[name]) name = BGM_FALLBACK[name];
+    // 아직 받지 못한 곡은 대신할 곡으로 (이미 그 곡이 흐르고 있으면 끊기지 않고 이어진다)
+    name = BGM_FALLBACK[name] || name;
     this.wanted = name;
     if (this.fileName === name && this.audio && !this.audio.paused) return;
     // 합성 곡은 멈춘다
@@ -154,7 +172,6 @@ class Bgm {
     const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || 'wav'}`);
     a.loop = true;
     a.preload = 'auto';
-    if (BGM_FALLBACK[name]) a.addEventListener('error', () => { BGM_MISSING.add(name); if (this.audio === a) { this.fileName = null; this.playFile(BGM_FALLBACK[name]); } }, { once: true });
     a.volume = 0;
     this.audio = a;
     this.fileName = name;

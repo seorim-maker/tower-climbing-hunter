@@ -72,7 +72,7 @@ const TAUNT_FX = new Set(['guard', 'evade', 'charge', 'guardArea']);
 // 카드: 이야기에서 얻은 단서·물건 → 전용 액션 카드
 export function cardsOf(def) {
   const out = [];
-  for (const sp of def?.specials || []) out.push({ id: sp.id, label: sp.label, if: sp.if || null, range: rangeZ(sp.range ?? 9), desc: sp.desc || '', fx: sp.fx || {}, text: sp.text || [], narr: sp.narr || null });
+  for (const sp of def?.specials || []) out.push({ id: sp.id, label: sp.label, if: sp.if || null, range: rangeZ(sp.range ?? 9), desc: sp.desc || '', fx: sp.fx || {}, text: sp.text || [], narr: sp.narr || null, ...(sp.spot ? { spot: sp.spot, cut: sp.cut || '', low: sp.low || 1 } : {}) });
   (def?.mods || []).forEach((m, i) => {
     const fx = {};
     const parts = [];
@@ -87,6 +87,8 @@ export function cardsOf(def) {
   return out;
 }
 
+// 결정적인 순간의 카드(spot)는 상대가 그만큼 밀린 뒤에 켜진다
+export const cardLit = (c, b) => !c.low || (b.units || []).some((u) => u.id === 'boss' && u.hp <= u.maxHp * c.low);
 const isDamagingCard = (c) => Boolean(c?.fx?.dmgPct);
 const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
 
@@ -256,13 +258,14 @@ export class Battle {
     // `사건@법칙id`가 있으면 그 법칙이 살아 있는 라운드에는 그 값을 쓴다 ({}면 오르내리지 않음)
     const rule = (b.law?.id && !b.lawCut && rules[`${evt}@${b.law.id}`]) || rules[evt];
     if (!rule) return;
-    for (const [id, d] of Object.entries(rule)) {
-      const g = b.gauges.find((x) => x.id === id);
-      if (!g || !d) continue;
-      const before = g.v;
-      g.v = Math.max(0, Math.min(g.max, g.v + d));
-      if (g.v !== before) this.mark(`${g.label} ${d > 0 ? '+' : ''}${g.v - before} → ${g.v}${g.max === 100 ? '%' : ''}`);
-    }
+    for (const [id, d] of Object.entries(rule)) this.gaugeAdd(id, d);
+  }
+  gaugeAdd(id, d) {
+    const g = (this.b.gauges || []).find((x) => x.id === id);
+    if (!g || !d) return;
+    const before = g.v;
+    g.v = Math.max(0, Math.min(g.max, g.v + d));
+    if (g.v !== before) this.mark(`${g.label} ${d > 0 ? '+' : ''}${g.v - before} → ${g.v}${g.max === 100 ? '%' : ''}`);
   }
   // 눈금이 정해진 선에 닿으면 한 번 터지는 일 (승급 폭주, 증원 도착 등)
   // def.gaugeBurst = [{ id, min?, max?, text, fx: { hit, dmgPlus, charge, veil, hurt(최대 체력 비율), gauge, share, stun } }]
@@ -1867,13 +1870,14 @@ export class Battle {
   async useCard(u, id) {
     const b = this.b;
     const c = this.cards().find((x) => x.id === id);
-    if (!c || b.used[id] || !this.checkFor(u.id, c.if)) return this.line(`${u.name}: 지금은 그 카드를 쓸 수 없다.`);
+    if (!c || b.used[id] || !this.checkFor(u.id, c.if) || !cardLit(c, b)) return this.line(`${u.name}: 지금은 그 카드를 쓸 수 없다.`);
     const boss = this.unit('boss');
     if (!boss || boss.dead) return;
     if (zdist(u, boss) > c.range) return this.line(`${u.name}: 「${c.label}」 거리가 멀다 (${c.range}칸 이내). 무효.`);
     b.used[id] = true;
     this.gauge(`card:${id}`);
-    this.pop(u, `✦ ${c.label}`, 'skill');
+    if (c.spot) this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: this.host.s.players[u.id]?.charId, name: c.spot, kind: 'spot', line: c.cut, at: Date.now() };
+    this.pop(u, `✦ ${c.spot || c.label}`, 'skill');
     for (const t of [].concat(c.text || [])) this.desc(String(t).replaceAll('{me}', u.name));
     this.narrate([].concat(c.narr || c.text || []).map((t) => String(t).replaceAll('{me}', u.name)));
     const fx = c.fx || {};
@@ -1885,6 +1889,7 @@ export class Battle {
     if (fx.share) for (const x of this.livingPlayers()) if (x.side === u.side) { x.status.intel = 2; }
     if (fx.share) this.line(`→ 알아낸 것을 나눈다. 다음 라운드 아군 판정 +${fx.share}.`);
     if (fx.dmgPct) { const d = this.damage(boss, Math.round(boss.maxHp * fx.dmgPct / 100), true); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
+    for (const [gid, d] of Object.entries(fx.gauge || {})) this.gaugeAdd(gid, d);
     if (fx.healParty) for (const x of this.livingPlayers()) { const h = Math.round(fx.healParty * 4 * u.power); x.hp = Math.min(x.maxHp, x.hp + h); this.pop(x, `+${h}`, 'heal'); }
     if (fx.revealAll) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
     if (fx.unmask && boss.disguised) { boss.disguised = false; this.desc(this.def.disguise?.unmask || `${boss.name}의 정체가 드러났다!`); }
@@ -2189,6 +2194,10 @@ export class Battle {
 
   checkPhase(boss) {
     const b = this.b;
+    if (!b.spotSaid && this.cards().some((c) => c.spot && cardLit(c, b))) {
+      b.spotSaid = true;
+      this.mark('✹ 상대가 흔들린다. 두 사람에게 결정적인 순간이 한 번씩 열렸다');
+    }
     (this.def.phases || []).forEach((ph, i) => {
       if (b.phaseDone[i] || boss.hp / boss.maxHp > ph.at) return;
       b.phaseDone[i] = true;

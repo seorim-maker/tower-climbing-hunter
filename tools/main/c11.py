@@ -807,7 +807,7 @@ C.each('c11_11', '처음 보는 사이', HALL11, B_PURSUIT, 103, 22.65, [
         "대리석 위를 동그란 것이 미끄러져 간다. 깨진 돌 조각들 사이로 하나가 더 굴러간다고 이상할 것은 없다. 베러티의 덧신 앞에서 멈춘다. 베러티가 넘어지는 척 주저앉는다. 연기를 못한다. 정말 넘어진 것처럼 보인다. 정말 넘어졌다.",
         "반쪽과 반쪽이 콧등에서 만난다. 완전히 맞지는 않는다. 그래도 왼쪽 세상이 돌아왔다.",
     ], 'H', cond=it("halfGlasses"), fx={"flag": "glass_back", "take": "halfGlasses", "add": {"mask": 2}, "rel": {"verity": 1}}, seen="{me}의 구두 끝에서 무언가 작은 것이 미끄러져 온다. 돌 조각 같기도 하다."),
-], 'c11_12', art="tea_statue_hall", here=["베러티 로빈"], signal=False,
+], 'c11_12', art="tea_statue_hall", here=["베러티 로빈"], signal=False, effects={"flag": "ver_half"},
     effectsIf=[
         {"if": IS_T, "effects": {"add": {"noise": -100}}},
     ],

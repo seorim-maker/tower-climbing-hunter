@@ -2,7 +2,7 @@
 import { el, $, put, itemIcon, faceSrc, hasFace } from './dom.js';
 import { fmtG } from './ko.js';
 import { other, fillText, clockLabel, meets, ctxFor, haveItem, checkLabel, HUNGRY, FOOD_MAX } from './game.js';
-import { rollView, chapOf, chatLog } from './game-ui.js';
+import { rollView, chapOf, chatLog, noteTyping } from './game-ui.js';
 import {
   absH, partOf, isOpen, hubNode, hubOptions, eqFx, fxText, emptyEquip, equippedIds, SLOT_NAMES, MEALS,
   canFloor, auctionOpenDay, auctionLot, nextAuctionDay, gateEventOf, spotOf, mapOf, smithTrust, smithGiftOf, orderFee,
@@ -175,7 +175,7 @@ export function dailyTab(s, me, ch, act) {
     !q.dead ? el('div', { class: 'hint' }, `${q.char.name}의 시간: ${hm(q.clock)} (시간은 사람마다 따로 흐른다)`) : null);
   if (p.hub?.back && p.stage !== 'hub') {
     return el('div', { class: 'panel daily' }, head,
-      el('p', {}, '지금 누군가를 만나 이야기하는 중이다. 스토리 화면에서 대사칸의 ‘말하기’로 대화하고, 대화 끝에 ‘인사하고 돌아선다’를 누르면 일상으로 돌아온다.'),
+      el('p', {}, '지금 누군가를 만나 이야기하는 중이다. 스토리 화면에서 대사칸의 ‘대사’로 대화하고, 대화 끝에 ‘인사하고 돌아선다’를 누르면 일상으로 돌아온다.'),
       el('button', { type: 'button', class: 'primary', on: { click: () => goTab('story') } }, '대화 화면으로'));
   }
   if (!node || p.stage !== 'hub') {
@@ -306,16 +306,17 @@ function roomCard(s, me, act) {
   if (!rm || !rm.roles.includes(me)) return null;
   const partner = s.players[other(me)];
   const lines = rm.lines.slice(-12);
-  const log = chatLog(lines, me, { cls: 'room-log', keep: 'room', empty: `아래 입력칸이나 대사칸의 ‘말하기’로 말하면 ${partner.char.name}에게 들린다.` });
+  const log = chatLog(lines, me, { cls: 'room-log', keep: 'room', empty: `아래 입력칸이나 대사칸의 ‘대사’로 말하면 ${partner.char.name}에게 들린다.` });
   // 입력칸: 다시 그려도 쓰던 말과 커서가 남는다
   const hadFocus = document.activeElement?.id === 'room-input';
-  const input = el('input', { id: 'room-input', maxlength: '200', autocomplete: 'off', placeholder: `${partner.char.name}에게 말한다 (Enter)`, value: dui.roomDraft || '', on: { input: (e) => { dui.roomDraft = e.target.value; } } });
+  const input = el('input', { id: 'room-input', maxlength: '200', autocomplete: 'off', placeholder: `${partner.char.name}에게 말한다 (Enter)`, value: dui.roomDraft || '', on: { input: (e) => { dui.roomDraft = e.target.value; noteTyping('say', e.target.value.trim()); } } });
   const send = (e) => {
     e.preventDefault();
     const t = input.value.trim();
     if (!t) return;
     dui.roomDraft = '';
     input.value = '';
+    noteTyping(null);
     act({ type: 'speak', mode: 'say', text: t });
   };
   requestAnimationFrame(() => {
@@ -327,7 +328,7 @@ function roomCard(s, me, act) {
     log,
     el('form', { class: 'room-form', on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, '말하기')),
     el('div', { class: 'row' },
-      el('span', { class: 'hint' }, '오른쪽 대사칸의 ‘말하기’로 말해도 들린다. 다른 일을 하러 가면 자리가 끝난다.'),
+      el('span', { class: 'hint' }, '오른쪽 대사칸의 ‘대사’로 말해도 들린다. 다른 일을 하러 가면 자리가 끝난다.'),
       el('button', { type: 'button', class: 'ghost', on: { click: () => act({ type: 'meet-end' }) } }, rm.kind === 'home' ? '이만 일어선다' : '헤어진다')));
 }
 
@@ -474,7 +475,7 @@ function togetherPanel(s, me, ch, act) {
   const box = el('div', { class: 'invite-card together' },
     el('div', { class: 'ic-head' }, `${host.char.name}의 집`),
     el('p', {}, hostRole === me ? `${partner.char.name}이(가) 집에 들어왔다. 둘이 무엇을 할까.` : `${host.char.name}의 집에 들어왔다. 둘이 무엇을 할까.`),
-    el('p', { class: 'hint' }, `둘 다 고르면 시작한다. 의견이 갈리면 집주인(${host.char.name}) 뜻대로 한다. 고르는 동안에도 대사칸의 ‘말하기’는 서로에게 들린다.`));
+    el('p', { class: 'hint' }, `둘 다 고르면 시작한다. 의견이 갈리면 집주인(${host.char.name}) 뜻대로 한다. 고르는 동안에도 대사칸의 ‘대사’는 서로에게 들린다.`));
   if (inv.stage === 'busy') { box.append(el('p', { class: 'status-line' }, '…')); return box; }
   // special: 그 방문에서만 고를 수 있는 함께 할 일 (맨 앞에)
   const togs = (ch.daily?.together || []).filter((t) => (!t.only || t.only === (inv.kind === 'visit' ? 'visit' : 'home')) && (!t.special || t.special === inv.special));

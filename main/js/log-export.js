@@ -51,6 +51,7 @@ function entryHtml(e, faces) {
     case 'say': return `<div class="line pc">${face(e.who)}<div><b>${esc(e.who)}${e.alone ? ' <i>(혼잣말)</i>' : ''}</b><span>${quote(e.t)}</span></div></div>`;
     case 'heard': return `<div class="line heard">${face(e.who)}<div><b>${esc(e.who)} <i>(들은 말)</i></b><span>${quote(e.t)}</span></div></div>`;
     case 'think': return `<p class="think">(속마음) ${esc(e.t)}</p>`;
+    case 'ooc': return `<p class="think">(잡담 · ${esc(e.who)}) ${esc(e.t)}</p>`;
     case 'sys': return `<p class="sys">${esc(e.t)}</p>`;
     case 'doc': return `<div class="secret"><div class="tag">보여 준 것</div><h5>${esc(e.t)}</h5>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;
     case 'secret': return `<div class="secret"><div class="tag">비밀 정보</div><h5>${esc(e.t)}</h5>${(e.body || []).map((t) => `<p>${esc(t)}</p>`).join('')}</div>`;

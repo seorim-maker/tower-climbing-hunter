@@ -9,6 +9,9 @@ import json
 import os
 import re
 
+import bgm_plan
+import spotlight
+
 PB = '---'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 DATA = os.path.join(ROOT, 'main', 'data')
@@ -59,9 +62,9 @@ METER = [
 ]
 
 
-def T(who, text):
-    """대사 한 줄"""
-    return {"who": who, "text": text}
+def T(who, text, face=None):
+    """대사 한 줄. face: 이 줄부터 겉모습이 달라졌을 때 쓸 두상 (cast.js LOOKS와 같은 그림)"""
+    return {"who": who, "text": text, **({"face": face} if face else {})}
 
 
 def note(t):
@@ -276,6 +279,8 @@ def split_views(data):
 
 def dump(name, data):
     link_next(name, data)
+    bgm_plan.apply(name, data)
+    spotlight.apply(data)
     split_views(data)
     os.makedirs(DATA, exist_ok=True)
     path = os.path.join(DATA, name + '.json')

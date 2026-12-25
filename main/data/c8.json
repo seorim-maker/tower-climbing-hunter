@@ -827,7 +827,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_79_deep_pressure",
    "lawWord": "등불 빛",
    "lawCutVeil": 1,
    "intro": [
@@ -1428,7 +1428,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_80_golden_shield",
    "lawWord": "물살",
    "lawCutVeil": 1,
    "intro": [
@@ -1728,6 +1728,52 @@
     }
    ],
    "specials": [
+    {
+     "id": "spotT",
+     "spot": "세 겹을 한 겹으로",
+     "cut": "소용돌이가 강이 된다.",
+     "low": 0.55,
+     "label": "세 바다의 엇갈린 물살을 붙잡아 한 방향으로 돌려놓는다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 10% 피해, 장막 -2, 아슬란의 자산 +14",
+     "fx": {
+      "dmgPct": 10,
+      "veil": 2,
+      "gauge": {
+       "gold": 14
+      }
+     },
+     "text": [
+      "¶ 파란 물은 왼쪽으로, 검은 물은 오른쪽으로, 안쪽 물은 어느 쪽도 아닌 데로 돈다. {me}이(가) 이음매에 손을 넣는다. 어깨까지 젖는다.",
+      "¶ 엉킨 실타래의 끝을 하나 찾은 것처럼 물이 풀린다. 세 겹이 한 방향으로 흐르기 시작한다. 용이 제자리에서 비틀거린다. 아슬란이 여덟을 세려다 말고 방패를 내린다. 처음으로 숨을 돌린다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "재우기",
+     "cut": "이불은 무거울수록 좋다.",
+     "low": 0.55,
+     "label": "용의 등에 난 하얀 상처 위로 바다 한 겹을 덮어 누른다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 12% 피해, 2라운드 동안 상대 공격이 무뎌진다, 아슬란의 자산 +6",
+     "fx": {
+      "dmgPct": 12,
+      "weaken": 2,
+      "gauge": {
+       "gold": 6
+      }
+     },
+     "text": [
+      "¶ {me}이(가) 검은 바다의 자락을 집는다. 정말로 집은 것처럼 물 한 겹이 들린다. 신전 천장까지 들린다.",
+      "¶ 그것이 용의 등에 내려앉는다. 이불을 덮는 동작이고, 무게는 이백 톤이다. 하얀 상처가 가려진다. 용의 눈꺼풀이 반쯤 내려온다. 잠들지 않으려고 버티는 얼굴이 된다."
+     ]
+    },
     {
      "id": "seam",
      "label": "이음매가 겹치는 순간을 손가락으로 세어 준다",
@@ -4064,7 +4110,7 @@
    "npc": "aslan8",
    "title": "만 이천 미터의 잡담",
    "place": "포르티스 가문의 비행기 · 적도 근처",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_58_harbour_sun",
    "clock": {
     "day": 55,
     "h": 16.5
@@ -4886,7 +4932,7 @@
    "split": true,
    "title": "웃음 연습",
    "place": "시드니 · 포르티스 오션 프론트 · 밤",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_61_unsent_words",
    "clock": {
     "day": 57,
     "h": 23.2
@@ -5066,7 +5112,7 @@
    "npc": "aslan8n",
    "title": "세 번째 부엌",
    "place": "시드니 · 포르티스 오션 프론트 · 세 번째 부엌",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_38_quiet_table",
    "clock": {
     "day": 57,
     "h": 23.7
@@ -5103,7 +5149,7 @@
    "split": true,
    "title": "녹지 않는 얼음",
    "place": "시드니 · 어시장 뒤 미끼 창고",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 57,
     "h": 17.6
@@ -5765,7 +5811,7 @@
    "mode": "agree",
    "title": "튜브 대회",
    "place": "시드니 · 포르티스 해변",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_58_harbour_sun",
    "clock": {
     "day": 58,
     "h": 12.8
@@ -5878,7 +5924,7 @@
    "mode": "each",
    "title": "수심 삼백 미터의 경보",
    "place": "시드니 · 포르티스 해변",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_79_deep_pressure",
    "clock": {
     "day": 58,
     "h": 14.4
@@ -6201,7 +6247,7 @@
    "mode": "agree",
    "title": "내려가는 길",
    "place": "시드니 항구 어귀 · 예인선 위",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_79_deep_pressure",
    "clock": {
     "day": 58,
     "h": 15.2
@@ -6333,7 +6379,7 @@
    "mode": "each",
    "title": "바닥의 문",
    "place": "시드니 항구 · 수심 삼백 미터",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_79_deep_pressure",
    "clock": {
     "day": 58,
     "h": 15.8
@@ -6558,7 +6604,7 @@
    "boss": "syd_angler",
    "title": "등불지기",
    "place": "시드니 항구 · 수심 삼백 미터",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_79_deep_pressure",
    "clock": {
     "day": 58,
     "h": 16.1
@@ -6585,7 +6631,7 @@
    "mode": "each",
    "title": "삼킨 것과 뱉은 것",
    "place": "시드니 항구 · 수심 삼백 미터",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_79_deep_pressure",
    "text": [
     "캄캄하다. 축축하고, 물렁하고, 비린내가 난다. 물고기 배 속이다. 옆에서 핀의 목소리가 난다. “…저도 있어요.” 그 옆에서 딜런의 목소리가 난다. “나도 있어. 세 번째야.”",
     "---",
@@ -6640,7 +6686,7 @@
    "mode": "each",
    "title": "오늘은 내가 다 쏜다",
    "place": "시드니 항구 · 수심 삼백 미터 · 신전 안쪽",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_80_golden_shield",
    "clock": {
     "day": 58,
     "h": 16.6
@@ -6874,7 +6920,7 @@
    "boss": "syd_drake",
    "title": "세 겹 바다의 용",
    "place": "시드니 항구 · 수심 삼백 미터 · 신전 안쪽",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_80_golden_shield",
    "clock": {
     "day": 58,
     "h": 16.9
@@ -6901,7 +6947,7 @@
    "mode": "each",
    "title": "일곱 명",
    "place": "시드니 항구 · 수심 삼백 미터 · 신전 안쪽",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_80_golden_shield",
    "text": [
     "눈을 뜨니 금빛이다. 해가 진 줄 알았는데 등이다. 누가 엎드려서 이쪽을 덮고 있다. 등판에 물이 떨어진다. 한 방울 한 방울이 바위 떨어지는 소리를 낸다.",
     {
@@ -6957,7 +7003,7 @@
    "mode": "each",
    "title": "번지지 않는 얼음",
    "place": "시드니 항구 · 수심 삼백 미터 · 제단",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_80_golden_shield",
    "clock": {
     "day": 58,
     "h": 17.5
@@ -7255,7 +7301,7 @@
    "mode": "each",
    "title": "내려간 수만큼",
    "place": "시드니 · 포르티스 해변 위의 언덕",
-   "bgm": "bgm_45_spring_seoul",
+   "bgm": "bgm_89_names_aloud",
    "clock": {
     "day": 58,
     "h": 19.0
@@ -8115,7 +8161,7 @@
    "mode": "agree",
    "title": "벽 없는 방",
    "place": "서울 · 연남동 막다른 골목",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 63,
     "h": 15.2
@@ -8254,7 +8300,7 @@
    "split": true,
    "title": "비어 있던 한 자리",
    "place": "서울 · 망원동 자취방",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_61_unsent_words",
    "clock": {
     "day": 63,
     "h": 20.5
@@ -8463,7 +8509,7 @@
    "split": true,
    "title": "물고기 옆의 답장",
    "place": "서울 · 성수동 강변 · 48층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 63,
     "h": 20.5

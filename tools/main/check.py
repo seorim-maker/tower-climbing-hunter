@@ -293,6 +293,69 @@ unreach = [k for k in nodes if k not in seen and k not in common.get('nodes', {}
 # 전투가 끝나면 눈금 값이 g_<id> 변수로 남는다
 set_vars.update(f"g_{g['id']}" for b in bosses.values() for g in b.get('gauges', []))
 
+# ---- 일상: 한 사람의 생활이 묻어나는 일은 그 사람에게만 (둘 다에게 뜨면 남의 하루가 내 화면에 나온다)
+OWN = {'taeha': re.compile(r'태하|자취방|장검|감개|출장 (정산|보고서)|밀린 보고서|신입 오리엔테이션|\{me\}의 어머니'),
+       'hanryeong': re.compile(r'한령|48층|독립 헌터|소득세|각설탕을')}
+
+
+def daily_own(o, who, path, out):
+    if isinstance(o, dict):
+        c = json.dumps(o.get('if'), ensure_ascii=False) if o.get('if') else ''
+        for w in OWN:
+            if f'"{w}"' in c:
+                who = w
+        for kk, v in o.items():
+            if kk not in ('if', 'id', 'flag', 'know', 'char'):
+                daily_own(v, who, path, out)
+    elif isinstance(o, list):
+        for v in o:
+            daily_own(v, who, path, out)
+    elif isinstance(o, str):
+        for w, r in OWN.items():
+            if r.search(o) and who != w:
+                out.append(f'{path}: {"강태하" if w == "taeha" else "신한령"}의 일상인데 조건이 없음? {r.search(o).group(0)}')
+
+
+PUBLIC = {'home_sns', 'e10_ssireum', 'out_night', 'h7_stall'}  # 댓글·좌판·구경거리처럼 이름만 나오는 곳
+for o in common['daily']['options'] + common['daily'].get('surprises', []):
+    if o['id'] not in PUBLIC:
+        hits = []
+        daily_own({kk: v for kk, v in o.items()}, None, 'daily/' + o['id'], hits)
+        warns.extend(dict.fromkeys(hits))
+
+# ---- 브금: 파일이 있거나, 아직이면 대신할 곡이 bgm.js에 적혀 있어야 한다. 너무 자주 나오는 곡도 알린다
+songs = {}
+
+
+def find_songs(o, path):
+    if isinstance(o, dict):
+        for kk, v in o.items():
+            if kk in ('bgm', 'bgmNight') and isinstance(v, str) and v.startswith('bgm_'):
+                songs.setdefault(v, []).append(path)
+            elif kk == 'bgmSwap':
+                for v2 in v.values():
+                    songs.setdefault(v2, []).append(path)
+            else:
+                find_songs(v, f'{path}/{kk}')
+    elif isinstance(o, list):
+        for v in o:
+            find_songs(v, path)
+
+
+find_songs({kk: n for kk, n in nodes.items()}, '')
+find_songs(common, 'common')
+bgm_js = open(os.path.join(ROOT, 'js', 'bgm.js')).read()
+stand_in = dict(re.findall(r"^  (bgm_\w+): '(bgm_\w+)',$", bgm_js.split('BGM_FALLBACK = {')[1].split('};')[0], re.M))
+files = {f.rsplit('.', 1)[0] for f in os.listdir(os.path.join(ROOT, '..', 'bgm'))}
+for name, where in sorted(songs.items()):
+    if name not in files and stand_in.get(name) not in files:
+        errors.append(f'브금 {name}: 파일도 대신할 곡도 없음 ({where[0]})')
+    if len(where) > 40:
+        warns.append(f'브금 {name}: {len(where)}곳에서 나옴')
+for name in stand_in:
+    if name in files:
+        errors.append(f'브금 {name}: 파일이 왔으니 bgm.js BGM_FALLBACK에서 지울 것')
+
 for f, w in sorted(used_flags.items()):
     if f not in set_flags and not ENGINE_FLAG.match(f):
         warns.append(f'플래그 {f}: 켜는 곳이 없음 ({w})')

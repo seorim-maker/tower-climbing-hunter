@@ -46,7 +46,7 @@ def eye(n, **both):
 
 THU = {"day": 39}
 FRI = {"day": 40}
-MEET = "(우연히 마주쳤다. 아는 척할지, 무슨 말을 할지는 두 사람이 대화로 정한다. 대사칸의 ‘말하기’가 서로에게 들린다.)"
+MEET = "(우연히 마주쳤다. 아는 척할지, 무슨 말을 할지는 두 사람이 대화로 정한다. 대사칸의 ‘대사’가 서로에게 들린다.)"
 
 # ================================================================== 지도: 활처럼 굽은 황푸강, 동쪽에 선 탑, 서쪽의 구시가
 SH_SVG = """<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -78,7 +78,6 @@ SH_SVG = """<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" aria-
 <ellipse cx="69" cy="30.4" rx="2.4" ry="0.7" fill="#fff" stroke="#bcd3dc" stroke-width="0.2"/>
 </svg>"""
 
-BGN, BGH, BGT, BGS = "bgm_57_neon_eyes.wav", "bgm_58_harbour.wav", "bgm_63_tea.wav", "bgm_49_smile.wav"
 MAPS = {
     "shanghai": {
         "svg": SH_SVG,

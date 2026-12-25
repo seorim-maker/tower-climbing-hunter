@@ -780,7 +780,7 @@
    "downText": "{name}이(가) 문틈으로 물러났다.",
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_76_odd_rules",
    "intro": [
     "손이 문고리를 놓고 허공에 무언가를 쓴다. 지우는 시늉이다. 쓴 자리가 아니라 지운 자리마다 공기가 하얘진다.",
     "펜이 아니라 칼이다. 칼이 아니라 펜촉이다. 가늘고, 까맣고, 아주 즐거워 보인다."
@@ -1035,6 +1035,53 @@
     }
    ],
    "specials": [
+    {
+     "id": "spotT",
+     "spot": "지워지지 않는 줄",
+     "cut": "하얀 것이 선을 넘지 못한다.",
+     "low": 0.55,
+     "label": "교각에 칼끝으로 테두리를 그려 하얘지는 공기를 가둔다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 9% 피해, 지워진 것이 전부 돌아온다, 영수증 글씨 +18, 문틈 -12",
+     "fx": {
+      "dmgPct": 9,
+      "unerase": true,
+      "gauge": {
+       "letters": 18,
+       "gap": -12
+      }
+     },
+     "text": [
+      "¶ 지우는 쪽은 빠르고 긋는 쪽은 느리다. 그래도 {me}의 줄은 끊기지 않는다. 기둥을 한 바퀴, 난간을 지나, 처음 자리로.",
+      "¶ 테두리가 닫힌다. 하얀 것이 그 안에서 부풀다가 멈춘다. 물이 컵을 넘지 못하는 것과 같다. 영수증의 글씨가 한 획씩 까매진다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "악수",
+     "cut": "누가 잡았는지는 보이지 않는다.",
+     "low": 0.55,
+     "label": "허공에서 거대한 손의 손목을 잡아 문틀에 대고 비튼다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 12% 피해, 2라운드 동안 상대 공격이 무뎌진다, 문틈 -22",
+     "fx": {
+      "dmgPct": 12,
+      "weaken": 2,
+      "gauge": {
+       "gap": -22
+      }
+     },
+     "text": [
+      "¶ {me}의 오른손이 허공을 쥔다. 십 미터 저쪽에서 커다란 손목에 손자국 다섯 개가 파인다.",
+      "¶ 비튼다. 문틀이 삐걱거린다. 펜촉이 바닥에 떨어져 혼자 점 하나를 찍는다. 벽 안쪽의 콧노래가 처음으로 박자를 놓친다."
+     ]
+    },
     {
      "id": "names",
      "label": "수첩의 두 이름을 소리 내어 읽는다",
@@ -2456,7 +2503,7 @@
    "mode": "each",
    "title": "구십이 도",
    "place": "서울 · 여의도 게이트연구원 · 4층 수석 연구실",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_55_quiet_evidence",
    "clock": {
     "day": 20,
     "h": 20.72
@@ -4268,7 +4315,7 @@
    "split": true,
    "title": "선을 좀 넘네",
    "place": "서울 · 성수동 강변 · 48층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 21,
     "h": 19.3
@@ -4470,7 +4517,7 @@
    "mode": "each",
    "title": "맞대어 보기",
    "place": "서울 · 여의도 한강 둔치",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 21,
     "h": 21.4
@@ -4742,7 +4789,7 @@
    "boss": "door_hand",
    "title": "소품을 회수한다",
    "place": "서울 · 여의도 한강 둔치 · 교각 아래",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_76_odd_rules",
    "clock": {
     "day": 21,
     "h": 22.2
@@ -4805,7 +4852,7 @@
    "mode": "each",
    "title": "글씨가 먼저 간다",
    "place": "서울 · 여의도 한강 둔치 · 교각 아래",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_76_odd_rules",
    "text": [
     "손이 탁자를 훑는다. 영수증 조각이 떠올라 하얗게 뒤집힌다. 글씨가 먼저 문틈으로 빨려 들어가고, 종이가 뒤따라간다.",
     {
@@ -4835,7 +4882,7 @@
    "mode": "each",
    "title": "손만 왔어",
    "place": "서울 · 여의도 한강 둔치",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_76_odd_rules",
    "clock": {
     "day": 21,
     "h": 22.7
@@ -5013,7 +5060,7 @@
    "split": true,
    "title": "고기 석 점",
    "place": "서울 · 여의도 게이트연구원 · 옥상",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_81_after_the_noise",
    "clock": {
     "day": 21,
     "h": 23.8
@@ -5168,7 +5215,7 @@
    "split": true,
    "title": "다섯째 의자의 바다",
    "place": "서울 · 성수동 강변 · 48층",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 21,
     "h": 23.8

@@ -1427,7 +1427,7 @@
    "elite": true,
    "startHost": "D6",
    "startGuest": "F6",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_84_ten_seconds",
    "lawWord": "시간표",
    "lawCutVeil": 1,
    "intro": [
@@ -1786,6 +1786,53 @@
    ],
    "specials": [
     {
+     "id": "spotT",
+     "spot": "04:17:01",
+     "cut": "오 년 동안 오지 않던 일 초.",
+     "low": 0.55,
+     "label": "시계의 초침을 손끝으로 받쳐 다음 칸으로 넘겨 준다",
+     "if": {
+      "char": "taeha"
+     },
+     "range": 9,
+     "desc": "상대 체력 9% 피해, 약점 노출 2라운드, 되감기 -22, 데니스의 잔향 +14",
+     "fx": {
+      "dmgPct": 9,
+      "expose": 2,
+      "gauge": {
+       "rewind": -22,
+       "echo": 14
+      }
+     },
+     "text": [
+      "¶ 초침이 58, 59까지 갔다가 돌아온다. 오 년 동안 그랬다. {me}이(가) 개의 가슴에 손을 넣는다. 이빨이 어깨에 닿는데 물지는 않는다.",
+      "¶ 딱. 초침이 돌아오려는 순간을 손끝이 받친다. 밀지 않는다. 받치고만 있다. 바늘이 떨고, 떨고, 넘어간다. 방 안의 재가 한꺼번에 바닥에 내려앉는다."
+     ]
+    },
+    {
+     "id": "spotH",
+     "spot": "한 겹씩",
+     "cut": "열 마리가 한 줄로 선다.",
+     "low": 0.55,
+     "label": "열 겹의 개를 겹과 겹 사이에서 붙잡아 따로따로 멈춰 세운다",
+     "if": {
+      "char": "hanryeong"
+     },
+     "range": 9,
+     "desc": "상대 체력 12% 피해, 장막 -2, 되감기 -12",
+     "fx": {
+      "dmgPct": 12,
+      "veil": 2,
+      "gauge": {
+       "rewind": -12
+      }
+     },
+     "text": [
+      "¶ {me}의 열 손가락이 펴진다. 겹마다 하나씩이다. 번져 있던 개가 사진첩처럼 벌어진다. 짖는 개, 물려는 개, 귀를 기울이는 개.",
+      "¶ 맨 뒤의 한 마리는 그냥 앉아서 문을 보고 있다. {me}의 새끼손가락이 그 한 마리만 놓아준다. 나머지 아홉이 한 번에 접힌다."
+     ]
+    },
+    {
      "id": "brady",
      "label": "브래디에게 진짜 무게로 쳐 달라고 한다",
      "range": 9,
@@ -2028,7 +2075,7 @@
    "mode": "each",
    "title": "등을 맞댄 두 기념식",
    "place": "로스앤젤레스 · 승리 기념관",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_52_handshake",
    "clock": {
     "day": 88,
     "h": 10.0
@@ -2259,7 +2306,7 @@
    "mode": "each",
    "title": "삼십 달러짜리 서명",
    "place": "로스앤젤레스 · 해변 서점",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_52_handshake",
    "clock": {
     "day": 88,
     "h": 13.5
@@ -2507,7 +2554,7 @@
    "npc": "baek10",
    "title": "벽 앞의 세 이름",
    "place": "로스앤젤레스 · 승리 기념관 · 이름의 벽",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_89_names_aloud",
    "clock": {
     "day": 88,
     "h": 20.0
@@ -2710,7 +2757,7 @@
    "mode": "each",
    "title": "하나 더 놓인 의자",
    "place": "로스앤젤레스 · 승리 기념관 · 이름의 벽",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_89_names_aloud",
    "clock": {
     "day": 89,
     "h": 9.5
@@ -3010,7 +3057,7 @@
    "mode": "each",
    "title": "물러난 자리",
    "place": "로스앤젤레스 · 승리 기념관 · 앞 모래밭",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_81_after_the_noise",
    "clock": {
     "day": 89,
     "h": 10.9
@@ -3386,7 +3433,7 @@
    "mode": "agree",
    "title": "똑같은 소리 열 번",
    "place": "로스앤젤레스 · 부두 앞 수레",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_88_night_shift",
    "clock": {
     "day": 89,
     "h": 21.5
@@ -5032,7 +5079,7 @@
    "split": true,
    "title": "코어의 방",
    "place": "로스앤젤레스 · 기념관 지하 · 코어가 있던 자리",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 91,
     "h": 4.08
@@ -5189,7 +5236,7 @@
    "mode": "each",
    "title": "어긋난 십 초",
    "place": "로스앤젤레스 · 기념관 지하 · 승리의 자리",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_84_ten_seconds",
    "clock": {
     "day": 91,
     "h": 4.15
@@ -5459,7 +5506,7 @@
    "mode": "agree",
    "title": "이 초",
    "place": "로스앤젤레스 · 기념관 지하 · 승리의 자리",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_84_ten_seconds",
    "clock": {
     "day": 91,
     "h": 4.27
@@ -5584,7 +5631,7 @@
    "mode": "each",
    "title": "열여섯 분 오십 초",
    "place": "로스앤젤레스 · 기념관 지하 · 덮여 있던 자리",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_84_ten_seconds",
    "clock": {
     "day": 91,
     "h": 4.28
@@ -5830,7 +5877,7 @@
    "boss": "la_ten",
    "title": "늙은 개",
    "place": "로스앤젤레스 · 기념관 지하 · 승리의 자리",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_84_ten_seconds",
    "clock": {
     "day": 91,
     "h": 4.3
@@ -5922,7 +5969,7 @@
    "mode": "each",
    "title": "다섯 번째 십 초",
    "place": "로스앤젤레스 · 기념관 지하 · 승리의 자리",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_84_ten_seconds",
    "clock": {
     "day": 91,
     "h": 4.4
@@ -6181,7 +6228,7 @@
    "mode": "each",
    "title": "이름을 읽는 새벽",
    "place": "로스앤젤레스 · 승리 기념관 · 이름의 벽",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_89_names_aloud",
    "clock": {
     "day": 91,
     "h": 4.9
@@ -6432,7 +6479,7 @@
    "type": "say",
    "title": "천팔백마흔여덟",
    "place": "로스앤젤레스 · 승리 기념관 · 이름의 벽",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_89_names_aloud",
    "clock": {
     "day": 91,
     "h": 5.6
@@ -6485,7 +6532,7 @@
    "mode": "each",
    "title": "등을 돌린 의자",
    "place": "로스앤젤레스 · 승리 기념관 · 바다 쪽 무대",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_51_blank_page",
    "clock": {
     "day": 91,
     "h": 10.0
@@ -6749,7 +6796,7 @@
    "split": true,
    "title": "초대장",
    "place": "로스앤젤레스 · 바닷가 모텔 · 2층 끝방",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_83_glass_letters",
    "clock": {
     "day": 91,
     "h": 13.5
@@ -7192,7 +7239,10 @@
    "urgent": [
     "일요일 저녁 일곱 시. 관리국에서 찾는다. 가방을 들고 오라고 한다.",
     "관리국으로 간다."
-   ]
+   ],
+   "bgmSwap": {
+    "bgm_45_spring_seoul": "bgm_87_early_summer"
+   }
   },
   "c10_18": {
    "joint": true,
