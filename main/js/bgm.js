@@ -59,7 +59,10 @@ const MOODS = {
 const BGM_FALLBACK = {};
 const BGM_MISSING = new Set();
 // wav가 아닌 곡 (긴 가사 곡은 스테레오 mp3가 더 작고 좋다)
-const BGM_EXT = { bgm_67_main_title: 'mp3', bgm_68_main_ending: 'mp3' };
+const BGM_EXT = {
+  bgm_67_main_title: 'mp3', bgm_68_main_ending: 'mp3',
+  bgm_69_vocal_03: 'mp3', bgm_70_vocal_04: 'mp3', bgm_71_vocal_05: 'mp3', bgm_72_vocal_06: 'mp3',
+};
 
 class Bgm {
   constructor() {

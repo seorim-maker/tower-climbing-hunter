@@ -43,6 +43,8 @@ B_FOG, B_NEON, B_HARBOUR, B_RED, B_RAIL, B_UNSENT = ("bgm_56_fog_sea", "bgm_57_n
 B_ISLE, B_TEA, B_BANNERS, B_LULLABY, B_LASTPAGE = ("bgm_62_fog_island", "bgm_63_perfect_tea", "bgm_64_seven_banners",
                                                    "bgm_65_lullaby_village", "bgm_66_last_page")
 B_TITLE, B_END = "bgm_67_main_title", "bgm_68_main_ending"
+# 가사 있는 곡 (의뢰서 [3]~[6]). 이야기에서 한 번씩만 쓴다
+B_VOCAL3, B_VOCAL4, B_VOCAL5, B_VOCAL6 = "bgm_69_vocal_03", "bgm_70_vocal_04", "bgm_71_vocal_05", "bgm_72_vocal_06"
 B_STOREFRONT, B_FORGE, B_AUCTION, B_PURSUIT, B_TABLE = ("bgm_26_maneria_store", "bgm_27_forge_workshop", "bgm_28_pandora_auction",
                                                          "bgm_36_night_pursuit", "bgm_38_quiet_table")
 
