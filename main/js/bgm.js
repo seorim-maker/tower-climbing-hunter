@@ -56,26 +56,7 @@ const MOODS = {
 
 // 의뢰했지만 아직 받지 못한 곡 → 그동안 대신 틀 곡. 파일이 오면 그 줄을 지운다 (tools/main/check.py가 알려 준다)
 // 음원은 데모와 같은 폴더(../bgm)를 같이 쓴다. 새 곡이 오면 그 이름으로 파일만 넣으면 된다
-const BGM_FALLBACK = {
-  bgm_73_first_alarm: 'bgm_47_gate_rush',
-  bgm_74_narrow_room: 'bgm_39_named_foe',
-  bgm_75_two_rhythms: 'bgm_31_world_front',
-  bgm_76_odd_rules: 'bgm_32_veil_ruins',
-  bgm_77_old_flag: 'bgm_56_fog_sea',
-  bgm_78_bronze_scale: 'bgm_39_named_foe',
-  bgm_79_deep_pressure: 'bgm_56_fog_sea',
-  bgm_80_golden_shield: 'bgm_33_last_battle',
-  bgm_81_after_the_noise: 'bgm_34_after_rain_hangang',
-  bgm_82_fine_print: 'bgm_48_rank_break',
-  bgm_83_glass_letters: 'bgm_35_white_garden',
-  bgm_84_ten_seconds: 'bgm_37_seoul_crisis',
-  bgm_85_held_breath: 'bgm_36_night_pursuit',
-  bgm_86_rooftop_rain: 'bgm_61_unsent_words',
-  bgm_87_early_summer: 'bgm_45_spring_seoul',
-  bgm_88_night_shift: 'bgm_38_quiet_table',
-  bgm_89_names_aloud: 'bgm_61_unsent_words',
-  bgm_90_market_walk: 'bgm_45_spring_seoul',
-};
+const BGM_FALLBACK = {};
 // wav가 아닌 곡 (긴 가사 곡은 스테레오 mp3가 더 작고 좋다)
 const BGM_EXT = {
   bgm_67_main_title: 'mp3', bgm_68_main_ending: 'mp3',
