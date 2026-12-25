@@ -57,29 +57,6 @@ const MOODS = {
 // 의뢰한 새 곡이 아직 없을 때 대신 틀 곡
 // 음원은 데모와 같은 폴더(../bgm)를 같이 쓴다. 새 곡이 오면 그 이름으로 파일만 넣으면 된다
 const BGM_FALLBACK = {
-  bgm_45_spring_seoul: 'bgm_25_office_daily',
-  bgm_46_seoul_night_lights: 'bgm_34_after_rain_hangang',
-  bgm_47_gate_rush: 'bgm_29_gate_battle',
-  bgm_48_rank_break: 'bgm_39_named_foe',
-  bgm_49_smiling_calamity: 'bgm_30_white_eyed_smile',
-  bgm_50_margin_notes: 'bgm_14_farewell_table',
-  bgm_51_blank_page: 'bgm_32_veil_ruins',
-  bgm_52_handshake: 'bgm_31_world_front',
-  bgm_53_storybook_city: 'bgm_16_floor74_banquet',
-  bgm_54_curtain_call: 'bgm_17_final_boss',
-  bgm_55_quiet_evidence: 'bgm_20_three_stamps',
-  bgm_56_fog_sea: 'bgm_32_veil_ruins',
-  bgm_57_neon_river: 'bgm_36_night_pursuit',
-  bgm_58_harbour_sun: 'bgm_26_maneria_store',
-  bgm_59_red_border: 'bgm_12_sand_labyrinth',
-  bgm_60_winter_rail: 'bgm_36_night_pursuit',
-  bgm_61_unsent_words: 'bgm_14_farewell_table',
-  bgm_62_fog_island: 'bgm_35_white_garden',
-  bgm_63_perfect_tea: 'bgm_28_pandora_auction',
-  bgm_64_seven_banners: 'bgm_33_last_battle',
-  bgm_65_lullaby_village: 'bgm_35_white_garden',
-  bgm_66_last_page: 'bgm_33_last_battle',
-  bgm_67_main_title: 'bgm_31_world_front',
   bgm_68_main_ending: 'bgm_34_after_rain_hangang',
 };
 const BGM_MISSING = new Set();
