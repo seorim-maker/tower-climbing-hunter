@@ -102,7 +102,7 @@ export async function buildLogHtml(s, ch) {
   const nameOf = (role) => s.players[role]?.char.name || role;
   const chat = (s.chat || []).map((m) => {
     const who = m.from === 'npc' ? m.who : m.from === 'sys' ? '시스템' : nameOf(m.from);
-    const notes = [m.fail ? '전송 실패' : '', m.fake ? '가짜 메시지' : '', m.to ? `${nameOf(m.to)}에게만 보임` : ''].filter(Boolean).join(' · ');
+    const notes = [m.ed ? '수정됨' : '', m.fail ? '전송 실패' : '', m.fake ? '가짜 메시지' : '', m.to ? `${nameOf(m.to)}에게만 보임` : ''].filter(Boolean).join(' · ');
     const t = new Date(m.ts || 0).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     return `<div class="msg"><b>${esc(who)}</b> <small>${esc(t)}${notes ? ` · ${esc(notes)}` : ''}</small><p>${esc(m.text)}</p></div>`;
   }).join('\n');

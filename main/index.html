@@ -196,9 +196,10 @@
     <div class="phone-bar"><button type="button" id="phone-back" class="phone-back" hidden>‹ 목록</button><span id="phone-who">메시지</span><span id="phone-signal" class="signal"></span></div>
     <div id="phone-list" class="phone-list" hidden></div>
     <div id="phone-log" class="phone-log" aria-live="polite" data-keep="phone" data-stick="1"></div>
+    <div id="phone-edit" class="edit-bar" hidden><span>메시지를 고치는 중</span><button type="button" id="phone-edit-off">취소</button></div>
     <form id="phone-form" class="phone-form">
       <input id="phone-input" maxlength="300" placeholder="메시지 보내기" autocomplete="off">
-      <button type="submit">전송</button>
+      <button type="submit" id="phone-send">전송</button>
     </form>
   </div>
 

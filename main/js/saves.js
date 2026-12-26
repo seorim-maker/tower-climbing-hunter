@@ -71,12 +71,14 @@ export class SaveBox {
 }
 
 // ---------- 동료에게 보내는 상태: 지난번과 달라진 칸만 ----------
-// 일지(journal)는 덧붙기만 하므로 늘어난 부분만, 나머지 칸은 글자로 바꿔 견주어 달라진 것만 보낸다.
+// 일지(journal)는 거의 덧붙기만 하므로 늘어난 부분만(고친 줄이 있으면 rewrite로 그 줄부터), 나머지 칸은 글자로 바꿔 견주어 달라진 것만 보낸다.
 const ROLES = ['host', 'guest'];
 
 export class StateSender {
   constructor() { this.reset(); }
   reset() { this.last = null; this.seq = 0; }
+  // 이미 보낸 일지 한 줄이 고쳐졌다: 다음에는 그 줄부터 다시 보낸다
+  rewrite(role, idx) { if (this.last) this.last.j[role] = Math.min(this.last.j[role], idx); }
   pack(s) {
     const full = !this.last;
     if (full) this.last = { s: {}, host: {}, guest: {}, j: { host: 0, guest: 0 } };

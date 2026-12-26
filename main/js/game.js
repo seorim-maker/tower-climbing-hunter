@@ -253,6 +253,8 @@ export function dayOptionsFor(ch, node, ctx) {
 }
 
 // 맞대어 보기 판의 처음 상태 / 아직 손에 쥔 단서 / 지금 물을 수 있는 질문
+// 고칠 수 있는 폰 메시지: 내가 손으로 써서 보낸 것 (이야기 속 자동 문자와 송금 알림은 빼고)
+export const chatEditable = (m, role) => m.from === role && !m.npc && !m.pay && !m.fake;
 export const newBoard = () => ({ laid: [], sel: [], q: null, solved: {}, miss: 0, note: null });
 export const boardHand = (node, b, charId, ctx) => node.board.cards.filter((c) => c.by === charId && !b.laid.includes(c.id) && meets(c.if, ctx));
 export const boardAsks = (node, ctx) => node.board.asks.filter((q) => meets(q.if, ctx));
@@ -478,6 +480,36 @@ export class GameHost {
     this.emit();
   }
 
+  // 보낸 메시지 고치기: 내가 직접 쓴 것만. 보낸 시각과 순서는 그대로 두고 ‘수정됨’ 표시가 붙는다
+  onChatEdit(role, id, text) {
+    const t = String(text || '').trim().slice(0, 300);
+    const m = this.s.chat.find((x) => x.id === id);
+    if (!t || !m || !chatEditable(m, role) || m.text === t) return;
+    m.text = t;
+    m.ed = (m.ed || 0) + 1;
+    this.emit();
+  }
+
+  // 대사·잡담·생각 고치기: 같은 말이 적힌 곳(내 기록, 상대 기록, 함께 보는 창, 전투 창)을 모두 고친다.
+  // 이미 일어난 일(판정, 인물의 대답)은 바뀌지 않는다
+  onLineEdit(role, lid, text) {
+    const t = String(text || '').trim().slice(0, SAY_MAX);
+    const own = Number.isInteger(lid) && this.s.players[role].journal.findLast((e) => e.lid === lid);
+    if (!t || !own || !(own.k === 'say' || own.k === 'think' || (own.k === 'ooc' && own.role === role)) || own.t === koFix(t)) return;
+    const fix = (e) => { e.t = koFix(t); e.ed = (e.ed || 0) + 1; };
+    for (const r of ROLES) {
+      const list = this.s.players[r].journal;
+      const i = list.findLastIndex((e) => e.lid === lid);
+      if (i < 0) continue;
+      fix(list[i]);
+      this.onRewrite?.(r, i); // 일지는 늘어난 부분만 보내므로, 고친 자리부터 다시 보내게 한다
+    }
+    for (const list of [this.s.joint?.said, this.s.room?.lines, this.s.battle?.lines]) list?.filter((e) => e.lid === lid).forEach(fix);
+    this.emit();
+  }
+  // 플레이어가 쓴 말마다 붙이는 번호
+  lineId() { return (this.s.lineN = (this.s.lineN || 0) + 1); }
+
   // 동료와의 대화방을 읽었다 (상대 화면의 '1'이 지워진다)
   onRead(role, ts) {
     const t = Number(ts) || 0;
@@ -488,7 +520,7 @@ export class GameHost {
 
   // 대기실에서 나눈 메시지를 게임 기록으로 옮긴다
   seedChat(list) {
-    for (const m of list || []) this.pushChat({ from: m.from, text: m.text, ts: m.ts });
+    for (const m of list || []) this.pushChat({ from: m.from, text: m.text, ts: m.ts, ed: m.ed });
   }
 
   ctx(role) {
@@ -594,7 +626,7 @@ export class GameHost {
 
   async handle(role, a) {
     const p = this.s.players[role];
-    if (this.s.over && !['speak', 'chat', 'read', 'memo', 'memo-del', 'rewind'].includes(a.type)) return;
+    if (this.s.over && !['speak', 'line-edit', 'chat', 'chat-edit', 'read', 'memo', 'memo-del', 'rewind'].includes(a.type)) return;
     switch (a.type) {
       case 'go': return this.onGo(role);
       case 'choose': return this.onChoose(role, a.choice);
@@ -614,6 +646,8 @@ export class GameHost {
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
+      case 'chat-edit': return this.onChatEdit(role, a.id, a.text);
+      case 'line-edit': return this.onLineEdit(role, a.lid, a.text);
       case 'read': return this.onRead(role, a.ts);
       case 'stow': return this.onStow(role, a.item, a.to);
       case 'gift': return this.onGift(role, a.item, a.msg);
@@ -1152,7 +1186,7 @@ export class GameHost {
     const t = String(text || '').trim().slice(0, SAY_MAX);
     if (p.dead) return;
     if (node.type === 'say' && p.stage === 'read' && !node.joint) {
-      if (t) this.journal(role, { k: 'say', who: p.char.name, t });
+      if (t) this.journal(role, { k: 'say', who: p.char.name, t, lid: this.lineId() });
       else this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });
       // 말했을 때와 말하지 않았을 때의 결과가 다른 장면 (74층의 문 등)
       const fx = t ? node.onSaid : node.onSilent;
@@ -1227,16 +1261,18 @@ export class GameHost {
 
   sayJoint(role, t) {
     const p = this.s.players[role];
-    this.s.joint.said.push({ role, who: p.char.name, t });
-    this.journal(role, { k: 'say', who: p.char.name, t });
+    const lid = this.lineId();
+    this.s.joint.said.push({ role, who: p.char.name, t, lid });
+    this.journal(role, { k: 'say', who: p.char.name, t, lid });
     const o = other(role);
-    if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
+    if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t, lid });
   }
 
   // 잡담: 두 플레이어끼리만 보는 말. 어디에 있든 상대에게 가고, NPC(AI 포함)와 이야기에는 아무 영향이 없다
   onBanter(role, t) {
     const who = this.s.players[role].char.name;
-    for (const r of ROLES) this.journal(r, { k: 'ooc', role, who, t });
+    const lid = this.lineId();
+    for (const r of ROLES) this.journal(r, { k: 'ooc', role, who, t, lid });
     this.emit();
   }
 
@@ -1250,28 +1286,30 @@ export class GameHost {
     if (this.s.battle && p.stage === 'battle' && !p.dead) {
       const b = this.s.battle;
       const u = b.units.find((x) => x.id === role);
+      const lid = this.lineId();
       if (mode === 'think') {
-        this.journal(role, { k: 'think', t });
+        this.journal(role, { k: 'think', t, lid });
         const loud = this.chapOf(p.at)?.thoughtsLoud;
-        b.lines.push({ k: 'think', to: loud ? undefined : role, who: p.char.name, role, t });
+        b.lines.push({ k: 'think', to: loud ? undefined : role, who: p.char.name, role, t, lid });
         this.battle?.pop(u, t, 'think', role);
       } else {
-        this.journal(role, { k: 'say', who: p.char.name, t });
+        this.journal(role, { k: 'say', who: p.char.name, t, lid });
         const o = other(role);
-        if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t });
-        b.lines.push({ k: 'say', who: p.char.name, role, t });
+        if (!this.s.players[o].dead) this.journal(o, { k: 'heard', who: p.char.name, t, lid });
+        b.lines.push({ k: 'say', who: p.char.name, role, t, lid });
         this.battle?.pop(u, t, 'say');
       }
       if (b.lines.length > 400) b.lines.shift();
       return this.emit();
     }
     if (mode === 'think' || p.dead) {
-      this.journal(role, { k: 'think', t });
+      const lid = this.lineId();
+      this.journal(role, { k: 'think', t, lid });
       // 숨긴 말이 소리를 내는 곳: 속마음이 동료에게 들린다
       const loud = !p.dead && this.chapOf(p.at)?.thoughtsLoud;
       const o = other(role);
       if (loud && !this.s.players[o].dead) {
-        this.journal(o, { k: 'heard', who: `${p.char.name}의 속마음`, t });
+        this.journal(o, { k: 'heard', who: `${p.char.name}의 속마음`, t, lid });
         this.toast(`들려온 속마음 · ${p.char.name}: ${t.slice(0, 40)}`, o);
         const meter = [].concat(this.chapOf(p.at)?.meter || [])[0];
         if (meter?.thinkAdd) this.applyEffects(role, { addBoth: { [meter.var]: meter.thinkAdd } });
@@ -1289,13 +1327,14 @@ export class GameHost {
     // 같은 엔딩 화면에 나란히 있을 때도 서로에게 들린다
     const o = other(role), q = this.s.players[o];
     if (p.stage === 'end' && q.stage === 'end' && q.at === p.at && !q.dead) {
-      this.journal(role, { k: 'say', who: p.char.name, t });
-      this.journal(o, { k: 'heard', who: p.char.name, t });
+      const lid = this.lineId();
+      this.journal(role, { k: 'say', who: p.char.name, t, lid });
+      this.journal(o, { k: 'heard', who: p.char.name, t, lid });
       this.toast(`${p.char.name}: ${t.slice(0, 80)}`, o);
       return this.emit();
     }
     // 혼자 있을 때 소리 내어 한 말
-    this.journal(role, { k: 'say', who: p.char.name, t, alone: true });
+    this.journal(role, { k: 'say', who: p.char.name, t, alone: true, lid: this.lineId() });
     this.emit();
   }
 

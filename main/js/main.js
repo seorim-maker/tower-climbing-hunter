@@ -2,18 +2,18 @@
 import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL, MODELS } from './npc-ai.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
-import { GameHost, other, swapRoles, addTestNodes, clockLabel } from './game.js';
+import { GameHost, other, swapRoles, addTestNodes, clockLabel, chatEditable } from './game.js';
 import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine, renderVoice, bindTyping, partnerTyping, paintTyping } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 import { koFix } from './ko.js';
-import { faceSrc } from './dom.js';
+import { faceSrc, icon } from './dom.js';
 import { initTips } from './tips.js';
 import { applyLooks } from './cast.js';
 import { SaveBox, StateSender, StateReceiver } from './saves.js';
 
-const PROTOCOL_VERSION = 103; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
+const PROTOCOL_VERSION = 104; // 데모와 본 게임이 서로 연결되지 않게 번호를 따로 쓴다
 const SAVE_KEY = 'tower-hunter-main.saves.v1'; // 본 게임 저장. 데모(tower-hunter.saves.v2)와 섞이지 않는다
 const SLOTS = [['auto', '자동 저장'], ['s1', '슬롯 1'], ['s2', '슬롯 2'], ['s3', '슬롯 3']];
 const $ = (id) => document.getElementById(id);
@@ -404,6 +404,7 @@ async function loadGame(save, requester) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
     state.game.npcAI = hostAI;
     state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
+    state.game.onRewrite = (r, i) => state.sender.rewrite(r, i);
   }
   state.introShown = true;
   state.sender.reset();
@@ -584,8 +585,11 @@ function gameHM(h) {
   return `${part} ${h12}:${String(mm).padStart(2, '0')}`;
 }
 const msgTime = (m) => (m.gh != null ? gameHM(m.gh) : hhmm(m.ts || Date.now()));
+// 대기실에서는 내가 보낸 시각(ts)으로, 게임 중에는 번호(id)로 고칠 메시지를 가리킨다
 function phoneLine(m) {
-  phoneMsgs.push({ ts: Date.now(), ...m });
+  m = { ts: Date.now(), ...m };
+  if (m.me) m.edit = { ts: m.ts };
+  phoneMsgs.push(m);
   if (state.gameState) return renderPhone();
   $('phone-log').append(phoneEl(m));
   scrollPhone();
@@ -602,8 +606,15 @@ function phoneEl(m) {
   el.append(document.createTextNode(m.text));
   if (!m.sys) {
     const t = document.createElement('time');
-    t.textContent = m.fail ? '전송 실패 · 신호 없음' : msgTime(m);
+    t.textContent = `${m.ed ? '수정됨 · ' : ''}${m.fail ? '전송 실패 · 신호 없음' : msgTime(m)}`;
     if (m.unread) { const one = document.createElement('i'); one.className = 'msg-one'; one.textContent = '1'; t.prepend(one); }
+    if (m.edit) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'line-edit'; b.title = '고치기';
+      b.append(icon('pencil', '고치기'));
+      b.addEventListener('click', () => startChatEdit(m));
+      t.append(b);
+    }
     el.append(t);
   }
   return el;
@@ -620,7 +631,7 @@ function phoneRooms(s, me) {
   const seen = s.chatRead?.[other(me)] || 0;
   for (const m of s.chat || []) {
     if (m.to && m.to !== me) continue;
-    const msg = { ts: m.ts, day: m.day ?? null, gh: m.gh ?? null, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys' };
+    const msg = { ts: m.ts, day: m.day ?? null, gh: m.gh ?? null, text: m.text, me: m.from === me, fail: m.fail, sys: m.from === 'sys', ed: m.ed, edit: m.id && chatEditable(m, me) ? { id: m.id } : null };
     // 단체방: 이야기 속에서 생긴 방. 보낸 사람 이름을 말풍선 위에
     if (m.room) {
       const g = s.groups?.[m.room];
@@ -668,7 +679,7 @@ function renderPhone() {
     if (last > (s.chatRead?.[me] || 0) && last !== state.readSent) { state.readSent = last; gameAct({ type: 'read', ts: last }); }
   }
   const unread = (r) => r.msgs.filter((m) => !m.me && !m.sys && m.ts > (state.phoneSeen[r.key] || 0)).length;
-  const key = `${state.phoneRoom}|${s.chatRead?.[other(me)] || 0}|${rooms.map((r) => `${r.key}:${r.msgs.length}:${r.msgs.at(-1)?.ts}:${unread(r)}`).join('|')}`;
+  const key = `${state.phoneRoom}|${s.chatRead?.[other(me)] || 0}|${rooms.map((r) => `${r.key}:${r.msgs.length}:${r.msgs.at(-1)?.ts}:${unread(r)}:${r.msgs.reduce((n, m) => n + (m.ed || 0), 0)}`).join('|')}`;
   if (key === phoneShown) return;
   phoneShown = key;
   const listMode = !room;
@@ -676,6 +687,7 @@ function renderPhone() {
   $('phone-log').hidden = listMode;
   $('phone-back').hidden = listMode;
   $('phone-form').hidden = listMode || room.readOnly;
+  if (state.phoneEdit && state.phoneEdit.room !== state.phoneRoom) endChatEdit();
   renderSignal();
   if (listMode) {
     const total = rooms.reduce((n, r) => n + unread(r), 0);
@@ -718,7 +730,9 @@ function renderPhone() {
   }
   log.replaceChildren(...nodes);
   if (!room.msgs.length) { const e = document.createElement('div'); e.className = 'msg sys'; e.textContent = room.readOnly ? '받은 문자가 없어요.' : '메시지를 보내 보세요.'; log.append(e); }
-  log.scrollTop = atBottom || room.msgs.at(-1)?.me ? log.scrollHeight : top;
+  const sent = room.msgs.length !== state.phoneLen && room.msgs.at(-1)?.me; // 내가 막 보냈을 때만 맨 아래로 (고쳤을 때는 보던 자리)
+  state.phoneLen = room.msgs.length;
+  log.scrollTop = atBottom || sent ? log.scrollHeight : top;
 }
 // 이어하기: 저장 속 채팅은 저장할 때 이미 읽은 것이다. 방마다 마지막 메시지까지 읽음으로 두고 안 읽음 배지를 지운다
 function markPhoneRead() {
@@ -745,11 +759,47 @@ function renderSignal() {
   $('phone-signal').classList.toggle('off', !ok);
 }
 
+// 보낸 메시지 고치기: 입력칸에 그 메시지를 불러온다. 쓰던 말은 따로 두었다가 끝나면 돌려놓는다
+function startChatEdit(m) {
+  const input = $('phone-input');
+  state.phoneEdit = { ...m.edit, room: state.phoneRoom, draft: state.phoneEdit ? state.phoneEdit.draft : input.value };
+  input.value = m.text;
+  $('phone-edit').hidden = false;
+  $('phone-send').textContent = '고치기';
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+function endChatEdit() {
+  if (!state.phoneEdit) return;
+  $('phone-input').value = state.phoneEdit.draft;
+  state.phoneEdit = null;
+  $('phone-edit').hidden = true;
+  $('phone-send').textContent = '전송';
+}
+// 대기실에서 주고받은 메시지를 고친다 (게임 중에는 방장이 기록을 고친다)
+function editLobbyLine(from, ts, text) {
+  const m = phoneMsgs.find((x) => !x.sys && x.from === from && x.ts === ts);
+  if (!m || !text) return;
+  m.text = text;
+  m.ed = (m.ed || 0) + 1;
+  if (!state.gameState) $('phone-log').replaceChildren(...phoneMsgs.map(phoneEl));
+}
+$('phone-edit-off').addEventListener('click', endChatEdit);
+$('phone-input').addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.phoneEdit) { e.preventDefault(); endChatEdit(); } });
+
 $('phone-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('phone-input');
   const text = input.value.trim().slice(0, 300);
   if (!text || !state.link?.isOpen) return;
+  const ed = state.phoneEdit;
+  if (ed) {
+    endChatEdit();
+    if (ed.id) return gameAct({ type: 'chat-edit', id: ed.id, text });
+    if (state.gameState) return; // 고치는 사이에 게임이 시작됐다: 대기실 메시지는 이미 게임 기록으로 옮겨졌다
+    state.link.send({ t: 'chat-edit', ts: ed.ts, text });
+    return editLobbyLine(state.link.role, ed.ts, text);
+  }
   input.value = '';
   const ts = Date.now();
   // 게임 중이면 방장이 기록하고 신호를 확인한다 (저장·이어하기 때도 남는다)
@@ -768,7 +818,8 @@ async function startGame(test = null, part2 = undefined) {
   state.game = new GameHost(chapter, chars, state.dice, publishState);
   state.game.npcAI = hostAI;
   state.game.aiAvail = () => aiReady() || Boolean(state.partnerAI);
-  state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts })));
+  state.game.onRewrite = (r, i) => state.sender.rewrite(r, i);
+  state.game.seedChat(phoneMsgs.filter((m) => !m.sys && m.from).map((m) => ({ from: m.from, text: m.text, ts: m.ts, ed: m.ed })));
   state.introShown = Boolean(test);
   if (test) return state.game.startTest(test.boss, test.all).catch((err) => phoneLine({ sys: true, text: err.message }));
   if (part2 !== undefined) { state.introShown = true; return state.game.startPart2(part2).catch((err) => phoneLine({ sys: true, text: err.message })); }
@@ -1103,6 +1154,9 @@ function onMessage(msg) {
     case 'chat':
       if (msg.sys) phoneLine({ sys: true, text: String(msg.text || '').slice(0, 300) });
       else phoneLine({ text: String(msg.text || '').slice(0, 300), ts: msg.ts, from: other(state.link.role) });
+      break;
+    case 'chat-edit':
+      editLobbyLine(other(state.link.role), msg.ts, String(msg.text || '').trim().slice(0, 300));
       break;
     case 'state': {
       if (state.link?.role !== 'guest') return;

@@ -144,7 +144,12 @@ export { FACES };
 const face = (who, cls = 'face', id = null) => id || FACES[who] ? el('img', { class: cls, src: faceSrc(id || FACES[who]), alt: '', 'aria-hidden': 'true' }) : null;
 // 잡담 한 줄: 두 플레이어끼리만 보는 말. 이야기 속 대사와 헷갈리지 않게 따옴표 없이 다른 색으로
 const oocLine = (x, mine) => el('p', { class: `ooc${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
-  el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} · 잡담`), x.t));
+  el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} · 잡담`), x.t, editTail(x, mine, 'ooc')));
+// 말풍선 끝: 고친 말에는 ‘수정됨’, 내가 쓴 말에는 고치기 단추
+const editTail = (x, mine, mode) => [
+  x.ed ? el('small', { class: 'ed-mark' }, '수정됨') : null,
+  mine && x.lid ? el('button', { type: 'button', class: 'line-edit', title: '고치기', on: { click: (e) => { e.stopPropagation(); startLineEdit(x, mode); } } }, icon('pencil', '고치기')) : null,
+];
 // 두 사람이 나눈 말: NPC 대화창처럼 두상 + 말풍선 (내 말은 오른쪽)
 export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) {
   const box = el('div', { class: `talk-log chat-log ${cls}`, 'data-keep': keep, 'data-stick': keep ? '1' : null });
@@ -153,11 +158,11 @@ export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) 
     const mine = x.role === me || x.mine;
     if (x.think) {
       box.append(el('p', { class: `think${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
-        el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} (생각)`), x.t)));
+        el('span', { class: 'bubble' }, el('span', { class: 'who' }, `${x.who} (생각)`), x.t, editTail(x, mine, 'think'))));
       continue;
     }
     box.append(el('p', { class: mine ? 'me' : '', 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
-      el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.alone ? `${x.who} (혼잣말)` : x.who), `“${String(x.t).replace(/^[“"]|[”"]$/g, '')}”`)));
+      el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.alone ? `${x.who} (혼잣말)` : x.who), `“${String(x.t).replace(/^[“"]|[”"]$/g, '')}”`, editTail(x, mine, 'say'))));
   }
   return box;
 }
@@ -263,7 +268,7 @@ function myLines(s, me) {
   const j = s.joint?.node === p.at ? s.joint : null;
   const mine = p.journal.slice(from + 1).filter((e) => e.k === 'think' || (e.k === 'say' && e.alone) || (!j && !e.talk && (e.k === 'say' || e.k === 'heard')));
   if (!mine.length) return null;
-  return chatLog(mine.map((e) => ({ who: e.k === 'think' || e.k === 'say' ? p.char.name : e.who, t: e.t, think: e.k === 'think', alone: e.alone, mine: e.k !== 'heard' })), me, { cls: 'my-lines' });
+  return chatLog(mine.map((e) => ({ who: e.k === 'think' || e.k === 'say' ? p.char.name : e.who, t: e.t, think: e.k === 'think', alone: e.alone, mine: e.k !== 'heard', lid: e.lid, ed: e.ed })), me, { cls: 'my-lines' });
 }
 
 // 장면 제목 + 공통/개인 표시 + 직전 장면 다시 보기
@@ -915,7 +920,31 @@ function oocList(p, max = 60) {
   for (let i = p.journal.length - 1; i >= 0 && out.length < max; i -= 1) if (p.journal[i].k === 'ooc') out.unshift(p.journal[i]);
   return out;
 }
+// 쓴 말 고치기: 대사칸에 그 말을 불러와 고친다. 쓰던 말은 따로 두었다가 끝나면 돌려놓는다
+function startLineEdit(x, mode) {
+  const input = $('voice-input');
+  if (!input) return;
+  const draft = ui.lineEdit ? ui.lineEdit.draft : input.value;
+  ui.lineEdit = { lid: x.lid, draft };
+  ui.voice = mode;
+  noteTyping(null);
+  input.value = x.t;
+  input.dispatchEvent(new Event('input'));
+  ui.voiceRefresh?.();
+  $('voice').scrollIntoView({ block: 'nearest' });
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+function endLineEdit() {
+  if (!ui.lineEdit) return;
+  const input = $('voice-input');
+  input.value = ui.lineEdit.draft;
+  ui.lineEdit = null;
+  input.dispatchEvent(new Event('input'));
+  ui.voiceRefresh?.();
+}
 function setVoice(mode) {
+  endLineEdit();
   ui.voice = mode;
   noteTyping(mode, $('voice-input')?.value.trim());
   ui.voiceRefresh?.();
@@ -931,17 +960,21 @@ export function renderVoice(s, me, ch) {
     const sendVoice = () => {
       const t = input.value.trim();
       if (!t) return;
+      if (ui.lineEdit) {
+        ui.act?.({ type: 'line-edit', lid: ui.lineEdit.lid, text: t });
+        return endLineEdit();
+      }
       input.value = '';
       count.textContent = `(0)/(${SAY_MAX})`;
       noteTyping(null);
       if (ui.voice !== 'ooc') markSend();
       ui.act?.({ type: 'speak', mode: ui.voice, text: t });
     };
-    input.addEventListener('input', () => { count.textContent = `(${input.value.length})/(${SAY_MAX})`; noteTyping(ui.voice, input.value.trim()); });
+    input.addEventListener('input', () => { count.textContent = `(${input.value.length})/(${SAY_MAX})`; if (!ui.lineEdit) noteTyping(ui.voice, input.value.trim()); });
     // Enter로 보내고, Shift+Enter로 줄을 바꾼다
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendVoice(); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendVoice(); } else if (e.key === 'Escape' && ui.lineEdit) { e.preventDefault(); endLineEdit(); } });
     const form = el('form', { id: 'voice-form', on: { submit: (e) => { e.preventDefault(); sendVoice(); } } }, input,
-      el('div', { class: 'voice-send' }, count, el('button', { type: 'submit', class: 'primary' }, '보내기')));
+      el('div', { class: 'voice-send' }, count, el('button', { type: 'submit', class: 'primary', id: 'voice-send' }, '보내기')));
     box.append(
       el('div', { class: 'voice-head' }, el('b', {}, '대사칸'),
         el('div', { class: 'voice-modes' },
@@ -949,12 +982,15 @@ export function renderVoice(s, me, ch) {
           el('button', { type: 'button', id: 'vm-ooc', on: { click: () => setVoice('ooc') } }, '잡담', el('span', { id: 'ooc-badge', class: 'ooc-badge', hidden: true })),
           el('button', { type: 'button', id: 'vm-think', on: { click: () => setVoice('think') } }, '생각'))),
       el('div', { id: 'voice-live', class: 'voice-live chat-log' }),
+      el('div', { id: 'voice-edit', class: 'edit-bar', hidden: true }, el('span', {}, '쓴 말을 고치는 중'), el('button', { type: 'button', on: { click: endLineEdit } }, '취소')),
       form,
       el('div', { class: 'voice-hint', id: 'voice-hint' }));
   }
   ui.voiceRefresh = () => renderVoice(s, me, ch);
   const p = s.players[me];
   const node = ch.nodes[p.at];
+  $('voice-edit').hidden = !ui.lineEdit;
+  $('voice-send').textContent = ui.lineEdit ? '고치기' : '보내기';
   $('vm-say').classList.toggle('on', ui.voice === 'say');
   $('vm-ooc').classList.toggle('on', ui.voice === 'ooc');
   $('vm-think').classList.toggle('on', ui.voice === 'think');
@@ -963,7 +999,7 @@ export function renderVoice(s, me, ch) {
   const heard = ooc.filter((e) => e.role !== me).length;
   if (ui.oocSeen === undefined || ui.voice === 'ooc') ui.oocSeen = heard;
   const fresh = Math.max(0, heard - ui.oocSeen);
-  const oocKey = `${ui.voice === 'ooc'}|${ooc.length}|${ooc.at(-1)?.t || ''}|${fresh}`;
+  const oocKey = `${ui.voice === 'ooc'}|${ooc.length}|${ooc.at(-1)?.t || ''}|${ooc.reduce((n, e) => n + (e.ed || 0), 0)}|${fresh}`;
   const live = $('voice-live');
   // 대사칸이 화면 밖에 있으면(작은 화면) 알림으로도 알린다
   if (fresh > (ui.oocFresh || 0) && box.getBoundingClientRect().top > window.innerHeight) {
@@ -1725,9 +1761,9 @@ function battleLines(lines, me) {
     if (x.k === 'say' && x.who) {
       const mine = me && x.role === me;
       box.append(el('p', { class: `b-say${mine ? ' me' : ''}`, 'data-mine': mine ? '1' : null }, face(x.who, 'tl-face'),
-        el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.who), x.t)));
+        el('span', { class: 'bubble' }, el('span', { class: 'who' }, x.who), x.t, editTail(x, mine, 'say'))));
     } else if (x.k === 'think') {
-      box.append(el('p', { class: 'b-think', 'data-mine': me ? '1' : null }, x.who ? `(${x.who}의 생각) ${x.t}` : x.t));
+      box.append(el('p', { class: 'b-think', 'data-mine': me ? '1' : null }, x.who ? `(${x.who}의 생각) ${x.t}` : x.t, editTail(x, me && x.role === me, 'think')));
     } else box.append(el('p', { class: x.k || '' }, x.t));
   }
   return box;

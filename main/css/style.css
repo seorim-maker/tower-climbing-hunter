@@ -572,6 +572,13 @@ details.gift-row > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6
 .r-day { text-align: center; color: var(--blue-dark); font-weight: 700; margin: 14px 0; }
 details.r-battle { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0; background: var(--panel-2); }
 details.r-battle summary { cursor: pointer; font-size: 13px; color: var(--blue-dark); }
+/* 쓴 말 고치기 (폰 메시지, 대사·잡담·생각) */
+.line-edit { display: inline-grid; place-items: center; min-width: 26px; min-height: 22px; margin: 0 -4px 0 2px; padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; opacity: 0.6; vertical-align: middle; cursor: pointer; }
+.line-edit:hover, .line-edit:focus-visible { opacity: 1; background: rgba(120, 130, 170, 0.22); }
+.line-edit .ico { width: 14px; height: 14px; }
+.ed-mark { margin-left: 6px; font-size: 10px; font-style: normal; opacity: 0.7; }
+.edit-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 3px 6px 3px 10px; border-radius: 8px; background: var(--blue-soft); color: var(--blue-dark); font-size: 12px; font-weight: 700; }
+.edit-bar button { padding: 1px 10px; font-size: 12px; }
 .msg-one { font-style: normal; color: #e07a5f; font-weight: 700; margin-right: 4px; }
 @media (max-width: 1200px) {
   .game-layout.fighting:not([hidden]) { grid-template-columns: minmax(0, 1fr) 340px; }

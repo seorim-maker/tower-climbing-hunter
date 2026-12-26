@@ -822,12 +822,13 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       if (!rm || !rm.roles.includes(role)) return false;
       const p = this.s.players[role];
       if (p.stage !== 'hub') return false;
-      rm.lines.push({ role, who: p.char.name, t });
+      const lid = this.lineId();
+      rm.lines.push({ role, who: p.char.name, t, lid });
       if (rm.lines.length > 200) rm.lines.shift();
-      this.journal(role, { k: 'say', who: p.char.name, t });
+      this.journal(role, { k: 'say', who: p.char.name, t, lid });
       const o = other(role);
       if (!this.s.players[o].dead) {
-        this.journal(o, { k: 'heard', who: p.char.name, t });
+        this.journal(o, { k: 'heard', who: p.char.name, t, lid });
       }
       return true;
     },

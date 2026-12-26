@@ -35,6 +35,7 @@ export function itemIcon(id, ch, cls = 'mini-icon') {
 // 작은 선 그림 아이콘 (글자 대신 쓰는 버튼용)
 const ICON_PATHS = {
   trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+  pencil: '<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8 18.5zM14.5 6l3.5 3.5"/>',
   door: '<path d="M6 21V3h12v18M3 21h18M14.5 12.5h.01"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
   hammer: '<path d="M14 4l6 6-3 3-6-6zM11 7l-8 8 3 3 8-8"/>',
