@@ -1113,11 +1113,11 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 [data-tip] { position: relative; cursor: help; }
 [data-tip]:focus { outline: none; }
 [data-tip]:focus-visible { outline: 2px solid var(--blue-mid); outline-offset: 2px; border-radius: 4px; }
-[data-tip]:hover::after, [data-tip]:focus::after {
-  content: attr(data-tip); position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; width: max-content; max-width: min(300px, 80vw);
-  padding: 8px 11px; border-radius: 6px; background: var(--ink); color: #f3f5fb; font-size: 12px; line-height: 1.55; white-space: pre-line; pointer-events: none;
-  box-shadow: 0 6px 18px rgba(18, 23, 48, 0.28);
+.tip-pop {
+  position: fixed; z-index: 70; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px; border: 2px solid var(--blue); border-radius: 8px;
+  background: #fff; color: var(--ink); font-size: 13px; line-height: 1.6; white-space: pre-line; word-break: keep-all; pointer-events: none; box-shadow: 0 6px 18px rgba(18, 23, 48, 0.22);
 }
+.tip-pop[hidden] { display: none; }
 .hotbar, .bars { overflow: visible; }
 
 /* ---------- 본 게임: 신문 · 세계 정세 ---------- */

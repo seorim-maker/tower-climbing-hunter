@@ -9,6 +9,7 @@ import { bgm } from './bgm.js';
 import { loadCampaign } from './campaign.js';
 import { koFix } from './ko.js';
 import { faceSrc } from './dom.js';
+import { initTips } from './tips.js';
 import { applyLooks } from './cast.js';
 import { SaveBox, StateSender, StateReceiver } from './saves.js';
 
@@ -19,6 +20,7 @@ const $ = (id) => document.getElementById(id);
 // 혼자 하는 시험 전투에서는 지금 조작하는 캐릭터가 '나'
 // 전투 시험장: 적 이름이 미리 보이므로 주소 끝에 ?test 를 붙였을 때만 연다
 const TEST_MODE = new URLSearchParams(location.search).has('test');
+initTips();
 for (const n of document.querySelectorAll('.test-only')) n.hidden = !TEST_MODE;
 const myRole = () => (state.solo ? state.soloAs : state.link?.role);
 
