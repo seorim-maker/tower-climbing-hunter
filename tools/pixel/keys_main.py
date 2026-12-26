@@ -320,7 +320,7 @@ def syd_drake():
         for _ in range(5): x += r.uniform(-15, 15); y += r.uniform(9, 17); pts.append((x, y))
         s.paint(s.line(pts, 1), 'ffffff', 1, 1)
     s.solid(s.poly([(0, 180), (0, 146), (96, 144), (190, 154), (232, 180)]), ramp('02101a', '0a2632', '1c4650', '4a7e80'), 7, tex=3.4, texs=(12, 5), seed=9)
-    gx, gy = 178, 170; s.halo(gx + 22, 134, 78, 'ffd060', .5); person(s, gx, gy, 74, ramp('5a3408', 'a86c18', 'e8b040', 'fff0a0'), hair='d8a040', arm=(28, 62)); s.solid(s.ell(gx + 24, 128, 15, 23), ramp('6a4008', 'b87c1c', 'f0c04c', 'ffffc8'), 7, base=.62); s.paint(np.abs(np.hypot((s.X - gx - 24) / 15, (s.Y - 128) / 23) - .72) < .06, 'fff8c0', 1, .5); s.paint(s.disc(gx + 24, 128, 4), 'ffffff', 1, .8)          # 금빛 방패
+    gx, gy = 178, 170; s.halo(gx + 22, 134, 78, 'ffd060', .5); person(s, gx, gy, 74, ramp('5a3408', 'a86c18', 'e8b040', 'fff0a0'), hair='b04a48', arm=(28, 62)); s.solid(s.ell(gx + 24, 128, 15, 23), ramp('6a4008', 'b87c1c', 'f0c04c', 'ffffc8'), 7, base=.62); s.paint(np.abs(np.hypot((s.X - gx - 24) / 15, (s.Y - 128) / 23) - .72) < .06, 'fff8c0', 1, .5); s.paint(s.disc(gx + 24, 128, 4), 'ffffff', 1, .8)          # 금빛 방패
     s.motes(120, (120, 0, 560, 176), ('ffffff', 'a0ecff'), 21, (1, 2), .3); s.rain(90, 5, 'd0f4ff', (6, 16), .4, .3)
     hanryeong(s, 54, 168, 64, pose='hand', wind=1.6); taeha(s, 112, 170, 60, pose='ready'); return s
 
@@ -522,7 +522,7 @@ def _roof(red):
     for x, c in ((262, '2a4a8a'), (344, 'e8dccc')): m = s.rect(x - 9, 160, x + 9, 180) & (s.noise(12, 1.3, 2, seed=x) > .38); s.paint(m, c, .4)
     taeha(s, 262, 164, 74, pose='low'); hanryeong(s, 344, 162, 78, pose='pocket', wind=.25, COAT=cream)
     if red:                                                                                          # 무전기를 두 손으로 든 사람
-        person(s, 434, 168, 66, ramp('24283a', '4a5068', '9098a8'), hair='c8b088', arm=(16, 78)); s.solid(s.rect(424, 110, 432, 124), ramp('101014', '2c2c34', '5a5a64'), 2); s.paint(s.rect(425.5, 112, 430.5, 116), 'ff5a3a', 1, .9); s.paint(s.line([(425, 110), (420, 90)], 1), '9098a8'); [s.paint((np.abs(np.hypot(s.X - 420, s.Y - 90) - R) < .8), 'ffb080', .75 - R / 60, .5) for R in (9, 18, 28)]
+        person(s, 434, 168, 66, ramp('24283a', '4a5068', '9098a8'), hair='9c9aa2', arm=(16, 78)); s.solid(s.rect(424, 110, 432, 124), ramp('101014', '2c2c34', '5a5a64'), 2); s.paint(s.rect(425.5, 112, 430.5, 116), 'ff5a3a', 1, .9); s.paint(s.line([(425, 110), (420, 90)], 1), '9098a8'); [s.paint((np.abs(np.hypot(s.X - 420, s.Y - 90) - R) < .8), 'ffb080', .75 - R / 60, .5) for R in (9, 18, 28)]
     for _ in range(46): x, y = r.uniform(0, KW), r.uniform(140, 178); q = r.uniform(3, 8); s.paint(np.abs(np.hypot((s.X - x) / q, (s.Y - y) / (q * .34)) - 1) < .16, 'ffd8b0' if red else 'c8d0e0', .45)                                                                                        # 빗방울 동심원
     dry = s.rgb.copy(); s.rain(420, 31, 'd8dcec' if not red else 'ffc8b0', (7, 18), .22, .42); u = s.poly([(tx - 44, 74), (tx + 44, 74), (tx + 62, 164), (tx - 30, 164)]); s.rgb = np.where(u[..., None], dry * .7 + s.rgb * .3, s.rgb); return s
 

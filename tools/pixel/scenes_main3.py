@@ -14,7 +14,6 @@ kit.TH['tide'] = dict(sky=[(0, '0e3c4a'), (24, '1f6470'), (46, '6faea4'), (70, '
 
 LIN = dict(hair='15151b', coat='24507a', legs='16181f')                       # 린샤오: 청색·먹색 제복 코트
 SU = dict(hair='1b1720', coat='6a2450', legs='2a1a28')                        # 쑤메이: 자주색 차이나칼라
-YUAN = dict(hair='2a2022', coat='e8ecf2', legs='2a2a36')
 HANJ = dict(hair='a8a8b0', coat='27345c', legs='1e2030')
 BAEK = dict(hair='1c1c22', coat='2a2c36', legs='17181f')
 JEO = dict(hair='20202a', coat='4a6a5a', legs='22262a')                       # 저우란
@@ -30,7 +29,7 @@ def pony(s, x, y, k, col='15151b', lean=1.0, ribbon=None):
 
 def lin(s, x, y, k, lean=1.0, **kw): fig(s, x, y, k, **LIN, **kw); pony(s, x, y, k, lean=lean); s.fill(s.line([(x + .4 * k, y - 6.6 * k), (x + 1.2 * k, y - 4.6 * k), (x + .5 * k, y - 3.4 * k)], 1), hexc('5ac0e0'), lit=False)
 def yuan(s, x, y, k, lean=1.0, spear=True, **kw):
-    fig(s, x, y, k, **YUAN, **kw); pony(s, x, y, k, '2a2022', lean, 'e83a3a')
+    fig(s, x, y, k, **YUAN, **kw); twin(s, x, y, k)
     if spear: s.fill(s.line([(x + 2.6 * k, y), (x + 2.6 * k, y - 11.5 * k)], 1), hexc('c8b8a0')); s.fill(s.poly([(x + 2.1 * k, y - 11.5 * k), (x + 3.2 * k, y - 11.5 * k), (x + 2.7 * k, y - 13.4 * k)]), hexc('f4f8ff')); s.fill(s.rect(x + 2.7 * k, y - 11.2 * k, x + 4.2 * k, y - 10.2 * k), hexc('e83a3a'))
 def tang(s, x, y, k, **kw): fig(s, x, y, k, **TANG, **kw); s.fill(s.rect(x - 1.4 * k, y - 8.7 * k, x + 1.4 * k, y - 8.2 * k), hexc('ff4a4a'), lit=False)
 def jeo(s, x, y, k, shield=True):

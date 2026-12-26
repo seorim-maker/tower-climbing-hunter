@@ -8,7 +8,6 @@ def scene(f): S2[f.__name__] = f; return f
 
 WHITE = dict(hair='1a1a1e', coat='17181f', legs='121318', skin='f6f6fa')      # 흰 가면, 검은 정장
 KEUM = dict(hair='241a1e', coat='1c1820', legs='17141a')                       # 황금주
-YUAN = dict(hair='2a2022', coat='e8ecf2', legs='2a2a36')                       # 차유안 (청운 길드 흰 재킷)
 HANJ = dict(hair='a8a8b0', coat='27345c', legs='1e2030')                       # 한기수
 JO = dict(hair='6a4232', coat='f0e4c8', legs='3a3040')                         # 세라피나 조
 
@@ -189,7 +188,7 @@ def auction_dark():
     s.fill(s.rect(110, 60, 300, 70), hexc('3a2630')); s.fill(s.rect(110, 60, 300, 61.4), hexc('6a4a4a')); seats(s, 78, 3, col='3a1a2a', heads=False, seed=215); shards(s, 150, (100, 20, 330, 90), seed=215); shards(s, 60, (40, 72, 380, 100), seed=216, fall=False)
     for i, (x, y, k) in enumerate(((150, 40, 1.6), (176, 58, 2.0), (205, 48, 1.8), (246, 62, 2.1), (270, 44, 1.6), (296, 54, 1.8))):
         s.fill(s.rect(x - .4, 0, x + .7, y - 9 * k), hexc('07070c'), lit=False); fig(s, x, y, k, arm='up', **WHITE); s.glowfill(s.disc(x, y - 8.2 * k, 1.35 * k), hexc('f4f6ff'), .6); s.fill(s.rect(x - 1.1 * k, y - 8.6 * k, x + 1.1 * k, y - 8.1 * k), hexc('0a0a12'), lit=False)
-    fx, fy = 78, 66; s.glowfill(s.poly([(fx, fy - 26), (fx + 3, fy - 15), (fx - 3, fy - 15)]), hexc('ffffff'), 1.8); s.fill(s.line([(fx, fy - 16), (fx, fy + 12)], 2), hexc('c8b8a0')); s.fill(s.poly([(fx, fy - 13), (fx + 12, fy - 9), (fx + 9, fy - 6), (fx, fy - 10)]), hexc('e83a3a')); fig(s, fx + 7, fy + 14, 2.4, **YUAN); s.lamps.append((fx, fy - 18, 90, hexc('f4f6ff'), 1.2))
+    fx, fy = 78, 66; s.glowfill(s.poly([(fx, fy - 26), (fx + 3, fy - 15), (fx - 3, fy - 15)]), hexc('ffffff'), 1.8); s.fill(s.line([(fx, fy - 16), (fx, fy + 12)], 2), hexc('c8b8a0')); s.fill(s.poly([(fx, fy - 13), (fx + 12, fy - 9), (fx + 9, fy - 6), (fx, fy - 10)]), hexc('e83a3a')); fig(s, fx + 7, fy + 14, 2.4, **YUAN); twin(s, fx + 7, fy + 14, 2.4); s.lamps.append((fx, fy - 18, 90, hexc('f4f6ff'), 1.2))
     crowd(s, [(30, 92, 2.0), (52, 95, 2.1), (108, 94, 2.0), (330, 92, 2.0), (354, 95, 2.1), (380, 92, 2.0)], cols=('2a2436', '1e2436', '30242e'), seed=215); return s
 
 @scene
@@ -203,7 +202,7 @@ def auction_ruin():
     s.fill(s.poly([(268, 92), (292, 70), (298, 76), (276, 96)]), hexc('e8ecf4')); s.fill(s.line([(284, 82), (291, 88)], 1), hexc('2a1a26'))  # 두 동강 난 재단기 날
     s.fill(s.rect(172, 74, 236, 77), hexc('c8a878')); s.fill(s.rect(172, 74, 236, 75), hexc('f0dcb4')); s.fill(s.rect(177, 77, 181, 94) | s.rect(227, 77, 231, 94), hexc('6a4028')); box3(s, (190,), 74, 1.3); s.lamps.append((204, 62, 46, hexc('fff0d0'), .9))
     for dx, a in ((-3.4, -1), (3.4, 1)): m = (((s.X - 219 - dx) / 6) ** 2 + ((s.Y - 66.5) / 7) ** 2 < 1) & ((s.X - 219 - dx) * a > -1.2); s.fill(m, hexc('f8faff'), lit=False); s.fill(m & (np.abs(s.Y - 65) < 1), hexc('14141c'), lit=False)  # 갈라진 가면
-    shards(s, 170, (10, 70, 400, 101), seed=217, fall=False); s.lamps.append((205, 60, 90, hexc('c8d4ff'), .7)); fig(s, 150, 95, 2.6, **TAE); fig(s, 252, 95, 2.7, **HAN); fig(s, 108, 88, 2.3, **YUAN); s.fill(s.line([(117, 88), (117, 58)], 1), hexc('c8b8a0')); s.fill(s.poly([(118, 61), (126, 64), (118, 66)]), hexc('e83a3a')); return s
+    shards(s, 170, (10, 70, 400, 101), seed=217, fall=False); s.lamps.append((205, 60, 90, hexc('c8d4ff'), .7)); fig(s, 150, 95, 2.6, **TAE); fig(s, 252, 95, 2.7, **HAN); fig(s, 108, 88, 2.3, **YUAN); twin(s, 108, 88, 2.3); s.fill(s.line([(117, 88), (117, 58)], 1), hexc('c8b8a0')); s.fill(s.poly([(118, 61), (126, 64), (118, 66)]), hexc('e83a3a')); return s
 
 @scene
 def auction_vault():
@@ -228,7 +227,7 @@ def auction_dock():
         cx, cy = x + w / 2, y + h / 2; s.fill(s.disc(cx - 4, cy + 1, 3) | s.disc(cx, cy - 1, 4) | s.disc(cx + 4, cy + 1, 3), hexc('f0ece0'), .9); s.fill(np.maximum(np.abs(s.X - cx - 4), np.abs(s.Y - cy - 3)) < 3.2, hexc('3a8a78'), .9)
     for x, y in ((8, 76), (42, 78), (12, 55), (74, 80), (46, 57), (18, 34)): crate(x, y)
     s.glowfill(s.rect(140, 9, 176, 11), hexc('e8f0ff'), .8); s.lamps.append((158, 12, 80, hexc('dfe8ff'), .7)); s.glowfill(s.rect(112, 22, 130, 28), hexc('3ad08a'), .7); s.fill(s.rect(116, 24, 126, 26), hexc('e8fff4'), lit=False)
-    fig(s, 126, 92, 2.6, **YUAN); s.fill(s.line([(119, 92), (119, 60)], 1), hexc('c8b8a0')); s.glowfill(s.poly([(117.4, 60), (121, 60), (119, 53)]), hexc('ffffff'), .8); s.fill(s.poly([(120, 63), (128, 66), (120, 68)]), hexc('e83a3a')); return s
+    fig(s, 126, 92, 2.6, **YUAN); twin(s, 126, 92, 2.6); s.fill(s.line([(119, 92), (119, 60)], 1), hexc('c8b8a0')); s.glowfill(s.poly([(117.4, 60), (121, 60), (119, 53)]), hexc('ffffff'), .8); s.fill(s.poly([(120, 63), (128, 66), (120, 68)]), hexc('e83a3a')); return s
 
 @scene
 def auction_box():
@@ -255,7 +254,7 @@ def cheongdam_night():
     for x0 in (22, 322):
         s.fill(s.rect(x0, 54, x0 + 62, 80), hexc('eef0f4')); s.fill(s.rect(x0, 66, x0 + 62, 69), hexc('e84a3a')); s.fill(s.rect(x0 + 6, 57, x0 + 20, 64), hexc('2a3a5a')); s.fill(s.rect(x0 + 34, 58, x0 + 44, 62) | s.rect(x0 + 37, 55, x0 + 41, 65), hexc('e84a3a')); s.glowfill(s.rect(x0 + 24, 51, x0 + 34, 54), hexc('ff4a4a'), 1.6); s.lamps.append((x0 + 29, 50, 60, hexc('ff5a5a'), .8)); [s.fill(s.disc(x, 80, 5), hexc('15161e')) for x in (x0 + 13, x0 + 49)]
     for i, x in enumerate((112, 130, 262, 280, 298)): fig(s, x, 84, 2.0, hair=['8a8a90', '241c20', '3a2a22', '1c1a20', '5a4030'][i], coat=['c88a5a', 'c88a5a', '7a9ac8', '7a9ac8', 'c8b47a'][i], legs='1e1e2a')
-    s.fill(s.rect(176, 26, 177.6, 86), hexc('5a6080')); s.glowfill(s.disc(177, 25, 3), hexc('ffe0a0'), 1.4); s.lamps.append((177, 27, 80, hexc('ffd890'), 1.0)); fig(s, 186, 90, 2.3, **YUAN); s.fill(s.line([(194, 90), (194, 60)], 2), hexc('5a4a5a')); s.fill(s.poly([(195, 63), (203, 66), (195, 69)]), hexc('e83a3a'))
+    s.fill(s.rect(176, 26, 177.6, 86), hexc('5a6080')); s.glowfill(s.disc(177, 25, 3), hexc('ffe0a0'), 1.4); s.lamps.append((177, 27, 80, hexc('ffd890'), 1.0)); fig(s, 186, 90, 2.3, **YUAN); twin(s, 186, 90, 2.3); s.fill(s.line([(194, 90), (194, 60)], 2), hexc('5a4a5a')); s.fill(s.poly([(195, 63), (203, 66), (195, 69)]), hexc('e83a3a'))
     fig(s, 236, 90, 2.4, **KEUM); shards(s, 60, (140, 68, 300, 90), seed=225, fall=False); return s
 
 VARIANTS = {}

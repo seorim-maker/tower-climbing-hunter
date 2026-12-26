@@ -137,7 +137,7 @@ def mask_exec():
     big_blade(s, [(150, 6), (196, 2), (214, 66), (168, 74)], [(150, 6), (168, 74)], 521); s.fill(s.line([(196, 2), (214, 66)], 4), hexc('2a2c38'))
     mask_man(s, 244, 99, 1.12, lean=-4); arm(s, [(228, 36), (216, 46), (207, 38)], 7); arm(s, [(262, 38), (238, 60), (212, 60)], 7)
     s.fill(s.poly([(140, 84), (166, 76), (206, 84), (180, 92)]), hexc('f4f0ea'), .35, lit=False); scraps(s, 170, (90, 10, 330, 98), seed=521, size=2)
-    M2.box3(s, (40,), 92, 1.1); fig(s, 66, 97, 2.5, **TAE); fig(s, 92, 96, 2.6, **HAN); fx = 122; fig(s, fx, 95, 2.4, **M2.YUAN); s.fill(s.line([(fx + 6, 88), (fx + 28, 52)], 2), hexc('c8b8a0')); s.glowfill(s.poly([(fx + 26, 54), (fx + 30, 55), (fx + 34, 42)]), hexc('ffffff'), 1.8); s.fill(s.poly([(fx + 24, 57), (fx + 14, 54), (fx + 22, 62)]), hexc('e83a3a')); s.lamps.append((fx + 30, 48, 70, hexc('f4f6ff'), 1.1)); s.indoor = True; return s
+    M2.box3(s, (40,), 92, 1.1); fig(s, 66, 97, 2.5, **TAE); fig(s, 92, 96, 2.6, **HAN); fx = 122; fig(s, fx, 95, 2.4, **M2.YUAN); M2.twin(s, fx, 95, 2.4); s.fill(s.line([(fx + 6, 88), (fx + 28, 52)], 2), hexc('c8b8a0')); s.glowfill(s.poly([(fx + 26, 54), (fx + 30, 55), (fx + 34, 42)]), hexc('ffffff'), 1.8); s.fill(s.poly([(fx + 24, 57), (fx + 14, 54), (fx + 22, 62)]), hexc('e83a3a')); s.lamps.append((fx + 30, 48, 70, hexc('f4f6ff'), 1.1)); s.indoor = True; return s
 
 @boss
 def mask_run():

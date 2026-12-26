@@ -20,7 +20,7 @@ kit.TH.update({
                lamp='ffd890', win='ffe49a', sea=('241c4c', '4a3c7c', 'ffe0a0'), b1='7a5648', b2='5c4038', b3='3a2828', ground='7a5a44', wall='caa67c', wall2='a47f5c', floor='7a5238', ceil='4a3230', trim='b84a4a'),
 })
 HSU = dict(hair='7a5030', coat='34466c', legs='22262e')                         # 맹해성
-VER = dict(hair='4a3a30', coat='6a6e78', legs='4a4e58', skin='ead0b8')           # 베러티: 회색 정장
+VER = dict(hair='9c9aa2', coat='6a6e78', legs='4a4e58', skin='f0dccc')           # 베러티: 회색 머리, 회색 정장
 SOM = dict(hair='2e2226', coat='d8d4cc', legs='3a3e4c')                          # 박소미
 INK = '3a2430'
 

@@ -26,13 +26,13 @@ kit.TH.update({
              b1='2a5060', b2='1a3a4a', b3='0c2230', ground='1c3844', wall='3a5c68', wall2='284652', floor='24404c', ceil='081820', trim='e0a83c'),
 })
 AQ, GO, CO, SAND = '5ae0cc', 'f0b840', 'e87858', 'ecd8a4'
-ASL = dict(hair='f0c050', coat='f06a48', legs='f0ead8', skin='c08858', vivid=True)     # 아슬란: 사자 갈기, 꽃무늬 반소매
+ASL = dict(hair='b04a48', coat='f06a48', legs='f0ead8', skin='f2dac8', vivid=True)     # 아슬란: 붉은 갈기, 꽃무늬 반소매
 OLV = dict(hair='d8c48c', coat='24405c', legs='1c2c40', skin='e4bc9c')                # 올리비아: 해군 외투
 MAR = dict(hair='a8a8ac', coat='8a7a94', legs='4a4450', skin='e8c8ac')                # 마지: 회색 틀어 올린 머리
 FIN = dict(hair='6a4a34', coat='2c7a84', legs='1c3c48')                               # 잠수부들
 
 def asl(s, x, y, k, gold=False, **kw):
-    q = k * 1.2; s.fill(s.disc(x, y - 8.2 * q, 2.1 * q), hexc('e0a838')); fig(s, x, y, q, **{**ASL, **({'coat': 'f0c050'} if gold else {})}, **kw)
+    q = k * 1.2; s.fill(s.disc(x, y - 8.2 * q, 2.1 * q), hexc('8a3036')); fig(s, x, y, q, **{**ASL, **({'coat': 'f0c050'} if gold else {})}, **kw)
     s.fill(s.poly([(x - 2.4 * q, y - 5.2 * q), (x - 2.2 * q, y - 7 * q), (x + 2.2 * q, y - 7 * q), (x + 2.4 * q, y - 5.2 * q), (x + 1.7 * q, y - 3.4 * q), (x - 1.7 * q, y - 3.4 * q)]), hexc('f0c050' if gold else 'f06a48'))
     if not gold: [s.fill(s.disc(x + a * q, y - b * q, max(.6, .42 * q)), hexc(c), lit=False) for a, b, c in ((-1.2, 6.2, 'fff4d0'), (.4, 5.2, '5ae0cc'), (1.2, 6.4, 'fff4d0'), (-.5, 4.1, 'ffe070'))]
     else: s.fill(s.rect(x - .3 * q, y - 6.6 * q, x + .3 * q, y - 3.8 * q) | s.rect(x - 2 * q, y - 5.8 * q, x + 2 * q, y - 5.4 * q), hexc('fff0b0'))

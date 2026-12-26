@@ -106,10 +106,24 @@ def master_peeled():
     im.save(os.path.join(OUT, 'f65_master_peeled.png'))
 
 
-# 베러티 로빈: 테가 콧등에서 잘려 안경이 반쪽 (원래 두상이 온 뒤에 만들어진다)
+# 베러티 로빈: 테가 콧등에서 잘려 안경이 반쪽
+def verity_half():
+    im, _ = load('verity')
+    im = im.resize((64, 64), Image.NEAREST)
+    px = im.load()
+    skin, hair, dark = (254, 240, 232, 255), (163, 160, 167, 255), (79, 77, 90, 255)
+    for y in range(27, 35):
+        for x in range(31, 47):
+            r, g, b = px[x, y][:3]
+            if not (50 < r < 72 and 30 < g < 50 and 28 < b < 46):   # 갈색 테만 지운다
+                continue
+            px[x, y] = hair if x >= 45 else dark if x == 44 else skin
+    im.resize((192, 192), Image.NEAREST).save(os.path.join(OUT, 'verity_half.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for f in (penghao_shirt, king_crown, master_peeled):
+    for f in (penghao_shirt, king_crown, master_peeled, verity_half):
         f()
         print(f.__name__)
 

@@ -577,7 +577,7 @@ def deck_return():
     s.fill(s.rect(8, 40, 64, 62), hexc('38484e')); s.fill(s.rect(10, 42, 62, 60), hexc('4c5e64')); s.fill((np.hypot(s.X - 22, s.Y - 51) < 7) & ((s.X.astype(int) + s.Y.astype(int)) % 2 == 0), hexc('16222a')); s.glowfill(s.rect(34, 45, 58, 50), hexc('ffb050'), 1.0); s.fill(s.rect(46, 45, 47, 50), hexc('7a3a1a'), lit=False); [s.fill(s.disc(37 + i * 9, 55, 2.4), hexc('c8d2d0')) for i in range(3)]; s.lamps.append((46, 47, 40, hexc('ffb050'), .5))
     for i in range(3): s.fill(np.abs(np.hypot((s.X - 22) / 1.1, s.Y - 51) - 10 - i * 4) < .7, hexc('ffd8a0'), (.7 - i * .2) * 1.0, lit=False)
     ver(s, 88, 95, 2.9); s.fill(s.rect(94, 78, 98, 82), hexc('e8c870'), lit=False); fig(s, 132, 97, 3.0, **TAE, sword=True); fig(s, 160, 98, 3.05, **HAN)
-    fig(s, 236, 93, 3.0, **YUAN); pony(s, 236, 93, 3.0, '2a2022', 1.0, 'e83a3a'); s.fill(s.line([(229, 97), (247, 58)], 2), hexc('c8b8a0')); s.fill(s.poly([(245, 60), (249, 61), (250, 52)]), hexc('c8d0d8')); s.fill(s.rect(246, 62, 252, 65), hexc('e83a3a')); s.fill(s.rect(233, 78, 242, 81), hexc('e6c6ac'))
+    fig(s, 236, 93, 3.0, **YUAN); twin(s, 236, 93, 3.0); s.fill(s.line([(229, 97), (247, 58)], 2), hexc('c8b8a0')); s.fill(s.poly([(245, 60), (249, 61), (250, 52)]), hexc('c8d0d8')); s.fill(s.rect(246, 62, 252, 65), hexc('e83a3a')); s.fill(s.rect(233, 78, 242, 81), hexc('e6c6ac'))
     lin(s, 292, 96, 2.9, -1.0); baek(s, 330, 97, 2.8); hs(s, 380, 92, 2.9); s.fill(s.rect(384, 66, 389, 68), hexc('ffffff'), .8, lit=False); s.fill(s.rect(389, 61, 395, 63) | s.rect(392, 63, 394, 64) | s.rect(389, 65, 395, 67), hexc('ffffff'), .8, lit=False); return s
 
 @scene

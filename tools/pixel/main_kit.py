@@ -95,6 +95,15 @@ def fig(s, x, y, k=2.0, hair='2a2a34', coat='3a4256', legs='23242e', skin='e6c6a
 TAE = dict(hair='4a9e68', coat='2c3f66', legs='20242e', vivid=True)           # 녹색 머리, 관리국 점퍼
 HAN = dict(hair='f2f2f6', coat='23242e', legs='17181f', skin='f0dccb')  # 백발, 검은 코트
 
+YUAN = dict(hair='84847f', coat='3a6480', legs='2a2a36')                   # 차유안: 잿빛 양갈래, 청색 길드 재킷
+
+def twin(s, x, y, k, col=YUAN['hair'], tie='2a3a6a'):
+    """양갈래로 묶은 머리: fig 위에 덧그린다"""
+    for d in (-1, 1):
+        hx, hy = x + 1.35 * k * d, y - 9.2 * k
+        s.fill(s.poly([(hx - .3 * k * d, hy), (hx + .7 * k * d, hy - .2 * k), (hx + 1.35 * k * d, hy + 1.8 * k), (hx + 1.0 * k * d, hy + 4.2 * k), (hx + .35 * k * d, hy + 3.2 * k)]), hexc(col))
+        s.fill(s.rect(hx - .3 * k, hy - .1 * k, hx + .3 * k, hy + .7 * k), hexc(tie), lit=False)
+
 def crowd(s, spots, cols=('8a4a4a', '4a5a8a', '5a7a5a', 'b8904a', '6a4a6a', 'c8c0b4', '3a4a5a'), seed=1):
     r = rnd(seed)
     for x, y, k in spots: fig(s, x, y, k, hair=['1c1a20', '3a2a22', '5a4030', '26262e'][int(r.integers(4))], coat=cols[int(r.integers(len(cols)))])
