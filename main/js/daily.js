@@ -518,7 +518,17 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
         || (this.ch.daily?.surprises || []).find((o) => o.id === ask.opt);
       const a = this.askOf(opt, ask);
       const c = a?.opts.find((o) => o.id === pickId);
-      if (!c) return;
+      if (!c) {
+        // 저장해 둔 사이에 내용이 바뀌어 사라진 일이면 고르기를 건너뛴다 (화면이 멈추지 않게)
+        if (!a?.opts.some((o) => ask.opts?.some((x) => x.id === o.id))) {
+          p.hub.res.ask = null;
+          this.hubCheck(role);
+          if (p.hub) this.hubTurnEnd(role);
+          this.hubTryGo();
+          this.emit();
+        }
+        return;
+      }
       p.hub.busy = true;
       this.emit();
       this.journal(role, { k: 'choice', t: c.label ? fillText(c.label, this.s, role) : '' });

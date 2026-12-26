@@ -137,7 +137,7 @@ def fog_general():
 
 @boss
 def gate_frost():
-    """북악 순환로 게이트: 벚꽃길에 눈을 뿌리는 내복 바람의 도깨비, 목도리 일곱 개"""
+    """남산 순환로 게이트: 벚꽃길을 얼리는 버스만 한 산양. 두 번 감긴 뿔, 고드름이 달린 털"""
     s = Scene('inner', 841); s.t = dict(s.t, sky=[(0, '5a7ab4'), (24, '90b0d8'), (50, 'd4e4f2'), (70, 'eef4f8'), (102, 'c4d6e8')], glow=(206, 34, 'fff0f4', .5), amb=.96); s.sky(horizon=60, clouds=False); r = rnd(842); cx = 206
     s.fill(s.poly([(0, 62), (0, 40), (48, 26), (104, 44), (150, 30), (206, 42), (262, 24), (318, 42), (368, 28), (W, 44), (W, 62)]), hexc('8ea6c8')); s.fill(s.poly([(48, 26), (62, 32), (50, 34), (36, 31)]) | s.poly([(262, 24), (278, 30), (264, 33), (248, 29)]) | s.poly([(368, 28), (382, 34), (368, 36), (356, 32)]), hexc('f4f8fc'))
     s.fill(s.poly([(0, 58), (W, 56), (W, H), (0, H)]), hexc('dce8f4')); s.fill(s.poly([(150, 57), (262, 57), (372, H), (40, H)]), hexc('eef4fa')); s.fill((s.Y > 60) & (s.noise(16, 3, 3, seed=843) > .6), hexc('b8cce2'), .6)
@@ -159,31 +159,29 @@ def gate_frost():
     s.fill((((s.X - x) / 32) ** 2 + ((s.Y - y - 3) / 5) ** 2) < 1, hexc('f8fbff'))
     x, y = 346, 92; s.fill(s.rect(x - 1.6, y - 46, x + 1.6, y - 4), hexc('4a5464')); s.fill(s.poly([(x - 7, y - 45), (x - 5, y - 54), (x + 5, y - 54), (x + 7, y - 45)]), hexc('c8d8e4')); s.fill(s.poly([(x - 9, y - 54), (x, y - 61), (x + 9, y - 54)]), hexc('fafdff')); s.fill(s.rect(x + 7, y - 21, x + 23, y - 3), hexc('54606e')); s.fill(s.rect(x + 9, y - 17, x + 21, y - 8), hexc('2e3642')); [s.fill(s.rect(x + 9, y - 16 + i * 3, x + 21, y - 15 + i * 3), hexc('8a96a6')) for i in range(3)]
     s.fill(s.poly([(x + 4, y - 3), (x + 5, y - 22), (x + 14, y - 27), (x + 26, y - 21), (x + 26, y - 3)]), hexc('a8dcf8'), .4); s.fill(s.line([(x + 8, y - 20), (x + 14, y - 7)], 1), hexc('ffffff'), .9); s.fill((((s.X - x - 8) / 26) ** 2 + ((s.Y - y - 3) / 5) ** 2) < 1, hexc('f8fbff'))
-    # 숨: 입에서 나오는 눈보라 (왼쪽 아래로)
-    for i in range(150): t_ = r.uniform(0, 1); px = cx - 16 - t_ * 78; py = 36 + t_ * 34 + r.normal(0, 1) * (1.5 + t_ * 9); s.fill(s.rect(px, py, px + 1 + (r.random() < .5), py + 1 + (r.random() < .3)), hexc('ffffff'), .95, lit=False)
-    s.fill(s.poly([(cx - 13, 34), (cx - 98, 58), (cx - 88, 84), (cx - 12, 39)]), hexc('e8f6ff'), .34, lit=False)
-    # 도깨비: 푸른 살, 빨간 내복, 뿔 하나, 맨발
-    red, rd, sk, sd = 'd8382e', 'a4262a', '6a9ccc', '4a78ac'; y = 95
-    s.fill(s.poly([(cx - 20, y - 2), (cx - 21, y - 26), (cx - 1, y - 28), (cx - 5, y - 2)]) | s.poly([(cx + 6, y - 2), (cx + 1, y - 28), (cx + 21, y - 26), (cx + 21, y - 2)]), hexc(red)); s.fill(s.poly([(cx + 14, y - 2), (cx + 13, y - 27), (cx + 21, y - 26), (cx + 21, y - 2)]) | s.poly([(cx - 9, y - 2), (cx - 5, y - 26), (cx - 1, y - 28), (cx - 5, y - 2)]), hexc(rd))
-    s.fill(s.rect(cx - 21, y - 5, cx - 4, y - 2) | s.rect(cx + 5, y - 5, cx + 22, y - 2), hexc('f4e8dc')); s.fill((((s.X - cx + 14) / 11) ** 2 + ((s.Y - y) / 4) ** 2 < 1) | (((s.X - cx - 15) / 11) ** 2 + ((s.Y - y) / 4) ** 2 < 1), hexc(sk)); [s.fill(s.disc(cx + b + i * 3.4, y + 1, 1.5), hexc('9cc4e4')) for b in (-23, 14) for i in range(4)]
-    s.fill(s.poly([(cx - 24, y - 24), (cx - 31, y - 44), (cx - 24, y - 56), (cx + 24, y - 56), (cx + 31, y - 44), (cx + 24, y - 24)]), hexc(red)); s.fill(s.poly([(cx + 10, y - 24), (cx + 15, y - 56), (cx + 24, y - 56), (cx + 31, y - 44), (cx + 24, y - 24)]), hexc(rd)); s.fill((((s.X - cx) / 20) ** 2 + ((s.Y - y + 33) / 11) ** 2) < 1, hexc('e44c3c'))
-    s.fill(s.line([(cx, y - 54), (cx, y - 24)], 1), hexc('7a1c22')); [s.fill(s.disc(cx + 3, y - 46 + i * 7, 1.3), hexc('f8f0e0')) for i in range(4)]; s.fill(s.rect(cx - 22, y - 26, cx + 22, y - 24), hexc('7a1c22'))
-    # 팔: 왼팔은 허리에, 오른팔은 당근을 들고
-    s.fill(s.poly([(cx - 28, y - 53), (cx - 44, y - 38), (cx - 38, y - 33), (cx - 23, y - 44)]) | s.poly([(cx - 44, y - 39), (cx - 24, y - 26), (cx - 27, y - 22), (cx - 45, y - 33)]), hexc(red)); s.fill(s.disc(cx - 23, y - 25, 4), hexc(sk))
-    # 머리
-    hy = y - 68; s.fill(s.disc(cx - 18, hy + 1, 5) | s.disc(cx + 18, hy + 1, 5), hexc(sd)); s.fill((((s.X - cx) / 18) ** 2 + ((s.Y - hy) / 15) ** 2) < 1, hexc(sk)); s.fill(((((s.X - cx) / 18) ** 2 + ((s.Y - hy) / 15) ** 2) < 1) & (s.X > cx + 9), hexc(sd))
-    [s.fill(s.poly([(cx + a - 5, hy - 8), (cx + a + 5, hy - 8), (cx + a + (a > 0) * 5 - 2, hy - 19 + abs(a) * .3)]), hexc('f4f8fc')) for a in (-14, -8, 8, 14)]; s.fill(s.poly([(cx - 5, hy - 11), (cx + 5, hy - 11), (cx + 2, hy - 25)]), hexc('f0d890')); s.fill(s.poly([(cx + 1, hy - 11), (cx + 5, hy - 11), (cx + 2, hy - 25)]), hexc('c8a050')); s.fill(s.line([(cx - 4, hy - 15), (cx + 4, hy - 16)], 1), hexc('a47c38'))
-    for sg in (-1, 1): ex = cx + sg * 7; s.fill(s.disc(ex, hy - 1, 3.8), hexc('ffffff'), lit=False); s.fill(s.disc(ex - 1.2, hy, 1.7), hexc('20242e'), lit=False); s.fill(s.line([(ex - sg * 4, hy - 4), (ex + sg * 4, hy - 7)], 2), hexc('f4f8fc'))
-    s.fill(s.disc(cx, hy + 4, 2.6), hexc('e88a8a')); s.fill((((s.X - cx + 7) / 5) ** 2 + ((s.Y - hy - 9) / 3.2) ** 2) < 1, hexc('2a2030')); s.fill(s.rect(cx - 4, hy + 6, cx - 2, hy + 7) | s.rect(cx + 1, hy + 6, cx + 2.4, hy + 10), hexc('d4f0ff'), lit=False); s.fill(s.disc(cx - 13, hy + 4, 2.4) | s.disc(cx + 12, hy + 4, 2.4), hexc('d8a0b4'), .7)
-    # 목도리 일곱 개: 층층이, 끝은 바람에
-    for i, c in enumerate(('e8b83a', '3a9a6a', 'f4f0e4', '7a4ab0', 'e87a34', '2e78c8', 'e85a8a')):
-        yy = y - 57 + i * 2.1; w = 17 + i * 1.3; s.fill(s.rect(cx - w, yy, cx + w, yy + 2.6), hexc(c)); s.fill(s.rect(cx + w * .4, yy, cx + w, yy + 2.6), hexc(c) * .78)
-        a = [(cx + w - 2, yy + 1), (cx + w + 14, yy - 4 + i * 2.6), (cx + w + 30, yy + 1 + i * 3.6), (cx + w + 45, yy - 3 + i * 4.2)]; P_ = spline(a); s.fill(s.line([tuple(p) for p in P_[::4]], 3), hexc(c)); ex, ey = P_[-1]; [s.fill(s.rect(ex, ey - 2 + j * 2, ex + 4, ey - 1.2 + j * 2), hexc(c) * .85) for j in range(3)]
-    s.fill(s.poly([(cx + 24, y - 46), (cx + 45, y - 60), (cx + 51, y - 54), (cx + 29, y - 36)]), hexc(red)); s.fill(s.poly([(cx + 43, y - 59), (cx + 49, y - 60), (cx + 51, y - 53), (cx + 45, y - 52)]), hexc('f4e8dc')); s.fill(s.disc(cx + 53, y - 58, 4.6), hexc(sk)); s.fill(s.poly([(cx + 50, y - 62), (cx + 57, y - 62), (cx + 56, y - 82)]), hexc('f08a30')); s.fill(s.poly([(cx + 54, y - 62), (cx + 57, y - 62), (cx + 56, y - 82)]), hexc('c8661e')); [s.fill(s.line([(cx + 53, y - 53), (cx + 50 + i * 3, y - 46)], 1), hexc('4a9a4a')) for i in range(3)]
-    # 눈사람 하나, 흩날리는 눈과 꽃잎
-    x, y = 292, 97; s.fill(s.disc(x, y - 6, 8) | s.disc(x, y - 18, 5.6), hexc('fafdff')); s.fill((s.disc(x, y - 6, 8) | s.disc(x, y - 18, 5.6)) & (s.X > x + 3), hexc('c4d6ea')); s.fill(s.poly([(x - 1, y - 18.6), (x - 1, y - 16.6), (x - 9, y - 17)]), hexc('f08a30')); s.fill(s.rect(x - 3, y - 21, x - 1.6, y - 19.6) | s.rect(x + 1, y - 21, x + 2.4, y - 19.6), hexc('20242e'))
+    # 산양: 왼쪽을 노려보는 옆모습. 몸통, 얼음이 덮인 등, 긴 털, 두 번 감긴 뿔
+    wl, wd, ws, ic, icd = 'c6d2e2', '8c9cb8', '5c6a88', 'a8dcf8', '5ea0d0'; y = 96; el = lambda x, y_, a, b: (((s.X - x) / a) ** 2 + ((s.Y - y_) / b) ** 2) < 1
+    s.fill(el(cx + 14, y + 1, 58, 4), hexc('9cb0cc'), .8)
+    for lx, c in ((cx - 8, ws), (cx + 40, ws)): s.fill(s.poly([(lx - 5, y - 30), (lx + 6, y - 30), (lx + 3, y - 4), (lx - 3, y - 4)]), hexc(c)); s.fill(s.rect(lx - 4, y - 5, lx + 4, y), hexc('2a3044'))   # 먼 쪽 다리
+    body = s.poly([(cx - 28, y - 46), (cx - 18, y - 60), (cx + 8, y - 64), (cx + 38, y - 59), (cx + 56, y - 48), (cx + 58, y - 30), (cx + 46, y - 20), (cx + 8, y - 18), (cx - 20, y - 24)])
+    s.fill(body, hexc(wl)); s.fill(body & (s.Y > y - 36), hexc(wd)); s.fill(body & (s.Y > y - 26), hexc(ws)); s.fill(body & (s.noise(7, 5, 3, seed=845) > .58) & (s.Y < y - 30), hexc('e6eef8'))
+    for i in range(24): hx = cx - 24 + i * 3.3; hy_ = y - 25 + (i * 7 % 5); s.fill(s.poly([(hx - 2.4, hy_), (hx + 2.4, hy_), (hx - .6, hy_ + 8 + i * 5 % 7)]), hexc([wl, wd, wd][i % 3])); i % 3 == 0 and s.fill(s.poly([(hx, hy_ + 5), (hx + 2.4, hy_ + 5), (hx + 1, hy_ + 15)]), hexc(ic))   # 배 밑의 털과 고드름
+    s.fill(s.poly([(cx + 54, y - 50), (cx + 66, y - 47), (cx + 61, y - 36), (cx + 55, y - 40)]), hexc(wd))
+    for lx in (cx - 16, cx + 50): s.fill(s.poly([(lx - 7, y - 32), (lx + 8, y - 32), (lx + 5, y - 16), (lx + 4, y - 4), (lx - 4, y - 4), (lx - 4, y - 16)]), hexc(wd)); s.fill(s.poly([(lx - 7, y - 32), (lx, y - 32), (lx - 1, y - 4), (lx - 4, y - 4), (lx - 4, y - 16)]), hexc(wl)); s.fill(s.poly([(lx - 5, y - 6), (lx + 5, y - 6), (lx + 6, y), (lx - 7, y)]), hexc('343c54'))
+    for i in range(9): bx = cx - 18 + i * 8; h_ = 9 + i * 5 % 8; by = y - 58 - (3 if 1 < i < 6 else 0) + (5 if i > 7 else 0); s.fill(s.poly([(bx - 5, by + 4), (bx + 5, by + 4), (bx + 4, by - h_)]), hexc(ic)); s.fill(s.poly([(bx + 1, by + 4), (bx + 5, by + 4), (bx + 4, by - h_)]), hexc(icd))   # 등을 덮은 얼음
+    s.fill(s.poly([(cx - 14, y - 60), (cx - 8, y - 40), (cx - 24, y - 26), (cx - 44, y - 40), (cx - 40, y - 60)]), hexc(wl)); [s.fill(s.poly([(cx - 40 + i * 5, y - 38 + i * 2), (cx - 34 + i * 5, y - 38 + i * 2), (cx - 38 + i * 5, y - 22 + i % 2 * 5)]), hexc([wl, wd][i % 2])) for i in range(6)]   # 목과 갈기
+    hd = s.poly([(cx - 30, y - 70), (cx - 44, y - 69), (cx - 66, y - 52), (cx - 68, y - 44), (cx - 58, y - 40), (cx - 40, y - 46), (cx - 28, y - 54)]); s.fill(hd, hexc('dce6f2')); s.fill(hd & (s.Y > y - 60 - (s.X - cx + 44) * .62 + 13), hexc(wd))
+    s.fill(s.rect(cx - 67, y - 49, cx - 63, y - 47), hexc('2a3044')); s.fill(s.line([(cx - 64, y - 43), (cx - 53, y - 46)], 1), hexc('3a4460')); s.fill(s.poly([(cx - 57, y - 41), (cx - 48, y - 44), (cx - 52, y - 29)]), hexc(wl))
+    s.fill(s.poly([(cx - 53, y - 60), (cx - 44, y - 62), (cx - 45, y - 57)]), hexc('20304c')); s.fill(s.rect(cx - 50, y - 60, cx - 46.5, y - 58), hexc('c8fbff'), lit=False)
+    P_ = spline([(cx - 38, y - 67), (cx - 34, y - 82), (cx - 18, y - 86), (cx - 7, y - 74), (cx - 12, y - 58), (cx - 26, y - 55), (cx - 30, y - 64), (cx - 22, y - 70)]); n = len(P_)
+    for i, p in enumerate(P_): q = 6.4 - 4.2 * i / n; s.fill(s.disc(p[0], p[1], q), hexc('6e5c58' if i % 6 < 4 else '40343c')); s.fill(s.disc(p[0] - q * .3, p[1] - q * .4, q * .42), hexc('a8948a' if i % 6 < 4 else '6e5c58'))
+    for i in (6, 14, 22, 30): p = P_[min(i, n - 1)]; s.fill(s.poly([(p[0] - 2.6, p[1] + 3), (p[0] + 2.6, p[1] + 3), (p[0], p[1] + 12)]), hexc(ic), lit=False)
+    # 숨: 코에서 나오는 눈보라 (왼쪽 아래로)
+    s.fill(s.poly([(cx - 66, y - 48), (cx - 116, y - 34), (cx - 108, y - 8), (cx - 64, y - 44)]), hexc('e8f6ff'), .45, lit=False)
+    for i in range(130): t_ = r.uniform(0, 1); px = cx - 67 - t_ * 48; py = y - 47 + t_ * 26 + r.normal(0, 1) * (1.2 + t_ * 8); s.fill(s.rect(px, py, px + 1 + (r.random() < .5), py + 1 + (r.random() < .3)), hexc('ffffff'), .95, lit=False)
+    # 흩날리는 눈과 꽃잎
     for i in range(210): px, py = r.uniform(0, W), r.uniform(0, H); s.fill(s.rect(px, py, px + 1 + (r.random() < .35), py + 1 + (r.random() < .2)), hexc('ffffff' if i % 4 else 'f49cc0'), .95, lit=False)
-    fig(s, 122, 100, 2.6, **TAE, sword=True); fig(s, 146, 101, 2.7, **HAN); return s
+    fig(s, 26, 100, 2.6, **TAE, sword=True); fig(s, 292, 101, 2.7, **HAN); return s
 
 def main():
     out = sys.argv[1]; names = sys.argv[2:] or list(B); os.makedirs(out, exist_ok=True)
