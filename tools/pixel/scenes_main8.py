@@ -27,7 +27,7 @@ kit.TH.update({
 })
 AQ, GO, CO, SAND = '5ae0cc', 'f0b840', 'e87858', 'ecd8a4'
 ASL = dict(hair='b04a48', coat='f06a48', legs='f0ead8', skin='f2dac8', vivid=True)     # 아슬란: 붉은 갈기, 꽃무늬 반소매
-OLV = dict(hair='d8c48c', coat='24405c', legs='1c2c40', skin='e4bc9c')                # 올리비아: 해군 외투
+OLV = dict(hair='a8703f', coat='24405c', legs='1c2c40', skin='e6b088')                # 올리비아: 갈색 머리, 해군 외투
 MAR = dict(hair='a8a8ac', coat='8a7a94', legs='4a4450', skin='e8c8ac')                # 마지: 회색 틀어 올린 머리
 FIN = dict(hair='6a4a34', coat='2c7a84', legs='1c3c48')                               # 잠수부들
 
@@ -37,7 +37,7 @@ def asl(s, x, y, k, gold=False, **kw):
     if not gold: [s.fill(s.disc(x + a * q, y - b * q, max(.6, .42 * q)), hexc(c), lit=False) for a, b, c in ((-1.2, 6.2, 'fff4d0'), (.4, 5.2, '5ae0cc'), (1.2, 6.4, 'fff4d0'), (-.5, 4.1, 'ffe070'))]
     else: s.fill(s.rect(x - .3 * q, y - 6.6 * q, x + .3 * q, y - 3.8 * q) | s.rect(x - 2 * q, y - 5.8 * q, x + 2 * q, y - 5.4 * q), hexc('fff0b0'))
 def oliv(s, x, y, k, **kw):
-    fig(s, x, y, k, **OLV, **kw); s.fill(s.disc(x - .3 * k, y - 9.9 * k, .8 * k), hexc('d8c48c')); s.fill(s.rect(x - .2 * k, y - 6.7 * k, x + .25 * k, y - 3.6 * k), hexc('e0a83c')); s.fill(s.rect(x - 2.2 * k, y - 7 * k, x - 1.1 * k, y - 6.4 * k) | s.rect(x + 1.1 * k, y - 7 * k, x + 2.2 * k, y - 6.4 * k), hexc('e0a83c'))
+    fig(s, x, y, k, **OLV, **kw); s.fill(s.rect(x - 1.5 * k, y - 8.6 * k, x - .9 * k, y - 6.7 * k) | s.rect(x + .9 * k, y - 8.6 * k, x + 1.5 * k, y - 6.7 * k), hexc('a8703f')); s.fill(s.rect(x - .2 * k, y - 6.7 * k, x + .25 * k, y - 3.6 * k), hexc('e0a83c')); s.fill(s.rect(x - 2.2 * k, y - 7 * k, x - 1.1 * k, y - 6.4 * k) | s.rect(x + 1.1 * k, y - 7 * k, x + 2.2 * k, y - 6.4 * k), hexc('e0a83c'))
 def marge(s, x, y, k, **kw): fig(s, x, y, k, **MAR, **kw); s.fill(s.disc(x, y - 10.2 * k, .9 * k), hexc('a8a8ac')); s.fill(s.rect(x - 1 * k, y - 8.3 * k, x + 1 * k, y - 7.8 * k), hexc('4a4a58'))
 
 def syt(s, x, w=16, top=-4, base=56, k=1.0, ring=True):
