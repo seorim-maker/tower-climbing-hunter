@@ -67,6 +67,8 @@ export function playerCombat(c) {
 const SUPPORT_FX = new Set(['guard', 'guardArea', 'aura', 'heal', 'healArea', 'empower', 'haste', 'evade', 'mark', 'shield', 'seal']);
 const DAMAGE_FX = new Set(['strike', 'multi', 'charge', 'drain', 'blast']);
 const PROTECT_FX = new Set(['guard', 'guardArea', 'heal', 'healArea', 'shield', 'empower']);
+// 본 게임: 살리는 기술을 적에게도 쓸 수 있는 전투(def.mend)에서 대상이 되는 기술
+export const MEND_FX = new Set(['annotate', 'bind']);
 const TAUNT_FX = new Set(['guard', 'evade', 'charge', 'guardArea']);
 
 // 카드: 이야기에서 얻은 단서·물건 → 전용 액션 카드
@@ -89,7 +91,7 @@ export function cardsOf(def) {
 
 // 결정적인 순간의 카드(spot)는 상대가 그만큼 밀린 뒤에 켜진다
 export const cardLit = (c, b) => !c.low || (b.units || []).some((u) => u.id === 'boss' && u.hp <= u.maxHp * c.low);
-const isDamagingCard = (c) => Boolean(c?.fx?.dmgPct);
+const isDamagingCard = (c) => Boolean(c?.fx?.dmgPct || c?.fx?.mend);
 const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
 
 // 캐릭터마다 스킬 여러 개 (kit). 없으면 예전처럼 이능력 계열 × 포지션의 고유 스킬 하나
@@ -144,6 +146,7 @@ function tagsOf(bt, u, d) {
     if ((kit.fx === 'proof' || kit.fx === 'net') && tgt) { if (bt.foe(u, tgt)) t.dismantle = true; else if (tgt.id !== u.id) t.protectT = tgt.id; }
     if ((kit.fx === 'annotate' || kit.fx === 'bind') && tgt && !bt.foe(u, tgt) && tgt.id !== u.id) t.protectT = tgt.id;
     if (kit.fx === 'net' && hitEnemy) t.markT = tgt.id;
+    if (bt.b?.mend && MEND_FX.has(kit.fx) && hitEnemy) { t.strikeT = tgt.id; t.execute = true; } // 살려서 무너뜨리는 상대: 묶기와 함께하면 공명
     if ((kit.fx === 'feed' || kit.fx === 'sear') && tgt && !bt.foe(u, tgt) && tgt.id !== u.id) t.protectT = tgt.id;
     if (kit.fx === 'sear' && tgt?.id === u.id) t.over = true;
   } else if (m.kind === 'skill') {
@@ -291,6 +294,7 @@ export class Battle {
         if (fx.stun) { boss.status.stun = 2; }
         if (fx.veil > 0) { b.veilMax += fx.veil; if (b.broken <= 0) b.veil = Math.min(b.veilMax, b.veil + fx.veil); }
         if (fx.veil < 0) this.cutVeil(-fx.veil, null);
+        if (fx.bossHurt) { const d = this.damage(boss, Math.round(boss.maxHp * fx.bossHurt), true); this.line(`→ ${this.nm(boss)}: ${d} 피해. HP ${boss.hp}/${boss.maxHp}`); this.checkDown(boss); }
       }
       if (fx.hurt) for (const x of this.livingPlayers()) { const d = this.damage(x, Math.round(x.maxHp * fx.hurt), true); this.line(`→ ${x.name}: ${d} 피해. HP ${x.hp}/${x.maxHp}`); this.checkDown(x); }
       if (fx.share) for (const x of this.livingPlayers()) x.status.intel = 2;
@@ -445,7 +449,7 @@ export class Battle {
       veil, veilMax: veil, broken: 0, phaseDone: {}, phaseHold: null,
       erosion: pvp ? null : (bossDef.erosion || null),
       used: {}, cardDefs: pvp ? [] : cardsOf(bossDef),
-      survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
+      mend: Boolean(!pvp && bossDef.mend), survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
       immortal: Boolean(bossDef.immortal),
       layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
@@ -646,6 +650,8 @@ export class Battle {
       if (fx.pin && foes.length) { foes[0].status.stun = 1; this.line(`→ ${foes[0].name}은(는) 이번 라운드에 움직이지 못한다.`); }
       if (fx.dmg && !boss.dead) { const d = this.damage(boss, b.veil > 0 && b.broken <= 0 ? fx.dmg * (this.def.veilCut ?? 0.5) : fx.dmg * (b.broken > 0 ? 2 : 1)); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
       if (fx.veil && !boss.dead) this.cutVeil(fx.veil, null);
+      if (fx.mend && !boss.dead) this.mend(boss, fx.mend, { by: a.name });
+      if (fx.boost && !boss.dead) { b.mendBoost = fx.boost; this.line(`→ 다음 치료 한 번이 ${fx.boost}배가 된다.`); }
       if (fx.weaken && !boss.dead) { boss.status.weak = Math.max(boss.status.weak || 0, 1); this.line(`→ ${this.nm(boss)}의 공격이 무뎌진다 (이번 라운드 명중 -3, 피해 절반).`); }
       if (fx.expose && !boss.dead) { boss.status.mark = Math.max(boss.status.mark || 0, 2); this.line(`→ ${this.nm(boss)}의 약점이 드러났다. 다음 라운드까지 명중 +4, 피해 1.5배.`); }
       if (fx.cover) { for (const x of this.livingPlayers()) x.status.cover = 1; this.line('→ 이번 라운드 두 사람이 받는 피해 0.7배.'); }
@@ -893,13 +899,22 @@ export class Battle {
     // (가) 선제·지원: 과부하 단계 올리기 → 보조 행동 → 지원 행동
     for (const u of order) await this.stepOver(u, decl[u.id], resFor(u.id, 'guard'));
     for (const u of order) if (!u.dead) this.doMove(u, decl[u.id]);
+    // 살려서 무너뜨리는 상대(def.mend)에게는 묶는 손이 먼저 움직인다. 그래야 같은 라운드의 치료가 묶인 채로 들어간다
+    const early = new Set();
+    if (this.def.mend) for (const u of order) {
+      const m = decl[u.id]?.main;
+      if (u.dead || m?.kind !== 'skill' || m.target !== 'boss' || kitSkill(this.host.s.players[u.id].char, m.id)?.fx !== 'net') continue;
+      await this.doMain(u, decl[u.id], resFor);
+      early.add(u.id);
+    }
     for (const u of order) if (!u.dead) await this.doSub(u, decl[u.id]);
-    for (const u of order) if (!u.dead && this.isSupportMain(u, decl[u.id])) await this.doMain(u, decl[u.id], resFor);
+    if (this.isOver()) return this.endNow();
+    for (const u of order) if (!u.dead && !early.has(u.id) && this.isSupportMain(u, decl[u.id])) await this.doMain(u, decl[u.id], resFor);
     this.host.emit();
     await sleep(350);
     // (나) 공명 체크 & 공격
     for (const u of order) {
-      if (u.dead || this.isSupportMain(u, decl[u.id])) continue;
+      if (u.dead || early.has(u.id) || this.isSupportMain(u, decl[u.id])) continue;
       await this.doMain(u, decl[u.id], resFor);
       if (this.isOver()) return this.endNow();
       if (u.status.haste && !u.dead) {
@@ -1125,6 +1140,12 @@ export class Battle {
     const it = items[pid];
     if (!pid || !it || !(p.pouch?.[pid] > 0)) return this.line(`${u.name}: 주머니에 쓸 약이 없다.`);
     const ally = s.target && s.target !== u.id ? this.unit(s.target) : u;
+    if (this.def.mend && ally?.kind === 'boss' && !ally.dead && it.use?.hp) {
+      p.pouch[pid] -= 1;
+      if (!p.pouch[pid]) delete p.pouch[pid];
+      const ap = this.host.s.players[u.id];
+      return this.mend(ally, Math.round(it.use.hp * (ap?.char ? hpScale(ap.char).hp : 2) * (this.def.mend.potion || 1.5)), { by: `${u.name}: 「${it.name}」` });
+    }
     if (!ally || ally.dead || this.foe(u, ally) || zdist(u, ally) > 0) return this.line(`${u.name}: 「${it.name}」은(는) 자신이나 같은 칸의 동료에게만 쓸 수 있다. 무효.`);
     p.pouch[pid] -= 1;
     if (!p.pouch[pid]) delete p.pouch[pid];
@@ -1233,11 +1254,12 @@ export class Battle {
     const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
     const lf = this.lawFx();
     const lawF = (u.darkCore && lf.darkDmg ? lf.darkDmg : 1) * (lf.spot ? (u.charId === lf.spot ? 1.3 : 0.6) : 1);
-    let dmg = Math.floor(main * mult * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
+    const blunt = isBoss && this.def.mend && b.broken <= 0 ? lf.blunt ?? this.def.mend.blunt ?? 0.4 : 1; // 때려서는 잘 안 줄어드는 상대
+    let dmg = Math.floor(main * mult * blunt * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
     const held = isBoss && dealt < dmg && b.phaseHold != null;
-    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
+    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
     if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     this.checkDown(t);
@@ -1249,6 +1271,26 @@ export class Battle {
     }
     if (b.pvp && t.kind === 'player') this.checkDown(t);
     return dealt;
+  }
+
+  // 본 게임: 살려서 무너뜨리는 상대. def.mend = { kit:{annotate,bind}, potion, held(묶였을 때 배수), blunt(때렸을 때 배수), bluntWord, text:{foe:[],held:[]} }
+  // 묶여 있으면(무형의 그물) held배, 공명이면 1.5배, law.fx.mend가 있으면 그만큼 더 곱한다. 눈금 사건은 mend:foe / mend:held
+  mend(t, amt, { by = '', reso = false } = {}) {
+    const b = this.b, M = this.def.mend;
+    if (!M || !t || t.dead) return;
+    const held = (t.status.root || 0) > 0;
+    const lawM = this.lawFx().mend ?? 1, boost = b.mendBoost || 1;
+    b.mendBoost = 0;
+    const k = held ? 'held' : 'foe';
+    const T = [].concat(M.text?.[k] || []);
+    b.mendN = (b.mendN || 0) + 1;
+    if (T.length) this.desc(T[(b.mendN - 1) % T.length]);
+    const d = this.damage(t, amt * (held ? M.held || 2 : 1) * (reso ? 1.5 : 1) * lawM * boost, true);
+    const tags = [held ? `묶인 채로 ×${M.held || 2}` : '', reso ? '공명 ×1.5' : '', lawM !== 1 ? `${b.law?.name || ''} ×${lawM}` : '', boost !== 1 ? `이자 ×${boost}` : ''].filter(Boolean).join(' · ');
+    this.line(`${by ? `${by} ` : ''}→ ${this.nm(t)}을(를) 살린다. 살아난 만큼 찢어진다: ${d} 피해${tags ? ` (${tags})` : ''}. HP ${t.hp}/${t.maxHp}`);
+    this.gauge(held ? 'mend:held' : 'mend:foe');
+    this.cutVeil(1, null);
+    this.checkDown(t);
   }
 
   popDecoy(u, t) {
@@ -1488,13 +1530,19 @@ export class Battle {
     const needT = ['enemy', 'ally', 'any'].includes(sk.target);
     if (needT && (!t || t.dead)) return this.line(`${tag}: 대상이 없다. 무효.`);
     if (sk.target === 'enemy' && !this.foe(u, t)) return this.line(`${tag}: 적에게만 쓸 수 있다. 무효.`);
-    if (sk.target === 'ally' && this.foe(u, t)) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
+    const mending = Boolean(this.def.mend && MEND_FX.has(sk.fx) && this.foe(u, t) && t.kind === 'boss');
+    if (sk.target === 'ally' && this.foe(u, t) && !mending) return this.line(`${tag}: 아군에게만 쓸 수 있다. 무효.`);
     const range = sk.range ?? 1;
     if (t && t !== u && zdist(u, t) > range) return this.line(`${tag}: ${this.nm(t)}까지 ${zdist(u, t)}칸. 사거리 ${range} 밖이라 무효.`);
     const needM = Math.round(need * (this.lawFx().mpMul || 1));
     if (needM) { if (u.mp >= needM) u.mp -= needM; else u.mp = 0; }
     if (needM) this.pop(u, `「${sk.name}」`, 'skill');
     const b = this.b;
+    if (mending) {
+      this.mend(t, this.def.mend.kit?.[sk.fx] || 50, { by: tag, reso: Boolean(bonus.mark || bonus.pierce) });
+      this.gauge(`skill:${sk.fx}`);
+      return undefined;
+    }
     switch (sk.fx) {
       case 'strike': {
         if (need) this.line(`${tag}!`);
@@ -1923,6 +1971,7 @@ export class Battle {
     if (fx.share) for (const x of this.livingPlayers()) if (x.side === u.side) { x.status.intel = 2; }
     if (fx.share) this.line(`→ 알아낸 것을 나눈다. 다음 라운드 아군 판정 +${fx.share}.`);
     if (fx.dmgPct) { const d = this.damage(boss, Math.round(boss.maxHp * fx.dmgPct / 100), true); this.line(`→ ${this.nm(boss)}에게 ${d} 피해.`); }
+    if (fx.mend) this.mend(boss, fx.mend, { by: u.name });
     for (const [gid, d] of Object.entries(fx.gauge || {})) this.gaugeAdd(gid, d);
     if (fx.healParty) for (const x of this.livingPlayers()) { const h = Math.round(fx.healParty * 4 * u.power); x.hp = Math.min(x.maxHp, x.hp + h); this.pop(x, `+${h}`, 'heal'); }
     if (fx.revealAll) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
@@ -2153,6 +2202,19 @@ export class Battle {
       if (!wet.length && sink.safe) this.desc(sink.safe);
       this.gauge(wet.length ? 'sink:wet' : 'sink:dry');
       if (this.isOver()) return this.endNow();
+    }
+    // 본 게임: 적 편의 치유사. def.nurse = { pct(최대 체력 비율), gauge, mul, text:[…] } 라운드 끝마다 잃은 체력을 고치고, 고친 만큼 눈금이 오른다
+    const N = this.def.nurse, nb = this.unit('boss');
+    if (N && nb && !nb.dead) {
+      const h = Math.min(nb.maxHp - nb.hp, Math.round(nb.maxHp * N.pct));
+      if (h > 0) {
+        const T = [].concat(N.text || []);
+        if (T.length) this.desc(T[(b.round - 1) % T.length]);
+        nb.hp += h;
+        this.pop(nb, `+${h}`, 'heal');
+        this.line(`→ ${this.nm(nb)}: ${N.note || '치료를 받는다'}. HP +${h} (${nb.hp}/${nb.maxHp})`);
+        if (N.gauge) this.gaugeAdd(N.gauge, Math.round((h / nb.maxHp) * 100 * (N.mul || 1)));
+      }
     }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
