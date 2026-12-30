@@ -212,7 +212,9 @@ export class Battle {
     if (this.b.lines.length > 500) this.b.lines.shift();
   }
   mark(t) { this.line(`§${t}`); }
-  desc(t) { const x = String(t ?? ''); if (x) this.line(x.startsWith('¶') ? x : `¶${x.replace(/^→\s*/, '')}`); }
+  // 이야기에서 두 사람이 지은 이름·적어 준 글: {name:키|없을 때}
+  names(t) { return String(t ?? '').replace(/\{name:(\w+)(?:\|([^}]*))?\}/g, (_m, k, d) => this.host.s.names?.[k] || d || ''); }
+  desc(t) { const x = this.names(t); if (x) this.line(x.startsWith('¶') ? x : `¶${x.replace(/^→\s*/, '')}`); }
   pop(u, text, kind = 'dmg', to = null) {
     const b = this.b;
     if (!b || !u) return;
@@ -221,7 +223,7 @@ export class Battle {
   }
   narrate(text) {
     const b = this.b;
-    const t = [].concat(text).filter(Boolean).map((x) => String(x).replace(/^[→¶§]\s*/, '')).join(' ');
+    const t = [].concat(text).filter(Boolean).map((x) => this.names(x).replace(/^[→¶§]\s*/, '')).join(' ');
     if (!t) return;
     b.fxN = (b.fxN || 0) + 1;
     b.feed = { id: b.fxN, who: '', side: 'narr', kind: 'narr', text: koFix(t) };
@@ -610,9 +612,15 @@ export class Battle {
   allyDef(id) { return (this.def.allies || []).find((a) => a.id === id) || null; }
 
   // 부탁이 없으면 정해진 순서(order)대로, 쉬는 중인 행동은 건너뛴다
+  // def.allies[].needs = { id: 눈금, min, lost, mark, back }: 눈금이 min 밑이면 그 사람은 이번 라운드에 움직이지 못하고, 카드에는 lost가 뜬다
   planAllies() {
     const b = this.b;
     for (const a of b.allies || []) {
+      const need = this.allyDef(a.id)?.needs;
+      const lost = need && (this.gaugeOf(need.id) ?? need.min) < need.min;
+      if (lost && !a.lost) { a.lost = need.lost; this.mark(need.mark || `${a.name}: 이번 라운드에는 움직이지 못한다`); }
+      else if (!lost && a.lost) { a.lost = null; if (need.back) this.mark(need.back); }
+      if (lost) { a.plan = null; a.by = null; continue; }
       const ready = a.acts.filter((x) => (a.cool[x.id] || 0) <= b.round);
       const order = (this.allyDef(a.id)?.order || a.acts.map((x) => x.id)).filter((id) => ready.some((x) => x.id === id));
       a.plan = order.length ? order[a.turn % order.length] : (ready[0]?.id || null);
@@ -829,7 +837,7 @@ export class Battle {
     }
     if (a.type === 'b-ally' && b.step === 'declare') {
       const al = (b.allies || []).find((x) => x.id === a.ally);
-      if (!al || !al.acts.some((x) => x.id === a.act) || (al.cool[a.act] || 0) > b.round) return;
+      if (!al || al.lost || !al.acts.some((x) => x.id === a.act) || (al.cool[a.act] || 0) > b.round) return;
       al.plan = a.act;
       al.by = role;
       return this.host.emit();
