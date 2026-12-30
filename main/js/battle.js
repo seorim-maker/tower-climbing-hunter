@@ -2157,6 +2157,14 @@ export class Battle {
       return this.endNow();
     }
     this.line(`── 라운드 ${b.round} ──`);
+    // 물결(waves): 정해진 라운드가 되면 부순 물체가 되돌아오고 작은 적이 더 나온다
+    for (const w of this.def.waves || []) {
+      if (!w.at.includes(b.round) || this.unit('boss')?.dead) continue;
+      for (const t of [].concat(w.text || [])) this.desc(t);
+      if (w.text) this.narrate(w.text);
+      for (const o of b.units) if (o.dead && (w.back || []).includes(o.name)) { o.dead = false; o.hp = o.maxHp; o.status = {}; this.line(`→ ${o.name}이(가) 되살아났다.`); }
+      for (const m of w.spawn || []) b.units.push(this.makeFoe(m, 'minion', `m${b.units.length}`));
+    }
     // 든든한 체질(패시브): 라운드마다 조금씩 기운을 되찾는다
     for (const u of this.players()) if (u.passive === 'hearty' && !u.dead && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(6, u.maxHp - u.hp); u.hp += h; this.line(`→ 든든한 체질: ${u.name} 체력 +${h}`); }
     if (this.def.laws?.length) {
