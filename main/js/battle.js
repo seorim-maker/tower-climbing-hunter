@@ -250,9 +250,64 @@ export class Battle {
   // 이동을 선언했으면 공명 계산 때는 옮긴 뒤 자리로 본다
   unitZone(u, d) {
     let z = u.zone;
-    if (d?.move) z = Math.max(0, Math.min(ZMAX, z + d.move));
-    if (d?.sub?.kind === 'leap') z = Math.max(0, Math.min(ZMAX, z + (d.sub.dir || 0)));
+    if (d?.move) z = Math.max(0, Math.min(this.zmax(), z + d.move));
+    if (d?.sub?.kind === 'leap') z = Math.max(0, Math.min(this.zmax(), z + (d.sub.dir || 0)));
     return { zone: z };
+  }
+
+  // ---------- 본 게임: 뒤 칸부터 떨어져 나가는 기차 ----------
+  // def.train = { cars: [앞칸(1번)부터 이름 다섯], every: 몇 라운드마다, cold: 떨어지는 칸에 있던 사람의 피해(최대 체력 비율), min: 끝까지 남는 칸,
+  //   cut: { 칸: [글…] }, hold: { label, max: 한 칸에 몇 번까지, text: [[글]…] }, kick: [글], bare: { pct, text } 다 떨어진 뒤 라운드마다의 추위 }
+  // 상태 b.train = { cars, tail: 지금 맨 뒤 칸, left: 몇 라운드 뒤에 떨어지나, held, every, min, hold }
+  zmax() { return this.b?.train ? this.b.train.tail : ZMAX; }
+  // 맨 뒤 칸에 서서 보조 행동으로 연결 고리를 붙들면 한 라운드를 번다
+  holdCar(u) {
+    const T = this.b.train, H = this.def.train?.hold;
+    if (!T || !H) return;
+    if (u.zone !== T.tail) return this.line(`${u.name}: 연결 고리는 맨 뒤 칸(${ZONES[T.tail]}번)에서만 붙들 수 있다.`);
+    if (T.tail <= T.min) return this.line(`${u.name}: 이 뒤로는 떨어질 칸이 없다.`);
+    if (T.held >= (H.max ?? 1)) return this.line(`${u.name}: 이 칸의 고리는 더 버티지 못한다. 앞칸으로 가야 한다.`);
+    T.held += 1;
+    T.left += 1;
+    const S = H.text || [];
+    if (S.length) { const t = [].concat(S[(T.saidH || 0) % S.length]); T.saidH = (T.saidH || 0) + 1; for (const x of t) this.desc(String(x).replaceAll('{me}', u.name)); }
+    this.mark(`${u.name}: ${H.label || '연결 고리를 붙든다'}. 「${T.cars[T.tail]}」이(가) 한 라운드 더 버틴다`);
+    this.pop(u, '고리를 붙든다', 'buff');
+    this.gauge('train:hold');
+  }
+  cutCar(kick = false) {
+    const b = this.b, T = b.train, D = this.def.train;
+    if (!T || T.tail <= T.min) return;
+    const z = T.tail;
+    for (const t of [].concat((kick && D.kick) || D.cut?.[z] || [])) this.desc(t);
+    this.narrate([].concat((kick && D.kick) || D.cut?.[z] || []));
+    T.tail = z - 1;
+    T.left = T.every;
+    T.held = 0;
+    this.mark(`${ZONES[z]}번 칸 「${T.cars[z]}」이(가) 떨어져 나갔다. 이제 맨 뒤는 ${ZONES[T.tail]}번 칸 「${T.cars[T.tail]}」`);
+    for (const m of b.units) if (m.zone >= z && m.side === 'enemy' && m.kind !== 'boss' && !m.dead) { m.dead = true; this.line(`→ ${m.name}: 칸과 함께 뒤로 멀어진다.`); this.gauge('train:shed'); }
+    const caught = this.livingPlayers().filter((u) => u.zone >= z);
+    for (const u of caught) {
+      u.zone = T.tail;
+      const d = this.damage(u, Math.max(1, Math.round(u.maxHp * (D.cold ?? 0.12))), true, true);
+      this.line(`→ ${u.name}: 떨어지는 칸에서 앞칸으로 뛴다. 한파 ${d} 피해. HP ${u.hp}/${u.maxHp}`);
+      this.checkDown(u);
+    }
+    for (const u of this.players()) if (u.zone > T.tail) u.zone = T.tail; // 쓰러진 사람도 안고 온다
+    this.gauge(kick ? 'train:kick' : 'train:cut');
+  }
+  trainTick() {
+    const T = this.b.train, D = this.def.train;
+    if (!T) return;
+    if (T.tail <= T.min) {
+      if (!D.bare) return;
+      for (const t of [].concat(D.bare.text || [])) this.desc(t);
+      for (const u of this.livingPlayers()) { const d = this.damage(u, Math.max(1, Math.round(u.maxHp * (D.bare.pct ?? 0.08))), true, true); this.line(`→ ${u.name}: 한파 ${d} 피해. HP ${u.hp}/${u.maxHp}`); this.checkDown(u); }
+      return;
+    }
+    T.left -= 1;
+    if (T.left <= 0) this.cutCar();
+    else this.line(`(맨 뒤의 ${ZONES[T.tail]}번 칸은 ${T.left}라운드 뒤에 떨어진다)`);
   }
 
   // ---------- 20차: 게이지 ----------
@@ -451,6 +506,7 @@ export class Battle {
       used: {}, cardDefs: pvp ? [] : cardsOf(bossDef),
       mend: Boolean(!pvp && bossDef.mend), survive: bossDef.survive || 0, surviveLabel: bossDef.surviveLabel || '',
       immortal: Boolean(bossDef.immortal),
+      train: !pvp && bossDef.train ? { cars: bossDef.train.cars, tail: ZMAX, left: bossDef.train.every || 2, every: bossDef.train.every || 2, held: 0, min: bossDef.train.min ?? 1, hold: bossDef.train.hold ? { label: bossDef.train.hold.label, desc: bossDef.train.hold.desc || '', max: bossDef.train.hold.max ?? 1 } : null } : null,
       layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
@@ -467,6 +523,7 @@ export class Battle {
         acts: a.acts.filter((x) => !x.if || check(x.if)).map((x) => ({ id: x.id, label: x.label, desc: x.desc || '' })),
       })),
     };
+    if (s.battle.train) for (const u of units) if (u.kind === 'player') u.zone = ZMAX; // 맨 뒤 칸에서 시작한다
     if (!pvp && bossDef.laws?.length) { s.battle.law = bossDef.laws[0]; s.battle.lawNext = bossDef.laws[1 % bossDef.laws.length]; s.battle.lawIdx = 0; }
     this.foodLines(units);
     // 20차: 시작 효과 (이야기에서 미리 준비한 것)
@@ -977,7 +1034,7 @@ export class Battle {
       impulse: '충동',
       wait: '대기',
     }[m.kind] || '대기';
-    const sub = { item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기', leap: `「틈새 도약」 ${d.sub.dir < 0 ? '앞으로' : '뒤로'} 2칸`, cook: `즉석 조리 「${this.host.ch.recipes?.[d.sub.recipe]?.name || '요리'}」`, clue: `✦ ${this.cards().find((c) => c.id === d.sub?.id)?.label || '단서'}`, signal: `📶 신호 「${(this.b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}」` }[d.sub?.kind];
+    const sub = { item: `${this.host.ch.items?.[d.sub.item]?.name || '회복약'}`, lure: '시선 끌기', cover: '엄호', hold: this.b.train?.hold?.label || '고리를 붙든다', tune: d.sub.dir < 0 ? '동료 과부하 낮추기' : '동료 과부하 올리기', leap: `「틈새 도약」 ${d.sub.dir < 0 ? '앞으로' : '뒤로'} 2칸`, cook: `즉석 조리 「${this.host.ch.recipes?.[d.sub.recipe]?.name || '요리'}」`, clue: `✦ ${this.cards().find((c) => c.id === d.sub?.id)?.label || '단서'}`, signal: `📶 신호 「${(this.b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}」` }[d.sub?.kind];
     const mv = d.move ? `이동: ${d.move < 0 ? '앞으로' : '뒤로'} 1칸 · ` : '';
     return `${mv}${main}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret && !this.b.pvp ? ' · 은밀' : ''}`;
   }
@@ -1054,7 +1111,7 @@ export class Battle {
       if (u.mp < (sk.mp || 0)) return this.line(`${u.name}: 마력이 모자라 「${sk.name}」을(를) 쓰지 못한다.`);
       if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
       u.mp -= sk.mp || 0;
-      const z = Math.max(0, Math.min(ZMAX, u.zone + (s.dir < 0 ? -2 : 2)));
+      const z = Math.max(0, Math.min(this.zmax(), u.zone + (s.dir < 0 ? -2 : 2)));
       this.line(`${u.name}의 「${sk.name}」! ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸. 다음 공격 판정 +${sk.check || 3}.`);
       u.zone = z;
       u.status.leap = sk.check || 3;
@@ -1062,6 +1119,7 @@ export class Battle {
       return;
     }
     if (s.kind === 'cook') return this.cookNow(u, p, s);
+    if (s.kind === 'hold') return this.holdCar(u);
     if (s.kind === 'signal') {
       const sg = (this.b.signals || []).find((x) => x.id === s.id);
       if (!sg) return;
@@ -1100,7 +1158,7 @@ export class Battle {
   doMove(u, d) {
     if (!d?.move) return;
     if (u.status.seal || u.status.root || u.status.bane) return this.line(`${u.name}: 묶여 있어 움직이지 못한다.`);
-    const z = Math.max(0, Math.min(ZMAX, u.zone + (d.move < 0 ? -1 : 1)));
+    const z = Math.max(0, Math.min(this.zmax(), u.zone + (d.move < 0 ? -1 : 1)));
     if (z !== u.zone) { this.line(`${u.name}: ${ZONES[u.zone]}번 → ${ZONES[z]}번 칸`); u.zone = z; }
   }
 
@@ -1994,6 +2052,7 @@ export class Battle {
     if (fx.revealAll) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
     if (fx.unmask && boss.disguised) { boss.disguised = false; this.desc(this.def.disguise?.unmask || `${boss.name}의 정체가 드러났다!`); }
     if (fx.unerase && b.erased.length) { const back = b.erased.slice(); this.restoreErased(back); this.line(`→ 되찾음: ${back.map((e) => `${e.name}의 ${e.label}`).join(', ')}`); }
+    if (fx.uncouple) this.cutCar(true); // 본 게임: 맨 뒤 칸을 일부러 떼어 낸다 (그 칸의 적이 함께 떨어진다)
     if (fx.note) b.mods.push(fx.note);
   }
 
@@ -2233,6 +2292,7 @@ export class Battle {
         if (N.gauge) this.gaugeAdd(N.gauge, Math.round((h / nb.maxHp) * 100 * (N.mul || 1)));
       }
     }
+    if (b.train) { this.trainTick(); if (this.isOver()) return this.endNow(); }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
     for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');
@@ -2277,7 +2337,7 @@ export class Battle {
       for (const t of [].concat(w.text || [])) this.desc(t);
       if (w.text) this.narrate(w.text);
       for (const o of b.units) if (o.dead && (w.back || []).includes(o.name)) { o.dead = false; o.hp = o.maxHp; o.status = {}; this.line(`→ ${o.name}: ${w.backNote || '다시 나타났다'}.`); }
-      for (const m of w.spawn || []) b.units.push(this.makeFoe(m, 'minion', `m${b.units.length}`));
+      for (const m of w.spawn || []) { const f = this.makeFoe(m, 'minion', `m${b.units.length}`); f.zone = Math.min(this.zmax(), f.zone); b.units.push(f); }
     }
     // 든든한 체질(패시브): 라운드마다 조금씩 기운을 되찾는다
     for (const u of this.players()) if (u.passive === 'hearty' && !u.dead && u.hp > 0 && u.hp < u.maxHp) { const h = Math.min(6, u.maxHp - u.hp); u.hp += h; this.line(`→ 든든한 체질: ${u.name} 체력 +${h}`); }

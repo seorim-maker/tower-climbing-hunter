@@ -9,7 +9,7 @@ bgm_24_snow_stairs bgm_31_world_front bgm_32_veil_ruins bgm_33_last_battle bgm_3
 bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_pursuit bgm_37_seoul_crisis bgm_38_quiet_table bgm_39_named_foe
 bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
 bgm_51_blank_page bgm_52_handshake bgm_53_storybook_city bgm_54_curtain_call bgm_55_quiet_evidence bgm_56_fog_sea
-bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
+bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_60_winter_rail bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
 bgm_68_main_ending
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
@@ -229,10 +229,32 @@ PLAN = {
         83 c18_12
         38 h18_2
         46 c18_end""",
+    "c19": """
+        60 c19_01/taeha c19_02 c19_14
+        24 c19_01/hanryeong h19
+        85 c19_03
+        73 c19_04
+        61 c19_04L t19_2 h19_2 c19_20
+        81 c19_05 c19_14L
+        38 c19_06
+        35 c19_08
+        51 c19_09
+        57 c19_10
+        53 c19_11a
+        36 c19_11b
+        63 c19_12
+        84 c19_13
+        79 c19_15
+        82 c19_16
+        89 c19_17/taeha
+        49 c19_17/hanryeong
+        83 c19_18
+        34 c19_21
+        56 c19_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
@@ -251,6 +273,8 @@ SPOTS = {
     "eq_room_t": "38", "eq_room_h": "38", "eq_stakes": "59/85", "eq_office": "88", "eq_clinic": "63", "eq_radio": "88", "eq_river": "58/57", "eq_mess": "90/38",
     "sn_home": "38", "sn_attic": "38/46", "sn_forge": "27", "sn_gukbap": "38", "sn_laundry": "57", "sn_vend": "57", "sn_books": "55", "sn_market": "90/46", "sn_ddm": "57",
     "sn_store": "46", "sn_deck": "58/46", "sn_48": "46", "sn_hq": "55/88", "sn_cell": "63", "sn_ward": "55",
+    "ms_room_t": "38", "ms_room_h": "38/46", "ms_station": "90/57", "ms_under": "57", "ms_banya": "38", "ms_bridge": "90/24", "ms_books": "55", "ms_army": "88", "ms_soc": "82",
+    "ms_metro": "53", "ms_soup": "38", "ms_field": "24", "ms_park": "87/46",
     "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
 }
 
