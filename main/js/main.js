@@ -2,7 +2,7 @@
 import { npcReply, aiSettings, saveAiSettings, aiReady, testKey, DEFAULT_MODEL, MODELS } from './npc-ai.js';
 import { PeerJsLink, ManualLink, normalizeRoomCode } from './net.js';
 import { SharedDice } from './dice.js';
-import { GameHost, other, swapRoles, addTestNodes, clockLabel, chatEditable } from './game.js';
+import { GameHost, applyGrown, other, swapRoles, addTestNodes, clockLabel, chatEditable } from './game.js';
 import { renderGame, renderMenus, renderHud, moodFor, signalOf, portrait, keepScroll, faceId, scrollToMine, renderVoice, bindTyping, partnerTyping, paintTyping } from './game-ui.js';
 import { POSITIONS, GRADES } from './rules.js';
 import { bgm } from './bgm.js';
@@ -398,7 +398,8 @@ async function loadGame(save, requester) {
     const p = s.players[r];
     const fresh = state.chars.list.find((c) => c.id === p?.charId);
     if (!fresh || !p.char) continue;
-    for (const k of ['stats', 'kit', 'ult', 'extra', 'combat', 'passiveText', 'passive']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+    for (const k of ['stats', 'int', 'kit', 'ult', 'extra', 'combat', 'passiveText', 'passive', 'grow']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+    applyGrown(p.char, p.grown); // 이야기에서 자란 만큼 다시 입힌다
   }
   if (!state.game) {
     state.game = new GameHost(state.chapter, { host: s.players.host.char, guest: s.players.guest.char }, state.dice, publishState);
@@ -993,7 +994,8 @@ function readPart1File(input, then) {
       const p = j.s.players[r];
       const fresh = state.chars.list.find((c) => c.id === p?.charId);
       if (!fresh || !p.char) continue;
-      for (const k of ['stats', 'kit', 'ult', 'extra', 'combat', 'passiveText', 'passive']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+      for (const k of ['stats', 'int', 'kit', 'ult', 'extra', 'combat', 'passiveText', 'passive', 'grow']) if (fresh[k] !== undefined) p.char[k] = structuredClone(fresh[k]);
+      applyGrown(p.char, p.grown); // 이야기에서 자란 만큼 다시 입힌다
     }
     then(j.s);
   });

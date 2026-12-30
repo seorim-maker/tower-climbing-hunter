@@ -270,7 +270,7 @@ export class Battle {
     if (!g || !d) return;
     const before = g.v;
     g.v = Math.max(0, Math.min(g.max, g.v + d));
-    if (g.v !== before) this.mark(`${g.label} ${d > 0 ? '+' : ''}${g.v - before} → ${g.v}${g.max === 100 ? '%' : ''}`);
+    if (g.v !== before) this.mark(g.eye ? `${g.label}: ${d > 0 ? (d >= 25 ? '크게 오른다' : '오른다') : (d <= -25 ? '크게 내려간다' : '내려간다')}` : `${g.label} ${d > 0 ? '+' : ''}${g.v - before} → ${g.v}${g.max === 100 ? '%' : ''}`);
   }
   // 눈금이 정해진 선에 닿으면 한 번 터지는 일 (승급 폭주, 증원 도착 등)
   // def.gaugeBurst = [{ id, min?, max?, text, fx: { hit, dmgPlus, charge, veil, hurt(최대 체력 비율), gauge, share, stun } }]
@@ -298,7 +298,7 @@ export class Battle {
       }
       if (fx.hurt) for (const x of this.livingPlayers()) { const d = this.damage(x, Math.round(x.maxHp * fx.hurt), true); this.line(`→ ${x.name}: ${d} 피해. HP ${x.hp}/${x.maxHp}`); this.checkDown(x); }
       if (fx.share) for (const x of this.livingPlayers()) x.status.intel = 2;
-      for (const [gid, d] of Object.entries(fx.gauge || {})) { const q = b.gauges.find((y) => y.id === gid); if (q) { q.v = Math.max(0, Math.min(q.max, q.v + d)); this.mark(`${q.label} ${d > 0 ? '+' : ''}${d} → ${q.v}${q.max === 100 ? '%' : ''}`); } }
+      for (const [gid, d] of Object.entries(fx.gauge || {})) { const q = b.gauges.find((y) => y.id === gid); if (q) { q.v = Math.max(0, Math.min(q.max, q.v + d)); if (q.eye) continue; this.mark(`${q.label} ${d > 0 ? '+' : ''}${d} → ${q.v}${q.max === 100 ? '%' : ''}`); } }
       if (g.note) this.mark(g.note);
       if (g.flag) this.host.s.flags[g.flag] = true;
     });
@@ -455,8 +455,8 @@ export class Battle {
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
       // 20차: 전투 게이지 (대피율·안전도·여론·정체 은폐도 등), 라운드마다 바뀌는 법칙
-      gauges: pvp ? [] : (bossDef.gauges || []).map((g) => ({ id: g.id, label: g.label, v: g.start ?? 0, max: g.max ?? 100, good: g.good || 'up', hint: g.hint || null })),
-      law: null, lawNext: null, lawIdx: 0, lawCut: null, lawWord: bossDef.lawWord || null,
+      gauges: pvp ? [] : (bossDef.gauges || []).map((g) => ({ id: g.id, label: g.label, v: g.start ?? 0, max: g.max ?? 100, good: g.good || 'up', hint: g.hint || null, eye: g.eye || null })),
+      law: null, lawNext: null, lawIdx: 0, lawCut: null, lawWord: bossDef.lawWord || null, lawEar: bossDef.lawEar || null, // lawEar: 다음 법칙을 그 캐릭터만 듣는다. gauges[].eye: 그 눈금을 그 캐릭터만 본다
       // 20차: 갈라진 시야 — 동료 선언이 보이지 않고(blind), 라운드마다 감각 신호 하나만 보낸다(signals)
       blind: !pvp && Boolean(bossDef.blind), signals: pvp ? null : (bossDef.signals || null), sigLog: [],
       // 22차 Part 2: 거짓 알림(lies) · 소거와 덮어쓰기(erase)
@@ -526,7 +526,7 @@ export class Battle {
       mp: Math.min(maxMp, Math.round(p.mp ?? p.maxMp ?? cb.maxMp) + (dish?.maxMp || 0)), maxMp,
       def: cb.def + (fx.defense || 0), mdef: cb.mdef + (fx.mdef || 0), checkB: cb.checkB, mindB: cb.mindB,
       base: cb.base, power: cb.power, range: Math.min(ZMAX, cb.range + ((fx.range || 0) >= 2 ? 1 : 0)), agi: cb.agi, sense: cb.sense, mind: cb.mind,
-      status, over: 0, ero: 0, cutUsed: false, ultLeft: p.char.ult?.uses || 0, resid, darkCore: Boolean(p.char.darkCore), eroLabel: p.char.eroLabel || null, charId: p.char.id,
+      status, over: 0, ero: 0, cutUsed: false, ultLeft: (!pvp && bossDef?.ultPlus?.[p.char.id]?.uses) || p.char.ult?.uses || 0, resid, darkCore: Boolean(p.char.darkCore), eroLabel: p.char.eroLabel || null, charId: p.char.id,
       eqDmg: 1 + (fx.dmg || 0), eqHit: (fx.hit || 0) - resid * 2, eqDef: 0,
       eqRecoil: Math.max(0, Math.min(0.9, fx.recoil || 0)), // 장비: 과부하·필살기 반동을 이 비율만큼 덜 받는다
       cond: p.cond && p.cond !== 'normal' && COND[p.cond] ? { key: p.cond, name: COND[p.cond].name, why: p.condWhy || '', hit: COND[p.cond].hit, def: COND[p.cond].def, dmg: COND[p.cond].dmg } : null,
@@ -597,7 +597,9 @@ export class Battle {
       const law = b.law;
       if (law) {
         lines.unshift({ t: `지금 ${this.def.lawWord || '법칙'}: 「${law.name}」 ${law.text || ''}${law.how ? ` ${law.how}` : ''}`, kind: 'zone' });
-        if (b.lawNext && b.lawNext !== law) lines.push({ t: `다음 라운드 ${this.def.lawWord || '법칙'} 예고: 「${b.lawNext.name}」 ${b.lawNext.tell || ''}`, kind: 'zone' });
+        const ear = this.def.lawEar;
+        if (ear && b.lawNext && this.host.s.players[u.id]?.char?.id !== ear) lines.push({ t: `다음 ${this.def.lawWord || '법칙'}은(는) ${this.players().find((x) => x.charId === ear)?.name || '동료'}에게만 들린다. 대사칸으로 물어보자.`, kind: 'zone' });
+        else if (b.lawNext && (b.lawNext !== law || ear)) lines.push({ t: `다음 라운드 ${this.def.lawWord || '법칙'} 예고: 「${b.lawNext.name}」 ${b.lawNext.tell || ''}`, kind: 'zone' });
       }
       // 20차: 그 캐릭터 눈에만 보이는 것 (sightBy {charId: [{if, t}]})
       for (const sgt of [].concat(this.def.sightBy?.[this.host.s.players[u.id]?.char?.id] || [])) {
@@ -1253,7 +1255,7 @@ export class Battle {
     const veilF = isBoss ? (b.broken > 0 ? 2 : (b.veil > 0 && !pierce ? this.def.veilCut ?? 0.5 : 1)) : 1; // veilCut: 장막이 있는 동안 받는 피해 비율 (기본 절반)
     const resF = (bonus.mark ? 1.5 : bonus.guard ? 1.3 : 1) + ((bonus.mark || bonus.guard || bonus.lure || bonus.pierce) && this.b.feastRes > 0 ? 0.25 : 0);
     const lf = this.lawFx();
-    const lawF = (u.darkCore && lf.darkDmg ? lf.darkDmg : 1) * (lf.spot ? (u.charId === lf.spot ? 1.3 : 0.6) : 1);
+    const lawF = (u.darkCore && lf.darkDmg ? lf.darkDmg : 1) * (lf.spot ? (u.charId === lf.spot ? 1.3 : 0.6) : 1) * (isBoss && b.broken <= 0 ? lf.dealt || 1 : 1);
     const blunt = isBoss && this.def.mend && b.broken <= 0 ? lf.blunt ?? this.def.mend.blunt ?? 0.4 : 1; // 때려서는 잘 안 줄어드는 상대
     let dmg = Math.floor(main * mult * blunt * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
@@ -1374,6 +1376,9 @@ export class Battle {
       const said = b.revived === 1 ? (im.text || '쓰러졌던 적이 다시 일어난다.') : (im.again || im.text || '다시 일어난다.');
       for (const x of [].concat(said)) this.desc(x);
       this.narrate(said);
+      for (const [gid, d] of Object.entries(im.gauge || {})) this.gaugeAdd(gid, d); // 쓰러뜨릴 때마다 눈금이 움직인다
+      if (im.stun) t.status.stun = 2;
+      if (im.note) this.mark(im.note);
       return dmg;
     }
     if (t.hp === 0 && !t.dead && !defer) this.kill(t);
@@ -1639,6 +1644,7 @@ export class Battle {
         // 여백의 연결: 두 사람의 회로를 잇는다. 2라운드 과부하 반동 보류 + 받는 피해를 둘이 나눈다
         t.status.cap = 2;
         t.status.linked = 2;
+        t.capCut = sk.capCut ?? 0.5; // 묶인 동안 필살기 반동을 이만큼만 받는다 (연결이 자라면 작아진다)
         const h = (sk.heal || 14) + Math.floor((u.mind || 0) * 0.4);
         t.hp = Math.min(t.maxHp, t.hp + h);
         if (t.over) this.lowerOver(t, 1);
@@ -1792,8 +1798,11 @@ export class Battle {
     if (!ult || !(u.ultLeft > 0)) return this.line(`${u.name}: 필살기를 더 쓸 수 없다.`);
     const tag = `${u.name}의 필살기 「${ult.name}」`;
     if ((!tgt || tgt.dead) && !['feast', 'equalize', 'maw', 'undo', 'zero'].includes(ult.kind)) return this.line(`${tag}: 대상이 없다. 무효 (횟수는 남는다).`);
+    if ((u.ultFrom || 0) > this.b.round) return this.line(`${tag}: 아직 다음 장을 넘길 수 없다. ${u.ultFrom}라운드부터 쓸 수 있다 (횟수는 남는다).`);
     const countUse = () => {
       u.ultLeft -= 1;
+      const rest = this.def.ultPlus?.[u.charId]?.wait; // 한 번 쓰면 이만큼 쉬어야 다음 장을 넘긴다
+      if (rest) u.ultFrom = this.b.round + 1 + rest;
       const v = this.host.s.players[u.id].vars; v.ultUsed = (v.ultUsed || 0) + 1;
       this.b.cutin = { id: (this.b.cutin?.id || 0) + 1, who: u.name, charId: p.charId, name: ult.name, kind: ['blast', 'zero', 'maw'].includes(ult.kind) ? 'blast' : ['feast', 'undo'].includes(ult.kind) ? 'buff' : mode === 'debuff' ? 'debuff' : 'buff', line: ult.cut || ult.line || '', at: Date.now() };
       this.pop(u, `「${ult.name}」`, 'skill');
@@ -1856,23 +1865,30 @@ export class Battle {
       // 무음의 재앙: 적 전체를 소리 없이 지운다 (필중, 장막 2칸). 반동 + 과부하 + 불운. 여백의 연결을 받는 동안이면 반동 절반·불운 한 라운드
       countUse();
       const tied = Boolean(u.status.cap);
-      this.mark(`${tag}! 소리가 먼저 사라진다.`);
-      this.desc(ult.narr || '바람도, 물소리도, 숨소리도 없다. 눈에 보이지 않는 한 장이 전장 위로 덮였다가 걷힌다. 걷힌 자리에는 아무것도 없다.');
+      // 본 게임: def.ultPlus = { 캐릭터: { uses, grow, names:[…], text:[[…],…] } } 이 전투에서만 여러 번, 쓸 때마다 세진다
+      const plus = this.def.ultPlus?.[u.charId];
+      const nth = plus ? (u.ultN = (u.ultN || 0) + 1) : 1;
+      const grow = plus ? (plus.grow || 1) ** (nth - 1) : 1;
+      this.mark(`${tag}${plus?.names?.[nth - 1] ? ` ${plus.names[nth - 1]}` : ''}! 소리가 먼저 사라진다.${grow > 1 ? ` (위력 ×${Math.round(grow * 100) / 100})` : ''}`);
+      const own = plus?.text?.[nth - 1];
+      if (own) for (const t of [].concat(own)) this.desc(t);
+      else this.desc(ult.narr || '바람도, 물소리도, 숨소리도 없다. 눈에 보이지 않는 한 장이 전장 위로 덮였다가 걷힌다. 걷힌 자리에는 아무것도 없다.');
       let total = 0;
       for (const e of this.enemiesOf(u).filter((x) => !x.dead && (x.kind !== 'object' || (x.seen !== false && !x.anchor)))) {
-        total += await this.hitWith(u, e, { mult: (ult.mult ?? 1.5) * 2, label: `★ ${ult.name}`, bonus: e.kind === 'boss' ? bonus : {}, sure: true });
+        total += await this.hitWith(u, e, { mult: (ult.mult ?? 1.5) * 2 * grow, label: `★ ${ult.name}`, bonus: e.kind === 'boss' ? bonus : {}, sure: true });
       }
       const boss = this.unit('boss');
       if (boss && !boss.dead) this.cutVeil(ult.veil || 2, u);
       let back = Math.min(Math.floor(u.maxHp * 0.35), Math.round(total * (ult.recoil ?? 0.18)));
-      back = Math.max(1, Math.round(back * (tied ? 0.5 : 1) * (1 - (u.eqRecoil || 0))));
+      back = Math.max(1, Math.round(back * (tied ? u.capCut ?? 0.5 : 1) * (1 - (u.eqRecoil || 0))));
       const hb = u.hp;
       u.hp = Math.max(1, u.hp - back);
       this.pop(u, `-${hb - u.hp}`, 'hurt');
-      this.line(`→ 반동. ${u.name} HP -${hb - u.hp} → ${u.hp}/${u.maxHp}${tied ? ' (여백의 연결이 절반을 붙들어 둔다)' : ''}`);
+      this.line(`→ 반동. ${u.name} HP -${hb - u.hp} → ${u.hp}/${u.maxHp}${tied ? ' (여백의 연결이 ${(u.capCut ?? 0.5) <= 0.3 ? '거의 다' : '절반을'} 붙들어 둔다)' : ''}`);
       if (!tied && (u.over || 0) < 3) await this.raiseOver(u, false);
       u.status.unlucky = tied ? 2 : 3;
       this.gauge(tied ? 'ult:zero:tied' : 'ult:zero:raw');
+      if (plus) this.gauge(`ult:zero:${nth}${tied ? ':tied' : ':raw'}`);
       this.mark(`→ ${u.name}: 운이 등을 돌린다. ${tied ? '한' : '두'} 라운드 동안 판정 -4, 높은 눈이 나오면 다시 굴려 낮은 쪽.`);
       return;
     }

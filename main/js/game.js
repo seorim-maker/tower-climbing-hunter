@@ -111,6 +111,20 @@ export function heldItems(p) {
   if (e) for (const id of [e.weapon, ...(e.acc || []), ...(e.armor || [])]) if (id) out[id] = (out[id] || 0) + 1;
   return out;
 }
+// 자란 능력을 캐릭터에 입힌다. char.grow = { id: { stats:{…}, int, kit:{기술:{…}}, ult:{…}, told } }
+export function applyGrown(char, ids) {
+  let told = '';
+  for (const id of ids || []) {
+    const g = char.grow?.[id];
+    if (!g) continue;
+    for (const [k, v] of Object.entries(g.stats || {})) char.stats[k] = (char.stats[k] || 0) + v;
+    if (g.int) char.int = (char.int || 0) + g.int;
+    for (const k of char.kit || []) if (g.kit?.[k.id]) Object.assign(k, g.kit[k.id]);
+    if (g.ult && char.ult) Object.assign(char.ult, g.ult);
+    told = g.told || told;
+  }
+  return told;
+}
 export const haveItem = (p, id) => (p.pouch?.[id] || 0) + (p.items?.[id] || 0);
 export const pouchCount = (p) => Object.values(p.pouch || {}).reduce((a, b) => a + b, 0);
 
@@ -932,6 +946,13 @@ export class GameHost {
     const K = hpScale(p.char);
     if (r.hp) p.hp = Math.min(p.maxHp, Math.max(r.lethal ? 0 : Math.min(1, p.hp), p.hp + Math.round(r.hp * K.hp)));
     if (r.mp) p.mp = Math.max(0, Math.min(p.maxMp, p.mp + Math.round(r.mp * K.mp)));
+    // 본 게임: 능력이 자란다 (characters.json의 grow 표). 저장에 남고, 이어하기에서도 다시 입혀진다
+    if (r.grow && !(p.grown ||= []).includes(r.grow)) {
+      p.grown.push(r.grow);
+      const told = applyGrown(p.char, [r.grow]);
+      this.refreshMax?.(role);
+      if (told) { this.journal(role, { k: 'sys', t: `능력이 자랐다. ${told}` }); this.toast(`능력이 자랐다: ${told}`, role); }
+    }
     if (r.hpTo != null) p.hp = Math.max(0, Math.min(p.maxHp, r.hpTo));
     if (r.maxHp) { const d = Math.round(r.maxHp * K.hp); p.maxHp += d; p.hp += d; }
     if (r.hpFull) p.hp = p.maxHp;

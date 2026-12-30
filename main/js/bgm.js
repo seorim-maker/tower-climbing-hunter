@@ -177,6 +177,11 @@ class Bgm {
   play(mood, force = false) {
     if (mood && /^bgm_/.test(mood)) return this.playFile(mood);
     if (this.audio) { const a = this.audio; this.audio = null; this.fileName = null; this.fade(a, 0, 600, () => a.pause()); }
+    if (mood === 'none') { // 무음: 앞 곡을 끄고 아무것도 틀지 않는다
+      this.wanted = 'none';
+      if (this.ctx && this.mood !== 'none') { const old = this.bus; old.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25); clearInterval(this.timer); this.mood = 'none'; }
+      return;
+    }
     if (!MOODS[mood]) mood = mood?.startsWith('boss') ? 'boss' : 'story';
     this.wanted = mood;
     if (!this.ctx || (mood === this.mood && !force)) return;

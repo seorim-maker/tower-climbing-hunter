@@ -1581,7 +1581,7 @@ function battleView(s, me, ch, act) {
   if (b.mods?.length) head.push(el('div', { class: 'mods' }, b.mods.map((m) => el('span', { class: 'tag' }, m))));
   // 20차: 전투 게이지 · 지금 법칙
   if (b.gauges?.length) head.push(el('div', { class: 'gauges' }, b.gauges.map((g) => el('div', { class: `gauge ${g.good === 'down' ? 'down' : 'up'}`, 'data-tip': g.hint || null, tabindex: g.hint ? '0' : null },
-    el('span', { class: 'g-label' }, g.label), el('span', { class: 'g-bar' }, el('i', { style: `width:${Math.round((g.v / (g.max || 100)) * 100)}%` })), el('b', {}, `${g.v}${(g.max || 100) === 100 ? '%' : ''}`)))));
+    el('span', { class: 'g-label' }, g.label), g.eye && p?.char?.id !== g.eye ? el('small', { class: 'hint' }, `${Object.values(s.players).find((x) => x.char?.id === g.eye)?.char?.name || '동료'}에게만 보인다`) : [el('span', { class: 'g-bar' }, el('i', { style: `width:${Math.round((g.v / (g.max || 100)) * 100)}%` })), el('b', {}, `${g.v}${(g.max || 100) === 100 ? '%' : ''}`)]))));
   // 본 게임: 함께 싸우는 사람 — 이번 라운드에 무엇을 할지 부탁한다
   for (const a of b.allies || []) {
     const now = a.acts.find((x) => x.id === a.plan);
@@ -1595,7 +1595,7 @@ function battleView(s, me, ch, act) {
           return el('button', { type: 'button', class: `small${a.plan === x.id ? ' on' : ''}`, disabled: !can || rest, title: rest ? '방금 했다. 한 라운드 쉬어야 한다.' : x.desc, on: { click: () => act({ type: 'b-ally', ally: a.id, act: x.id }) } }, x.label, x.desc ? el('small', {}, ` ${x.desc}${rest ? ' · 쉬는 중' : ''}`) : null);
         })))));
   }
-  if (b.law) head.push(el('div', { class: `law-box${b.lawCut ? ' cut' : ''}` }, el('b', {}, `${b.lawWord || '법칙'} 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.law.how ? el('em', {}, ` ${b.law.how}`) : null, b.lawNext && b.lawNext !== b.law ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
+  if (b.law) head.push(el('div', { class: `law-box${b.lawCut ? ' cut' : ''}` }, el('b', {}, `${b.lawWord || '법칙'} 「${b.law.name}」`), el('span', {}, ` ${b.law.text || ''}`), b.law.how ? el('em', {}, ` ${b.law.how}`) : null, b.lawNext && b.lawNext !== b.law && (!b.lawEar || p?.char?.id === b.lawEar) ? el('span', { class: 'hint' }, ` · 다음: 「${b.lawNext.name}」`) : null));
 
   // ----- 전선 (1~5번 칸) -----
   const unitCard = (u) => {
@@ -1676,7 +1676,7 @@ function battleView(s, me, ch, act) {
         : kb('skill', `「${up.char.skillName}」 (사거리 ${sk.target === 'self' ? '자신' : rangeZ(sk.range)}) MP ${SKILL_MP}${meU.mp < SKILL_MP ? ' · 부족' : ''}`, { title: sk.desc }),
       ult ? (ult.kind === 'boon'
         ? [kb('ult', `★ ${ult.name} 강화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'buff', extra: { mode: 'buff' }, title: ult.desc }), kb('ult', `★ ${ult.name} 약화 (사거리 2 · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, mode: 'debuff', extra: { mode: 'debuff' }, title: ult.desc })]
-        : kb('ult', `★ ${ult.name} (${ult.kind === 'feast' || ult.kind === 'equalize' ? '전장 전체' : ult.kind === 'undo' ? '아군 전체 되돌림' : ult.kind === 'maw' || ult.kind === 'zero' ? '적 전체' : `사거리 ${rangeWord(rangeZ(ult.range ?? 5))}`} · ${meU.ultLeft}회)`, { disabled: !meU.ultLeft, title: ult.desc, cls: 'ult' })) : null,
+        : kb('ult', `★ ${ult.name} (${ult.kind === 'feast' || ult.kind === 'equalize' ? '전장 전체' : ult.kind === 'undo' ? '아군 전체 되돌림' : ult.kind === 'maw' || ult.kind === 'zero' ? '적 전체' : `사거리 ${rangeWord(rangeZ(ult.range ?? 5))}`} · ${meU.ultLeft}회${(meU.ultFrom || 0) > b.round ? ` · ${meU.ultFrom}라운드부터` : ''})`, { disabled: !meU.ultLeft || (meU.ultFrom || 0) > b.round, title: ult.desc, cls: 'ult' })) : null,
       kb('focus', '방어 집중 (자신)', { title: `받는 피해 절반, MP +${25}, 과부하 한 단계 내림${b.erosion ? ', 침식 -15' : ''}` }),
       kb('wait', '대기 (자신)'),
       meU.ero >= 80 ? kb('impulse', '충동 · 맨몸으로 파고든다 (같은 칸까지 돌진)', { title: '피해 1.5배로 보스를 친다. 반동 15, 침식 +10. 고르지 않아도 된다.' }) : null);

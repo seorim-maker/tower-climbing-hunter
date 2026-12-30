@@ -174,14 +174,33 @@ PLAN = {
         79 c15_12
         88 c15_16 t15_2
         83 h15_2""",
+    "c16": """
+        85 c16_01
+        59 c16_02
+        51 c16_03
+        56 c16_04
+        38 t16_1 t16_2
+        82 h16_1 c16_16
+        63 c16_05
+        79 c16_06
+        81 c16_06L
+        49 c16_08
+        50 c16_11 c16_13
+        89 c16_14 c16_14b
+        58 c16_15
+        83 h16_2
+        87 hcai2
+        90 c16_17
+        55 c16_18
+        34 c16_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
-SUMMER = {"h9b", "h10", "hcai"}
+SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
