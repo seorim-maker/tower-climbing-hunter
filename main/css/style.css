@@ -1293,6 +1293,14 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .ch-kind.open { color: #3f7d58; }
 @media (max-width: 700px) { .ch-lanes, .ch-styles { grid-template-columns: 1fr; } .ch-lane { min-height: 0; } }
 /* 본 게임 19챕터: 뒤 칸부터 떨어져 나가는 기차 */
+.link-box { border: 1px solid #d9c68a; background: #fffaf0; border-radius: 10px; padding: 8px 10px; margin: 6px 0; display: grid; gap: 5px; }
+.link-box .link-head { font-size: 13px; color: #6b5a2c; }
+.link-box .link-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; padding: 4px 8px; border-radius: 7px; background: repeating-linear-gradient(90deg, #f3ead2 0 8px, #fbf5e6 8px 16px); border-left: 4px solid #8a8375; flex-wrap: wrap; }
+.link-box .link-line.mine { border-left-color: var(--blue-mid); }
+.link-box .link-line.half { border-left-color: #d08a2e; background: #fdecc8; }
+.link-box .link-line.done { border-left-color: #d9a520; background: #fff1b8; font-weight: 600; }
+.link-box .link-st { font-size: 12px; color: #6d6552; }
+.link-box.awake { background: #fff6cf; border-color: #e0b63a; }
 .zones.train .zone { border-radius: 4px 4px 8px 8px; border-top: 4px solid #6b4a34; }
 .zones.train .zone.tail { border-color: #3a6ea5; box-shadow: inset 0 0 0 2px rgba(58, 110, 165, 0.45); }
 .zones.train .zone.tail.mine { box-shadow: inset 0 0 0 2px var(--blue-mid), 0 0 0 2px rgba(58, 110, 165, 0.45); }

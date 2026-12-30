@@ -1753,6 +1753,13 @@ function battleView(s, me, ch, act) {
   const train = b.train || null;
   const zmax = train ? train.tail : ZONES.length - 1;
   const carNote = (z) => el('small', { class: `zone-note car${z === zmax && z > train.min ? ' tail' : ''}` }, train.cars[z] || '', z > zmax ? el('br', {}) : null, z > zmax ? '떨어져 나감' : z === zmax && z > train.min ? el('b', {}, train.left <= 1 ? '이번 라운드 끝에 떨어짐' : `${train.left}라운드 뒤 떨어짐`) : null);
+  // 본 게임: 한쪽으로만 가는 줄 (고친 줄 수만큼 상대가 받는 피해가 커진다)
+  const lk = b.link || null;
+  if (lk) head.push(el('div', { class: `link-box${lk.awake ? ' awake' : ''}` },
+    el('div', { class: 'link-head' }, el('b', {}, `줄 ${lk.n}/${lk.lines.length}`), el('span', {}, lk.awake ? ` · 모두 서로 이어졌다` : ` · 상대가 받는 피해 ${Math.round((lk.cut[lk.n] ?? 1) * 100)}%`)),
+    lk.lines.map((l) => el('div', { class: `link-line${l.done ? ' done' : l.st ? ' half' : ''}${l.who && p?.char?.id === l.who ? ' mine' : ''}`, 'data-tip': l.done ? '서로 이어진 줄. 맞은 것을 나눠 들고, 라운드마다 온기가 돌아온다.' : l.who ? `한쪽으로만 가는 줄. 이 사람이 맞으면 절반만 아프고, 나머지는 ${lk.to}에게 두 배로 간다.` : '라운드마다 저쪽에서 당긴다. 고치면 멎는다.', tabindex: 0 },
+      el('span', { class: 'link-name' }, l.done ? l.doneName : l.name),
+      el('span', { class: 'link-st' }, l.done ? '서로' : l.st ? `${l.st.name}: 반쪽 고침` : l.need > 1 && l.n ? `${l.n}/${l.need}` : '한쪽')))));
   const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
     el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
@@ -1768,7 +1775,7 @@ function battleView(s, me, ch, act) {
     const tn = (id) => { const t = b.units.find((x) => x.id === id); return t ? (t.id === u.id ? '자신' : nm(t)) : ''; };
     const m = d.main || {};
     const mm = { attack: `공격 → ${tn(m.target)}`, skill: `「${kitSkill(up.char, m.id)?.name || up.char.skillName}」 → ${tn(m.target) || '자신'}`, ult: `★ 「${up.char.ult?.name}」${up.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`, card: `✦ ${(b.cardDefs || []).find((c) => c.id === m.id)?.label || ''}`, focus: '방어 집중', wait: '대기', impulse: '충동' }[m.kind] || '대기';
-    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', hold: b.train?.hold?.label || '고리를 붙든다', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `허공 보행 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서', signal: `📶 신호 ${(b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}` }[d.sub?.kind];
+    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', hold: b.train?.hold?.label || '고리를 붙든다', pen: `${b.link?.pen?.[up.char.id] || '줄을 고친다'} 「${b.link?.lines.find((x) => x.id === d.sub?.id)?.name || ''}」`, snap: b.link?.snap?.label || '줄을 끊는다', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `허공 보행 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서', signal: `📶 신호 ${(b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}` }[d.sub?.kind];
     const mv = d.move ? `이동 ${d.move < 0 ? '←' : '→'} · ` : '';
     return `${mv}${mm}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret ? ' · 은밀' : ''}`;
   };
@@ -1861,6 +1868,8 @@ function battleView(s, me, ch, act) {
       sb('none', '보조 없음'),
       leap ? [sb('leap', `「${leap.name}」 ← 2칸 (MP ${leap.mp})`, { dir: -1 }, { disabled: meU.zone === 0 || meU.mp < leap.mp, title: leap.desc }), sb('leap', `「${leap.name}」 2칸 → (MP ${leap.mp})`, { dir: 1 }, { disabled: meU.zone >= zmax || meU.mp < leap.mp, title: leap.desc })] : null,
       train?.hold && zmax > train.min ? sb('hold', `${train.hold.label} (${ZONES[zmax]}번 칸에서만)`, {}, { disabled: (meU.zone !== zmax && Math.max(0, meU.zone + (D.move || 0)) !== zmax) || train.held >= train.hold.max, title: train.held >= train.hold.max ? '이 칸의 고리는 더 버티지 못한다' : train.hold.desc || '맨 뒤 칸이 떨어지는 때를 한 라운드 늦춘다' }) : null,
+      b.link && !b.link.awake && b.link.pen[p.char.id] ? b.link.lines.filter((l) => !l.done).map((l) => sb('pen', `✎ ${b.link.pen[p.char.id] || '줄을 고친다'} 「${l.name}」${l.st ? (l.st.by === me ? ' · 내가 고친 반쪽' : ' · 지금 이으면 고쳐진다') : ''}`, { id: l.id }, { title: b.link.penDesc || '두 사람이 이번 라운드나 다음 라운드 안에 같은 줄을 이어 고쳐야 한다' })) : null,
+      b.link?.snap && !b.link.snapped && !b.link.awake ? sb('snap', `✂ ${b.link.snap.label}`, {}, { title: b.link.snap.desc }) : null,
       pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} (자신)`, { item: id, target: me })),
       b.mend ? pots.filter(([, , it]) => it.use?.hp).map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} → ${nm(b.units.find((u) => u.kind === 'boss'))} (거리 무관)`, { item: id, target: 'boss' }, { title: '적을 살려서 무너뜨린다. 묶여 있으면 두 배' })) : null,
       dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 ×${n} (자신)`, { item: id, target: me }, { title: dishText(ch.items[id].dish) })),

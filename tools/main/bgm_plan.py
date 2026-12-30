@@ -251,10 +251,35 @@ PLAN = {
         83 c19_18
         34 c19_21
         56 c19_end""",
+    "c20": """
+        90 c20_01/taeha
+        52 c20_01 c20_01/hanryeong c20_21
+        82 c20_02
+        83 c20_03
+        74 c20_04
+        75 c20_05
+        61 c20_05L c20_15
+        51 c20_06
+        85 c20_07
+        86 c20_08
+        63 c20_09 h20_12
+        88 c20_10
+        87 c20_11
+        45 h20
+        56 t20_12 c20_end
+        54 c20_13
+        36 c20_14
+        78 c20_16
+        81 c20_16L
+        89 c20_17
+        34 c20_18
+        84 c20_19/taeha
+        35 c20_19/hanryeong
+        53 c20_20""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
@@ -262,6 +287,7 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
+    "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "90/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "56/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",
     "taehaHome": "38", "hanHome": "45/46", "mangwon": "90/46", "yeonnam": "90/46", "riverside": "90/46", "pub7": "46/38",
     "arena": "45/46", "bureau": "45/38", "command": "55/88", "clinic": "55", "lab": "55", "archive": "55",
     "jongno": "27", "obelisk": "26", "apex": "28",
