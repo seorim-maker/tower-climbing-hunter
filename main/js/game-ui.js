@@ -413,11 +413,11 @@ function continueBtn(label, onClick, disabled = false) {
 }
 
 // 'say' 장면: 대사를 직접 쓴다
-function sayBox(key, prompt, onSay, onSkip) {
-  const ta = el('textarea', { id: 'say-input', maxlength: String(SAY_MAX), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다. (Enter로 보내기, Shift+Enter로 줄 바꿈)' });
+function sayBox(key, prompt, onSay, onSkip, max = SAY_MAX) {
+  const ta = el('textarea', { id: 'say-input', maxlength: String(max), rows: '3', placeholder: '여기 쓴 말이 그대로 이야기에 들어갑니다. (Enter로 보내기, Shift+Enter로 줄 바꿈)' });
   ta.value = ui.drafts[key] || '';
-  const count = el('span', { class: 'say-count' }, `(${ta.value.length})/(${SAY_MAX})`);
-  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; noteTyping('say', ta.value.trim()); count.textContent = `(${ta.value.length})/(${SAY_MAX})`; });
+  const count = el('span', { class: 'say-count' }, `(${ta.value.length})/(${max})`);
+  ta.addEventListener('input', () => { ui.drafts[key] = ta.value; noteTyping('say', ta.value.trim()); count.textContent = `(${ta.value.length})/(${max})`; });
   const send = () => { const t = ta.value.trim(); if (!t) return; ui.drafts[key] = ''; noteTyping(null); markSend(); onSay(t); };
   // Enter로 보내고, Shift+Enter로 줄을 바꾼다
   ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
@@ -736,7 +736,7 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(el('div', { class: 'roll-box' }, rollView(p.result, s, me)));
       bottom.append(continueBtn('계속', () => act({ type: 'go' })));
     } else if (node.type === 'say') {
-      bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'go' })));
+      bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'go' }), node.keep ? (node.keepMax || 60) : undefined));
     } else if (node.type === 'code') {
       bottom.append(codeBox(node, p, s, me, act));
     } else if (node.type === 'talk') {
@@ -777,7 +777,7 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...talkPanel(j?.talk, s, me, ch, act, { exits, picks: j?.picks, npc }));
     } else if (node.type === 'say') {
       if (!j?.saidBy?.[me]) {
-        bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'jgo' })));
+        bottom.append(sayBox(key, fillText(node.prompt || '할 말을 직접 써 주세요.', s, me), (t) => act({ type: 'say', text: t }), () => act({ type: 'jgo' }), node.keep ? (node.keepMax || 60) : undefined));
       } else {
         bottom.append(el('p', { class: 'note' }, '더 할 말이 있으면 아래 대사칸의 ‘대사’로 이어서 말할 수 있어요.'));
         bottom.append(goBtn());
@@ -1607,8 +1607,10 @@ function battleView(s, me, ch, act) {
   const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
   const sink = b.law && !b.lawCut ? b.law.fx?.sink : null;
   const wet = (z) => Boolean(sink) && !(sink.dry || []).includes(z);
+  const rew = Boolean(b.law && !b.lawCut && b.law.fx?.rewind); // 거꾸로 흐르는 모래: 맞는 칸이 낫는 칸
+  const aimed = (z) => b.intent?.type === 'area' && (intentZone === z || intentZone == null);
   const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
-    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : null),
+    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
 
   // ----- 아래: 선언 / 개입 / 결과 -----

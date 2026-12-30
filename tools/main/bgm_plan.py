@@ -119,11 +119,32 @@ PLAN = {
         85 c12_12L
         61 c12_14
         50 t12_3""",
+    "c13": """
+        85 c13_01
+        55 c13_12
+        90 c13_02
+        88 c13_03 c13_04
+        61 t13_1 t13_2 t13_4
+        83 h13_1 h13_2 h13_3
+        76 c13_05 c13_06 t13_7 t13_7f h13_7 h13_7f c13_08
+        52 c13_09
+        50 t13_3
+        75 c13_10
+        81 c13_11L
+        84 c13_13
+        54 c13_14
+        82 c13_15
+        89 c13_16
+        63 h13_4
+        34 hrain
+        27 c13_17 t13_5 h13_5
+        38 c13_18
+        86 t13_6 h13_6""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
 SUMMER = {"h9b", "h10", "hcai"}
