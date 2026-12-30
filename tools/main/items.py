@@ -21,7 +21,7 @@ items = {
     "mp4": {"name": "최상급 안정제 「한강 영도」", "short": "한강 영도", "grade": 4, "gradeName": "최상급", "icon": "mpPotion", "use": {"mpFull": True},
             "desc": "모스크바 냉각 마석으로 식혀 가며 만든 안정제. 두 나라가 사이가 좋은 달에만 생산된다. (MP 전부)"},
     "mintPotion": {"name": "민트초코 맛 회복제", "short": "민초 HP", "grade": 2, "gradeName": "시제품", "use": {"hp": 8},
-                   "desc": "라파엘 메디컬 시제품. 쓴맛은 확실히 잡혔다. 대신 혀가 십 분쯤 파랗게 빛난다. (HP)"},
+                   "desc": "라파엘 메디컬 시제품. 쓴맛은 확실히 잡혔다. 대신 혀가 10분쯤 파랗게 빛난다. (HP)"},
     # ------------------------------------------------------------ 음식
     "coffee": {"name": "캔커피", "desc": "관리국 복도 자판기에서도 나오는 흔한 캔커피. 건네기 좋다.", "food": {"tier": 2, "sat": 3}, "gift": True},
     "orange": {"name": "귤 한 알", "desc": "누가 쥐여 준 귤. 껍질이 얇다.", "food": {"tier": 2, "sat": 6}, "gift": True},
@@ -56,7 +56,7 @@ items = {
     "whetstone": {"name": "잉걸 숫돌", "desc": "불 속성 마력에 닿으면 붉게 달아오르는 숫돌. 날을 갈면서 덥힐 수 있다.", "gift": True},
     "stomachMed": {"name": "라파엘 위장약", "desc": "공무원 사이에서 제일 많이 팔리는 약. 두 번째는 두통약이다.", "gift": True},
     "gibo": {"name": "낡은 기보집", "desc": "손때 묻은 바둑 기보집. 군데군데 누가 연필로 수를 적어 두었다.", "gift": True},
-    "handWarmer": {"name": "마석 핫팩", "desc": "여섯 시간 간다. 야간 통제선에 서는 사람들은 이걸 상자째 산다.", "gift": True},
+    "handWarmer": {"name": "마석 핫팩", "desc": "6시간 간다. 야간 통제선에 서는 사람들은 이걸 상자째 산다.", "gift": True},
     "silkFan": {"name": "비단 부채", "desc": "종로 골목의 비단 부채. 펴면 소리가 난다.", "gift": True},
     "dripBag": {"name": "드립 커피 열 봉", "desc": "연구실 사람들이 좋아하는 산미 강한 원두.", "gift": True},
     "ribbon": {"name": "붉은 리본", "desc": "불에 그을리지 않게 짠 리본. 창끝에 묶는 사람이 있다고 한다.", "gift": True},

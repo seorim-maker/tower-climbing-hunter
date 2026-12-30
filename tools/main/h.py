@@ -225,7 +225,7 @@ class Chapter:
 def away(map_id, rest_t, rest_h, sleep_t, sleep_h, wake=None):
     """서울 밖 지도(허브 map)의 숙소 활동: 쉬기·자기·단서 맞추기·상대 방 두드리기. 장면 글은 챕터가 준다 (각각 [{lines, when?, if?}…])"""
     m = [map_id]
-    rest = {"group": "home", "spot": "home", "maps": m, "label": "숙소에서 쉰다", "hours": 3, "desc": "세 시간. 체력과 MP가 절반쯤 돌아온다.",
+    rest = {"group": "home", "spot": "home", "maps": m, "label": "숙소에서 쉰다", "hours": 3, "desc": "3시간. 체력과 MP가 절반쯤 돌아온다.",
             "narr": "{me}은(는) 숙소에서 쉬었다.", "scenesDone": ["커튼을 치면 어느 나라 방이든 비슷해진다. 별일 없는 몇 시간이 지나간다."]}
     return [
         {"id": f"{map_id}_rest_t", "if": IS_T, **rest, "scenes": rest_t, "results": {"success": ch(["몸이 한결 풀린다."], rest=True)}},
@@ -235,7 +235,7 @@ def away(map_id, rest_t, rest_h, sleep_t, sleep_h, wake=None):
          "scenes": [dict(x, **{"if": IS_T}) for x in sleep_t] + [dict(x, **{"if": IS_H}) for x in sleep_h],
          "results": {"success": ch(wake or ["아침. 몸이 가볍다."], healFull=True)}},
         {"id": f"{map_id}_review", "group": "home", "spot": "home", "maps": m, "label": "모은 단서를 펼쳐 놓고 맞춰 본다", "hours": 1, "review": True, "stat": "int", "dc": 14,
-         "desc": "한 시간. 메모와 물건을 늘어놓고 이어지는 것이 있는지 본다. 이어지면 새 메모가 남는다.", "narr": "{me}은(는) 모은 것들을 펼쳐 놓았다.",
+         "desc": "1시간. 메모와 물건을 늘어놓고 이어지는 것이 있는지 본다. 이어지면 새 메모가 남는다.", "narr": "{me}은(는) 모은 것들을 펼쳐 놓았다.",
          "scenes": [{"lines": ["숙소 침대 위에 메모를 펼친다. 호텔 메모지가 모자라서 영수증 뒷면까지 쓴다."]}],
          "results": {"success": ch(["정리한 것을 다시 접어 둔다. 머릿속이 조금 가지런하다."], mp=3), "fail": ch(["한참 들여다봤다. 눈이 먼저 지친다."])}},
         {"id": f"{map_id}_visit", "group": "home", "spot": "partnerHome", "maps": m, "label": "{partner}의 방문을 두드린다", "invite": "visit",

@@ -4,6 +4,7 @@ python3 tools/main/check.py"""
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'main'))
 DATA = os.path.join(ROOT, 'data')
@@ -355,6 +356,26 @@ for name, where in sorted(songs.items()):
 for name in stand_in:
     if name in files:
         errors.append(f'브금 {name}: 파일이 왔으니 bgm.js BGM_FALLBACK에서 지울 것')
+
+# 시간·날짜는 숫자로 (유림 12-30). 고치려면 python3 tools/main/times.py tools/main/c12.py
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import times  # noqa: E402
+
+
+def find_times(o, path):
+    if isinstance(o, dict):
+        for kk, v in o.items():
+            if kk != 'keys':
+                find_times(v, path if path.count('/') > 1 else f'{path}/{kk}')
+    elif isinstance(o, list):
+        for v in o:
+            find_times(v, path)
+    elif isinstance(o, str) and times.convert(o) != o:
+        warns.append(f'{path}: 시간을 한글로 씀 “{times.spelled(o)}” {o[:40]}')
+
+
+find_times(nodes, '')
+find_times({'common': common, 'news': news, 'chars': chars}, '')
 
 for f, w in sorted(used_flags.items()):
     if f not in set_flags and not ENGINE_FLAG.match(f):

@@ -26,7 +26,7 @@ equipment = {
     "suit2": eq("방호 정장", "armor", 2, "겉은 정장, 안감은 방검 섬유. 만찬장과 게이트를 같은 옷으로 갈 수 있다.", "suit", defense=2, mdef=1, hp=8),
     "boots2": eq("게이트 지형용 전투화", "armor", 2, "모래, 이끼, 물웅덩이, 거꾸로 선 계단. 어디서도 미끄러지지 않는 밑창.", "boots", defense=1, move=1),
     "riftLeather3": eq("몬스터 가죽 갑옷", "armor", 3, "C급 게이트 몬스터의 가죽을 겹겹이 무두질했다. 장비관리센터 인증 각인.", "leather", defense=3, hp=20),
-    "coldPlate4": eq("모스크바 합금 흉갑", "armor", 4, "극한 합금으로 짠 흉갑. 여름에도 서리가 앉는다. 수입 허가를 받는 데 넉 달이 걸린다.", "plate", defense=4, mdef=4, hp=35),
+    "coldPlate4": eq("모스크바 합금 흉갑", "armor", 4, "극한 합금으로 짠 흉갑. 여름에도 서리가 앉는다. 수입 허가를 받는 데 4달이 걸린다.", "plate", defense=4, mdef=4, hp=35),
     "greyVeil5": eq("흐린 날의 망토", "armor", 5, "에이펙스 옥션 지하 금고에서 나온 회색 망토. 걸치면 시선이 미끄러진다. 출처는 비공개.", "veil", defense=5, mdef=7, hp=60),
     # 장신구
     "coin1": eq("구멍 뚫린 동전", "acc", 1, "헌터들 사이에 미신이 많다. 이건 그중 제일 싼 미신이다.", "coin", check=1),
