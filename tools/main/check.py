@@ -193,7 +193,7 @@ for x in news['items'] + [r for w in news['world'] for r in w['rows']]:
     cond(x.get('if'), 'news/' + x.get('id', 'world'))
 for sp in common['map']['spots'].values():
     if sp.get('bg'):
-        arts.setdefault(os.path.basename(sp['bg']), 'map')
+        arts.setdefault(os.path.basename(sp['bg']).replace('.png', ''), 'map')
 for k, b in bosses.items():
     if not b.get('pvp') and f"'{b.get('img', k)}'" not in assets and f'"{b.get("img", k)}"' not in assets:
         warns.append(f'보스 그림 없음 {b.get("img", k)}')
@@ -204,7 +204,7 @@ for m, v in (common.get('maps') or {}).items():
     spots[m] = set(v['spots']) | {'home', 'partnerHome'}
     for sp in v['spots'].values():
         if sp.get('bg'):
-            arts.setdefault(os.path.basename(sp['bg']), f'map {m}')
+            arts.setdefault(os.path.basename(sp['bg']).replace('.png', ''), f'map {m}')
     for who, h in v.get('homes', {}).items():
         if h not in v['spots']:
             errors.append(f'지도 {m}: {who}의 숙소 {h}이(가) 없음')

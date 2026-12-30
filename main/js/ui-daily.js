@@ -104,38 +104,6 @@ const MAP_SVG = `<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" 
 <ellipse cx="50" cy="37.6" rx="2.4" ry="0.7" fill="#fff" stroke="#c8d4ee" stroke-width="0.2"/>
 </svg>`;
 
-// 카이로 지도: 남북으로 흐르는 나일, 강 가운데 섬(게지라)에 선 탑, 서쪽은 사막
-const CAIRO_SVG = `<svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<defs>
- <linearGradient id="cm-land" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ecd9b0"/><stop offset="0.3" stop-color="#efe2c4"/><stop offset="1" stop-color="#f3eadb"/></linearGradient>
- <linearGradient id="cm-tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e8" stop-opacity="0"/><stop offset="0.25" stop-color="#fff8e8" stop-opacity="0.9"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
- <radialGradient id="cm-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6dc" stop-opacity="0.95"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
- <pattern id="cm-grid" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" fill="none" stroke="#e2cfa6" stroke-width="0.12"/></pattern>
-</defs>
-<rect width="100" height="62" fill="url(#cm-land)"/>
-<rect x="34" width="66" height="62" fill="url(#cm-grid)"/>
-<g fill="none" stroke="#e0c58f" stroke-width="0.5" opacity="0.8">
- <path d="M0 12 C 6 10, 10 14, 16 12 S 26 10, 30 13"/><path d="M0 30 C 5 28, 11 32, 18 29"/><path d="M2 46 C 8 44, 14 48, 22 45"/><path d="M8 58 C 14 56, 20 59, 28 57"/>
-</g>
-<g fill="#d9bd85" opacity="0.85">
- <path d="M10 56 L14 49 L18 56 Z"/><path d="M16 57 L19.5 51 L23 57 Z"/><path d="M5 58 L7.5 54 L10 58 Z"/>
-</g>
-<g fill="none" stroke="#fffaf0" stroke-linecap="round" opacity="0.9">
- <path d="M50 4 L52 30 L56 60 M60 8 L78 14 L98 12 M52 30 L74 34 L98 32 M48 44 L70 46 L96 52 M64 20 L66 60 M80 6 L84 60" stroke-width="0.6"/>
- <path d="M30 8 L24 36 L26 60 M24 36 L4 38" stroke-width="0.5" opacity="0.7"/>
-</g>
-<path d="M45 -2 C 43 10, 46 18, 43 28 S 41 44, 45 52 S 47 60, 46 64" fill="none" stroke="#9cc6c8" stroke-width="7" stroke-linecap="round"/>
-<path d="M45 -2 C 43 10, 46 18, 43 28 S 41 44, 45 52 S 47 60, 46 64" fill="none" stroke="#b9d9d6" stroke-width="4.4" stroke-linecap="round"/>
-<ellipse cx="41.6" cy="28" rx="2.2" ry="6.2" fill="#ece0c4" stroke="#c9b48a" stroke-width="0.3"/>
-<g font-size="2.2" fill="#a88c5c" font-family="sans-serif" letter-spacing="0.4">
- <text x="4" y="8">서쪽 사막</text><text x="12" y="62">기자</text><text x="31" y="21">자말렉</text><text x="64" y="10">이슬람 지구</text><text x="62" y="58">올드 카이로</text>
-</g>
-<ellipse cx="41.6" cy="27.4" rx="5" ry="2.6" fill="url(#cm-glow)"/>
-<rect x="40.5" y="0" width="2.2" height="27.8" fill="url(#cm-tower)"/>
-<rect x="41.2" y="0" width="0.5" height="27.8" fill="#fff4dc" opacity="0.8"/>
-<ellipse cx="41.6" cy="27.8" rx="2" ry="0.6" fill="#fffaf0" stroke="#d8c296" stroke-width="0.2"/>
-</svg>`;
-const MAP_SVGS = { cairo: CAIRO_SVG };
 
 // 지도 위 핀: 분류마다 모양이 다르다
 const PIN_MARK = { home: '⌂', out: '●', work: '◆', story: '▲', gate: '!' };
@@ -357,7 +325,7 @@ function mapView(s, me, ch, node, act) {
   const pick = (id, cat) => { dui.spot = id; if (cat && cat !== 'story') dui.cat = cat; dui.rerender?.(); };
 
   const canvas = el('div', { class: 'map-canvas' });
-  canvas.innerHTML = MAP_SVGS[node.map] || ch.maps?.[node.map]?.svg || MAP_SVG;
+  canvas.innerHTML = ch.maps?.[node.map]?.svg || MAP_SVG;
   const pos = (x, y) => `left:${x}%;top:${(y / 62) * 100}%`;
   // 지도 가장자리 핀은 이름표가 안쪽으로 펼쳐지게 (잘리지 않게)
   const edge = (x) => (x < 22 ? ' edge-l' : x > 78 ? ' edge-r' : '');

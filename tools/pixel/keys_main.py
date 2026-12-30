@@ -539,6 +539,78 @@ def tea_roof_red():
     return _roof(True)
 
 
+@key
+def cai_fogwall():
+    """안개벽: 하얗게 빛나는 속을 다섯 발로 걷는 것. 한 발은 벽 밖으로 나와 있다. 검은 모래가 쌓이는 등 두 개, 그 사이에 선 두 사람"""
+    s = Key(121, sun=(-.1, -.9), rimdir=(0, -1), rimcol='ffe8dc', rimk=.5); r = rnd(121); cx = 300
+    s.sky([(0, '14060c'), (70, '3c0c16'), (140, '6a1820')]); n = s.noise(110, 30, 4, seed=122); s.paint(np.ones((KH, KW), bool), '8e1f28', np.clip((n - .44) * 3.2, 0, 1) * .9); s.paint(np.ones((KH, KW), bool), 'd8483c', np.clip((s.noise(70, 18, 4, seed=123) - .60) * 4, 0, 1) * .8); s.paint(np.ones((KH, KW), bool), '0c0408', np.clip((s.noise(60, 24, 4, seed=124) - .58) * 4, 0, 1) * .85)
+    g = np.exp(-(((s.X - cx) / 130) ** 2 + ((s.Y - 88) / 72) ** 2) * 1.1); w = np.clip(g * 1.5 - (1 - s.noise(44, 16, 4, seed=125)) * .62, 0, 1); s.paint(np.ones((KH, KW), bool), 'e8c8bc', w * .95, .15); s.paint(np.ones((KH, KW), bool), 'ffffff', np.clip(g * 1.7 - 1.02 - (1 - n) * .3, 0, 1), .3)
+    for i in range(7): x = 40 + i * 84 + r.uniform(-14, 14); s.shaft([(x, -10), (x + 26, -10), (x + 50, 150), (x - 10, 150)], '000000' if i % 2 else 'ff6a50', -.12 if i % 2 else .07, 9)
+    b = ramp('0a0308', '1a0810', '34121a', '5e242a', 'a85850')
+    # 다섯 다리: 뒤의 둘은 안개에 묻히고, 앞의 하나는 손처럼 벽 밖으로 나온다
+    for pts, q, c in (([(326, 52, 1.2), (372, 12, .9), (392, 84, .7), (384, 152, .45)], 13, 1), ([(276, 54, 1.2), (246, 20, .9), (232, 88, .7), (242, 152, .45)], 13, 1), ([(344, 56, 1.3), (410, 26, 1.0), (440, 96, .75), (430, 160, .5)], 16, 0), ([(262, 58, 1.3), (206, 24, 1.0), (180, 98, .75), (190, 162, .5)], 16, 0)):
+        m = s.curve(pts, q); s.solid(m, b if not c else ramp('4a1a20', '7a3a3c', 'a86a64', 'd8a098'), 4, tex=1.6, texs=(4, 8), seed=130 + q, rim=.35 if not c else .1)
+        [s.paint(s.disc(px, py, q * .34), '0a0308' if not c else '6a3034', .8) for px, py, _ in pts[1:3]]
+    s.solid(s.ell(306, 50, 62, 24, -4), b, 14, tex=3, texs=(7, 6), seed=140); [s.paint(s.curve([(272 + i * 15, 32, .6), (268 + i * 15, 50, 1), (274 + i * 15, 70, .5)], 2.4), '8a3a38', .7) for i in range(6)]
+    s.solid(s.curve([(256, 44, 1.2), (232, 40, 1.0), (214, 52, .8)], 30), b, 8, tex=2, texs=(5, 5), seed=141); s.solid(s.ell(212, 52, 21, 15, 18), b, 7, tex=2, texs=(5, 5), seed=142)
+    for x, y, q in ((203, 48, 4.2), (214, 44, 3.2), (224, 47, 2.6), (207, 58, 2.4)): s.paint(s.disc(x, y, q + 1.4), '0a0308'); s.paint(s.disc(x, y, q), 'ff5038', 1, 1.0); s.paint(s.disc(x - .8, y - .8, q * .4), 'ffe8c0', 1, 1)
+    [s.solid(s.curve([(x, y, 1), (x + a * .5, y - 14, .7), (x + a, y - 30, .3)], 6), b, 2, rim=.3) for x, y, a in ((218, 40, -16), (230, 38, 6), (206, 42, -28))]
+    s.solid(s.curve([(238, 60, 1.2), (196, 92, 1.0), (150, 78, .9), (118, 118, .7)], 19), b, 6, tex=2, texs=(5, 7), seed=143, rim=.6)                                                       # 벽 밖으로 내민 손
+    for a, l in ((-34, 14), (-26, 26), (-10, 34), (8, 32), (20, 20)): s.solid(s.curve([(118, 116, 1), (118 + a * .6, 116 + l * .5, .9), (118 + a, 116 + l, .35)], 7), b, 2, rim=.55)
+    s.fog('b83c38', 60, 150, .45, 110, 18, seed=126, floor=.1); s.fog('f0d0c4', 118, 156, .35, 120, 8, seed=127, floor=.1)
+    for x, k, d in ((468, 1.0, -1), (520, .7, -1), (66, .8, 1)):                                                                                     # 안개 짐승
+        s.solid(s.ell(x, 140 - 9 * k, 26 * k, 9 * k), b, 5, tex=2.4, texs=(4, 4), seed=int(x), rim=.45); s.solid(s.ell(x + d * 26 * k, 134 - 9 * k, 10 * k, 8 * k), b, 3, rim=.45); [s.solid(s.curve([(x + a * k, 134, 1), (x + a * k * 1.2, 150, .5)], 5 * k), b, 2, rim=.3) for a in (-20, -9, 8, 20)]; s.paint(s.disc(x + d * 30 * k, 122 + 2 / k, 1.6), 'ffb060', 1, 1)
+    gd = ramp('1c100e', '3a2620', '6a4a34', 'a87c50', 'e0b478'); s.solid(s.Y > 148 + 3 * np.sin(s.X / 40), gd, 5, tex=3, texs=(14, 3), seed=128, base=.46); s.paint((s.Y > 150) & (s.noise(16, 2, 2, seed=129) > .68), '1c100e', .5)
+    for x in (30, 548):                                                                                                                              # 정화등: 검은 모래가 눈처럼 쌓인다
+        st = ramp('241a16', '4a3a30', '8a7058', 'd0b088'); [s.solid(s.line([(x + a, 176), (x + a * .25, 84)], 4), st, 1) for a in (-26, 0, 26)]; s.solid(s.line([(x - 17, 142), (x + 17, 142)], 3), st, 1); s.solid(s.rect(x - 21, 76, x + 21, 84), st, 2); gl = s.poly([(x - 15, 77), (x - 19, 40), (x + 19, 40), (x + 15, 77)]); s.paint(gl, 'ffcf80', 1, .9); s.paint(s.ell(x, 62, 7, 13), 'fff8e0', 1, 1); [s.paint(s.line([(x + a * .8, 77), (x + a, 40)], 2), '3a2a20') for a in (-18, -6, 6, 18)]; s.halo(x, 62, 150, 'ffb060', .42)
+        s.solid(s.poly([(x - 30, 48), (x - 20, 30), (x - 6, 20), (x + 8, 17), (x + 24, 32), (x + 31, 46), (x + 20, 54), (x + 12, 48), (x + 2, 62), (x - 8, 52), (x - 18, 58)]), ramp('060408', '120c14', '241a26', '4a3a4a'), 5, tex=2.4, texs=(4, 3), seed=int(x)); [s.paint(s.rect(x + a, q, x + a + 1.4, q + 2.6), '0a060c') for a, q in zip(r.uniform(-26, 26, 34), r.uniform(56, 150, 34))]
+        s.solid(s.ell(x, 176, 32, 7), ramp('060408', '120c14', '2c2030'), 3, tex=2, texs=(5, 2), seed=9)
+    s.motes(150, (0, 0, KW, 170), ('060308', '180a10', '3a1418'), 11, (1, 2), 0); s.motes(30, (170, 60, 430, 150), ('ffffff', 'ffd8c8'), 12, (1, 1), .3)
+    sh = ramp('5a3a10', 'a87418', 'e8b43c', 'fff0a0'); person(s, 462, 174, 74, ramp('8a6a3a', 'c8a468', 'f4e4c0'), hair='a83c38'); s.solid(s.ell(440, 152, 15, 22), sh, 6); s.solid(s.ell(440, 152, 9, 14), ramp('8a8a80', 'd8d4c0', 'ffffff'), 4)     # 방패를 땅에 꽂은 사람
+    taeha(s, 296, 172, 74, pose='ready'); hanryeong(s, 366, 170, 78, pose='hand', wind=1.5); return s
+
+
+def _nile(sun):
+    s = Key(151 if sun else 152, sun=(.1, -.9), rimdir=(1, -1), rimcol='ffe8b0' if sun else 'c8f0ec', rimk=.6 if sun else .4); r = rnd(151); sx = 388
+    s.sky([(0, '1c4456'), (44, '5a8684'), (78, 'd0a878'), (104, 'ffd890')] if sun else [(0, '061a28'), (50, '103a4a'), (84, '3a6a6c'), (104, '8a9a88')]); s.stars(60 if sun else 170, 60, 3)
+    s.clouds(*(('4a6a6c', 'ffc48c') if sun else ('0c2836', '4a7a7c')), 4, 84, 150, 12, .50, 21, .85); (s.halo(sx, 98, 230, 'ffb050', .55, sq=1.3), s.paint(s.disc(sx, 98, 15), 'fff4c8', 1, 1.0)) if sun else s.halo(sx, 104, 200, 'd8c890', .22, sq=2)
+    hz = 'e8b880' if sun else '4a7472'; x = -4
+    while x < KW:                                                                                                                                    # 강 건너의 낮은 집들
+        w, h = r.uniform(12, 30), r.uniform(6, 20); c = _mix('7a6450' if sun else '16343c', hz, r.uniform(.25, .5)); s.paint(s.rect(x, 106 - h, x + w, 108), c); s.paint(s.rect(x, 106 - h, x + w, 107 - h), _mix(c, 'ffe0a8', .4)); (s.paint(s.ell(x + w * .5, 106 - h, w * .3, w * .3) & (s.Y < 107 - h), _mix(c, 'ffffff', .12)) if r.random() < .16 else None); (s.paint(s.rect(x + 3, 106 - h - 6, x + 8, 106 - h), c) if r.random() < .4 else None)
+        [s.paint(s.rect(a, b, a + 1.6, b + 2.4), 'ffc070', 1, .7) for a, b in zip(r.uniform(x + 2, x + w - 3, 2), r.uniform(108 - h, 103, 2)) if r.random() < (.25 if sun else .5)]; x += w
+    tx = 330; tw = s.poly([(tx - 15, 108), (tx - 10, -6), (tx + 10, -6), (tx + 15, 108)]); s.tones(tw, .62 - .024 * (tx - s.X) * (-1 if sun else 1) + .05 * s.noise(4, 26, 2, seed=31), ramp('8a6a48', 'b8926a', 'e0c090', 'fce8bc', 'fffaf0') if sun else ramp('2a4a50', '4a6a68', '8a9a84', 'c8c4a0', 'f0e4c0')); [s.paint(tw & (np.abs(s.Y - y) < 1.5), '5ab8b0', .9, .1) for y in (12, 34, 56, 78, 98)]; [s.paint(tw & (np.abs(s.X - tx - a * (1 + s.Y / 220)) < .6), '7a5c3c' if sun else '2a4448', .45) for a in (-6, -2, 2, 6)]; s.halo(tx, 50, 70, 'ffe8b8', .2); s.paint(s.ell(tx, 108, 34, 4), 'f4e0b4' if sun else '8a9a84')
+    s.water(108, '143c48' if sun else '06202c', '5a9a92' if sun else '1c4a54', 'ffe8b0' if sun else '9ad0c8', mirror=.62, wob=8, clear=1)
+    if sun:
+        for i in range(34): y = 109 + i * 2; w = 5 + i * 2.0 + 6 * np.sin(i * 1.9); s.paint(s.rect(sx - w, y, sx + w, y + 1.2), 'fff0b8', .9 - i * .02, .35)
+    # 바람 없이 떠 있는 돛배
+    bx, by = 150, 130; hull = ramp('2a1810', '5a3822', '8e5c38', 'd09a64'); s.solid(s.poly([(bx - 46, by - 9), (bx + 50, by - 12), (bx + 34, by + 1), (bx - 32, by + 1)]), hull, 4); s.paint(s.poly([(bx - 46, by - 9), (bx + 50, by - 12), (bx + 48, by - 9), (bx - 44, by - 6)]), 'f0dcb0'); s.solid(s.line([(bx, by - 10), (bx - 1, by - 74)], 3), hull, 1); sl = s.poly([(bx - 38, by - 20), (bx + 24, by - 122), (bx + 29, by - 18)]); s.tones(sl, .42 + .008 * (s.X - bx) + .22 * np.sin((s.X - bx) / 13 + s.Y / 24) * .5 + .15, ramp('8a7a64', 'c0a884', 'ead8b0', 'fff6dc') if sun else ramp('2a4448', '5a7472', '94a89c', 'd0dcc8')); s.solid(s.line([(bx - 41, by - 15), (bx + 25, by - 125)], 3), hull, 1)
+    for i in range(12): w = 34 - i * 2.4; s.paint(s.rect(bx - w + 6 * np.sin(i * 2.1), by + 3 + i * 2, bx + w + 6 * np.sin(i * 2.1), by + 4 + i * 2), 'f0dcb0' if sun else '6a8a86', .42 - i * .03)
+    sd = ramp('2a1e18', '5a4430', '8e6e48', 'c89c64', 'f4d090') if sun else ramp('0c1418', '22302e', '3e4c42', '6a725c', 'a8a888'); bk = s.poly([(0, 150), (120, 152), (300, 160), (470, 157), (KW, 150), (KW, KH), (0, KH)]); s.solid(bk, sd, 7, tex=2.6, texs=(16, 3), seed=32, base=.5); s.paint(s.line([(0, 149), (120, 151), (300, 159), (470, 156), (KW, 149)], 1), 'ffffff', .7)
+    for x0, x1, n in ((-6, 70, 46), (512, 582, 44)):                                                                                                  # 갈대
+        for x in r.uniform(x0, x1, n): h, l = r.uniform(30, 84), r.uniform(-12, 12); y = r.uniform(158, 180); c = _mix('24483c' if sun else '0c2a2c', 'c8b878' if sun else '4a7a70', r.uniform(0, .5)); s.paint(s.curve([(x, y, 1), (x + l * .3, y - h * .6, .8), (x + l, y - h, .4)], 2.2), c); (s.solid(s.line([(x + l, y - h), (x + l * 1.1, y - h - 9)], 3), ramp('4a3018', '8a6030', 'd8a860'), 1, line=.2) if r.random() < .3 else None)
+    # 물에 발을 담그고 앉은 세 사람의 뒷모습
+    gold = ramp('8a6428', 'c89a48', 'f0cc70', 'fff0b0'); wh = ramp('8a8a88', 'c8c4b8', 'f0ece0', 'ffffff'); mx, my = 292, 176
+    s.solid(s.poly([(mx - 24, my), (mx - 19, my - 26), (mx - 11, my - 40), (mx + 11, my - 40), (mx + 19, my - 26), (mx + 25, my)]), wh, 7, tex=1.6, texs=(5, 12), seed=33); s.solid(s.poly([(mx - 13, my - 39), (mx - 3, my - 41), (mx + 21, my - 10), (mx + 12, my - 5)]), ramp('8a6a40', 'c8a068', 'ecd0a0'), 3)
+    hr = s.poly([(mx - 11, my - 58), (mx + 11, my - 58), (mx + 15, my - 34), (mx + 13, my - 10), (mx + 4, my - 5), (mx - 5, my - 8), (mx - 13, my - 6), (mx - 15, my - 32)]); s.solid(hr, gold, 5, tex=2.2, texs=(3, 14), seed=34, base=.56); f = np.clip((s.Y - (my - 26)) / 18, 0, 1); s.paint(hr, '6ac0e0', f * .85); s.solid(s.ell(mx, my - 57, 12, 13), gold, 5, tex=1.6, texs=(3, 6), seed=35, base=.6); s.paint(s.poly([(mx - 12, my - 63), (mx + 12, my - 63), (mx + 12, my - 60), (mx - 12, my - 60)]), 'ffffff', .95)
+    for px, body, hair, kk in ((226, NAVY, GREEN, 1.12), (358, COAT, WHITE, 1.16)):
+        q = lambda *p: s.poly([(px + a * kk, my - b * kk) for a, b in p]); s.solid(q((-24, 0), (-21, 24), (-15, 40), (15, 40), (21, 24), (24, 0)), body, 8, tex=1.2, seed=36); s.solid(q((-24, 4), (-30, 18), (-21, 34), (-14, 30)) | q((24, 4), (30, 18), (21, 34), (14, 30)), body, 3); body is NAVY and s.paint(q((-17, 29), (17, 29), (17, 32), (-17, 32)), 'dce6f4', .85); s.solid(q((-5, 38), (5, 38), (5, 46), (-5, 46)), SKIN if body is NAVY else body, 2, rim=0)
+        s.solid(s.ell(px, my - 54 * kk, 11 * kk, 12 * kk) | q((-10, 50), (-8, 41), (-3, 46), (0, 40), (4, 46), (8, 41), (10, 50)), hair, 4, tex=1.8, texs=(3, 6), seed=37, base=.58)
+    [(s.solid(s.ell(x, 172, 8, 3.4, 6), ramp('4a2e1c', '8a5a38', 'c89a64'), 2), s.paint(s.ell(x + 2, 171, 4, 1.6, 6), '1c120e')) for x in (424, 440)]; s.solid(s.line([(196, 178), (168, 172)], 4), ramp('12141e', '262a3a', '4a5068'), 1); s.paint(s.line([(168, 172), (156, 169.4)], 4), 'b8865a')
+    [s.paint(s.line([(x - 6, y - 2), (x, y), (x + 6, y - 2)], 1), '1c343c', .9) for x, y in ((446, 34), (462, 42), (476, 32), (90, 26), (430, 48))]; s.motes(36, (0, 100, KW, 176), ('fff0c0', 'ffffff') if sun else ('b8f0e8', 'ffffff'), 13, (1, 1), .5); return s
+
+
+@key
+def cai_nile():
+    """해 뜨기 전의 나일: 남색 하늘 아래 물에 발을 담그고 앉은 세 사람의 뒷모습"""
+    return _nile(False)
+
+
+@key
+def cai_nile_dawn():
+    """해 뜨는 나일: 탑 옆으로 오르는 해, 물에 발을 담그고 앉은 세 사람의 뒷모습"""
+    return _nile(True)
+
+
 def main():
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for n in sys.argv[2:] or list(K): K[n]().finish(os.path.join(out, n + '.png')); print('ok', n)

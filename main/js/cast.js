@@ -90,6 +90,8 @@ export const NPC_LIKE_RE = {
   sumei: /차|꽃|안경/i,
   aslan: /파이|라면|김밥|저금통|떡볶이/i,
   mesha: /사탕|꿀|대추|빵|목도리/i,
+  tariq: /빵|대추|붕대|장갑|차|커피/i,
+  karim: /빵|차|소금|등|커피/i,
   olivia: /파이|커피|나침반|밧줄/i,
   liamc: /파이|맥주|조개|고기/i,
   noah: /커피|핫도그|블루스|하모니카/i,

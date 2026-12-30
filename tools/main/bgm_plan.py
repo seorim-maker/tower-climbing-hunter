@@ -9,7 +9,7 @@ bgm_24_snow_stairs bgm_31_world_front bgm_32_veil_ruins bgm_33_last_battle bgm_3
 bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_pursuit bgm_37_seoul_crisis bgm_38_quiet_table bgm_39_named_foe
 bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
 bgm_51_blank_page bgm_52_handshake bgm_53_storybook_city bgm_54_curtain_call bgm_55_quiet_evidence bgm_56_fog_sea
-bgm_57_neon_river bgm_58_harbour_sun bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
+bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
 bgm_68_main_ending
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
@@ -102,14 +102,31 @@ PLAN = {
         48 c11_12 c11_12L
         38 t113
         86 c11_15 c11_16 c11_17 c11_18""",
+    "c12": """
+        88 c12_01 c12_08
+        87 c12_02 t12_1
+        83 h12_1 h12_2
+        58 c12_03 c12_end
+        59 c12_04 c12_06
+        52 c12_05
+        89 t12_2 c12_13
+        73 c12_07
+        81 c12_07L c12_09
+        46 c12_star h12_3
+        87 hcai
+        63 c12_10
+        38 c12_11
+        85 c12_12L
+        61 c12_14
+        50 t12_3""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
-SUMMER = {"h9b", "h10"}
+SUMMER = {"h9b", "h10", "hcai"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
@@ -119,6 +136,8 @@ SPOTS = {
     "sh_room7": "38", "sh_room17": "38", "sh_park": "90/57", "sh_night": "90/57", "sh_buro": "55", "sh_file": "55", "sh_clinic": "55",
     "syd_room_e": "38", "syd_room_w": "38", "syd_garden": "90/58", "syd_fish": "90/58",
     "ny_room_t": "38", "ny_room_h": "38", "ny_gym": "55", "ny_library": "55", "ny_bagel": "90/46", "ny_park": "90/46", "ny_gukbap": "90/46",
+    "cai_room_t": "38", "cai_room_h": "38", "cai_front": "55/88", "cai_camp": "90/38", "cai_ward": "55", "cai_bazaar": "90/46", "cai_bakery": "90/46",
+    "cai_pier": "58/46", "cai_plaza": "58/46", "cai_cafe": "38", "cai_found": "63",
     "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
 }
 
