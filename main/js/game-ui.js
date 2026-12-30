@@ -1749,8 +1749,12 @@ function battleView(s, me, ch, act) {
   const wet = (z) => Boolean(sink) && !(sink.dry || []).includes(z);
   const rew = Boolean(b.law && !b.lawCut && b.law.fx?.rewind); // 거꾸로 흐르는 모래: 맞는 칸이 낫는 칸
   const aimed = (z) => b.intent?.type === 'area' && (intentZone === z || intentZone == null);
-  const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
-    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
+  // 본 게임: 뒤 칸부터 떨어져 나가는 기차
+  const train = b.train || null;
+  const zmax = train ? train.tail : ZONES.length - 1;
+  const carNote = (z) => el('small', { class: `zone-note car${z === zmax && z > train.min ? ' tail' : ''}` }, train.cars[z] || '', z > zmax ? el('br', {}) : null, z > zmax ? '떨어져 나감' : z === zmax && z > train.min ? el('b', {}, train.left <= 1 ? '이번 라운드 끝에 떨어짐' : `${train.left}라운드 뒤 떨어짐`) : null);
+  const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
+    el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
 
   // ----- 아래: 선언 / 개입 / 결과 -----
@@ -1764,7 +1768,7 @@ function battleView(s, me, ch, act) {
     const tn = (id) => { const t = b.units.find((x) => x.id === id); return t ? (t.id === u.id ? '자신' : nm(t)) : ''; };
     const m = d.main || {};
     const mm = { attack: `공격 → ${tn(m.target)}`, skill: `「${kitSkill(up.char, m.id)?.name || up.char.skillName}」 → ${tn(m.target) || '자신'}`, ult: `★ 「${up.char.ult?.name}」${up.char.ult?.kind === 'boon' ? (m.mode === 'debuff' ? ' 약화' : ' 강화') : ''} → ${tn(m.target)}`, card: `✦ ${(b.cardDefs || []).find((c) => c.id === m.id)?.label || ''}`, focus: '방어 집중', wait: '대기', impulse: '충동' }[m.kind] || '대기';
-    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `허공 보행 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서', signal: `📶 신호 ${(b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}` }[d.sub?.kind];
+    const sub = { item: ch.items[d.sub?.item]?.name || '물건', lure: '시선 끌기', cover: '엄호', hold: b.train?.hold?.label || '고리를 붙든다', tune: d.sub?.dir < 0 ? '동료 과부하 ↓' : '동료 과부하 ↑', leap: `허공 보행 ${d.sub?.dir < 0 ? '←' : '→'}2칸`, cook: `즉석 조리 ${ch.recipes?.[d.sub?.recipe]?.name || ''}`, clue: '✦ 단서', signal: `📶 신호 ${(b.signals || []).find((x) => x.id === d.sub?.id)?.label || ''}` }[d.sub?.kind];
     const mv = d.move ? `이동 ${d.move < 0 ? '←' : '→'} · ` : '';
     return `${mv}${mm}${sub ? ` · 보조: ${sub}` : ''}${d.over ? ' · 과부하 +1' : ''}${d.secret ? ' · 은밀' : ''}`;
   };
@@ -1846,7 +1850,7 @@ function battleView(s, me, ch, act) {
     const moveRow = el('div', { class: 'battle-actions move' },
       mvb(0, '제자리'),
       mvb(-1, `← ${meU.zone > 0 ? `${ZONES[meU.zone - 1]}번 칸으로` : '앞으로'} (1칸)`, meU.zone === 0),
-      mvb(1, `${meU.zone < ZONES.length - 1 ? `${ZONES[meU.zone + 1]}번 칸으로` : '뒤로'} → (1칸)`, meU.zone >= ZONES.length - 1));
+      mvb(1, `${meU.zone < ZONES.length - 1 ? `${ZONES[meU.zone + 1]}번 칸으로` : '뒤로'} → (1칸)`, meU.zone >= zmax));
     // 보조
     const sb = (kind, label, extra = {}, opts = {}) => el('button', { type: 'button', disabled: opts.disabled, title: opts.title || '', class: D.sub.kind === kind && (extra.dir == null || D.sub.dir === extra.dir) && (extra.item == null || D.sub.item === extra.item) && (extra.recipe == null || D.sub.recipe === extra.recipe) && (extra.target == null || D.sub.target === extra.target) && (extra.id == null || D.sub.id === extra.id) ? 'on' : '', on: { click: () => { D.sub = { kind, ...extra }; redraw(); } } }, label);
     const pots = pouchPotions(up, ch);
@@ -1855,7 +1859,8 @@ function battleView(s, me, ch, act) {
     const cookable = up.char.free?.key === 'cook' && !b.cooked?.[me] ? Object.entries(ch.recipes || {}).filter(([, rc]) => rc.dish && Object.entries(rc.needs || {}).every(([id, n]) => (up.pouch?.[id] || 0) + (up.items?.[id] || 0) >= n)) : [];
     const subRow = el('div', { class: 'battle-actions sub' },
       sb('none', '보조 없음'),
-      leap ? [sb('leap', `「${leap.name}」 ← 2칸 (MP ${leap.mp})`, { dir: -1 }, { disabled: meU.zone === 0 || meU.mp < leap.mp, title: leap.desc }), sb('leap', `「${leap.name}」 2칸 → (MP ${leap.mp})`, { dir: 1 }, { disabled: meU.zone >= ZONES.length - 1 || meU.mp < leap.mp, title: leap.desc })] : null,
+      leap ? [sb('leap', `「${leap.name}」 ← 2칸 (MP ${leap.mp})`, { dir: -1 }, { disabled: meU.zone === 0 || meU.mp < leap.mp, title: leap.desc }), sb('leap', `「${leap.name}」 2칸 → (MP ${leap.mp})`, { dir: 1 }, { disabled: meU.zone >= zmax || meU.mp < leap.mp, title: leap.desc })] : null,
+      train?.hold && zmax > train.min ? sb('hold', `${train.hold.label} (${ZONES[zmax]}번 칸에서만)`, {}, { disabled: (meU.zone !== zmax && Math.max(0, meU.zone + (D.move || 0)) !== zmax) || train.held >= train.hold.max, title: train.held >= train.hold.max ? '이 칸의 고리는 더 버티지 못한다' : train.hold.desc || '맨 뒤 칸이 떨어지는 때를 한 라운드 늦춘다' }) : null,
       pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} (자신)`, { item: id, target: me })),
       b.mend ? pots.filter(([, , it]) => it.use?.hp).map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} → ${nm(b.units.find((u) => u.kind === 'boss'))} (거리 무관)`, { item: id, target: 'boss' }, { title: '적을 살려서 무너뜨린다. 묶여 있으면 두 배' })) : null,
       dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 ×${n} (자신)`, { item: id, target: me }, { title: dishText(ch.items[id].dish) })),
