@@ -1586,6 +1586,7 @@ function battleView(s, me, ch, act) {
   for (const a of b.allies || []) {
     const now = a.acts.find((x) => x.id === a.plan);
     const can = b.step === 'declare' && meU && !meU.dead && !b.over;
+    if (a.lost) { head.push(el('div', { class: 'ally-box lost' }, el('span', { class: 'ally-face', 'aria-hidden': 'true' }, '?'), el('div', { class: 'ally-body' }, el('p', {}, el('b', {}, '□□□'), el('span', { class: 'hint' }, ` ${a.lost}`))))); continue; }
     head.push(el('div', { class: 'ally-box' }, face(a.name, 'ally-face'),
       el('div', { class: 'ally-body' },
         el('p', {}, el('b', {}, a.name), a.note ? el('span', { class: 'hint' }, ` ${a.note}`) : null, el('span', { class: 'ally-now' }, ` 이번 라운드: ${now ? now.label : '숨을 고른다'}`), el('span', { class: 'hint' }, a.by ? ` (${s.players[a.by]?.char?.name || ''}의 부탁)` : ' (스스로 판단)')),

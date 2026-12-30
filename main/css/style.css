@@ -1160,6 +1160,8 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .ally-face { flex: 0 0 44px; width: 44px; height: 44px; image-rendering: pixelated; border-radius: 6px; }
 .ally-body { flex: 1; min-width: 0; }
 .ally-now { font-weight: 700; color: #274a7c; }
+.ally-box.lost { border-color: #d5d8de; border-left-color: #a9b0bb; background: #f6f6f7; color: #7c838f; }
+.ally-box.lost .ally-face { display: grid; place-items: center; background: #e7e9ed; color: #a9b0bb; font-weight: 700; font-size: 22px; }
 .ally-acts button { text-align: left; }
 .ally-acts button.on { outline: 2px solid #274a7c; font-weight: 700; }
 .ally-acts button small { display: block; font-weight: 400; opacity: .8; }

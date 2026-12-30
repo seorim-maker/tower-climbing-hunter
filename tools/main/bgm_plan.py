@@ -140,11 +140,30 @@ PLAN = {
         27 c13_17 t13_5 h13_5
         38 c13_18
         86 t13_6 h13_6""",
+    "c14": """
+        87 c14_01
+        58 c14_02 c14_19
+        59 c14_03 c14_09 c14_10
+        90 hline
+        63 c14_04
+        88 c14_05
+        56 c14_06 c14_07
+        61 t14_1 h14_1 c14_20
+        79 c14_08
+        81 c14_08L c14_16 c14_18L
+        38 c14_11 c14_end
+        89 c14_12 c14_13 c14_13b
+        82 c14_14
+        86 t14_2
+        83 h14_2
+        52 c14_15
+        85 c14_17
+        84 c14_18""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
 SUMMER = {"h9b", "h10", "hcai"}
@@ -159,6 +178,7 @@ SPOTS = {
     "ny_room_t": "38", "ny_room_h": "38", "ny_gym": "55", "ny_library": "55", "ny_bagel": "90/46", "ny_park": "90/46", "ny_gukbap": "90/46",
     "cai_room_t": "38", "cai_room_h": "38", "cai_front": "55/88", "cai_camp": "90/38", "cai_ward": "55", "cai_bazaar": "90/46", "cai_bakery": "90/46",
     "cai_pier": "58/46", "cai_plaza": "58/46", "cai_cafe": "38", "cai_found": "63",
+    "eq_room_t": "38", "eq_room_h": "38", "eq_stakes": "59/85", "eq_office": "88", "eq_clinic": "63", "eq_radio": "88", "eq_river": "58/57", "eq_mess": "90/38",
     "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
 }
 
