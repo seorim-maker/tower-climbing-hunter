@@ -209,11 +209,31 @@ PLAN = {
         51 c17_10 h17_2
         63 c17_13 c17_14
         50 c17_15""",
+    "c18": """
+        50 c18_01/taeha t18_1 c18_08 c18_13
+        49 c18_01/hanryeong
+        56 h18_1 c18_15
+        88 c18_02/taeha h18
+        57 c18_02/hanryeong
+        36 c18_03
+        80 c18_04
+        81 c18_04L c18_05
+        61 c18_06 c18_07 t18_2
+        55 c18_09a c18_11L
+        82 c18_09b/taeha
+        27 c18_09b/hanryeong
+        85 c18_09c/taeha c18_16
+        58 c18_09c/hanryeong
+        51 c18_10
+        75 c18_11
+        83 c18_12
+        38 h18_2
+        46 c18_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
 SUMMER = {"h9b", "h10", "hcai", "hcai2"}
@@ -229,6 +249,8 @@ SPOTS = {
     "cai_room_t": "38", "cai_room_h": "38", "cai_front": "55/88", "cai_camp": "90/38", "cai_ward": "55", "cai_bazaar": "90/46", "cai_bakery": "90/46",
     "cai_pier": "58/46", "cai_plaza": "58/46", "cai_cafe": "38", "cai_found": "63",
     "eq_room_t": "38", "eq_room_h": "38", "eq_stakes": "59/85", "eq_office": "88", "eq_clinic": "63", "eq_radio": "88", "eq_river": "58/57", "eq_mess": "90/38",
+    "sn_home": "38", "sn_attic": "38/46", "sn_forge": "27", "sn_gukbap": "38", "sn_laundry": "57", "sn_vend": "57", "sn_books": "55", "sn_market": "90/46", "sn_ddm": "57",
+    "sn_store": "46", "sn_deck": "58/46", "sn_48": "46", "sn_hq": "55/88", "sn_cell": "63", "sn_ward": "55",
     "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
 }
 

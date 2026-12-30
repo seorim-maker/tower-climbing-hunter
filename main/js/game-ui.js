@@ -2,6 +2,7 @@
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
 import { newFronts, frontClock, frontOpen, frontActs, frontHelpers } from './fronts.js';
+import { newChase, readRadio, chaseLines } from './chase.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX } from './battle.js';
 import { koFix, fmtG } from './ko.js';
@@ -601,6 +602,72 @@ function frontsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 술래잡기: 한 사람은 무전으로 그물을 치고, 한 사람은 그 무전을 엿듣고 길을 고른다
+function chasePanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const C = node.chase;
+  const c = j?.c || newChase(node, ctxUnion(s), meets);
+  const mine = s.players[me];
+  const partner = s.players[other(me)];
+  const hunter = mine.charId === C.hunter;
+  const alone = partner.dead;
+  const turn = C.turns[Math.min(c.t, c.max) - 1];
+  const send = (op, x = {}) => act({ type: 'chase', op, ...x });
+  const laneOf = (id) => C.lanes.find((l) => l.id === id);
+  const key = `chase:${s.players[me].at}:${c.t}`;
+  const st = ui.chase?.key === key ? ui.chase : (ui.chase = { key, lane: null, style: 'swift', excuse: false });
+  const gauge = (g, n, cls) => el('div', { class: `ch-gauge ${cls}`, 'data-tip': g.tip }, el('span', { class: 'fr-k' }, g.label), el('span', { class: `fr-pips ${cls}` }, Array.from({ length: g.max }, (_, i) => el('i', { class: i < n ? 'on' : '' }))));
+  const kindName = { hit: '번개와 마주쳤다', fold: '접힌 길에 들었다', open: '빠져나갔다' };
+  const log = c.log.slice(c.over ? -2 : -1).map((e) => el('div', { class: `ch-res ${e.kind}` },
+    el('div', { class: 'fr-lh' }, el('b', {}, `${C.turns[e.t - 1].clock} ${C.turns[e.t - 1].place}`), ` 무전 “${e.radio}”`),
+    el('div', { class: 'ch-sum' }, el('span', { class: `ch-kind ${e.kind}` }, kindName[e.kind]),
+      ` 번개는 ${laneOf(e.sent).label}, ${s.players[ROLES.find((r) => s.players[r].charId === C.runner)]?.char.name || ''}은(는) ${laneOf(e.lane).label}`,
+      el('span', { class: 'fr-gain' }, [e.d ? `${C.doubt.label} ${e.d > 0 ? '+' : ''}${e.d}` : null, e.n ? `${C.net.label} ${e.n > 0 ? '+' : ''}${e.n}` : null].filter(Boolean).join(' · '))),
+    ...(hunter ? e.notes : []).map((t) => el('p', { class: 'ch-warn' }, t)),
+    ...chaseLines(C, e, mine.charId).map((t) => el('p', {}, fillText(t, s, me)))));
+  const head = [
+    el('p', { class: 'mode-note' }, C.how[mine.charId]),
+    log.length ? el('div', { class: 'fr-log ch-log' }, log) : null,
+    el('div', { class: 'ch-top' }, el('b', {}, c.over ? '술래잡기가 끝났다' : `${turn.clock} · ${turn.place}`), gauge(C.doubt, c.doubt, 'doubt'), gauge(C.net, c.net, 'net'),
+      c.over ? null : el('span', { class: 'fr-turns' }, Array.from({ length: c.max }, (_, i) => el('i', { class: i < c.t - 1 ? 'past' : i === c.t - 1 ? 'now' : '' })))),
+  ];
+  if (c.over) return [...head, goBtn(C.doneLabel || '계속')].filter(Boolean);
+  const story = (turn.text[mine.charId] || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me)));
+  const lanes = (pick, tagsOf) => el('div', { class: 'ch-lanes' }, C.lanes.map((l) => el('button', { type: 'button', class: `ch-lane${st.lane === l.id ? ' on' : ''}`, disabled: !pick, on: { click: () => { st.lane = l.id; redrawChase(); } } },
+    el('b', {}, l.label), el('span', { class: 'fr-sub' }, l.sub), el('span', { class: 'fr-tags' }, tagsOf(l)))));
+  const redrawChase = () => ui.rerender?.();
+  const tag = (t, cls = '') => el('span', { class: `fr-tag ${cls}` }, t);
+
+  if (c.stage === 'order' && (hunter || alone)) {
+    const lane = c.lost ? turn.sight : st.lane;
+    const ta = el('input', { id: 'chase-input', type: 'text', class: 'ch-radio', maxlength: '40', placeholder: '무전에 실을 한 줄 (40자까지, 녹음됩니다)' });
+    ta.value = ui.drafts[key] || '';
+    const warn = el('p', { class: 'ch-warn' }, '');
+    const look = () => { const r = readRadio(C, lane, ta.value); warn.textContent = !lane || r.kind === 'ok' ? '' : r.kind === 'banned' ? `‘${r.word}’ — 이 말이 나오면 지휘부가 크게 의심합니다.` : `‘${r.word}’ — 길 이름이 그대로 들립니다. 듣는 사람이 다 압니다.`; };
+    ta.addEventListener('input', () => { ui.drafts[key] = ta.value; look(); });
+    look();
+    const codes = (lane && turn.codes[lane]) || [];
+    const go = () => { const t = ta.value.trim(); if (!lane || !t) return; ui.drafts[key] = ''; send('order', { lane, text: t, excuse: st.excuse }); };
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
+    return [...head, ...story,
+      el('p', { class: 'ch-ask' }, c.lost ? C.say.lost : '번개를 어디로 보낼까요?'),
+      lanes(!c.lost, (l) => [l.id === turn.sight ? tag('신고가 들어온 길', 'fell') : null, lane === l.id ? tag('번개가 간다', 'theirs') : null]),
+      lane && !c.lost && lane !== turn.sight ? el('label', { class: 'ch-excuse' }, el('input', { type: 'checkbox', checked: st.excuse && c.excuses > 0, disabled: !c.excuses, on: { change: (e) => { st.excuse = e.target.checked; } } }), ` 신고와 다른 곳으로 보내는 핑계를 댄다 (남은 핑계 ${c.excuses})`) : null,
+      lane ? el('div', { class: 'ch-say' }, ta, codes.length ? el('div', { class: 'ch-codes' }, el('span', { class: 'fr-sub' }, '이렇게 말할 수도 있다:'), codes.map((t) => el('button', { type: 'button', on: { click: () => { ta.value = t; ui.drafts[key] = t; look(); } } }, t))) : null, warn) : null,
+      el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !lane, on: { click: go } }, lane ? '무전을 넣는다' : '먼저 길을 하나 고르세요'))].filter(Boolean);
+  }
+  if (c.stage === 'run' && (!hunter || alone)) {
+    const styles = C.styles.map((x) => el('button', { type: 'button', class: `ch-style${st.style === x.id ? ' on' : ''}`, on: { click: () => { st.style = x.id; redrawChase(); } } }, el('b', {}, x.good ? turn.good.label : x.label), el('span', { class: 'fr-ad' }, x.desc)));
+    return [...head, ...story,
+      el('div', { class: 'ch-heard' }, el('span', { class: 'fr-sub' }, '엿들은 무전'), el('p', {}, `“${c.order.text}”`)),
+      lanes(true, (l) => [l.id === turn.fold ? tag('길이 접혀 있다', 'fell') : null]),
+      el('div', { class: 'ch-styles' }, styles),
+      el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !st.lane, on: { click: () => send('run', { lane: st.lane, style: st.style }) } }, st.lane ? `${laneOf(st.lane).label}로 간다` : '갈 길을 고르세요'))].filter(Boolean);
+  }
+  return [...head, ...story,
+    c.stage === 'run' && c.order ? el('div', { class: 'ch-heard' }, el('span', { class: 'fr-sub' }, '방금 넣은 무전'), el('p', {}, `“${c.order.text}”`), ...c.order.notes.map((t) => el('p', { class: 'ch-warn' }, t))) : null,
+    waitNote(hunter ? '번개가 달려가는 중이다. 저쪽이 어느 길로 갈지 기다린다.' : '무전기가 지직거린다. 저쪽의 목소리를 기다린다.')].filter(Boolean);
+}
+
 // 맞대어 보기: 위에 질문, 가운데 탁자(두 사람 모두에게 보임), 아래에 내 손에 쥔 단서(나에게만 보임)
 function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const b = j?.board || newBoard();
@@ -728,7 +795,7 @@ export function renderGame(root, s, me, ch, act) {
   const ctx = ctxFor(s, me);
   const card = $('story');
   const focusId = document.activeElement?.id;
-  const focused = focusId === 'say-input' || focusId === 'code-input';
+  const focused = focusId === 'say-input' || focusId === 'code-input' || focusId === 'chase-input';
   const key = `${p.at}:${p.stage}`;
   plate(node, ch, s, me);
   renderHere(s, me, ch);
@@ -857,6 +924,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'fronts') {
       bottom.append(...frontsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'chase') {
+      bottom.append(...chasePanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -920,7 +989,7 @@ export function renderGame(root, s, me, ch, act) {
 }
 
 function refocus() {
-  const ta = $('say-input') || $('code-input');
+  const ta = $('say-input') || $('code-input') || $('chase-input');
   if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 
