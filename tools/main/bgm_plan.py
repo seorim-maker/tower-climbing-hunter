@@ -159,11 +159,26 @@ PLAN = {
         52 c14_15
         85 c14_17
         84 c14_18""",
+    "c15": """
+        58 c15_01 c15_18
+        59 c15_02 c15_06
+        82 c15_03 c15_05
+        63 h15_1
+        85 c15_04
+        61 t15_1
+        56 c15_07 c15_end
+        75 c15_08
+        81 c15_08L c15_15
+        51 c15_09
+        89 c15_10 c15_11 c15_11b c15_17
+        79 c15_12
+        88 c15_16 t15_2
+        83 h15_2""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
 SUMMER = {"h9b", "h10", "hcai"}

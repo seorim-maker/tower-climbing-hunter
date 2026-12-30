@@ -935,6 +935,7 @@ export class GameHost {
     if (r.hpTo != null) p.hp = Math.max(0, Math.min(p.maxHp, r.hpTo));
     if (r.maxHp) { const d = Math.round(r.maxHp * K.hp); p.maxHp += d; p.hp += d; }
     if (r.hpFull) p.hp = p.maxHp;
+    if (r.hpPct) p.hp = Math.max(p.hp, Math.round(p.maxHp * r.hpPct)); // 적어도 이만큼은 돌아온다 (싸움에서 진 뒤의 장면 등)
     if (r.mpPct) p.mp = Math.max(0, Math.min(p.maxMp, Math.max(p.mp, Math.round(p.maxMp * r.mpPct))));
     // 과부하 0~5단계 · 침식 0~100% (전투 밖에서도 남는다)
     if (r.over) this.addOver(role, r.over);

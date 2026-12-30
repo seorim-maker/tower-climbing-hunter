@@ -2,7 +2,7 @@
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
-import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText } from './battle.js';
+import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc, hasFace } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
@@ -1692,7 +1692,7 @@ function battleView(s, me, ch, act) {
       let range = meU.range;
       let pool = b.units.filter((u) => !u.dead && visible(u));
       if (m.kind === 'attack') pool = pool.filter((u) => u.side !== meU.side);
-      if (m.kind === 'skill' && ksel) { range = ksel.range ?? 1; pool = pool.filter((u) => (ksel.target === 'ally' ? u.side === meU.side && u.kind === 'player' : ksel.target === 'enemy' ? u.side !== meU.side : true)); }
+      if (m.kind === 'skill' && ksel) { range = ksel.range ?? 1; pool = pool.filter((u) => (ksel.target === 'ally' ? (u.side === meU.side && u.kind === 'player') || (b.mend && MEND_FX.has(ksel.fx) && u.kind === 'boss') : ksel.target === 'enemy' ? u.side !== meU.side : true)); }
       else if (m.kind === 'skill') { range = rangeZ(sk.range); pool = pool.filter((u) => (sk.target === 'ally' ? u.side === meU.side && u.kind === 'player' : sk.target === 'enemy' || sk.target === 'cell' ? u.side !== meU.side : true)); }
       if (m.kind === 'ult') { range = ult.kind === 'blast' ? rangeZ(ult.range ?? 5) : 2; pool = pool.filter((u) => (ult.kind === 'blast' || m.mode === 'debuff' ? u.side !== meU.side : u.side === meU.side && u.kind === 'player')); }
       const myZ = bt.unitZone(meU, D).zone;
@@ -1718,6 +1718,7 @@ function battleView(s, me, ch, act) {
       sb('none', '보조 없음'),
       leap ? [sb('leap', `「${leap.name}」 ← 2칸 (MP ${leap.mp})`, { dir: -1 }, { disabled: meU.zone === 0 || meU.mp < leap.mp, title: leap.desc }), sb('leap', `「${leap.name}」 2칸 → (MP ${leap.mp})`, { dir: 1 }, { disabled: meU.zone >= ZONES.length - 1 || meU.mp < leap.mp, title: leap.desc })] : null,
       pots.map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} (자신)`, { item: id, target: me })),
+      b.mend ? pots.filter(([, , it]) => it.use?.hp).map(([id, n, it]) => sb('item', `${potShort(it)} ×${n} → ${nm(b.units.find((u) => u.kind === 'boss'))} (거리 무관)`, { item: id, target: 'boss' }, { title: '적을 살려서 무너뜨린다. 묶여 있으면 두 배' })) : null,
       dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 ×${n} (자신)`, { item: id, target: me }, { title: dishText(ch.items[id].dish) })),
       partnerU && !partnerU.dead ? dishes.map(([id, n]) => sb('item', `전식 「${ch.items[id].name}」 → ${partnerU.name} (같은 칸)`, { item: `${id}`, target: partnerU.id }, { disabled: partnerU.zone !== meU.zone, title: dishText(ch.items[id].dish) })) : null,
       cards.filter((c) => c.clue && !b.used?.[c.id]).map((c) => sb('clue', `✦ ${c.label} (보조 · 사거리 ${rangeWord(c.range)})`, { id: c.id }, { title: c.desc })),
