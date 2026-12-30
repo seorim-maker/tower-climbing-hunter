@@ -13,6 +13,7 @@ import { GRADES, derive, statVal, statName, checkBonus, dcName, COND, hpScale } 
 import { Battle } from './battle.js';
 import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
 import { giftReaction } from './gifts.js';
+import { installFronts } from './fronts.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -657,6 +658,7 @@ export class GameHost {
       case 'jgo': return this.onJointGo(role);
       case 'claim': return this.onClaim(role, a.slot);
       case 'board': return this.onBoard(role, a.op, a.id);
+      case 'fronts': return this.onFronts(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
@@ -2186,6 +2188,7 @@ export class GameHost {
     }
     if (node.type === 'talk') return;
     if (node.type === 'naming' && !j.named) return;
+    if (node.type === 'fronts' && !j.f?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
     if (node.type === 'say' && !j.saidBy[role]) {
@@ -2794,3 +2797,5 @@ export function addTestNodes(ch, bossKey) {
 
 // 일상·장비·대장간·백화점·경매·행운 줍기 (js/daily.js)
 installDaily(GameHost, { other, fillText, clockLabel, haveItem, meets, ROLES });
+// 분산 지휘 (js/fronts.js)
+installFronts(GameHost, { other, fillText, meets, ctxUnion });

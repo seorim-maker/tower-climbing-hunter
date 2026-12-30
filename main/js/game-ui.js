@@ -1,6 +1,7 @@
 // 게임 화면 그리기. 상태는 방장이 보낸 것을 그대로 받아 그린다.
 import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, checkBonus } from './rules.js';
 import { skillOf } from './skills.js';
+import { newFronts, frontClock, frontOpen, frontActs, frontHelpers } from './fronts.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX } from './battle.js';
 import { koFix, fmtG } from './ko.js';
@@ -98,6 +99,10 @@ const WEATHER = {
   clear: { name: '맑음', icon: { day: '☀', eve: '◐', night: '☾' } },
   cloud: { name: '흐림', icon: { day: '☁', eve: '☁', night: '☁' } },
   rain: { name: '비', icon: { day: '☂', eve: '☂', night: '☂' } },
+  cloudy: { name: '흐림', icon: { day: '☁', eve: '☁', night: '☁' } },
+  overcast: { name: '흐림', icon: { day: '☁', eve: '☁', night: '☁' } },
+  fog: { name: '안개', icon: { day: '≋', eve: '≋', night: '≋' } },
+  wind: { name: '바람', icon: { day: '〰', eve: '〰', night: '〰' } },
   snow: { name: '눈', icon: { day: '❄', eve: '❄', night: '❄' } },
   tower: { name: '탑 안', icon: { day: '◈', eve: '◈', night: '◈' } },
 };
@@ -533,6 +538,69 @@ function assignPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   return out;
 }
 
+// 분산 지휘: 세 곳의 형편을 한눈에 보고, 이번 턴에 맡을 곳과 할 일을 고른다. 두 사람이 다 정하면 함께 굴린다
+function frontsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const F = node.fronts;
+  const cu = ctxUnion(s);
+  const f = j?.f || newFronts(node, cu, meets);
+  const mine = s.players[me];
+  const partner = s.players[other(me)];
+  const send = (op, x = {}) => act({ type: 'fronts', op, ...x });
+  const name = (r) => s.players[r].char.name;
+  const myPick = f.picks[me];
+  const theirs = partner.dead ? null : f.picks[other(me)];
+  const pips = (n, max, cls) => el('span', { class: `fr-pips ${cls}` }, Array.from({ length: max }, (_, i) => el('i', { class: i < n ? 'on' : '' })));
+  const shown = f.log.filter((e) => e.turn >= Math.max(1, f.turn - 1) - (f.over ? 1 : 0));
+  const sign = (e) => [e.work ? `진행 +${e.work}` : null, e.hold ? `버팀 ${e.hold > 0 ? '+' : ''}${e.hold}` : null].filter(Boolean).join(' · ');
+  const logBox = shown.length ? el('div', { class: 'fr-log' }, shown.map((e) => {
+    const pl = F.places.find((x) => x.id === e.place);
+    return el('div', { class: `fr-line k-${e.k}${e.by === me ? ' mine' : ''}` },
+      el('div', { class: 'fr-lh' }, el('b', {}, `${frontClock(node, e.turn)}${pl ? ` ${pl.label}` : ''}`), ` ${e.who && e.k !== 'event' ? `${e.who}: ` : ''}${e.label}`,
+        e.roll ? el('span', { class: `fr-roll ${e.roll.out}` }, `${e.roll.stat} ${e.roll.total} / ${e.roll.dc} ${{ crit: '대성공', success: '성공', fail: '실패' }[e.roll.out]}`) : null,
+        sign(e) ? el('span', { class: 'fr-gain' }, sign(e)) : null),
+      e.text.map((t) => el('p', {}, fillText(t, s, me))));
+  })) : null;
+
+  const cards = el('div', { class: 'fronts' }, F.places.map((pl) => {
+    const st = f.p[pl.id];
+    const open = frontOpen(st);
+    const who = ROLES.filter((r) => f.at[r] === pl.id && !s.players[r].dead).map(name);
+    const fell = (f.fell || []).find((x) => x.id === pl.id);
+    const acts = open && !f.over ? frontActs(pl, mine.charId, ctx, meets) : [];
+    return el('section', { class: `fr-card${st.done ? ' done' : ''}${st.lost ? ' lost' : ''}${myPick?.p === pl.id ? ' mine' : ''}${theirs?.p === pl.id ? ' theirs' : ''}` },
+      el('h4', {}, pl.label, el('span', { class: 'fr-sub' }, pl.sub || '')),
+      el('div', { class: 'fr-bar', 'data-tip': pl.holdTip || '아무도 없는 턴마다 한 칸씩 준다. 다 없어지면 그곳은 무너진다.' }, el('span', { class: 'fr-k' }, pl.holdName), pips(st.hold, pl.hold, 'hold')),
+      el('div', { class: 'fr-bar', 'data-tip': pl.workTip || '다 채우면 그곳은 마무리된다. 더는 지키지 않아도 된다.' }, el('span', { class: 'fr-k' }, pl.workName), pips(st.work, pl.need, 'work')),
+      el('p', { class: 'fr-state' }, fillText(st.done ? (pl.doneState || '마무리되었다.') : st.lost ? (pl.lostState || '무너졌다.') : pl.states[Math.max(0, Math.min(pl.states.length - 1, st.hold))], s, me)),
+      el('div', { class: 'fr-tags' },
+        who.length ? el('span', { class: 'fr-tag' }, `지금 여기: ${who.join(', ')}`) : null,
+        fell && open ? el('span', { class: `fr-tag ${fell.kept ? 'kept' : 'fell'}` }, fell.kept ? '세워 둔 줄이 버텼다' : '비어 있는 동안 한 칸 밀렸다') : null,
+        f.kept[pl.id] && open && f.at[me] !== pl.id && f.at[other(me)] !== pl.id ? el('span', { class: 'fr-tag kept' }, '줄이 서 있다') : null,
+        theirs?.p === pl.id ? el('span', { class: 'fr-tag theirs' }, `${partner.char.name}: ${fillText(pl.acts.find((x) => x.id === theirs.a)?.label || '', s, me)}`) : null),
+      acts.length ? el('div', { class: 'fr-acts' }, acts.map((a) => el('button', { type: 'button', class: `fr-act${myPick?.p === pl.id && myPick.a === a.id ? ' on' : ''}`, disabled: f.busy, on: { click: () => send('pick', { place: pl.id, act: a.id }) } },
+        el('span', { class: 'fr-al' }, fillText(a.label, s, me)),
+        el('span', { class: 'fr-ad' }, [a.stat ? checkLabel(a) : null, a.work ? `진행 +${a.work}` : null, a.hold ? `버팀 +${a.hold}` : null, a.mp ? `MP ${a.mp}` : null, a.desc].filter(Boolean).join(' · '))))) : null);
+  }));
+
+  const helps = f.over ? [] : frontHelpers(node, f, cu, meets);
+  const helpBox = helps.length ? el('div', { class: 'fr-helps' }, helps.map((h) => el('div', { class: 'fr-help' },
+    el('span', { class: 'fr-hn' }, `${h.name} · ${h.desc}`),
+    F.places.filter((pl) => frontOpen(f.p[pl.id])).map((pl) => el('button', { type: 'button', disabled: f.busy, on: { click: () => send('help', { id: h.id, place: pl.id }) } }, pl.label))))) : null;
+
+  const left = Math.max(0, f.max - f.turn + 1);
+  return [
+    el('p', { class: 'mode-note' }, F.how || '한 턴에 한 사람이 한 곳을 맡습니다. 두 사람이 모두 정하면 함께 움직여요.'),
+    F.notes?.[mine.charId] ? el('p', { class: 'fr-note' }, F.notes[mine.charId]) : null,
+    logBox,
+    el('div', { class: 'fr-head' }, el('b', {}, f.over ? '끝났다' : `${frontClock(node, f.turn)}`), f.over ? null : el('span', { class: 'fr-turns' }, Array.from({ length: f.max }, (_, i) => el('i', { class: i < f.turn - 1 ? 'past' : i === f.turn - 1 ? 'now' : '' })), ` 남은 턴 ${left}`)),
+    cards, helpBox,
+    f.over ? goBtn(F.doneLabel || '다음으로')
+      : el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !myPick || f.busy || Boolean(f.ready?.[me]), on: { click: () => send('go') } },
+        f.busy ? '움직이는 중…' : !myPick ? '이번 턴에 맡을 일을 고르세요' : f.ready?.[me] ? `${partner.char.name}을(를) 기다리는 중` : '이대로 움직인다')),
+    !f.over && !partner.dead && f.ready?.[other(me)] && !f.ready?.[me] ? waitNote(`${partner.char.name}은(는) 정했다.`) : null,
+  ].filter(Boolean);
+}
+
 // 맞대어 보기: 위에 질문, 가운데 탁자(두 사람 모두에게 보임), 아래에 내 손에 쥔 단서(나에게만 보임)
 function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const b = j?.board || newBoard();
@@ -787,6 +855,8 @@ export function renderGame(root, s, me, ch, act) {
       else bottom.append(el('p', { class: 'status-line' }, `정해진 이름: 「${j.named}」`), goBtn());
     } else if (node.type === 'assign') {
       bottom.append(...assignPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'fronts') {
+      bottom.append(...frontsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {

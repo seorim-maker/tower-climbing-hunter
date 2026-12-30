@@ -193,11 +193,27 @@ PLAN = {
         90 c16_17
         55 c16_18
         34 c16_end""",
+    "c17": """
+        58 c17_01
+        38 c17_02
+        61 t17_1 t17_2 c17_11
+        83 h17_1
+        73 c17_03
+        47 c17_04
+        81 c17_04L c17_08L c17_12
+        36 c17_05
+        37 c17_06
+        85 c17_07
+        48 c17_08
+        89 c17_09
+        51 c17_10 h17_2
+        63 c17_13 c17_14
+        50 c17_15""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
 BOSSES = {"mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
-          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49"}
+          "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
 SUMMER = {"h9b", "h10", "hcai", "hcai2"}
