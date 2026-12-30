@@ -1185,6 +1185,8 @@ export class GameHost {
     const node = this.node(p.at);
     const t = String(text || '').trim().slice(0, SAY_MAX);
     if (p.dead) return;
+    // node.keep: 적은 글을 이름표처럼 남겨 둔다. 뒤의 글에서 {name:열쇠_캐릭터|기본}으로 꺼낸다
+    if (node.type === 'say' && node.keep && t) this.s.names = { ...(this.s.names || {}), [`${node.keep}_${p.char.id}`]: t.replace(/[\s{}<>|]+/g, ' ').trim().slice(0, node.keepMax || 60) };
     if (node.type === 'say' && p.stage === 'read' && !node.joint) {
       if (t) this.journal(role, { k: 'say', who: p.char.name, t, lid: this.lineId() });
       else this.journal(role, { k: 'choice', t: fillText(node.silent || '{me}은(는) 아무 말도 하지 않았다.', this.s, role) });

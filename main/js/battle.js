@@ -315,8 +315,34 @@ export class Battle {
       this.desc(by[fx]);
       if (this.def.lawCutVeil && this.unit('boss') && !this.unit('boss').dead) this.cutVeil(this.def.lawCutVeil, u);
       this.gauge('law:cut');
+      if (b.law.fx?.rewind) for (const x of this.livingPlayers()) this.rewindClose(x);
       return;
     }
+  }
+
+  // 본 게임: 거꾸로 흐르는 모래. law.fx.rewind = { pct(최대 체력 비율), text(상처가 먼저 날 때 글) }
+  // 라운드가 시작될 때 상처가 먼저 난다. 그 라운드에 적의 공격을 맞으면 피해 대신 상처가 닫히고, 피하면 남는다
+  rewindStart() {
+    const b = this.b;
+    for (const u of this.players()) u.rw = null;
+    const R = this.lawFx().rewind;
+    if (!R || b.broken > 0 || this.unit('boss')?.dead) return;
+    for (const t of [].concat(R.text || [])) this.desc(t);
+    for (const u of this.livingPlayers()) {
+      const d = Math.max(0, Math.min(u.hp - 1, Math.round(u.maxHp * (R.pct ?? 0.1))));
+      u.hp -= d;
+      u.rw = d;
+      if (d) { this.pop(u, `-${d}`, 'hurt'); this.line(`→ ${u.name}: 아직 맞지 않은 상처가 먼저 난다. HP ${u.hp}/${u.maxHp} (-${d})`); }
+    }
+  }
+  rewindClose(v, hit = false) {
+    const back = Math.min(v.maxHp - v.hp, v.rw || 0);
+    const had = v.rw > 0;
+    if (v.rw == null) return;
+    v.hp += back;
+    v.rw = 0;
+    if (had) { this.pop(v, `+${back}`, 'heal'); this.line(`→ ${v.name}: ${hit ? '맞은 자리에서 ' : ''}상처가 거꾸로 닫힌다. HP ${v.hp}/${v.maxHp} (+${back})`); if (hit) this.gauge('rewind:closed'); }
+    else if (hit) this.line(`→ ${v.name}: 이미 닫힌 상처다. 아무 일도 없다.`);
   }
 
   // ---------- 보정 ----------
@@ -1962,8 +1988,9 @@ export class Battle {
     if (v.status.evade) {
       delete v.status.evade;
       this.pop(v, '회피', 'miss');
-      return this.line(`→ ${v.name}: 예측대로 피했다.`);
+      return this.line(`→ ${v.name}: 예측대로 피했다.${this.lawFx().rewind && v.rw > 0 ? ' 피한 만큼 상처는 그대로 남는다.' : ''}`);
     }
+    if (this.lawFx().rewind && v.rw != null) return this.rewindClose(v, true);
     const die = await this.roll(20);
     const hitB = e.hit - (e.status.seal ? 4 : 0) - (e.status.root ? 4 : 0) - (e.status.weak ? 3 : 0) - (e.status.bane ? 6 : 0) - (e.status.heavy ? 1 : 0);
     const total = die + hitB;
@@ -2176,6 +2203,7 @@ export class Battle {
       this.mark(`${this.def.lawWord ? `다음 ${this.def.lawWord}` : '법칙이 바뀐다'}: 「${b.law.name}」 ${b.law.text || ''}`);
       if (b.law.narr) this.desc(b.law.narr);
     }
+    this.rewindStart();
     if (this.def.reveal && b.round === this.def.reveal.round) {
       let any = false;
       for (const o of b.units) if (o.kind === 'object' && !o.dead && !o.seen) { o.seen = true; any = true; }

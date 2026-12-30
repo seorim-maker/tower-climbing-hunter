@@ -1607,8 +1607,10 @@ function battleView(s, me, ch, act) {
   const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
   const sink = b.law && !b.lawCut ? b.law.fx?.sink : null;
   const wet = (z) => Boolean(sink) && !(sink.dry || []).includes(z);
+  const rew = Boolean(b.law && !b.lawCut && b.law.fx?.rewind); // 거꾸로 흐르는 모래: 맞는 칸이 낫는 칸
+  const aimed = (z) => b.intent?.type === 'area' && (intentZone === z || intentZone == null);
   const board = el('div', { class: 'zones' }, ZONES.map((zn, z) => el('div', { class: `zone${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
-    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : null),
+    el('div', { class: 'zone-name' }, zn, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
 
   // ----- 아래: 선언 / 개입 / 결과 -----
