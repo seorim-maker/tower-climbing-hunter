@@ -3,6 +3,7 @@
 //   how:{charId:글}, who:{hit:치는 캐릭터, guard:막는 캐릭터}, rounds, max:들키는 의심, hurt:맞았을 때 HP 비율,
 //   spots:[{id, t, guard}], signs:[{id, t, see}] (see: 막는 사람에게 보이는 글), late:{t, desc},
 //   watch:[글…] (라운드마다 보는 사람), text:{block, hit, late, streak, same, heard:[[글]…]}, perks:[{if, max, text}],
+//   sway:{block, late, hit, heard, heardMax} (있으면 의심이 아니라 ‘망설임’: 막거나 말을 걸 때마다 차는 값. 가득 차면 손이 멎는다),
 //   end:[{ sus:이만큼 이하, block:이만큼 이상 막음, flag, fx, text }], doneLabel }
 // 상태 j.sh = { i, spot, sign, guard, sus, max, block, wound, streak, heard, log:[{spot, sign, guard, res, text}], over, end }. 이 장면에서 채팅을 하면 보는 사람에게도 들린다
 export function newSham(node, ok = () => true) {
@@ -41,13 +42,15 @@ export function installSham(GameHost, { meets, ctxFor, fillText }) {
       const text = nth(S.text[res], m.log.filter((x) => x.res === res).length + 1).map((t) => t.replaceAll('{spot}', spot.t));
       if (res === 'block') {
         m.block += 1; m.streak += 1;
-        if (m.streak >= 3) { m.sus += 1; text.push(...nth(S.text.streak, m.streak - 2)); }
+        if (S.sway) { m.sus += S.sway.block ?? 1; if (m.streak >= 2) text.push(...nth(S.text.streak, m.streak - 1)); }
+        else if (m.streak >= 3) { m.sus += 1; text.push(...nth(S.text.streak, m.streak - 2)); }
       } else {
-        m.wound += 1; m.streak = 0; m.sus = Math.max(0, m.sus - 1);
+        m.wound += 1; m.streak = 0; m.sus = S.sway ? m.sus + ((res === 'late' ? S.sway.late : S.sway.hit) ?? 0) : Math.max(0, m.sus - 1);
         const g = live.find((r) => this.s.players[r].charId === S.who.guard);
         if (g) { const q = this.s.players[g]; const d = Math.min(q.hp - 1, Math.round(q.maxHp * (S.hurt ?? 0.08) * (res === 'late' ? 0.5 : 1))); if (d > 0) { q.hp -= d; text.push(`§HP -${d}`); } }
       }
-      if (m.sign !== 'none' && m.log.filter((x) => x.sign === m.sign).length >= 2) { m.sus += 1; text.push(...nth(S.text.same, 1)); }
+      if (S.sway) m.sus = Math.min(m.max, m.sus);
+      else if (m.sign !== 'none' && m.log.filter((x) => x.sign === m.sign).length >= 2) { m.sus += 1; text.push(...nth(S.text.same, 1)); }
       m.log.push({ spot: m.spot, sign: m.sign, guard: m.guard, res, text });
       for (const r of live) this.journalLines(r, text.filter((t) => !t.startsWith('§')).map((t) => fillText(t, this.s, r)));
       m.spot = m.sign = m.guard = null;
@@ -57,10 +60,10 @@ export function installSham(GameHost, { meets, ctxFor, fillText }) {
     // 보는 사람이 있는 자리에서 소리 내어 말하면 그 사람에게도 들린다
     shamHeard(role) {
       const st = this.shamState(role);
-      if (!st || st.m.over || st.m.heard >= 2) return;
+      if (!st || st.m.over || st.m.heard >= (st.S.sway?.heardMax ?? 2)) return;
       const { S, m } = st;
       m.heard += 1;
-      m.sus += 1;
+      m.sus = S.sway ? Math.min(m.max, m.sus + (S.sway.heard ?? 1)) : m.sus + 1;
       m.said = nth(S.text.heard, m.heard);
       if (m.sus >= m.max) { m.over = true; this.shamEnd(S, m, this.alive()); }
     },
