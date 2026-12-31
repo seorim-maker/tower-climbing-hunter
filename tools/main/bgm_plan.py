@@ -297,10 +297,34 @@ PLAN = {
         52 c21_17
         89 c21_18
         46 c21_end""",
+    "c22": """
+        82 c22_01
+        76 c22_02
+        88 t22_3
+        78 h22_3
+        53 c22_04
+        85 c22_05
+        75 c22_06
+        77 c22_06b
+        81 c22_06L c22_13L
+        86 c22_07
+        58 c22_08
+        51 c22_09
+        37 c22_10
+        63 c22_11 c22_14/hanryeong
+        50 c22_12
+        24 hsnow
+        36 c22_13
+        52 c22_14/taeha
+        54 c22_15
+        89 c22_16
+        56 c22_17
+        60 c22_18
+        34 c22_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"snw_mareum": "77", "snw_reader": "79", "riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
@@ -308,6 +332,7 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
+    "sw_home": "87", "sw_attic": "24/52", "sw_camp": "88", "sw_post": "82", "sw_air": "58/90", "sw_giwon": "85", "sw_ward": "83", "sw_ham": "89", "sw_market": "90/57", "sw_road": "24/56", "sw_hq": "81/88", "sw_mast": "35/56", "sw_soup": "27", "sw_store": "88",
     "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "90/57", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "88", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",
     "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "90/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "56/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",
     "taehaHome": "38", "hanHome": "45/46", "mangwon": "90/46", "yeonnam": "90/46", "riverside": "90/46", "pub7": "46/38",
