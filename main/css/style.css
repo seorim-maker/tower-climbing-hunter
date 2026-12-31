@@ -1737,3 +1737,39 @@ button.ru-w { border: 1px solid #c9ccdf; background: #fff; }
 .wall-print b { font-size: 12px; color: #8a8573; font-weight: 600; }
 .wall-print span.new { color: #1f1e1b; }
 .wall-print span.none { color: #a29d8c; }
+/* 제본 (본 게임 31챕터) */
+.bind-box { border-color: #8d93b8; background: #f7f7fc; }
+.bind-box .link-head { color: #2c3160; flex-wrap: wrap; }
+.bind-box.done { border-color: #d8a052; background: #fff6e4; }
+.bd-spine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; margin: 8px 0 20px; padding: 7px 4px; border-radius: 6px; background: linear-gradient(#fffdf6, #ece6d6); border: 1px solid #cfc7b2; }
+.bd-spine i { position: relative; display: block; height: 14px; margin: 0 1px; border-bottom: 2px dotted #c9c1ac; font-style: normal; }
+.bd-spine i::before { content: ''; position: absolute; left: -3px; bottom: -4px; width: 6px; height: 6px; border-radius: 50%; background: #6c6552; }
+.bd-spine i.tight { border-bottom: 5px solid var(--c); }
+.bd-spine i.loose { border-bottom: 3px dashed var(--c); }
+.bd-spine i.now { border-bottom-color: #b0302a; }
+.bd-spine i.now::before { background: #b0302a; box-shadow: 0 0 0 3px rgba(176, 48, 42, .22); }
+.bd-spine small { position: absolute; left: 0; right: 0; top: 24px; font-size: 11px; line-height: 1; text-align: center; color: var(--sub); white-space: nowrap; }
+.bd-book { margin: 6px 0; padding: 7px 11px; border-radius: 9px; background: #eef1fb; font-size: 14px; line-height: 1.6; }
+.bd-book.flip { background: #fbeee4; }
+.bd-book.flip b { color: #a5461a; }
+.bd-holes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.bd-holes > b, .bd-thr > b { grid-column: 1 / -1; font-size: 13px; color: var(--sub); }
+.bd-holes button { padding: 12px 8px; min-width: 0; background: #fffdf6; border: 1px solid #cfc7b2; }
+.bd-holes button.on { border-color: #3f4ea0; background: #e9ecfb; outline: 1px solid #3f4ea0; }
+.bd-thr { display: grid; gap: 6px; margin: 8px 0; }
+.bd-thr button { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; white-space: normal; line-height: 1.55; padding: 8px 10px; min-width: 0; background: #fff; border: 1px solid #c9ccdf; color: inherit; }
+.bd-thr button i { width: 8px; align-self: stretch; border-radius: 4px; background: repeating-linear-gradient(0deg, var(--c) 0 5px, rgba(255, 255, 255, .55) 5px 6px); }
+.bd-thr button small { display: block; color: var(--sub); }
+.bd-thr button.on { border-color: #3f4ea0; background: #e9ecfb; outline: 1px solid #3f4ea0; }
+.ts-call { margin: 10px 0; }
+.ts-nums { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.ts-nums button { padding: 9px 0; min-width: 0; text-align: center; }
+.ts-nums button.on { border-color: #3f4ea0; background: #e9ecfb; outline: 1px solid #3f4ea0; }
+.ts-throw { margin: 14px 0; text-align: center; }
+.ts-throw button { font-size: 18px; padding: 12px 26px; }
+.ts-roll { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.ts-die { width: 74px; height: 74px; font-size: 34px; animation: tsland .9s cubic-bezier(.2, .9, .3, 1.1) both; }
+.ts-roll.hit .ts-die { background: #d8a052; border-color: #d8a052; color: #fff; }
+@keyframes tsland { 0% { transform: translate(-60px, -90px) rotate(-540deg); opacity: 0; } 55% { transform: translate(0, 0) rotate(20deg); opacity: 1; } 75% { transform: translate(6px, -16px) rotate(8deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ts-die { animation: none; } }
+@media (max-width: 700px) { .ts-nums { grid-template-columns: repeat(5, minmax(0, 1fr)); } .bd-spine small { font-size: 9px; } }

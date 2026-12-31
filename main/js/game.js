@@ -27,6 +27,7 @@ import { installDispatch } from './dispatch.js';
 import { installCross } from './cross.js';
 import { installNameMask } from './names.js';
 import { installSign } from './sign.js';
+import { installToss } from './toss.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -686,6 +687,7 @@ export class GameHost {
       case 'tea': return this.onTea(role, a);
       case 'sham': return this.onSham(role, a);
       case 'sign': return this.onSign(role, a);
+      case 'toss': return this.onToss(role, a);
       case 'dials': return this.onDials(role, a);
       case 'dispatch': return this.onDispatch(role, a);
       case 'cross': return this.onCross(role, a);
@@ -746,6 +748,7 @@ export class GameHost {
       case 'b-relay':
       case 'b-name':
       case 'b-rule':
+      case 'b-bind':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2249,6 +2252,7 @@ export class GameHost {
     if (node.type === 'tea' && !j.t?.over) return;
     if (node.type === 'sham' && !j.sh?.over) return;
     if (node.type === 'sign' && !j.sg?.over) return;
+    if (node.type === 'toss' && !j.ts?.over) return;
     if (node.type === 'dials' && !j.dl?.over) return;
     if (node.type === 'dispatch' && !j.dp?.over) return;
     if (node.type === 'cross' && !j.cx?.over) return;
@@ -2887,3 +2891,5 @@ installCross(GameHost, { fillText });
 installNameMask(GameHost, { other });
 // 손짓으로 맞추는 말 (js/sign.js)
 installSign(GameHost, { fillText });
+// 보정 없는 주사위 (js/toss.js)
+installToss(GameHost, { fillText });

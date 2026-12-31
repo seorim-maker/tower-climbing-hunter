@@ -16,6 +16,8 @@ import { newTea } from './tea.js';
 import { newSham } from './sham.js';
 import { newSign } from './sign.js';
 import { ruleCut } from './rule.js';
+import { bindCut, HOLES } from './bind.js';
+import { newToss } from './toss.js';
 import { newDials } from './dials.js';
 import { POLE, poleCut, poleSeen } from './pole.js';
 import { relayCut } from './relay.js';
@@ -1010,6 +1012,23 @@ function signPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 보정 없는 주사위: 한 사람이 수를 부르고 한 사람이 던진다. 나온 눈이 그대로 남는다
+function tossPanel(node, j, s, me, act, goBtn, waitNote) {
+  const S = node.toss, t = j?.ts || newToss();
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const caller = alone || mine.charId === S.who.call, thrower = alone || mine.charId === S.who.throw;
+  const T = S.tiers[t.tier], para = (L) => (L || []).map((x) => lineEl(x, s, me));
+  if (t.over) return [
+    el('div', { class: `ts-roll${t.hit ? ' hit' : ''}` }, el('div', { class: 'die ts-die' }, String(t.n)), el('div', {}, el('b', {}, `부른 수 ${t.call}`), el('p', { class: 'hint' }, '보정 없음. 다시 굴리지 않음.'))),
+    ...para(T.text), ...(t.hit ? para(S.hit.text) : []), ...para(S.after), goBtn(S.doneLabel || '주사위를 줍는다')].filter(Boolean);
+  return [
+    el('p', { class: 'mode-note' }, S.how[mine.charId]),
+    caller ? el('div', { class: 'ts-call' }, el('b', {}, S.ask.call), el('div', { class: 'ts-nums' }, Array.from({ length: 20 }, (_, i) => el('button', { type: 'button', class: t.call === i + 1 ? 'on' : '', 'aria-pressed': String(t.call === i + 1), 'aria-label': `${i + 1}을(를) 부른다`, on: { click: () => act({ type: 'toss', op: 'call', v: i + 1 }) } }, String(i + 1))))) : null,
+    t.call != null ? el('div', { class: 'sl-note said' }, el('p', {}, `부른 수는 ${t.call}이다.`), ...para(S.before)) : !caller ? waitNote(`${partner.char.name}이(가) 수를 고르고 있다.`) : null,
+    thrower ? el('div', { class: 'ts-throw' }, el('button', { type: 'button', class: 'primary', disabled: t.call == null, on: { click: () => act({ type: 'toss', op: 'throw' }) } }, S.ask.throw)) : t.call != null ? waitNote(`${partner.char.name}이(가) 던지려고 한다. 그 전까지는 수를 바꿀 수 있다.`) : null,
+  ].filter(Boolean);
+}
+
 // 일곱 시계의 전화: 한 사람은 무슨 일을 한 사람인지, 한 사람은 무엇을 부탁할지 고른다. 단서는 서로 상대에게 있다
 const dialFace = (h, m) => {
   const hand = (a, len, w) => { const r = (a - 90) * Math.PI / 180; return `<line x1="20" y1="20" x2="${(20 + Math.cos(r) * len).toFixed(1)}" y2="${(20 + Math.sin(r) * len).toFixed(1)}" stroke="#2c2f45" stroke-width="${w}" stroke-linecap="round"/>`; };
@@ -1454,6 +1473,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'sign') {
       bottom.append(...signPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'toss') {
+      bottom.append(...tossPanel(node, j, s, me, act, goBtn, waitNote));
     } else if (node.type === 'dials') {
       bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'cross') {
@@ -2507,6 +2528,29 @@ function battleView(s, me, ch, act) {
       ],
       el('div', { class: `ru-seat${sitter ? '' : ' warn'}` }, el('b', {}, `${S.label} (${ZONES[S.zone]}번 칸)`), el('span', {}, sitter ? `${sitter.name}이(가) 맡고 있다` : '비었다. 이대로 끝나면 첫 줄이 한 어절 적힌다'),
         el('span', { class: 'ru-first' }, S.words.map((w, i) => el('i', { class: i < rlz.seat ? 'on' : '' }, i < rlz.seat ? w : ' '))))));
+  }
+  // 본 게임: 제본. 한 사람은 벌어진 장을, 한 사람은 들리는 자리를 안다
+  const bdz = b.bind || null, bdD = bdz ? ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.bind || null : null;
+  if (bdz && bdD && p) {
+    const prt = s.players[other(me)], live = prt && !prt.dead, open = b.step === 'declare' && !p.dead;
+    const isHole = p.charId === bdD.who.hole, isThr = p.charId === bdD.who.thr, both = !live || bdz.shown;
+    const canHole = isHole || !live, canThr = isThr || !live, C = bdz.cur, L = bdz.last;
+    const city = (id) => bdD.city.find((x) => x.id === id), hn = (h) => HOLES.find((x) => x[0] === h)[1];
+    const strip = el('div', { class: 'bd-spine', role: 'img', 'aria-label': `${bdz.word} ${bdz.n} / ${bdz.need}` }, bdD.city.map((_, i) => { const x = bdz.done[i]; return el('i', { class: x ? x.res : i === bdz.n ? 'now' : '', style: x ? `--c:${city(city(x.id).from).col}` : '' }, x ? el('small', {}, city(x.id).name) : null); }));
+    head.push(el('div', { class: `odds-box pole-box bind-box${bdz.all ? ' done' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, `${bdz.word} ${bdz.n}/${bdz.need}`), el('span', {}, `또렷한 땀 ${bdz.clean}`), el('span', {}, `상대가 받는 피해 ${Math.round(bindCut(bdz, bdD) * 100)}%`)),
+      strip,
+      L ? el('p', { class: `ru-last ${L.res === 'tight' ? 'flip' : L.res}` }, el('b', {}, `${L.name}의 장 `), L.res === 'tight' ? `또렷하게 꿰맸다. ${L.src}의 ${L.srcCol}.` : `${L.res === 'loose' ? '느슨하게 걸렸다.' : '못 꿰맸다. 뒤에 다시 벌어진다.'} 바늘 자리는 ${L.hole ? '맞았고' : `‘${L.was}’였고`} 실은 ${L.thr ? '맞았다' : L.res === 'loose' ? `${L.src}의 ${L.srcCol}이었다` : '달랐다'}.`) : null,
+      bdz.all ? el('p', { class: 'hint' }, '다 꿰맸다. 이제 하얀 것이 쪽 사이로 못 들어온다.') : [
+        el('div', { class: `bd-book${C.flip ? ' flip' : ''}` }, el('b', {}, C.flip ? '책이 엎어져 있다 ' : '책이 펴져 있다 '), el('span', { class: 'hint' }, C.flip ? '마주 서 있으니 왼쪽과 오른쪽이 바뀌고, 엎어졌으니 위와 아래도 바뀐다.' : '두 사람이 책을 사이에 두고 마주 서 있다. 왼쪽과 오른쪽이 서로 바뀐다.')),
+        canHole || both ? el('div', { class: 'ru-tell' }, el('b', {}, '벌어진 장 '), C.page, live && !bdz.shown ? el('span', { class: 'hint' }, ` 이쪽에만 보인다. 어느 도시인지 ${prt.char.name}에게 말해 준다.`) : null) : null,
+        canThr || both ? el('div', { class: 'ru-tell' }, el('b', {}, '손끝 '), C.feel, live && !bdz.shown ? el('span', { class: 'hint' }, ` 이쪽 손에만 느껴진다. 이쪽에서 본 자리다. ${prt.char.name}에게 말해 준다.`) : null) : null,
+        canHole ? el('div', { class: 'bd-holes' }, el('b', {}, '바늘을 넣을 자리'), HOLES.map(([h, t]) => el('button', { type: 'button', class: `bd-${h}${bdz.put.hole === h ? ' on' : ''}`, 'aria-pressed': String(bdz.put.hole === h), disabled: !open, on: { click: () => act({ type: 'b-bind', how: 'hole', v: h }) } }, t)))
+          : el('p', { class: 'hint' }, bdz.put.hole ? `${prt.char.name}이(가) 바늘을 댄 자리: ${prt.char.name} 쪽에서 본 ${hn(bdz.put.hole)}` : `바늘은 ${prt.char.name}이(가) 넣는다.`),
+        canThr ? el('div', { class: 'bd-thr' }, el('b', {}, '건네줄 실'), C.thr.map((x) => el('button', { type: 'button', class: bdz.put.thr === x.from ? 'on' : '', 'aria-pressed': String(bdz.put.thr === x.from), disabled: !open, style: `--c:${city(x.from).col}`, on: { click: () => act({ type: 'b-bind', how: 'thr', v: x.from }) } }, el('i', {}), el('span', {}, el('b', {}, `${city(x.from).name} · ${city(x.from).colName}`), ` ${x.say}`, el('small', {}, `또렷하면: ${city(x.from).gainWord}`)))))
+          : el('p', { class: 'hint' }, bdz.put.thr ? `${prt.char.name}이(가) 고른 실: ${city(bdz.put.thr).name}의 ${city(bdz.put.thr).colName}` : `실은 ${prt.char.name}이(가) 고른다.`),
+        el('p', { class: 'hint' }, '자리와 실이 둘 다 맞으면 또렷한 땀, 하나만 맞으면 느슨한 땀이다. 주 행동과 따로 한다.'),
+      ]));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;

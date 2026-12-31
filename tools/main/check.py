@@ -267,6 +267,13 @@ for k, n in nodes.items():
         for e in S['end']:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
         set_flags.add('sign_caught')
+    if n.get('type') == 'toss':  # 보정 없는 주사위: 20까지 다 갈 데가 있는가
+        S = n['toss']
+        mx = [t['max'] for t in S['tiers']]
+        if mx != sorted(set(mx)) or mx[-1] != 20 or not all(t.get('text') for t in S['tiers']) or not S['hit'].get('text') or not all(S['ask'].get(x) for x in ('call', 'throw')) or set(S['how']) != {'taeha', 'hanryeong'}:
+            errors.append(f'{k}: 보정 없는 주사위')
+        for e in [*S['tiers'], S['hit']]:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'dials':  # 일곱 시계의 전화: 단서·답·보탬
         D = n['dials']
         faces = {f['id'] for f in D['faces']}
@@ -402,6 +409,24 @@ for k, b in bosses.items():
         errors.append(f'보스 {k}: rule 의자나 글')
     set_flags.update(['rule_all', 'first_line_burnt'])
 
+# ---- 제본(bind): 도시마다 풍경과 말, 실을 보내는 데가 한 바퀴를 도는가
+for k, b in bosses.items():
+    B = b.get('bind')
+    if not B:
+        continue
+    ids = {c['id'] for c in B['city']}
+    if {c['from'] for c in B['city']} != ids or any(c['from'] == c['id'] for c in B['city']):
+        errors.append(f'보스 {k}: bind 실이 한 바퀴를 안 돈다')
+    for c in B['city']:
+        if len(c.get('page') or []) < 2 or len(c.get('say') or []) < 2 or not all(c.get(x) for x in ('name', 'col', 'colName', 'gain', 'gainWord', 'text')):
+            errors.append(f'보스 {k}: bind {c["id"]}')
+        cond(c.get('if'), f'{k}/bind/{c["id"]}')
+        if any(c['name'] in t for t in c['page']):
+            errors.append(f'보스 {k}: bind {c["id"]} 풍경에 도시 이름이 그대로 있음')
+    if set(B['feel']) != {'tl', 'tr', 'bl', 'br'} or not all(len(v) >= 2 for v in B['feel'].values()) or len(B['cut']) != len(ids) or not all(B['text'].get(x) for x in ('open', 'half', 'none', 'full')) or not B.get('hold'):
+        errors.append(f'보스 {k}: bind 자리나 글')
+    set_flags.update(['bind_3', 'bind_all', 'bind_tight', 'bind_loose'])
+
 # ---- 온 손들(relay): 부탁과 사람의 짝
 for k, b in bosses.items():
     R = b.get('relay')
@@ -514,6 +539,9 @@ for k, n in nodes.items():
     if n.get('sign'):
         S = n['sign']
         seen += [S['how'].get('taeha'), list(S['text'].values()), [[q['ask'] if q['from'] == 'taeha' else [[g['see'] for g in q['gests']], [m['t'] for m in q['means']]], [g['t'] for g in q['gests']] if q['from'] == 'taeha' else [], q['ok'], q['bad'], q['lost']] for q in S['turns']], [e.get('text') for e in S['end']]]
+    if n.get('toss'):
+        S = n['toss']
+        seen += [S['how'].get('taeha'), S.get('before'), [t['text'] for t in S['tiers']], S['hit']['text'], S.get('after')]
     if n.get('sham'):
         S = n['sham']
         seen += [S['how'].get('taeha'), S['watch'], [x['see'] for x in S['signs']], list(S['text'].values()), [e.get('text') for e in S['end']]]
