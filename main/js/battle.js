@@ -6,6 +6,7 @@ import { skillOf } from './skills.js';
 import { koFix } from './ko.js';
 import { eqFx } from './daily.js';
 import { newTug, tugCut, installTug } from './tug.js';
+import { newStill, installStill } from './still.js';
 
 export const ZONES = ['1', '2', '3', '4', '5'];
 export const ZMAX = ZONES.length - 1;
@@ -701,6 +702,7 @@ export class Battle {
       } : null,
       beat: !pvp && bossDef.beat ? { who: bossDef.beat.who, n: 0, goal: bossDef.beat.goal || 6, i: 0, now: { ...bossDef.beat.pairs[0] }, shown: {}, awake: false, cut: bossDef.beat.cut || [], label: bossDef.beat.label || '심장', tell: bossDef.beat.tell?.label || '박자를 불러 준다' } : null,
       tug: !pvp && bossDef.tug ? newTug(bossDef.tug) : null, // 줄다리기 (js/tug.js)
+      still: !pvp && bossDef.still ? newStill(bossDef.still) : null, // 멈춘 땅 (js/still.js)
       layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
@@ -808,7 +810,10 @@ export class Battle {
     this.rollErase();
     this.planAllies();
     if (!b.pvp && boss && !boss.dead) {
-      if (b.broken > 0) {
+      if (b.still && b.units.some((x) => x.st === undefined)) this.stillCheck();
+      if (b.still && this.isStill(boss)) {
+        b.intent = this.stillIntent(boss);
+      } else if (b.broken > 0) {
         b.intent = { type: 'none', tell: '장막이 무너졌다. 아무것도 하지 못한다.', text: '' };
       } else {
         const pat = b.pattern[b.patternIdx % b.pattern.length];
@@ -1158,6 +1163,7 @@ export class Battle {
     // (가) 선제·지원: 과부하 단계 올리기 → 보조 행동 → 지원 행동
     for (const u of order) await this.stepOver(u, decl[u.id], resFor(u.id, 'guard'));
     for (const u of order) if (!u.dead) this.doMove(u, decl[u.id]);
+    if (b.still) { this.stillCheck(); if (this.isOver()) return this.endNow(); }
     // 살려서 무너뜨리는 상대(def.mend)에게는 묶는 손이 먼저 움직인다. 그래야 같은 라운드의 치료가 묶인 채로 들어간다
     const early = new Set();
     if (this.def.mend) for (const u of order) {
@@ -1167,6 +1173,7 @@ export class Battle {
       early.add(u.id);
     }
     for (const u of order) if (!u.dead) await this.doSub(u, decl[u.id]);
+    if (b.still) this.stillCheck();
     if (this.isOver()) return this.endNow();
     for (const u of order) if (!u.dead && !early.has(u.id) && this.isSupportMain(u, decl[u.id])) await this.doMain(u, decl[u.id], resFor);
     this.host.emit();
@@ -1520,8 +1527,8 @@ export class Battle {
     let dmg = Math.floor(main * mult * blunt * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
-    const held = isBoss && dealt < (b.link || b.beat || b.tug ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null;
-    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && (b.link || b.beat || b.tug) && this.linkCut() < 1 ? `${b.tug ? '느슨한 줄' : b.link ? '한쪽 줄' : '어긋난 박자'} ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
+    const held = isBoss && dealt < (b.link || b.beat || b.tug ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null && !(b.still && t.st);
+    const tags = [b.still && t.st ? '멈춰 있어 쌓인다' : '', r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && (b.link || b.beat || b.tug) && this.linkCut() < 1 ? `${b.tug ? '느슨한 줄' : b.link ? '한쪽 줄' : '어긋난 박자'} ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
     if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     this.checkDown(t);
@@ -1571,6 +1578,7 @@ export class Battle {
   cutVeil(n, by) {
     const b = this.b;
     if (b.veil <= 0 || b.broken > 0 || n <= 0) return;
+    if (b.still) { const bs = this.unit('boss'); if (bs?.st && this.isStill(bs)) { bs.bankVeil = Math.min(b.veil, (bs.bankVeil || 0) + n); this.line(`◌ 장막에 간 금이 멈춰 있다. 시간이 닿으면 ${bs.bankVeil}칸이 떨어진다.`); return; } }
     b.veil = Math.max(0, b.veil - n);
     this.line(`→ 장막 -${n}. 남은 장막 ${b.veil}/${b.veilMax}`);
     if (b.veil === 0) this.triggerBreak(by);
@@ -1597,6 +1605,7 @@ export class Battle {
     const b = this.b;
     dmg = Math.max(0, Math.round(dmg));
     if (b.pvp && t.kind === 'player' && !pure) dmg = Math.max(1, Math.round(dmg * 0.35));
+    if (b.still && t.side === 'enemy' && t.st && this.isStill(t)) return this.stillBank(t, dmg);
     if (b.link && t.kind === 'player' && !pure) dmg = this.linkShare(t, dmg);
     if ((b.link || b.beat || b.tug) && t.kind === 'boss') dmg = Math.round(dmg * this.linkCut());
     // 페이즈 컷 보호: 한 번에 전환선을 뚫고 내려가지 않는다
@@ -2265,6 +2274,7 @@ export class Battle {
     const b = this.b;
     const boss = this.unit('boss');
     if (!boss || boss.dead) return;
+    if (b.still && this.stillAct(boss)) return;
     const it = b.intent;
     if (!it || it.type === 'none' || it.canceled || b.broken > 0) {
       this.line(`${this.nm(boss)}: ${b.broken > 0 ? '장막이 무너져 움직이지 못한다.' : '행동이 취소됐다.'}`);
@@ -2308,6 +2318,7 @@ export class Battle {
   }
 
   async minionAct(m, lured) {
+    if (this.b.still && this.isStill(m)) return;
     const t = this.aggroTarget(m, lured);
     if (!t) return;
     if (m.status.stun) { delete m.status.stun; return this.line(`${m.name}: 움직이지 못한다.`); }
@@ -2500,6 +2511,7 @@ export class Battle {
     if (b.link) { this.linkTick(); if (this.isOver()) return this.endNow(); }
     if (b.beat) { this.beatTick(); if (this.isOver()) return this.endNow(); }
     if (b.tug) { this.tugTick(); if (this.isOver()) return this.endNow(); }
+    if (b.still) { this.stillTick(); if (this.isOver()) return this.endNow(); }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
     for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');
@@ -2517,7 +2529,7 @@ export class Battle {
     const boss = this.unit('boss');
     if (boss && !boss.dead) this.checkPhase(boss);
     // BREAK
-    if (b.broken > 0) {
+    if (b.broken > 0 && !(b.still && boss?.st)) {
       b.broken -= 1;
       if (b.broken === 0) {
         if (this.def.layers && b.layers <= 0) { b.veilMax = 0; b.veil = 0; }
@@ -2685,3 +2697,4 @@ export class Battle {
   }
 }
 installTug(Battle);
+installStill(Battle);

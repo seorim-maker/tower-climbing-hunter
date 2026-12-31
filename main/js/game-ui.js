@@ -6,6 +6,8 @@ import { newChase, readRadio, chaseLines } from './chase.js';
 import { newRelic, relicLook } from './relic.js';
 import { newMics, micsLines, micsAsks } from './mics.js';
 import { TUG_WORD, tugCut } from './tug.js';
+import { stillMul } from './still.js';
+import { newSail, sailRadio, sailKnown } from './sail.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
 import { koFix, fmtG } from './ko.js';
@@ -722,6 +724,77 @@ function relicPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 방향이 뒤바뀐 바다: 한 사람은 키를 잡고 라디오를 듣고, 한 사람은 뱃머리에서 바깥을 본다. 서로에게 말해 주어야 어느 키가 어느 쪽인지 안다
+function sailPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const S = node.sail;
+  const m = j?.sl || newSail(node, (c) => meets(c, ctxUnion(s)));
+  const mine = s.players[me];
+  const partner = s.players[other(me)];
+  const alone = partner.dead;
+  const isHelm = alone || mine.charId === S.helm, isLook = alone || mine.charId === S.look;
+  const nameOf = (id) => s.players[ROLES.find((r) => s.players[r].charId === id)]?.char.name || '';
+  const send = (op, x = {}) => act({ type: 'sail', op, ...x });
+  const cmdName = (id) => S.cmds.find((c) => c.id === id)?.label || id;
+  const late = el('span', { class: 'sl-late' }, m.lost ? `${S.lostWord} ${m.lost}` : `${S.lostWord} 없음`);
+  if (m.over) {
+    const e = S.end?.[m.end];
+    return [el('div', { class: 'sl-top' }, el('b', {}, S.doneTitle || '바다를 건넜다'), late), ...(S.gates[S.gates.length - 1].pass && !m.log[m.log.length - 1].forced ? [].concat(S.gates[S.gates.length - 1].pass) : [].concat(S.gates[S.gates.length - 1].forced)).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), ...(e?.text || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), goBtn(S.doneLabel || '키를 놓는다')];
+  }
+  const G = S.gates[m.g];
+  const here = m.log.filter((e) => e.g === m.g);
+  const last = here[here.length - 1];
+  const prev = !here.length && m.g ? m.log[m.log.length - 1] : null;
+  const known = sailKnown(S, m, mine.charId, alone);
+  const head = [
+    el('p', { class: 'mode-note' }, S.how[alone ? S.helm : mine.charId]),
+    prev ? el('div', { class: 'fr-log' }, [].concat(prev.forced ? S.gates[m.g - 1].forced : S.gates[m.g - 1].pass).map((t) => el('p', {}, fillText(t, s, me)))) : null,
+    el('div', { class: 'sl-top' }, el('b', {}, `${m.g + 1}/${S.gates.length} ${G.name}`), el('span', { class: 'fr-turns', 'data-tip': `${G.turns}번 안에 빠져나가지 못하면 물에 떠밀려 나간다` }, Array.from({ length: G.turns }, (_, i) => el('i', { class: i < m.t ? 'past' : i === m.t ? 'now' : '' }))), late),
+  ];
+  const says = !here.length ? (G.enter[mine.charId] || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))) : [];
+  // 방금 일
+  let note = null;
+  if (last) {
+    const cmd = last.told.helm || isHelm ? `「${cmdName(last.cmd)}」` : null;
+    const dir = !last.dir ? null : last.told.look || isLook ? S.dirs[last.dir] : null;
+    const bump = last.bump ? [].concat(G.bump?.[(last.said - 1) % G.bump.length] || []) : [];
+    note = el('div', { class: `sl-note${last.bump ? ' bump' : ''}` },
+      el('p', {}, !last.dir ? '닻을 내리고 숨을 골랐다. 라디오가 이어진다.' : [cmd ? `키를 ${cmd} 돌렸다. ` : '키가 돌아갔다. ', last.bump ? (dir ? `배가 ${dir}으로 가다가 부딪쳤다.` : '배가 무언가에 부딪쳤다.') : last.edge && !last.steps ? (dir ? `${dir}은 안개가 벽처럼 굳어 있어 나아가지 못했다.` : '배가 나아가지 못했다.') : dir ? `배는 ${dir}으로 ${last.steps}칸 갔다.` : '배가 움직였다. 어느 쪽인지는 뱃머리에서만 보인다.']),
+      ...bump.map((t) => el('p', {}, fillText(t, s, me))),
+      last.bump ? el('p', { class: 'ch-warn' }, `두 사람 다 HP -${last.hurt}. ${S.lostWord} +1`) : null,
+      !alone && last.dir && !(isHelm ? last.told.helm : last.told.look) ? el('button', { type: 'button', class: 'sl-call', on: { click: () => send('call') } }, isHelm ? '방금 키를 어디로 돌렸는지 소리친다' : '방금 배가 어느 쪽으로 갔는지 소리친다') : null);
+  }
+  const said = m.said ? el('div', { class: 'sl-note said' },
+    m.said.kind === 'luck' ? el('p', { class: 'fr-sub' }, `행운 판정 ${m.said.roll} → ${m.said.ok ? '성공' : '실패'}`) : null,
+    ...(m.said.kind === 'luck' ? (m.said.ok ? S.luck.ok : S.luck.bad) : S.tide.text[(m.said.n - 1) % S.tide.text.length]).map((t) => el('p', {}, fillText(t.replaceAll('{cmd}', cmdName(m.said.cmd)).replaceAll('{dir}', S.dirs[m.said.dir]), s, me)))) : null;
+  // 아는 것
+  const table = el('div', { class: 'sl-known' }, el('span', { class: 'fr-sub' }, '키의 표'), S.cmds.map((c) => el('span', { class: known[c.id] ? 'on' : '' }, `${c.label} → ${known[c.id] ? S.dirs[known[c.id]] : '?'}`)));
+  const box = [];
+  if (isLook) {
+    const at = (x, y) => (G.rocks || []).find((r) => r[0] === x && r[1] === y);
+    const cells = [];
+    for (let x = 0; x < G.w; x += 1) cells.push(el('div', { class: `sl-cell gate${G.exits.includes(x) ? ' open' : ''}`, title: G.exits.includes(x) ? '빠져나갈 틈' : '막혔다' }, G.exits.includes(x) ? '틈' : ''));
+    for (let y = 0; y < G.h; y += 1) for (let x = 0; x < G.w; x += 1) {
+      const r = at(x, y), ship = m.x === x && m.y === y;
+      cells.push(el('div', { class: `sl-cell${r ? ` rock ${r[2] || 'rock'}` : ''}${ship ? ' ship' : m.trail.some((q) => q[0] === x && q[1] === y) ? ' trail' : ''}${(G.path || []).some((q) => q[0] === x && q[1] === y) ? ' foot' : ''}` }));
+    }
+    box.push(el('div', { class: 'sl-look' },
+      el('div', { class: 'sl-dir' }, `▲ ${S.dirs.N}`), el('div', { class: 'sl-mid' }, el('span', { class: 'sl-side' }, S.dirs.W), el('div', { class: 'sl-map', style: `grid-template-columns: repeat(${G.w}, minmax(0, 1fr))`, role: 'img', 'aria-label': `배는 왼쪽에서 ${m.x + 1}번째, 아래에서 ${G.h - m.y}번째 칸에 있다` }, cells), el('span', { class: 'sl-side' }, S.dirs.E)), el('div', { class: 'sl-dir' }, `▼ ${S.dirs.S}`),
+      el('p', { class: 'hint' }, G.sub || '')));
+    box.push(el('p', { class: 'ch-ask' }, '얼마나 갈까요?'), el('div', { class: 'sl-picks' }, S.speeds.map((x) => el('button', { type: 'button', class: m.pick.speed === x.id ? 'on' : '', on: { click: () => send(m.pick.speed === x.id ? 'back' : 'speed', { id: x.id }) } }, el('b', {}, x.label), el('span', { class: 'fr-sub' }, x.desc)))),
+      S.luck && !m.luck.includes(m.g) ? el('button', { type: 'button', class: 'sl-help', on: { click: () => send('luck') } }, `${S.luck.label} (이 관문에서 한 번)`) : null);
+  }
+  if (isHelm) {
+    const spin = (m.t * 137 + m.g * 71) % 360;
+    box.push(el('div', { class: 'sl-helm' },
+      el('div', { class: 'sl-compass', title: '나침반' }, el('i', { style: `transform: rotate(${spin}deg)` }), el('span', {}, '북')),
+      el('div', { class: 'sl-radio' }, el('span', { class: 'fr-sub' }, '라디오'), sailRadio(G, m).map((r) => el('p', {}, r.t)), sailRadio(G, m).length < (G.radio || []).length ? el('p', { class: 'fr-sub' }, '지직거린다. 조금 더 가면 다음 줄이 들릴 것 같다.') : null)));
+    box.push(el('p', { class: 'ch-ask' }, '키를 어디로 돌릴까요?'), el('div', { class: 'sl-picks helm' }, S.cmds.map((c) => el('button', { type: 'button', class: m.pick.helm === c.id ? 'on' : '', on: { click: () => send(m.pick.helm === c.id ? 'back' : 'helm', { cmd: c.id }) } }, el('b', {}, c.label), el('span', { class: 'fr-sub' }, known[c.id] ? `${S.dirs[known[c.id]]}` : '모른다')))),
+      m.tide > 0 && S.cmds.some((c) => !known[c.id]) ? el('button', { type: 'button', class: 'sl-help', on: { click: () => send('tide') } }, `${S.tide.label} (남은 횟수 ${m.tide})`) : null);
+  }
+  const wait = !alone && (isHelm ? m.pick.helm : m.pick.speed) ? waitNote(`${partner.char.name}이(가) 고르기를 기다린다. 다시 누르면 무를 수 있다.`) : !alone && (isHelm ? m.pick.speed : m.pick.helm) ? waitNote(`${partner.char.name}은(는) 정했다.`) : null;
+  return [...head, ...says, note, said, table, ...box, wait].filter(Boolean);
+}
+
 // 두 개의 마이크: 일곱 도시가 듣는다. 도시마다 목소리가 한 사람에게만 들리고, 대답은 두 사람의 손에 나뉘어 있다
 function micsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const M = node.mics;
@@ -1027,6 +1100,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...relicPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'mics') {
       bottom.append(...micsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'sail') {
+      bottom.append(...sailPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -1842,8 +1917,8 @@ function battleView(s, me, ch, act) {
     const st = Object.keys(u.status || {}).filter((k) => STATUS_WORD[k]).map((k) => STATUS_WORD[k]);
     const isP = u.kind === 'player';
     const tip = `${nm(u)}${u.dead ? '' : ` · HP ${u.hp}/${u.maxHp}${isP ? ` · MP ${u.mp}/${u.maxMp}` : ''}`}${st.length ? ` · ${st.join(', ')}` : ''}`;
-    return el('div', { class: `zu ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}`, 'data-unit': u.id, title: tip },
-      tokenIcon(u, s), el('span', { class: 'zu-name' }, nm(u)), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, u.over) : null);
+    return el('div', { class: `zu ${u.side} ${u.kind}${u.id === me ? ' me' : ''}${u.dead ? ' dead' : ''}${u.st ? ' st' : ''}`, 'data-unit': u.id, title: tip },
+      tokenIcon(u, s), el('span', { class: 'zu-name' }, nm(u)), isP && u.over ? el('span', { class: `over-tag o${u.over}` }, u.over) : null, u.st && u.bank ? el('span', { class: 'bank-tag' }, u.bank) : null);
   };
   const intentZone = b.intent?.type === 'area' ? b.intent.zone : undefined;
   const sink = b.law && !b.lawCut ? b.law.fx?.sink : null;
@@ -1893,8 +1968,18 @@ function battleView(s, me, ch, act) {
         prt && !prt.dead && !tg.shown[mineKey] ? el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-tug', how: 'tell' }) } }, `〰 ${tg.tell}`) : null),
       tg.awake ? null : el('p', { class: 'hint' }, prt && !prt.dead && tg.pick[prt.char.id] ? `${prt.char.name}은(는) 「${TUG_WORD[tg.pick[prt.char.id]]}」. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.` : '줄은 주 행동과 따로 고릅니다. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.')));
   }
-  const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
-    el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
+  // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
+  const sti = b.still || null;
+  const stW = sti ? b.units.find((x) => x.charId === sti.who && !x.dead) : null;
+  const flows = (z) => !stW || Math.abs(stW.zone - z) <= sti.r;
+  if (sti) {
+    const bs = b.units.find((x) => x.id === 'boss');
+    head.push(el('div', { class: 'still-box' }, el('b', {}, '시간 '), stW ? `${stW.name}에게서 ${sti.r}칸 안에서만 흐릅니다.` : '모든 칸에서 흐릅니다.',
+      bs && !bs.dead ? el('span', { class: `still-st${bs.st ? ' on' : ''}` }, bs.st ? `${nm(bs)}: 멈춰 있음 · 쌓인 피해 ${bs.bank || 0}${bs.bank ? ` (지금 깨우면 ×${stillMul(sti, bs).toFixed(2)})` : ''}${bs.bankVeil ? ` · 장막 ${bs.bankVeil}칸` : ''}` : `${nm(bs)}: 움직이고 있음`) : null,
+      sti.swing ? el('span', { class: 'still-st swing' }, `쳐든 채: ${sti.swing.tell || ''}`) : null));
+  }
+  const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${sti ? (flows(z) ? ' flow' : ' frozen') : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
+    el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sti ? el('small', { class: 'zone-note still' }, flows(z) ? sti.names.live : sti.names.still, sti.people.includes(z) ? el('b', {}, ` ${sti.peopleWord}`) : null) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
 
   // ----- 아래: 선언 / 개입 / 결과 -----

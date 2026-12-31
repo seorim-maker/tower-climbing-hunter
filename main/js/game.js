@@ -17,6 +17,7 @@ import { installFronts } from './fronts.js';
 import { installChase } from './chase.js';
 import { installRelic } from './relic.js';
 import { installMics } from './mics.js';
+import { installSail } from './sail.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -664,6 +665,7 @@ export class GameHost {
       case 'fronts': return this.onFronts(role, a);
       case 'chase': return this.onChase(role, a);
       case 'relic': return this.onRelic(role, a);
+      case 'sail': return this.onSail(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -2199,6 +2201,7 @@ export class GameHost {
     if (node.type === 'fronts' && !j.f?.over) return;
     if (node.type === 'chase' && !j.c?.over) return;
     if (node.type === 'relic' && !j.r?.over) return;
+    if (node.type === 'sail' && !j.sl?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2816,3 +2819,5 @@ installChase(GameHost, { meets, ctxUnion, fillText });
 installRelic(GameHost, { meets, ctxUnion, fillText });
 // 두 개의 마이크 (js/mics.js)
 installMics(GameHost, { meets, ctxFor, fillText });
+// 방향이 뒤바뀐 바다 (js/sail.js)
+installSail(GameHost, { meets, ctxUnion, fillText });
