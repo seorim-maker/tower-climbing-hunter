@@ -402,8 +402,8 @@ export function rollView(r, s, me, who, opts = {}) {
   if (r.fx?.mp) fx.push(r.fx.mp >= 99 ? 'MP 전부 회복' : `MP ${r.fx.mp > 0 ? '+' : ''}${r.fx.mp}`);
   if (r.fx?.gold) fx.push(`${r.fx.gold > 0 ? '+' : ''}${fmtG(r.fx.gold)} G`);
   if (r.fx?.food) fx.push(`포만도 ${r.fx.food > 0 ? '+' : ''}${r.fx.food}`);
-  // 다른 캐릭터 몫의 게이지(강태하 평판·신한령 들킴)는 그 캐릭터 화면에만 적는다
-  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v && !k.startsWith('_') && !(VAR_OWNER[k] && s?.players?.[me]?.charId && VAR_OWNER[k] !== s.players[me].charId)) fx.push(`${ui.meterNames?.[k] || VAR_NAMES[k] || k} ${v > 0 ? '+' : ''}${v}`);
+  // 다른 캐릭터 몫의 게이지(강태하 평판·신한령 들킴)는 그 캐릭터 화면에만 적는다. 화면에 이름이 없는 속셈용 변수는 적지 않는다
+  for (const [k, v] of Object.entries(r.fx?.vars || {})) if (v && (ui.meterNames?.[k] || VAR_NAMES[k]) && !(VAR_OWNER[k] && s?.players?.[me]?.charId && VAR_OWNER[k] !== s.players[me].charId)) fx.push(`${ui.meterNames?.[k] || VAR_NAMES[k]} ${v > 0 ? '+' : ''}${v}`);
   if (fx.length) out.push(el('div', { class: 'fx' }, fx.map((t) => el('span', {}, t))));
   // 비밀을 털어놓는 선택지: 아직 공개하지 않은 내 비밀을 여기서 바로 공개할 수 있다
   if (r.openSecrets && s?.players?.[me]) {
@@ -989,12 +989,12 @@ function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
       el('button', { type: 'button', class: 'primary', on: { click: () => { ui.boardOpen = null; send('lay', c.id); } } }, '탁자에 내려놓는다')) : null)));
 
   return [
-    el('p', { class: 'mode-note' }, '맞대어 보기: 단서를 내려놓고, 질문 하나와 단서 두 장을 고른 뒤 맞대어 보세요. 내려놓지 않은 단서는 상대에게 보이지 않습니다. 한 번 내려놓으면 도로 가져올 수 없어요.'),
+    el('p', { class: 'mode-note' }, '맞대어 보기: 단서를 내려놓고, 질문 하나와 단서 2장을 고른 뒤 맞대어 보세요. 내려놓지 않은 단서는 상대에게 보이지 않습니다. 한 번 내려놓으면 도로 가져올 수 없어요.'),
     questions,
     el('div', { class: 'bd-head' }, '탁자 위'), table,
     b.note && !b.note.ok ? el('div', { class: 'bd-note' }, b.note.lines.map((t) => el('p', {}, fillText(t, s, me)))) : null,
     el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !ready, on: { click: () => send('try') } },
-      ready ? '두 장을 맞대어 본다' : !b.q ? '질문을 하나 고르세요' : `단서를 두 장 고르세요 (${b.sel.length} / 2)`)),
+      ready ? '2장을 맞대어 본다' : !b.q ? '질문을 하나 고르세요' : `단서를 2장 고르세요 (${b.sel.length} / 2)`)),
     hand.length ? el('div', { class: 'bd-head' }, `내 손에 있는 단서 ${hand.length}장 (나에게만 보인다)`) : null, hand.length ? handBox : null,
     goBtn(doneN === asks.length ? '탁자를 정리한다' : `여기까지만 맞춰 보고 정리한다 (${doneN} / ${asks.length})`),
     j?.done?.[other(me)] && !j?.done?.[me] ? waitNote(`${partner.char.name}은(는) 이쯤에서 정리하고 싶어 한다.`) : null,

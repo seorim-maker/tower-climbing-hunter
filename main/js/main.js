@@ -1185,7 +1185,7 @@ function onMessage(msg) {
       state.markReadNext = Date.now() + 3000;
       break;
     case 'full':
-      lobbyError('이미 두 명이 들어간 방이에요.');
+      lobbyError('이미 2명이 들어간 방이에요.');
       break;
     default:
   }

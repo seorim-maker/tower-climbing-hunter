@@ -2404,7 +2404,7 @@ export class GameHost {
     this.emit();
   }
 
-  // ---------- 맞대어 보기: 각자 쥔 단서를 탁자에 내려놓고, 질문 하나에 두 장을 맞대어 답을 찾는다 ----------
+  // ---------- 맞대어 보기: 각자 쥔 단서를 탁자에 내려놓고, 질문 하나에 2장을 맞대어 답을 찾는다 ----------
   // node.board = { cards: [{id, by, name, text, if?, warn?, fx?, onLay?}], asks: [{id, q, pairs: [[a, b]], text, fx, near?, wrong?, if?}], clean?: {max, flag} }
   // 한 번 내려놓은 단서는 도로 가져갈 수 없다 (들은 말은 잊히지 않으니까). 안 내려놓은 단서는 상대가 있는 줄도 모른다
 
@@ -2453,7 +2453,7 @@ export class GameHost {
         b.miss += 1;
         const near = b.sel.map((x) => ask.near?.[x]).find(Boolean);
         const half = ask.pairs.some((pr) => pr.some((x) => b.sel.includes(x)));
-        b.note = { ok: false, ask: ask.id, lines: [].concat(near || (half ? '한 장은 맞는 자리에 놓인 것 같다. 다른 한 장이 겉돈다.' : ask.wrong || '두 장이 서로를 모르는 척한다. 이 질문의 답은 아닌 것 같다.')) };
+        b.note = { ok: false, ask: ask.id, lines: [].concat(near || (half ? '1장은 맞는 자리에 놓인 것 같다. 다른 1장이 겉돈다.' : ask.wrong || '2장이 서로를 모르는 척한다. 이 질문의 답은 아닌 것 같다.')) };
       }
       b.sel = [];
     } else return;
@@ -2586,7 +2586,7 @@ export class GameHost {
       this.s.duelReturn = null;
       for (const r of this.alive()) {
         if (back?.[r] === '@hub') {
-          // 일상에서 한 대련: 일상으로 돌아간다 (두 시간이 흐른다)
+          // 일상에서 한 대련: 일상으로 돌아간다 (2시간이 흐른다)
           const p = this.s.players[r];
           p.stage = 'hub';
           p.hub = { ...(p.hub || {}), ready: false, busy: false, place: null, res: { label: '대련', lines: [b.winner === r ? '대련에서 이겼다.' : '대련에서 졌다. 잠깐 정신을 잃었다가 깨어났다.'] } };

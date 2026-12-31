@@ -9,6 +9,7 @@ import { newTug, tugCut, installTug } from './tug.js';
 import { newStill, installStill } from './still.js';
 import { newOdds, oddsCut, installOdds } from './odds.js';
 import { newDuet, duetCut, installDuet } from './duet.js';
+import { newRec, recCut, installRec } from './rec.js';
 
 export const ZONES = ['1', '2', '3', '4', '5'];
 export const ZMAX = ZONES.length - 1;
@@ -320,7 +321,7 @@ export class Battle {
   //   cut: [고친 줄 수에 따라 적이 받는 피해 비율], dc: 줄을 고치는 판정, lines: [{ id, who?: 캐릭터, name, done, need?: 몇 번 이어 적어야 하나, pull?: 고치기 전까지 라운드마다 당겨지는 글, flip: [글] }],
   //   pen: { 캐릭터: { label, text: [[글]…] } }, smear: [[글]…], miss: [[글]…], snap: { label, desc, text, hurt }, awake: { text, dmgPct, broken, ally: 뒤늦게 끼어드는 allies의 id } }
   // 상태 b.link = { to, lines: [{ id, who, name, done, n, need, st: { by, round } | null }], n, pen, snap, awake }
-  linkCut() { const L = this.b?.link, B = this.b?.beat; return this.b?.duet ? duetCut(this.b.duet) : this.b?.odds ? oddsCut(this.b.odds) : this.b?.tug ? tugCut(this.b.tug) : L ? (this.def.link.cut || [])[L.n] ?? 1 : B ? (B.awake ? 1 : (this.def.beat.cut || [])[B.n] ?? 1) : 1; }
+  linkCut() { const L = this.b?.link, B = this.b?.beat; return this.b?.rec ? recCut(this.b.rec, this.def.rec) : this.b?.duet ? duetCut(this.b.duet) : this.b?.odds ? oddsCut(this.b.odds) : this.b?.tug ? tugCut(this.b.tug) : L ? (this.def.link.cut || [])[L.n] ?? 1 : B ? (B.awake ? 1 : (this.def.beat.cut || [])[B.n] ?? 1) : 1; }
   linkSay(key, list, me) {
     const T = [].concat(list || []);
     if (!T.length) return;
@@ -726,6 +727,7 @@ export class Battle {
       still: !pvp && bossDef.still ? newStill(bossDef.still) : null, // 멈춘 땅 (js/still.js)
       odds: !pvp && bossDef.odds ? newOdds(bossDef.odds) : null, // 외상 장부 (js/odds.js)
       duet: !pvp && bossDef.duet ? newDuet(bossDef.duet) : null, // 공범의 합 (js/duet.js)
+      rec: !pvp && bossDef.rec ? newRec(bossDef.rec) : null, // 증언과 서기 (js/rec.js)
       layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
@@ -947,6 +949,8 @@ export class Battle {
       if (fx.tugShow && b.tug && !b.tug.awake) { b.tug.shown = { side: true, weight: true }; this.line(`→ 저울추가 보인다: ${this.tugRead('side')} ${this.tugRead('weight')}`); }
       if (b.odds && (fx.debt || fx.oddsShow)) this.oddsFx(fx);
       if (b.duet && (fx.duet || fx.duetShow)) this.duetFx(fx);
+    if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
+      if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
       if (fx.beat && b.beat && !b.beat.awake) { b.beat.next = true; this.line('→ 다음 라운드에는 두 사람 다 제 박자를 안다.'); }
       this.gauge(`ally:${act.id}`);
       this.host.emit();
@@ -1034,11 +1038,11 @@ export class Battle {
   }
 
   // 보스가 라운드마다 하나를 하얗게 지운다: 스킬 · 감각 · 장비
-  rollErase() {
+  rollErase(force = false) {
     const b = this.b;
     const E = this.def.erase;
     const boss = this.unit('boss');
-    if (!E || b.pvp || !boss || boss.dead || b.broken > 0 || b.round < (E.from || 1)) return;
+    if (!E || b.pvp || !boss || boss.dead || (!force && (b.broken > 0 || b.round < (E.from || 1)))) return;
     if (b.erased.length >= (E.max || 3)) return;
     const alive = this.livingPlayers();
     if (!alive.length) return;
@@ -1142,6 +1146,7 @@ export class Battle {
     if (a.type === 'b-beat') return this.beatCall(role);
     if (a.type === 'b-odds') return a.how === 'tell' ? this.oddsCall(role) : this.oddsPick(role, a.how);
     if (a.type === 'b-duet') return this.duetAct(role, a);
+    if (a.type === 'b-rec') return this.recAct(role, a);
     if (a.type === 'b-tug') return a.how === 'tell' ? this.tugCall(role) : this.tugPick(role, a.how);
     if (a.type === 'b-undo' && b.step === 'declare') {
       delete b.decl[role];
@@ -1188,6 +1193,7 @@ export class Battle {
       if (b.res.length && fb?.status?.forged) { this.mark(String(this.def.forge.tear || '공명이 위조된 「{skill}」을 찢는다.').replaceAll('{skill}', fb.status.forged)); delete fb.status.forged; } }
     if (b.res.length) this.pop(this.unit(b.res[0].to), '공명!', 'buff');
     if (b.duet) { this.duetOpen(); if (this.isOver()) return this.endNow(); }
+    if (b.rec) { this.recOpen(); if (this.isOver()) return this.endNow(); }
     this.host.emit();
     await sleep(450);
     const resFor = (id, type) => b.res.some((r) => r.to === id && r.type === type);
@@ -1561,8 +1567,8 @@ export class Battle {
     let dmg = Math.floor(main * mult * blunt * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF * this.oddsMul(u) * this.duetMul(u) * this.vowMul(u));
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
-    const held = isBoss && dealt < (b.link || b.beat || b.tug || b.odds || b.duet ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null && !(b.still && t.st);
-    const tags = [r.flipped ? '뒤집혀서 맞았다' : '', b.still && t.st ? '멈춰 있어 쌓인다' : '', r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && (b.link || b.beat || b.tug || b.odds || b.duet) && this.linkCut() < 1 ? `${b.odds ? '덜 맞은 장부' : b.tug ? '느슨한 줄' : b.link ? '한쪽 줄' : '어긋난 박자'} ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
+    const held = isBoss && dealt < (b.link || b.beat || b.tug || b.odds || b.duet || b.rec ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null && !(b.still && t.st);
+    const tags = [r.flipped ? '뒤집혀서 맞았다' : '', b.still && t.st ? '멈춰 있어 쌓인다' : '', r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && (b.link || b.beat || b.tug || b.odds || b.duet || b.rec) && this.linkCut() < 1 ? `${b.odds ? '덜 맞은 장부' : b.tug ? '느슨한 줄' : b.link ? '한쪽 줄' : '어긋난 박자'} ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
     if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     if (b.odds && isBoss) this.oddsWon(u);
@@ -1643,7 +1649,7 @@ export class Battle {
     if (b.still && t.side === 'enemy' && t.st && this.isStill(t)) return this.stillBank(t, dmg);
     if (b.link && t.kind === 'player' && !pure) dmg = this.linkShare(t, dmg);
     if (b.duet && t.kind === 'player' && !pure) dmg = this.duetShare(t, dmg);
-    if ((b.link || b.beat || b.tug || b.odds || b.duet) && t.kind === 'boss') dmg = Math.round(dmg * this.linkCut());
+    if ((b.link || b.beat || b.tug || b.odds || b.duet || b.rec) && t.kind === 'boss') dmg = Math.round(dmg * this.linkCut());
     // 페이즈 컷 보호: 한 번에 전환선을 뚫고 내려가지 않는다
     if (t.kind === 'boss' && !this.def.immortal) {
       (this.def.phases || []).forEach((ph, i) => {
@@ -2555,6 +2561,7 @@ export class Battle {
     if (b.still) { this.stillTick(); if (this.isOver()) return this.endNow(); }
     if (b.odds) { this.oddsTick(); if (this.isOver()) return this.endNow(); }
     if (b.duet) { this.duetTick(); if (this.isOver()) return this.endNow(); }
+    if (b.rec) { this.recTick(); if (this.isOver()) return this.endNow(); }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
     for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');
@@ -2743,3 +2750,4 @@ installTug(Battle);
 installStill(Battle);
 installOdds(Battle);
 installDuet(Battle);
+installRec(Battle);
