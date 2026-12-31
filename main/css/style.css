@@ -1563,3 +1563,41 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 @keyframes dubeat { 0% { transform: scale(0.86); background: #fff; } 25% { transform: scale(1.14); background: #5b8a4a; color: #fff; } 100% { transform: scale(1); background: #dbe6d6; color: #38502f; } }
 .du-now { min-width: 200px; min-height: 54px; font-size: 18px; font-weight: 700; border: 2px solid #b98a2a; background: #fff8e6; }
 @media (max-width: 700px) { .vc-opts { grid-template-columns: 1fr; } .oa-row { grid-template-columns: 1fr; gap: 1px; } .du-dots { gap: 8px; } .du-dots i { width: 50px; height: 50px; font-size: 13px; } }
+
+/* 27챕터: 일곱 시계의 전화 */
+.dl-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; margin: 6px 0 10px; }
+.dl-face { display: grid; justify-items: center; gap: 1px; padding: 6px 3px; border: 1px solid var(--line); border-radius: 10px; background: #fbfbfe; font-size: 13px; text-align: center; min-width: 0; }
+.dl-face .dl-dial { width: 46px; height: 46px; display: block; }
+.dl-face .dl-dial svg { width: 100%; height: 100%; display: block; }
+.dl-face small { font-size: 11px; color: var(--sub); }
+.dl-face em { font-style: normal; font-size: 11px; color: var(--quiet); }
+.dl-face.now { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); background: var(--blue-soft); }
+.dl-face.up { border-color: #a57a22; background: #fbf3de; }
+.dl-face.up em { color: #8a5b10; font-weight: 700; }
+.dl-face.late { background: #f1f1f4; }
+.dl-part { margin: 8px 0; }
+.dl-part .tea-pick button.on, .dl-part .vc-opts button.on { border-color: var(--blue); background: var(--blue-soft); outline: 1px solid var(--blue); }
+.dl-say b { color: var(--blue); font-size: 13px; margin-right: 4px; }
+/* 27챕터: 깃발과 종 */
+.pole-box { border-color: #d4bd8a; background: #fdf8ec; }
+.pole-box .link-head { color: #5f4714; }
+.pole-bar { flex: 1; min-width: 90px; height: 9px; border-radius: 5px; background: #ecdfc0; overflow: hidden; }
+.pole-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c2953a, #8a5b10); }
+.pole-gut { font-size: 12px; color: var(--sub); }
+.pole-gut.warn { color: #b0302a; font-weight: 700; }
+.pf-row { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 3px; }
+.pf { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 50px; height: 28px; padding: 0 12px 0 8px; font-size: 12px; font-weight: 700; color: #fff; border-left: 3px solid #6b4c2e; clip-path: polygon(0 0, 100% 0, 86% 50%, 100% 100%, 0 100%); }
+.pf.red { background: #b8382f; }
+.pf.blue { background: #2f5d9c; }
+.pf.yellow { background: #e2b23a; color: #3a2a08; }
+.pf.white { background: #f7f5ee; color: #4a4436; box-shadow: inset 0 0 0 1px #cfc6ae; }
+.pf.none { background: repeating-linear-gradient(135deg, #eee6d4 0 5px, #e4dac2 5px 10px); color: #8a7a54; }
+.pf.turn { border-left-color: #1f7a6d; border-left-style: double; border-left-width: 7px; }
+.pf-wind { color: #1b6a5f; }
+.pf-picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pf-btn { border-top-width: 5px; }
+.pf-btn.red { border-top-color: #b8382f; }
+.pf-btn.blue { border-top-color: #2f5d9c; }
+.pf-btn.yellow { border-top-color: #e2b23a; }
+.pf-btn.white { border-top-color: #d8d2c0; }
+@media (max-width: 700px) { .dl-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pf-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pf { min-width: 44px; padding: 0 10px 0 6px; } }

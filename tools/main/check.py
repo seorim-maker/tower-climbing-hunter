@@ -252,6 +252,22 @@ for k, n in nodes.items():
             errors.append(f'{k}: 들켰을 때 갈 데가 없음')
         for e in S['end']:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'dials':  # 일곱 시계의 전화: 단서·답·보탬
+        D = n['dials']
+        faces = {f['id'] for f in D['faces']}
+        for c in D['calls']:
+            set_flags.update([f'flag_{c["id"]}', f'late_{c["id"]}'])
+            if c['id'] not in faces:
+                errors.append(f'{k}: 시계에 없는 도시 {c["id"]}')
+            for q in ('deed', 'plea'):
+                if c[q]['right'] not in {o['id'] for o in c[q]['opts']} or not c[q].get('clue') or len(c[q]['opts']) < 3:
+                    errors.append(f'{k}: 전화 {c["id"]}/{q}')
+            if not all(c['out'].get(x) for x in ('both', 'deed', 'plea', 'none')) or not c.get('up') or not c.get('late'):
+                errors.append(f'{k}: 전화 {c["id"]} 뒷말')
+        if D['end'][-1].get('min'):
+            errors.append(f'{k}: 하나도 안 올랐을 때 갈 데가 없음')
+        for e in D['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
         S = n['sail']
         set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))

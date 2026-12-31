@@ -22,6 +22,7 @@ import { installLedger } from './ledger.js';
 import { installVow } from './vow.js';
 import { installTea } from './tea.js';
 import { installSham } from './sham.js';
+import { installDials } from './dials.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -678,6 +679,7 @@ export class GameHost {
       case 'oath': return this.onOath(role, a);
       case 'tea': return this.onTea(role, a);
       case 'sham': return this.onSham(role, a);
+      case 'dials': return this.onDials(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -731,6 +733,7 @@ export class GameHost {
       case 'b-odds':
       case 'b-duet':
       case 'b-rec':
+      case 'b-pole':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2222,6 +2225,7 @@ export class GameHost {
     if (node.type === 'oath' && !j.o?.over) return;
     if (node.type === 'tea' && !j.t?.over) return;
     if (node.type === 'sham' && !j.sh?.over) return;
+    if (node.type === 'dials' && !j.dl?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2848,3 +2852,5 @@ installVow(GameHost, { meets, ctxFor, fillText });
 // 세 잔의 차 (js/tea.js), 보이려고 하는 싸움 (js/sham.js)
 installTea(GameHost, { meets, ctxFor, fillText });
 installSham(GameHost, { meets, ctxFor, fillText });
+// 일곱 시계의 전화 (js/dials.js)
+installDials(GameHost, { meets, ctxFor, fillText });

@@ -14,6 +14,8 @@ import { DUET, DUET_FOE, BEAT_GAP, duetCut } from './duet.js';
 import { recOf, recWord, recCut } from './rec.js';
 import { newTea } from './tea.js';
 import { newSham } from './sham.js';
+import { newDials } from './dials.js';
+import { POLE, poleCut, poleSeen } from './pole.js';
 import { ODDS_PICK, oddsCut, oddsChance } from './odds.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
@@ -971,6 +973,47 @@ function shamPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 일곱 시계의 전화: 한 사람은 무슨 일을 한 사람인지, 한 사람은 무엇을 부탁할지 고른다. 단서는 서로 상대에게 있다
+const dialFace = (h, m) => {
+  const hand = (a, len, w) => { const r = (a - 90) * Math.PI / 180; return `<line x1="20" y1="20" x2="${(20 + Math.cos(r) * len).toFixed(1)}" y2="${(20 + Math.sin(r) * len).toFixed(1)}" stroke="#2c2f45" stroke-width="${w}" stroke-linecap="round"/>`; };
+  const ticks = Array.from({ length: 12 }, (_, i) => { const r = i * Math.PI / 6; return `<circle cx="${(20 + Math.cos(r) * 15.4).toFixed(1)}" cy="${(20 + Math.sin(r) * 15.4).toFixed(1)}" r="${i % 3 ? 0.7 : 1.2}" fill="#8b8fa8"/>`; }).join('');
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.4" fill="#fffdf6" stroke="#4b4f6b" stroke-width="2"/>${ticks}${hand((h % 12) * 30 + m / 2, 9, 2.6)}${hand(m * 6, 14, 1.6)}<circle cx="20" cy="20" r="1.8" fill="#b0302a"/></svg>`;
+};
+function dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const D = node.dials, t = j?.dl || newDials();
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const call = D.calls[t.i];
+  const strip = el('div', { class: 'dl-strip', role: 'list' }, D.faces.map((f) => {
+    const n = D.calls.findIndex((c) => c.id === f.id), l = t.log.find((x) => x.id === f.id);
+    const up = l ? (l.up ? 'up' : 'late') : meets(f.up, ctx) && f.up ? 'up' : f.done ? 'late' : '';
+    const box = el('div', { class: `dl-face ${up}${call && call.id === f.id ? ' now' : ''}`, role: 'listitem' });
+    const pic = el('span', { class: 'dl-dial' }); pic.innerHTML = dialFace(f.h, f.m);
+    box.append(pic, el('b', {}, f.name), el('small', {}, f.zone), el('em', {}, up === 'up' ? '⚑ 올랐다' : up === 'late' ? (l ? '늦게 오른다' : f.done) : call && call.id === f.id ? '통화 중' : n > t.i ? '아직' : f.wait || '아직'));
+    return box;
+  }));
+  const last = t.log[t.log.length - 1];
+  const said = last ? el('div', { class: `vc-log ${last.up ? 'ok' : 'no'}` }, last.text.map((x) => lineEl(x, s, me))) : null;
+  if (t.over) return [strip, said, ...(D.end[t.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(D.doneLabel || '수화기를 내려놓는다')].filter(Boolean);
+  const part = (k) => {
+    const own = alone || mine.charId === D.who[k], Q = call[k], pick = Q.opts.find((o) => o.id === t.pick[k]);
+    return el('div', { class: `dl-part${own ? ' mine' : ''}` },
+      own ? el('div', { class: 'tea-pick' }, el('b', {}, Q.ask), el('div', { class: 'vc-opts' }, Q.opts.map((o) => el('button', { type: 'button', class: t.pick[k] === o.id ? 'on' : '', 'aria-pressed': String(t.pick[k] === o.id), on: { click: () => act({ type: 'dials', op: 'pick', i: t.i, k, id: o.id }) } }, fillText(o.t, s, me))))) : null,
+      !own || alone ? el('div', { class: 'tea-seen' }, el('b', {}, alone ? '눈과 귀에 들어온 것' : k === 'deed' ? '이쪽에만 보이는 것' : '이쪽에만 들리는 것'), el('p', {}, fillText(Q.clue, s, me)), !alone ? el('p', { class: 'hint' }, `${partner.char.name}이(가) 고르는 중: ${Q.ask}${pick ? ` → ${pick.t}` : ''}`) : null) : null);
+  };
+  const ready = t.pick.deed && t.pick.plea;
+  const order = mine.charId === D.who.deed ? ['plea', 'deed'] : ['deed', 'plea'];
+  return [
+    t.i === 0 ? el('p', { class: 'mode-note' }, D.how[mine.charId]) : null, strip, said,
+    el('div', { class: 'sl-top' }, el('b', {}, `${call.name} · ${call.at}`), el('span', {}, `${t.i + 1}번째 전화 / ${D.calls.length}통`)),
+    ...call.text.map((x) => lineEl(x, s, me)),
+    ...order.map(part),
+    ready ? el('button', { type: 'button', class: `primary${t.ok[me] ? ' on' : ''}`, on: { click: () => act({ type: 'dials', op: 'go', i: t.i }) } }, t.ok[me] ? '기다린다 (다시 누르면 무른다)' : '수화기에 대고 말한다') : null,
+    ready && !alone && t.ok[other(me)] && !t.ok[me] ? waitNote(`${partner.char.name}은(는) 준비됐다.`) : null,
+  ].filter(Boolean);
+}
+// 글 한 줄. {who, t} 꼴이면 말한 사람을 붙인다
+const lineEl = (x, s, me) => typeof x === 'string' ? el('p', { class: 'ch-text' }, fillText(x, s, me)) : el('p', { class: 'ch-text dl-say' }, el('b', {}, x.who), ' ', fillText(x.t, s, me));
+
 // 두 개의 마이크: 일곱 도시가 듣는다. 도시마다 목소리가 한 사람에게만 들리고, 대답은 두 사람의 손에 나뉘어 있다
 function micsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const M = node.mics;
@@ -1288,6 +1331,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...teaPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'sham') {
       bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'dials') {
+      bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -2215,6 +2260,24 @@ function battleView(s, me, ch, act) {
         canPick ? el('div', { class: 'rec-opts' }, rc.kinds[q.k].opts.map((o) => el('button', { type: 'button', class: rc.fill[cid] === o.id ? 'on' : '', 'aria-pressed': String(rc.fill[cid] === o.id), on: { click: () => act({ type: 'b-rec', how: 'fill', v: o.id }) } }, o.t))) : null,
         mineOld ? el('p', { class: 'hint rec-old' }, rc.prev.told[cid] ? `내가 말해 둔 것: ${rc.kinds[mineOld.k].label} 「${recWord(rc, mineOld.k, mineOld.v)}」` : `지난 라운드에 내가 본 것: ${rc.kinds[mineOld.k].label} 「${recWord(rc, mineOld.k, rc.prev.fake[cid] || mineOld.v)}」 (흐릿하다. 확실하지 않다)`) : null)
         : el('p', { class: 'hint' }, '이번 라운드가 끝나면 지금 보이는 것이 지워집니다. 채팅이나 단추로 옆 사람에게 말해 두세요. 다음 라운드에 서로가 본 것을 적습니다.')));
+  }
+  // 본 게임: 깃발과 종. 이쪽이 들 깃발은 상대만 보고, 거꾸로 부는 깃대는 드는 사람만 안다
+  const pl = b.pole || null;
+  if (pl && p) {
+    const prt = s.players[other(me)], cid = p.char.id, pid = prt && !prt.dead ? prt.char.id : null;
+    const canPick = b.step === 'declare' && !p.dead;
+    const flag = (c, x = {}) => el('span', { class: `pf ${c || 'none'}${x.turn ? ' turn' : ''}`, title: c ? `${POLE[c].name}: ${POLE[c].does}` : '빈 깃대' }, c ? POLE[c].name : `${x.n}`);
+    const mine = pl.put[cid] || [], len = pl.want[cid].length;
+    const roof = (c) => el('div', { class: 'pf-row' }, poleSeen(pl, c).map((x) => flag(x)));
+    head.push(el('div', { class: 'odds-box pole-box' },
+      el('div', { class: 'link-head' }, el('b', {}, `${pl.word} ${pl.n}/${pl.max}번`), el('span', { class: 'pole-bar', role: 'img', 'aria-label': `${pl.word} ${pl.n}번` }, el('i', { style: `width:${Math.round(pl.n / pl.max * 100)}%` })), el('span', {}, `상대가 받는 피해 ${Math.round(poleCut(pl) * 100)}%`),
+        el('span', { class: `pole-gut${pl.gut >= pl.gutMax - 2 ? ' warn' : ''}` }, `${pl.gutLabel} ${pl.gut}/${pl.gutMax}`)),
+      pid ? el('div', { class: 'tug-know mine' }, el('span', {}, `지붕의 깃발 (${prt.char.name}이(가) 들어야 할 것. 이쪽에만 보인다)`), roof(pid)) : null,
+      !pid || pl.shown ? el('div', { class: 'tug-know mine' }, el('span', {}, '지붕의 깃발 (내가 들어야 할 것)'), roof(cid)) : null,
+      el('div', { class: 'tug-know mine' }, el('span', {}, '내가 드는 깃발'), el('div', { class: 'pf-row' }, Array.from({ length: len }, (_, n) => flag(mine[n], { n: n + 1, turn: pl.turn[cid].includes(n) })))),
+      pl.turn[cid].length ? el('p', { class: 'hint pf-wind' }, `바람이 거꾸로 부는 깃대: ${pl.turn[cid].map((n) => `${n + 1}번째`).join(', ')}. 지붕에 보이는 색을 뒤집어서 든다 (빨강↔파랑, 노랑↔하양). ${pid ? `${prt.char.name}은(는) 이것을 모른다.` : ''}`) : null,
+      canPick ? el('div', { class: 'tug-picks pf-picks' }, Object.keys(POLE).map((c) => el('button', { type: 'button', class: `pf-btn ${c}`, disabled: mine.length >= len, on: { click: () => act({ type: 'b-pole', how: 'up', v: c }) } }, POLE[c].name, el('small', {}, POLE[c].does))), el('button', { type: 'button', disabled: !mine.length, on: { click: () => act({ type: 'b-pole', how: 'back' }) } }, '하나 내린다')) : null,
+      el('p', { class: 'hint' }, pid ? `${prt.char.name}에게 보이는 색을 차례대로 말해 주고, 이쪽이 들 색은 들어서 채운다. 깃발은 주 행동과 따로 든다.` : '보이는 색을 차례대로 든다. 깃발은 주 행동과 따로 든다.')));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;
