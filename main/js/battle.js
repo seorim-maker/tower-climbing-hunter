@@ -951,7 +951,7 @@ export class Battle {
       if (fx.tugShow && b.tug && !b.tug.awake) { b.tug.shown = { side: true, weight: true }; this.line(`→ 저울추가 보인다: ${this.tugRead('side')} ${this.tugRead('weight')}`); }
       if (b.odds && (fx.debt || fx.oddsShow)) this.oddsFx(fx);
       if (b.duet && (fx.duet || fx.duetShow)) this.duetFx(fx);
-    if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
+      if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
       if (fx.beat && b.beat && !b.beat.awake) { b.beat.next = true; this.line('→ 다음 라운드에는 두 사람 다 제 박자를 안다.'); }
       this.gauge(`ally:${act.id}`);
       this.host.emit();
@@ -2313,6 +2313,7 @@ export class Battle {
     if (fx.tug && b.tug && !b.tug.awake) { b.tug.ten = Math.min(b.tug.goal, b.tug.ten + fx.tug); this.line(`→ 줄이 팽팽해진다. 팽팽함 ${b.tug.ten}/${b.tug.goal}`); }
     if (b.odds && (fx.debt || fx.oddsShow)) this.oddsFx(fx);
     if (b.duet && (fx.duet || fx.duetShow)) this.duetFx(fx);
+    if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
     if (fx.uncouple) this.cutCar(true); // 본 게임: 맨 뒤 칸을 일부러 떼어 낸다 (그 칸의 적이 함께 떨어진다)
     if (fx.note) b.mods.push(fx.note);
   }
