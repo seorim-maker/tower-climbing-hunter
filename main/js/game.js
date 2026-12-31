@@ -23,6 +23,7 @@ import { installVow } from './vow.js';
 import { installTea } from './tea.js';
 import { installSham } from './sham.js';
 import { installDials } from './dials.js';
+import { installDispatch } from './dispatch.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -680,6 +681,7 @@ export class GameHost {
       case 'tea': return this.onTea(role, a);
       case 'sham': return this.onSham(role, a);
       case 'dials': return this.onDials(role, a);
+      case 'dispatch': return this.onDispatch(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -734,6 +736,7 @@ export class GameHost {
       case 'b-duet':
       case 'b-rec':
       case 'b-pole':
+      case 'b-relay':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2226,6 +2229,7 @@ export class GameHost {
     if (node.type === 'tea' && !j.t?.over) return;
     if (node.type === 'sham' && !j.sh?.over) return;
     if (node.type === 'dials' && !j.dl?.over) return;
+    if (node.type === 'dispatch' && !j.dp?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2854,3 +2858,5 @@ installTea(GameHost, { meets, ctxFor, fillText });
 installSham(GameHost, { meets, ctxFor, fillText });
 // 일곱 시계의 전화 (js/dials.js)
 installDials(GameHost, { meets, ctxFor, fillText });
+// 괜찮다는 다섯 도시 (js/dispatch.js)
+installDispatch(GameHost, { fillText });
