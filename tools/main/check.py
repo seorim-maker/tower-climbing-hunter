@@ -38,7 +38,7 @@ for cid in camp['chapters']:
 lst = lambda v: [] if v is None else v if isinstance(v, list) else [v]
 set_flags, set_know, used_flags, used_know = set(), set(), {}, {}
 set_vars, used_vars = set(), {}
-ENGINE_FLAG = re.compile(r'^(shared_|equip_|title_)')
+ENGINE_FLAG = re.compile(r'^(shared_|equip_|title_|joint_(one|near|late)$)')
 
 
 def cond(c, where):
@@ -207,6 +207,27 @@ for k, n in nodes.items():
             f_ = (e.get('fx') or {}).get('flag')
             if f_:
                 set_flags.update([f_] if isinstance(f_, str) else f_)
+    if n.get('type') == 'vouch':  # 서로 맞히기: 답이 겹치지 않는지, 끝 깃발
+        V = n['vouch']
+        for q in V['qs']:
+            if len({o['id'] for o in q['opts']}) != len(q['opts']) or not q.get('hit') or not q.get('miss') or q['about'] not in chars:
+                errors.append(f'{k}: 물음 {q["id"]}')
+            set_flags.update(f'vq_{q["id"]}_{o["id"]}' for o in q['opts'])
+        if V['end'][-1].get('min'):
+            errors.append(f'{k}: 하나도 못 맞혔을 때 갈 데가 없음')
+        for e in V['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'oath':  # 협약서: 조항마다 고를 것이 있는지
+        O = n['oath']
+        if not O.get('coin'):
+            errors.append(f'{k}: 끝내 안 맞을 때 넘어갈 길이 없음')
+        for c in O['clauses']:
+            if len(c['opts']) < 2:
+                errors.append(f'{k}: 조항 {c["id"]}')
+            for o in c['opts']:
+                set_flags.add(f'oath_{c["id"]}_{o["id"]}')
+                set_flags.update([o['flag']] if isinstance(o.get('flag'), str) else o.get('flag') or [])
+        set_flags.update([O['end']['flag']] if isinstance(O['end'].get('flag'), str) else O['end'].get('flag') or [])
     if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
         S = n['sail']
         set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))
@@ -332,6 +353,12 @@ for k, n in nodes.items():
     if n.get('ledger'):
         L = n['ledger']
         seen += [L.get('heads'), L.get('how'), L['lists']['taeha'], [[q['text'], q['hint']] for q in L['pairs']], L['miss'], L['skip'], [e.get('text') for e in L['end']]]
+    if n.get('vouch'):
+        V = n['vouch']
+        seen += [V['how'].get('taeha'), [[q['self'], q['other'], q['hit'], q['miss'], [o['t'] for o in q['opts']]] for q in V['qs']], [e.get('text') for e in V['end']]]
+    if n.get('oath'):
+        O = n['oath']
+        seen += [O.get('how'), [[c.get('old'), [[o['t'], o.get('ok')] for o in c['opts']]] for c in O['clauses']], O['split'], O['end'].get('text')]
     if n.get('sail'):
         S = n['sail']
         seen += [S.get('how'), [[g.get('name'), g.get('sub'), g.get('radio'), g.get('enter'), g.get('pass'), g.get('forced'), g.get('bump')] for g in S['gates']], [e['text'] for e in S['end']], S.get('tide'), S.get('luck'), S.get('dirs')]

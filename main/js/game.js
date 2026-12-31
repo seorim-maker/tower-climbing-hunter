@@ -19,6 +19,7 @@ import { installRelic } from './relic.js';
 import { installMics } from './mics.js';
 import { installSail } from './sail.js';
 import { installLedger } from './ledger.js';
+import { installVow } from './vow.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -128,6 +129,7 @@ export function applyGrown(char, ids) {
     for (const k of char.kit || []) if (g.kit?.[k.id]) Object.assign(k, g.kit[k.id]);
     if (g.ult && char.ult) Object.assign(char.ult, g.ult);
     if (g.passiveText) char.passiveText = g.passiveText;
+    if (g.passiveAdd) char.passiveText = [char.passiveText, g.passiveAdd].filter(Boolean).join(' ');
     told = g.told || told;
   }
   return told;
@@ -669,6 +671,8 @@ export class GameHost {
       case 'relic': return this.onRelic(role, a);
       case 'sail': return this.onSail(role, a);
       case 'ledger': return this.onLedger(role, a);
+      case 'vouch': return this.onVouch(role, a);
+      case 'oath': return this.onOath(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -720,6 +724,7 @@ export class GameHost {
       case 'b-beat':
       case 'b-tug':
       case 'b-odds':
+      case 'b-duet':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2207,6 +2212,8 @@ export class GameHost {
     if (node.type === 'relic' && !j.r?.over) return;
     if (node.type === 'sail' && !j.sl?.over) return;
     if (node.type === 'ledger' && !j.lg?.over) return;
+    if (node.type === 'vouch' && !j.v?.over) return;
+    if (node.type === 'oath' && !j.o?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2828,3 +2835,5 @@ installMics(GameHost, { meets, ctxFor, fillText });
 installSail(GameHost, { meets, ctxUnion, fillText });
 // 겹쳐 읽는 장부 (js/ledger.js)
 installLedger(GameHost, { fillText });
+// 보증인 심사와 협약서 (js/vow.js)
+installVow(GameHost, { meets, ctxFor, fillText });
