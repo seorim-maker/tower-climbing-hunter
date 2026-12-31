@@ -3,8 +3,9 @@ import { STATS, STAT_KEYS, POSITIONS, SKILL_TYPES, STAT_MAX, statName, statVal, 
 import { skillOf } from './skills.js';
 import { newFronts, frontClock, frontOpen, frontActs, frontHelpers } from './fronts.js';
 import { newChase, readRadio, chaseLines } from './chase.js';
+import { newRelic, relicLook } from './relic.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
-import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX } from './battle.js';
+import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
 import { koFix, fmtG } from './ko.js';
 import { el, $, put, itemIcon, icon, faceSrc, hasFace } from './dom.js';
 import { dailyTab, hubGoCard, profileModal, buffList, itemTags, giftPing } from './ui-daily.js';
@@ -668,6 +669,57 @@ function chasePanel(node, j, s, me, ctx, act, goBtn, waitNote) {
     waitNote(hunter ? '번개가 달려가는 중이다. 저쪽이 어느 길로 갈지 기다린다.' : '무전기가 지직거린다. 저쪽의 목소리를 기다린다.')].filter(Boolean);
 }
 
+// 기록 맞추기: 번진 네 줄에 물건을 끼우고 차례대로 놓는다. 줄도 물건도 읽을 수 있는 사람이 나뉘어 있다
+function relicPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const R = node.relic;
+  const r = j?.r || newRelic(node);
+  const mine = s.players[me];
+  const partner = s.players[other(me)];
+  const alone = partner.dead;
+  const send = (op, x = {}) => act({ type: 'relic', op, ...x });
+  const itemOf = (id) => R.items.find((x) => x.id === id);
+  const my = (it) => alone || it.by === mine.charId;
+  if (ui.relic && (ui.relic.key !== mine.at || !itemOf(ui.relic.item))) ui.relic = null;
+  const held = ui.relic?.item || null;
+  const full = Object.keys(r.put).length === R.lines.length;
+  const lines = r.order.map((id, i) => {
+    const l = R.lines.find((x) => x.id === id);
+    const ok = r.right.includes(id);
+    const text = l.reads[mine.charId] || (alone ? Object.values(l.reads)[0] : null);
+    const it = r.put[id] ? itemOf(r.put[id]) : null;
+    const slot = el('button', { type: 'button', class: `rl-slot${it ? ' full' : ''}${held && !ok ? ' can' : ''}`, disabled: r.over || ok || (!held && !(it && my(it))),
+      title: held ? '고른 물건을 이 빈칸에 놓는다' : it && my(it) ? '도로 집는다' : '아래에서 내 물건을 먼저 고르세요',
+      on: { click: () => { if (held) { ui.relic = null; send('put', { line: id, item: held }); } else if (it && my(it)) send('put', { line: id, item: it.id }); } } }, it ? it.name : '빈칸');
+    const parts = text ? fillText(text, s, me).split('[ ]') : null;
+    return el('div', { class: `rl-line${ok ? ' ok' : ''}${parts ? '' : ' blur'}` },
+      el('span', { class: 'rl-no' }, ok ? '✓' : String(i + 1)),
+      el('div', { class: 'rl-text' }, parts ? [parts[0], slot, parts[1] || ''] : [slot, el('span', { class: 'rl-smear' }, ` 번져서 이쪽 눈에는 읽히지 않는다. ${partner.char.name}에게는 읽히는 줄이다.`)]),
+      r.over || ok ? null : el('div', { class: 'rl-move' },
+        el('button', { type: 'button', title: '앞으로', disabled: i === 0, on: { click: () => send('move', { line: id, dir: -1 }) } }, '▲'),
+        el('button', { type: 'button', title: '뒤로', disabled: i === R.lines.length - 1, on: { click: () => send('move', { line: id, dir: 1 }) } }, '▼')));
+  });
+  const last = r.log[r.log.length - 1];
+  const head = [
+    r.over ? null : el('p', { class: 'mode-note' }, R.how[mine.charId]),
+    last && !r.over ? el('div', { class: 'rl-res' }, el('b', {}, `맞춰 본 결과: 물건 ${last.items}/${R.lines.length} · 차례 ${last.order}/${R.lines.length}`), last.text ? el('p', {}, last.text) : null, r.right.length && R.say?.mark ? el('p', { class: 'hint' }, R.say.mark) : null) : null,
+    el('div', { class: 'rl-box' }, el('div', { class: 'rl-cap' }, '먼저 일어난 일'), lines, el('div', { class: 'rl-cap' }, '나중에 일어난 일')),
+  ];
+  if (r.over) return [...head, ...R.answer.flatMap((id) => R.solved?.[id] || []).concat(R.all || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), goBtn(R.doneLabel || '계속')].filter(Boolean);
+  const hand = el('div', { class: 'rl-items' }, R.items.map((it) => {
+    const at = Object.entries(r.put).find(([, i]) => i === it.id)?.[0];
+    const done = at && r.right.includes(at);
+    return el('button', { type: 'button', class: `rl-item${held === it.id ? ' on' : ''}${my(it) ? '' : ' theirs'}${at ? ' placed' : ''}`, disabled: !my(it) || done,
+      on: { click: () => { ui.relic = held === it.id ? null : { key: mine.at, item: it.id }; ui.rerender?.(); } } },
+    el('b', {}, it.name, at ? el('small', {}, done ? ' · 맞았다' : ' · 놓았다') : null),
+    ...(my(it) ? relicLook(it, ctx, meets).map((t) => el('span', { class: 'fr-sub' }, fillText(t, s, me))) : [el('span', { class: 'fr-sub' }, `${partner.char.name}의 손에 있다. 무엇이 보이는지 물어보세요.`)]));
+  }));
+  return [...head, el('p', { class: 'ch-ask' }, held ? `「${itemOf(held).name}」을(를) 어느 빈칸에 놓을까요?` : '내 물건을 고른 뒤 빈칸을 누르세요. ▲▼로 차례를 바꿉니다.'), hand,
+    el('div', { class: 'more' }, el('button', { type: 'button', class: 'primary', disabled: !full, on: { click: () => send('check') } }, !full ? '네 물건을 모두 놓으면 맞춰 볼 수 있어요' : r.ready[me] ? '맞춰 보기 취소' : '이대로 맞춰 본다'),
+      r.tries >= (R.skip ?? 4) ? el('button', { type: 'button', on: { click: () => send('skip') } }, R.say?.skip || '이어진 데까지 읽는다') : null),
+    !alone && r.ready?.[other(me)] && !r.ready?.[me] ? waitNote(`${partner.char.name}은(는) 이대로 맞춰 보자고 한다.`) : null,
+  ].filter(Boolean);
+}
+
 // 맞대어 보기: 위에 질문, 가운데 탁자(두 사람 모두에게 보임), 아래에 내 손에 쥔 단서(나에게만 보임)
 function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const b = j?.board || newBoard();
@@ -926,6 +978,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...frontsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'chase') {
       bottom.append(...chasePanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'relic') {
+      bottom.append(...relicPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -1760,6 +1814,17 @@ function battleView(s, me, ch, act) {
     lk.lines.map((l) => el('div', { class: `link-line${l.done ? ' done' : l.st ? ' half' : ''}${l.who && p?.char?.id === l.who ? ' mine' : ''}`, 'data-tip': l.done ? '서로 이어진 줄. 맞은 것을 나눠 들고, 라운드마다 온기가 돌아온다.' : l.who ? `한쪽으로만 가는 줄. 이 사람이 맞으면 절반만 아프고, 나머지는 ${lk.to}에게 두 배로 간다.` : '라운드마다 저쪽에서 당긴다. 고치면 멎는다.', tabindex: 0 },
       el('span', { class: 'link-name' }, l.done ? l.doneName : l.name),
       el('span', { class: 'link-st' }, l.done ? '서로' : l.st ? `${l.st.name}: 반쪽 고침` : l.need > 1 && l.n ? `${l.n}/${l.need}` : '한쪽')))));
+  // 본 게임: 서로의 박자를 듣는 심장. 제 박자는 상대에게만 들린다
+  const bz = b.beat || null;
+  const beatWord = (role, d) => (bt.isSupportMain({ id: role }, d) ? 'rest' : 'hit');
+  if (bz && p) {
+    const prt = s.players[other(me)];
+    const row = (q, mineRow) => { const w = bz.now[q.char.id] || 'any'; const see = !mineRow || bz.shown[q.char.id]; return el('div', { class: `beat-row${mineRow ? ' mine' : ''}` }, el('span', { class: 'beat-who' }, q.char.name), el('b', { class: `beat-word ${see ? w : 'none'}` }, see ? BEAT_WORD[w] : `? (${prt.char.name}에게만 들린다)`)); };
+    head.push(el('div', { class: `beat-box${bz.awake ? ' awake' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, `${bz.label} `), el('span', { class: 'beat-pips' }, Array.from({ length: bz.goal }, (_, i) => el('i', { class: bz.awake || i < bz.n ? 'on' : '' }))), el('span', {}, bz.awake ? ' · 제 힘으로 뛴다' : ` ${bz.n}/${bz.goal}땀 · 상대가 받는 피해 ${Math.round((bz.cut[bz.n] ?? 1) * 100)}%`)),
+      row(p, true), prt && !prt.dead ? row(prt, false) : null,
+      prt && !prt.dead && !bz.awake && b.step === 'declare' && !bz.shown[prt.char.id] ? el('button', { type: 'button', class: 'beat-call', on: { click: () => act({ type: 'b-beat' }) } }, `♪ ${bz.tell}`) : null));
+  }
   const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
     el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),
     b.units.filter((u) => u.zone === z && visible(u) && !(u.dead && u.kind !== 'player')).map(unitCard))));
@@ -1891,13 +1956,18 @@ function battleView(s, me, ch, act) {
     const resRow = b.pvp ? null : el('div', { class: 'res-preview' }, pv.length
       ? pv.map((r) => el('span', { class: 'tag res' }, `공명 예상: ${RESONANCE[r.type].name}`))
       : el('span', { class: 'hint' }, pDecl ? '공명 없음' : '동료 선언을 기다리는 중 · 공명: 표적+강타, 보호+과부하, 유인+저격, 해체+처형'));
+    const pw = bz && partnerU && !partnerU.dead ? bz.now[partnerU.charId] : null;
+    const beatRow = bz ? el('div', { class: 'res-preview beat-preview' },
+      el('span', { class: `tag beat-${beatWord(me, D)}` }, `이 행동은 「${BEAT_WORD[beatWord(me, D)]}」`),
+      bz.shown[p.char.id] && bz.now[p.char.id] !== 'any' ? el('span', { class: 'hint' }, bz.now[p.char.id] === beatWord(me, D) ? ' 내 박자와 맞는다' : ' 내 박자와 어긋난다') : null,
+      pw && pDecl && !pDecl.secret ? el('span', { class: 'hint' }, pw === 'any' || beatWord(partnerU.id, pDecl) === pw ? ` · ${partnerU.name}의 선언은 박자에 맞는다` : ` · ${partnerU.name}의 선언은 박자와 어긋난다. 알려 주면 고쳐 선언할 수 있다`) : null) : null;
     return el('div', { class: 'decl-form' }, el('b', {}, '② 동시 선언'),
       el('p', { class: 'hint' }, `한 턴에 이동 · 행동 · 보조를 하나씩. 내 자리: ${ZONES[meU.zone]}번 칸 · MP ${meU.mp}/${meU.maxMp}${meU.over ? ` · 과부하 ${OVER[meU.over].name}` : ''}${meU.dish?.rounds > 0 ? ` · 전식 「${meU.dish.name}」` : ''}`),
       el('p', { class: 'hint dh' }, '① 이동'), moveRow,
       el('p', { class: 'hint dh' }, '② 행동'), mainRow,
       (() => { const t = m.kind === 'skill' ? ksel?.desc : m.kind === 'ult' ? ult?.desc : m.kind === 'attack' ? '능력치 판정으로 명중하면 기본 위력만큼 피해. 보스에게 맞으면 장막 1칸이 깎인다.' : m.kind === 'focus' ? '이번 라운드 받는 피해 절반, MP +25, 과부하 한 단계 내림.' : null; return t ? el('p', { class: 'hint skill-desc' }, t) : null; })(),
       cardRow, tgtRow,
-      el('p', { class: 'hint dh' }, '③ 보조'), subRow, toggles, resRow,
+      el('p', { class: 'hint dh' }, '③ 보조'), subRow, toggles, resRow, beatRow,
       el('button', { type: 'button', class: 'primary decl-go', on: { click: () => act({ type: 'b-decl', decl: D }) } }, '선언'));
   }
 

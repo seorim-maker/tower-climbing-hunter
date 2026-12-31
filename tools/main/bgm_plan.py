@@ -276,10 +276,31 @@ PLAN = {
         84 c20_19/taeha
         35 c20_19/hanryeong
         53 c20_20""",
+    "c21": """
+        82 c21_01
+        56 c21_02
+        76 t21_2 h21_2
+        83 c21_04 h21_19
+        74 c21_05b
+        81 c21_05L t21_9 c21_15L
+        85 c21_05 t21_12 h21_12
+        61 c21_07 t21_19
+        86 t21_8
+        88 h21_8
+        51 h21_9 c21_16
+        34 hriv
+        73 c21_10
+        84 c21_11
+        35 c21_14
+        37 c21_15 c21_15b
+        75 c21_15c
+        52 c21_17
+        89 c21_18
+        46 c21_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
@@ -287,6 +308,7 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
+    "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "90/57", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "88", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",
     "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "90/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "56/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",
     "taehaHome": "38", "hanHome": "45/46", "mangwon": "90/46", "yeonnam": "90/46", "riverside": "90/46", "pub7": "46/38",
     "arena": "45/46", "bureau": "45/38", "command": "55/88", "clinic": "55", "lab": "55", "archive": "55",

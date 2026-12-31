@@ -113,7 +113,9 @@ _IRREG.sort(key=lambda x: -len(x[0]))
 
 def past(label):
     s = re.sub(r'\s*\([^)]*\)\s*$', '', label.strip())
-    for a, b in _IRREG:
+    if '다. ' in s:                                      # 두 문장짜리 이름은 문장마다 바꾼다
+        return '. '.join(past(x) for x in s.split('. '))
+    for a, b in _IRREG + [('번다', '벌었다')]:
         if s.endswith(a):
             return s[:-len(a)] + b
     if s.endswith('는다'):

@@ -15,6 +15,7 @@ import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.
 import { giftReaction } from './gifts.js';
 import { installFronts } from './fronts.js';
 import { installChase } from './chase.js';
+import { installRelic } from './relic.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -661,6 +662,7 @@ export class GameHost {
       case 'board': return this.onBoard(role, a.op, a.id);
       case 'fronts': return this.onFronts(role, a);
       case 'chase': return this.onChase(role, a);
+      case 'relic': return this.onRelic(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
@@ -708,6 +710,7 @@ export class GameHost {
       case 'b-alert':
       case 'b-ally':
       case 'b-undo':
+      case 'b-beat':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2192,6 +2195,7 @@ export class GameHost {
     if (node.type === 'naming' && !j.named) return;
     if (node.type === 'fronts' && !j.f?.over) return;
     if (node.type === 'chase' && !j.c?.over) return;
+    if (node.type === 'relic' && !j.r?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
     if (node.type === 'say' && !j.saidBy[role]) {
@@ -2804,3 +2808,5 @@ installDaily(GameHost, { other, fillText, clockLabel, haveItem, meets, ROLES });
 installFronts(GameHost, { other, fillText, meets, ctxUnion });
 // 술래잡기 (js/chase.js)
 installChase(GameHost, { meets, ctxUnion, fillText });
+// 기록 맞추기 (js/relic.js)
+installRelic(GameHost, { meets, ctxUnion, fillText });
