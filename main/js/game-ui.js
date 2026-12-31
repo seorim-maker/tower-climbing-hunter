@@ -4,6 +4,8 @@ import { skillOf } from './skills.js';
 import { newFronts, frontClock, frontOpen, frontActs, frontHelpers } from './fronts.js';
 import { newChase, readRadio, chaseLines } from './chase.js';
 import { newRelic, relicLook } from './relic.js';
+import { newMics, micsLines, micsAsks } from './mics.js';
+import { TUG_WORD, tugCut } from './tug.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
 import { koFix, fmtG } from './ko.js';
@@ -720,6 +722,49 @@ function relicPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 두 개의 마이크: 일곱 도시가 듣는다. 도시마다 목소리가 한 사람에게만 들리고, 대답은 두 사람의 손에 나뉘어 있다
+function micsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const M = node.mics;
+  const m = j?.m || newMics(node, (c) => meets(c, ctx));
+  const mine = s.players[me];
+  const partner = s.players[other(me)];
+  const alone = partner.dead;
+  const nameOf = (id) => s.players[ROLES.find((r) => s.players[r].charId === id)]?.char.name || '';
+  const cityName = (id) => M.cities.find((c) => c.id === id)?.name || id;
+  const send = (op, x = {}) => act({ type: 'mics', op, ...x });
+  const last = m.log[m.log.length - 1];
+  const asks = micsAsks(M, m);
+  const heard = (c) => alone || m.over || c.ear === mine.charId;
+  const map = el('div', { class: 'mc-map' }, M.cities.map((c) => {
+    const v = m.mood[c.id];
+    const q = !m.over && asks.find((x) => x.city === c.id);
+    const lit = v >= M.need;
+    const d = last?.move?.[c.id];
+    return el('div', { class: `mc-city${heard(c) ? (lit ? ' lit' : '') : ' far'}${q ? ' ask' : ''}` },
+      el('div', { class: 'mc-top' }, el('b', {}, c.name),
+        heard(c) ? el('span', { class: 'mc-pips', 'data-tip': `${c.name}: 불이 켜지려면 ${M.need}칸` }, Array.from({ length: M.max || 6 }, (_, i) => el('i', { class: `${i < v ? 'on' : ''}${i === M.need - 1 ? ' need' : ''}` }))) : el('small', {}, `${nameOf(c.ear)}에게 들린다`),
+        d && heard(c) ? el('small', { class: `mc-d ${d > 0 ? 'up' : 'down'}` }, d > 0 ? `+${d}` : String(d)) : null),
+      q ? el('p', {}, heard(c) ? q.q : '무언가를 묻고 있다. 이쪽 귀에는 안 들린다.') : null);
+  }));
+  const log = last ? el('div', { class: 'fr-log mc-log' }, last.rows.map((r) => el('div', { class: `mc-row ${r.who}` }, el('b', {}, `${nameOf(r.who)}의 마이크 · ${r.label}`), r.text.map((t) => el('p', {}, fillText(t, s, me))))),
+    last.missed.length ? el('p', { class: 'ch-warn' }, `대답을 못 들은 도시: ${last.missed.map(cityName).join(', ')}`) : null) : null;
+  const head = [el('p', { class: 'mode-note' }, M.how[mine.charId]), m.t === 0 && m.boost?.length ? el('p', { class: 'hint' }, `벌써 귀를 기울이는 곳이 있다: ${m.boost.join(' ')}`) : null, log, map].filter(Boolean);
+  if (m.over) {
+    const e = (M.end || []).find((x) => m.lit.length >= (x.min || 0));
+    return [...head, el('p', { class: 'ch-ask' }, `불이 켜진 도시 ${m.lit.length}/${M.cities.length}${m.lit.length ? `: ${m.lit.map(cityName).join(', ')}` : ''}`), ...(e?.text || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), goBtn(M.doneLabel || '마이크에서 물러선다')].filter(Boolean);
+  }
+  const lines = micsLines(M, m, mine.charId, (c) => meets(c, ctx), alone);
+  const picked = m.pick[me];
+  const theirs = m.pick[other(me)];
+  const theirLine = theirs && (m.t === 0 ? M.open[partner.charId] : M.lines).find((l) => l.id === theirs);
+  return [...head,
+    el('p', { class: 'ch-ask' }, m.t === 0 ? '마이크가 켜졌다. 무엇을 말할까요?' : `${m.t}/${M.asks.length}번째 말. 어느 물음에 대답할까요?`),
+    el('div', { class: 'mc-lines' }, lines.map((l) => el('button', { type: 'button', class: `mc-line${picked === l.id ? ' on' : ''}${l.src ? ' src' : ''}`, on: { click: () => (picked === l.id ? send('back') : send('say', { line: l.id })) } },
+      l.tag ? el('span', { class: `mc-tag ${l.tag}` }, M.tags[l.tag]) : null, el('b', {}, l.label), l.hint ? el('span', { class: 'fr-sub' }, l.hint) : null, l.src ? el('span', { class: 'fr-sub' }, `출처: ${cityName(l.src)}`) : null))),
+    picked ? waitNote(`${partner.char.name}이(가) 말을 고르기를 기다린다. 다시 누르면 무를 수 있다.`) : theirs ? waitNote(`${partner.char.name}은(는) 정했다: ${theirLine?.tag ? `「${M.tags[theirLine.tag]}」 ` : ''}${theirLine?.label || ''}`) : null,
+  ].filter(Boolean);
+}
+
 // 맞대어 보기: 위에 질문, 가운데 탁자(두 사람 모두에게 보임), 아래에 내 손에 쥔 단서(나에게만 보임)
 function boardPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const b = j?.board || newBoard();
@@ -980,6 +1025,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...chasePanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'relic') {
       bottom.append(...relicPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'mics') {
+      bottom.append(...micsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -1824,6 +1871,27 @@ function battleView(s, me, ch, act) {
       el('div', { class: 'link-head' }, el('b', {}, `${bz.label} `), el('span', { class: 'beat-pips' }, Array.from({ length: bz.goal }, (_, i) => el('i', { class: bz.awake || i < bz.n ? 'on' : '' }))), el('span', {}, bz.awake ? ' · 제 힘으로 뛴다' : ` ${bz.n}/${bz.goal}땀 · 상대가 받는 피해 ${Math.round((bz.cut[bz.n] ?? 1) * 100)}%`)),
       row(p, true), prt && !prt.dead ? row(prt, false) : null,
       prt && !prt.dead && !bz.awake && b.step === 'declare' && !bz.shown[prt.char.id] ? el('button', { type: 'button', class: 'beat-call', on: { click: () => act({ type: 'b-beat' }) } }, `♪ ${bz.tell}`) : null));
+  }
+  // 본 게임: 줄다리기. 저울추가 기우는 쪽은 한 사람만, 실린 무게는 다른 한 사람만 안다
+  const tg = b.tug || null;
+  if (tg && p) {
+    const prt = s.players[other(me)];
+    const mineKey = tg.sees[p.char.id], theirKey = mineKey === 'side' ? 'weight' : 'side';
+    const readOf = (k) => tg.read[k][String(tg.load[k === 'side' ? 'side' : 'w'])];
+    const LBL = { side: '기우는 쪽', weight: '실린 무게' };
+    const know = (k, own) => el('div', { class: `tug-know${own ? ' mine' : ''}` }, el('span', {}, LBL[k]), el('b', {}, own || tg.shown[k] || prt?.dead ? readOf(k) : `? (${prt.char.name}만 안다)`));
+    const pick = tg.pick[p.char.id] || 'hold';
+    const isE = tg.ends.east === p.char.id;
+    head.push(el('div', { class: `tug-box${tg.awake ? ' awake' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, '팽팽함 '), el('span', { class: 'beat-pips' }, Array.from({ length: tg.goal }, (_, i) => el('i', { class: tg.awake || i < tg.ten ? 'on' : '' }))), el('span', {}, tg.awake ? ' · 줄이 깨어났다' : ` ${tg.ten}/${tg.goal} · 상대가 받는 피해 ${Math.round(tugCut(tg) * 100)}%`)),
+      tg.awake ? null : el('div', { class: 'tug-rope', role: 'img', 'aria-label': `매듭 위치 ${tg.pos}` },
+        el('span', { class: `tug-end${!isE ? ' me' : ''}` }, `${tg.names.west} · ${s.players[ROLES.find((r) => s.players[r].charId === tg.ends.west)]?.char.name || ''}`),
+        el('span', { class: 'tug-line' }, Array.from({ length: tg.edge * 2 + 1 }, (_, i) => i - tg.edge).map((x) => el('i', { class: `${x === tg.pos ? 'knot' : ''}${Math.abs(x) <= 1 ? ' mid' : ''}${Math.abs(x) === tg.edge ? ' edge' : ''}` }))),
+        el('span', { class: `tug-end${isE ? ' me' : ''}` }, `${tg.names.east} · ${s.players[ROLES.find((r) => s.players[r].charId === tg.ends.east)]?.char.name || ''}`)),
+      tg.awake ? null : el('div', { class: 'tug-knows' }, know(mineKey, true), know(theirKey, false)),
+      tg.awake || b.step !== 'declare' || p.dead ? null : el('div', { class: 'tug-picks' }, ['pull', 'hold', 'loose'].map((k) => el('button', { type: 'button', class: pick === k ? 'on' : '', title: { pull: '매듭이 내 쪽으로 1칸 온다. 팽팽함 +2', hold: '매듭은 그대로. 팽팽함 +1', loose: '매듭이 저쪽으로 1칸 간다. 팽팽함 +0' }[k], on: { click: () => act({ type: 'b-tug', how: k }) } }, TUG_WORD[k])),
+        prt && !prt.dead && !tg.shown[mineKey] ? el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-tug', how: 'tell' }) } }, `〰 ${tg.tell}`) : null),
+      tg.awake ? null : el('p', { class: 'hint' }, prt && !prt.dead && tg.pick[prt.char.id] ? `${prt.char.name}은(는) 「${TUG_WORD[tg.pick[prt.char.id]]}」. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.` : '줄은 주 행동과 따로 고릅니다. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.')));
   }
   const board = el('div', { class: `zones${train ? ' train' : ''}` }, ZONES.map((zn, z) => el('div', { class: `zone${train && z > zmax ? ' gone' : ''}${train && z === zmax && z > train.min ? ' tail' : ''}${wet(z) ? ` wet ${sink.look || 'water'}` : ''}${intentZone === z || (b.intent?.type === 'area' && intentZone == null) ? ' danger' : ''}${meU && meU.zone === z ? ' mine' : ''}` },
     el('div', { class: 'zone-name' }, zn, train ? carNote(z) : null, sink ? el('small', { class: 'zone-note' }, wet(z) ? sink.wetWord || '물' : sink.dryWord || '마른 칸') : rew && aimed(z) ? el('small', { class: 'zone-note mend' }, '맞으면 낫는 칸') : null),

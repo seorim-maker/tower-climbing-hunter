@@ -16,6 +16,7 @@ import { giftReaction } from './gifts.js';
 import { installFronts } from './fronts.js';
 import { installChase } from './chase.js';
 import { installRelic } from './relic.js';
+import { installMics } from './mics.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -663,6 +664,7 @@ export class GameHost {
       case 'fronts': return this.onFronts(role, a);
       case 'chase': return this.onChase(role, a);
       case 'relic': return this.onRelic(role, a);
+      case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
       case 'chat': return this.onChat(role, a.text, a.ts, a.room || null);
@@ -711,6 +713,7 @@ export class GameHost {
       case 'b-ally':
       case 'b-undo':
       case 'b-beat':
+      case 'b-tug':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2196,6 +2199,7 @@ export class GameHost {
     if (node.type === 'fronts' && !j.f?.over) return;
     if (node.type === 'chase' && !j.c?.over) return;
     if (node.type === 'relic' && !j.r?.over) return;
+    if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
     if (node.type === 'say' && !j.saidBy[role]) {
@@ -2810,3 +2814,5 @@ installFronts(GameHost, { other, fillText, meets, ctxUnion });
 installChase(GameHost, { meets, ctxUnion, fillText });
 // 기록 맞추기 (js/relic.js)
 installRelic(GameHost, { meets, ctxUnion, fillText });
+// 두 개의 마이크 (js/mics.js)
+installMics(GameHost, { meets, ctxFor, fillText });

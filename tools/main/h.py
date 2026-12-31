@@ -115,7 +115,7 @@ def past(label):
     s = re.sub(r'\s*\([^)]*\)\s*$', '', label.strip())
     if '다. ' in s:                                      # 두 문장짜리 이름은 문장마다 바꾼다
         return '. '.join(past(x) for x in s.split('. '))
-    for a, b in _IRREG + [('번다', '벌었다')]:
+    for a, b in _IRREG + [('번다', '벌었다'), ('갖는다', '가졌다'), ('바른다', '발랐다'), ('키운다', '키웠다'), ('외운다', '외웠다')]:
         if s.endswith(a):
             return s[:-len(a)] + b
     if s.endswith('는다'):

@@ -175,6 +175,22 @@ for k, n in nodes.items():
                 warns.append(f'{k}/{q["id"]}: 조건 없이 풀 수 있는 짝이 없음')
         if n['board'].get('clean'):
             set_flags.add(n['board']['clean']['flag'])
+    if n.get('type') == 'mics':  # 두 개의 마이크: 불이 켜진 도시·고른 전략·출처의 플래그
+        M = n['mics']
+        set_flags.update((M.get('prefix') or 'ans_') + c['id'] for c in M['cities'])
+        for who, opts in M['open'].items():
+            set_flags.update((M.get('ways') or {}).get(who, '') + o['way'] for o in opts)
+        set_flags.update(['truth_full', 'truth_part', 'truth_hid', 'src_named', 'src_kept'])
+        ids, tags = {c['id'] for c in M['cities']}, set(M['tags'])
+        for q in [q for r in M['asks'] for q in r]:
+            if q['city'] not in ids or q['tag'] not in tags:
+                errors.append(f'{k}: 물음 {q}')
+        for l in M['lines']:
+            if l['tag'] not in tags or (l.get('src') and l['src'] not in ids) or any(c not in ids for c in l.get('fx') or {}):
+                errors.append(f'{k}: 말 {l["id"]}')
+        for who in M['open']:
+            if sum(1 for l in M['lines'] if l['by'] == who and not l.get('if')) < 3:
+                warns.append(f'{k}: {who}가 조건 없이 할 말이 셋보다 적음')
     if n.get('art'):
         arts.setdefault(n['art'], k)
     for side in (n.get('apart') or {}).values():  # 같은 시각, 다른 자리: 두 사람의 그림이 다르다
@@ -266,6 +282,8 @@ for k, n in nodes.items():
     if owner == 'hanryeong':
         continue
     seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent'), (n.get('relic') or {}).get('all')]
+    if n.get('mics'):
+        seen += [[[o.get('text'), o.get('label')] for o in sum(n['mics']['open'].values(), []) + n['mics']['lines']], [q['q'] for r in n['mics']['asks'] for q in r], [e['text'] for e in n['mics']['end']]]
     seen += [v for v in n.get('views') or [] if not only_h(v.get('if'))]
     mine = (n.get('apart') or {}).get('taeha') or {}  # 신한령 쪽(apart.hanryeong)은 강태하에게 보이지 않는다
     seen += [mine.get('text'), mine.get('title'), mine.get('place'), [v for v in mine.get('views') or [] if not only_h(v.get('if'))]]
