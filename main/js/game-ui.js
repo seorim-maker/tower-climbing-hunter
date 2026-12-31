@@ -11,6 +11,9 @@ import { newSail, sailRadio, sailKnown } from './sail.js';
 import { newLedger, ledgerSolved } from './ledger.js';
 import { newVouch, newOath } from './vow.js';
 import { DUET, DUET_FOE, BEAT_GAP, duetCut } from './duet.js';
+import { recOf, recWord, recCut } from './rec.js';
+import { newTea } from './tea.js';
+import { newSham } from './sham.js';
 import { ODDS_PICK, oddsCut, oddsChance } from './odds.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
@@ -912,6 +915,62 @@ function oathPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 세 잔의 차: 한 사람은 어느 말이 약한지 보고, 한 사람은 눈이 어디를 피하는지 본다. 서로 말해 주어야 맞는다
+function teaPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const V = node.tea, t = j?.t || newTea();
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const nameOf = (id) => s.players[ROLES.find((r) => s.players[r].charId === id)]?.char.name || '';
+  const cups = el('div', { class: 'sl-top' }, el('b', {}, t.over ? '세 잔이 비었다' : V.cups[t.i].title),
+    el('span', { class: 'tea-cups', role: 'img', 'aria-label': `흔든 말 ${t.sway}, 짚은 곳 ${t.piece}` }, V.cups.map((_, i) => { const l = t.log[i]; return el('i', { class: l ? `${l.talk ? 'talk ' : ''}${l.seek ? 'seek' : ''}` : '' }, l ? `${l.talk ? '말' : '·'}${l.seek ? '손' : '·'}` : '잔'); })));
+  const last = t.log[t.log.length - 1];
+  const said = last ? el('div', { class: `vc-log ${last.talk && last.seek ? 'ok' : 'no'}` }, last.text.map((x) => el('p', {}, fillText(x, s, me)))) : null;
+  if (t.over) return [cups, said, ...(V.end[t.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(V.doneLabel || '잔을 내려놓는다')].filter(Boolean);
+  const cup = V.cups[t.i], talker = alone || mine.charId === V.who.talk, seeker = alone || mine.charId === V.who.seek;
+  const send = (k, id) => act({ type: 'tea', op: 'pick', i: t.i, k, id });
+  const opt = (k, o, cls = '') => el('button', { type: 'button', class: `${cls}${t.pick[k] === o.id ? ' on' : ''}`, 'aria-pressed': String(t.pick[k] === o.id), on: { click: () => send(k, o.id) } }, fillText(o.t, s, me));
+  const seen = (id) => el('div', { class: 'tea-seen' }, el('b', {}, alone ? '보이는 것' : '이쪽에만 보이는 것'), el('p', {}, fillText(cup.tell[id === V.who.talk ? 'talk' : 'seek'], s, me)));
+  const says = V.says.filter((x) => meets(x.if, ctx) && !t.used.includes(x.id));
+  const lineT = cup.lines.find((x) => x.id === t.pick.line)?.t, sayT = V.says.find((x) => x.id === t.pick.say)?.t, placeT = V.places.find((x) => x.id === t.pick.place)?.t;
+  const ready = t.pick.line && t.pick.say && t.pick.place;
+  return [
+    el('p', { class: 'mode-note' }, V.how[mine.charId]), cups, said,
+    ...cup.text.map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))),
+    el('div', { class: 'tea-lines' }, cup.lines.map((o) => talker ? opt('line', o, 'tea-line') : el('p', { class: `tea-line${t.pick.line === o.id ? ' on' : ''}` }, fillText(o.t, s, me)))),
+    talker ? seen(V.who.talk) : null, seeker ? seen(V.who.seek) : null,
+    talker ? el('div', { class: 'tea-pick' }, el('b', {}, '짚은 줄에 무엇으로 대답할까'), el('div', { class: 'vc-opts' }, says.map((o) => opt('say', o)))) : null,
+    seeker ? el('div', { class: 'tea-pick' }, el('b', {}, '실을 어디로 보낼까'), el('div', { class: 'tea-places' }, V.places.map((o) => opt('place', o)))) : null,
+    el('p', { class: 'hint' }, `${nameOf(V.who.talk)}: ${lineT ? `‘${lineT}’` : '줄을 고르는 중'} · ${sayT || '대답을 고르는 중'} / ${nameOf(V.who.seek)}: ${placeT || '짚을 데를 고르는 중'}`),
+    ready ? el('button', { type: 'button', class: `primary${t.ok[me] ? ' on' : ''}`, on: { click: () => act({ type: 'tea', op: 'go', i: t.i }) } }, t.ok[me] ? '기다린다 (다시 누르면 무른다)' : '이 잔을 비운다') : null,
+    ready && !alone && t.ok[other(me)] && !t.ok[me] ? waitNote(`${partner.char.name}은(는) 준비됐다.`) : null,
+  ].filter(Boolean);
+}
+
+// 보이려고 하는 싸움: 치는 사람은 칠 데와 손짓을, 막는 사람은 손짓만 보고 막을 데를 고른다
+function shamPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const S = node.sham, m = j?.sh || newSham(node, (c) => meets(c, ctx));
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const top = el('div', { class: 'sl-top' }, el('b', {}, m.over ? '칼이 멎었다' : `${m.i + 1}합 / ${S.rounds}합`),
+    el('span', { class: 'sh-sus', role: 'img', 'aria-label': `의심 ${m.sus} / ${m.max}` }, '의심 ', Array.from({ length: m.max }, (_, i) => el('i', { class: i < m.sus ? 'on' : '' }))));
+  const rows = m.log.length ? el('div', { class: 'sh-log' }, m.log.map((l, i) => { const sp = S.spots.find((x) => x.id === l.spot), sg = S.signs.find((x) => x.id === l.sign); return el('div', { class: `sh-row ${l.res}` }, el('b', {}, `${i + 1}합`), el('span', {}, sg?.short || sg?.t || ''), el('span', {}, `→ ${sp.t}`), el('em', {}, { block: '막음', hit: '맞음', late: '맞아 줌' }[l.res])); })) : null;
+  const last = m.log[m.log.length - 1];
+  const said = last ? el('div', { class: 'sl-note said' }, last.text.map((x) => el('p', {}, fillText(x.replace(/^§/, ''), s, me)))) : null;
+  if (m.over) return [top, rows, said, ...(S.end[m.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(S.doneLabel || '한 걸음 물러선다')].filter(Boolean);
+  const hitter = mine.charId === S.who.hit, w = S.watch[m.i % S.watch.length];
+  const btn = (cls, on, label, sub, click) => el('button', { type: 'button', class: `${cls}${on ? ' on' : ''}`, 'aria-pressed': String(on), on: { click } }, label, sub ? el('small', {}, sub) : null);
+  if (alone) return [top, el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'sham', i: m.i }) } }, '칼을 거둔다')];
+  const sg = S.signs.find((x) => x.id === m.sign);
+  return [
+    el('p', { class: 'mode-note' }, S.how[mine.charId]), top, ...(m.i === 0 ? m.perks.map((x) => el('p', { class: 'hint' }, x)) : []), rows, said,
+    m.said ? el('div', { class: 'sl-note bump' }, m.said.map((x) => el('p', {}, fillText(x, s, me)))) : null,
+    el('p', { class: 'ch-text' }, fillText(w, s, me)),
+    hitter ? el('div', { class: 'tea-pick' }, el('b', {}, '어디를 칠까'), el('div', { class: 'tea-places' }, S.spots.map((o) => btn('', m.spot === o.id, o.t, null, () => act({ type: 'sham', op: 'hit', i: m.i, k: 'spot', id: o.id })))),
+      el('b', {}, '치기 전에 무엇을 할까'), el('div', { class: 'vc-opts' }, S.signs.map((o) => btn('', m.sign === o.id, o.t, null, () => act({ type: 'sham', op: 'hit', i: m.i, k: 'sign', id: o.id }))))) : null,
+    !hitter ? el('div', { class: 'tea-seen' }, el('b', {}, '눈에 들어온 것'), el('p', {}, m.spot && sg ? fillText(sg.see, s, me) : '아직 움직이지 않는다. 숨을 고르는 어깨만 보인다.')) : null,
+    !hitter ? el('div', { class: 'tea-pick' }, el('b', {}, '어디를 막을까'), el('div', { class: 'tea-places' }, S.spots.map((o) => btn('', m.guard === o.id, o.guard, null, () => act({ type: 'sham', op: 'guard', i: m.i, id: o.id }))), btn('late', m.guard === 'late', S.late.t, S.late.desc, () => act({ type: 'sham', op: 'guard', i: m.i, id: 'late' })))) : null,
+    hitter && m.spot && m.sign ? waitNote(`${partner.char.name}이(가) 막을 데를 고르기를 기다린다.`) : !hitter && m.guard ? waitNote(`${partner.char.name}이(가) 움직이기를 기다린다.`) : null,
+  ].filter(Boolean);
+}
+
 // 두 개의 마이크: 일곱 도시가 듣는다. 도시마다 목소리가 한 사람에게만 들리고, 대답은 두 사람의 손에 나뉘어 있다
 function micsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const M = node.mics;
@@ -1225,6 +1284,10 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...vouchPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'oath') {
       bottom.append(...oathPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'tea') {
+      bottom.append(...teaPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'sham') {
+      bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -2131,6 +2194,27 @@ function battleView(s, me, ch, act) {
           live && !du.shown[cid] ? el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-duet', how: 'tell' }) } }, `❝ ${du.tell}`) : null) : null,
         el('p', { class: 'hint' }, `${live && du.pick[pid] ? `${prt.char.name}은(는) 「${DUET[du.pick[pid]].name}」. ` : ''}${du.pick[cid] ? `${DUET[du.pick[cid]].desc}. ${du.word} -${du.cost}.` : `콤보는 주 행동과 따로 고릅니다. 둘이 같은 것을 골라야 나갑니다 (${du.word} -${du.cost}).`}`),
         canPick && live && du.pool >= du.max ? el('button', { type: 'button', class: `du-joint${du.ready[me] ? ' on' : ''}`, on: { click: () => act({ type: 'b-duet', how: 'ready' }) } }, el('b', {}, `★ 합동 오의 「${du.jname}」`), el('small', {}, du.ready[me] ? `${prt.char.name}을(를) 기다린다` : du.ready[other(me)] ? `${prt.char.name}은(는) 준비됐다. 누르면 바로 시작한다` : `${du.jlabel}. 라운드를 쓰지 않는다`)) : null]));
+  }
+  // 본 게임: 증언과 서기. 이번 라운드에 본 것은 다음 라운드에 지워지고, 상대가 본 것을 이쪽이 적어야 남는다
+  const rc = b.rec || null;
+  if (rc && p) {
+    const prt = s.players[other(me)], cid = p.char.id, live = prt && !prt.dead;
+    const canPick = b.step === 'declare' && !p.dead;
+    const nowMine = rc.cur?.seen[cid], theirs = live ? rc.cur?.seen[prt.char.id] : null;
+    const nowBox = (seen, own, told) => !seen ? null : el('div', { class: `tug-know${own ? ' mine' : ''}` }, el('span', {}, own ? '지금 내가 보는 것' : `지금 ${prt.char.name}이(가) 보는 것`),
+      own || told ? el('span', { class: 'du-clue' }, `${rc.kinds[seen.k].label} `, el('b', {}, `「${recWord(rc, seen.k, seen.v)}」`)) : el('b', {}, `? (${prt.char.name}만 본다)`));
+    const c = rc.prev ? recOf(rc, cid, !live) : null, q = c ? rc.prev.seen[c] : null, mineOld = rc.prev && live ? rc.prev.seen[cid] : null;
+    const oldTold = q && (rc.prev.told[c] || !live);
+    head.push(el('div', { class: 'odds-box rec-box' },
+      el('div', { class: 'link-head' }, el('b', {}, `${rc.word} ${rc.n}/${rc.max}`), el('span', { class: 'odds-pips', role: 'img', 'aria-label': `${rc.word} ${rc.n}` }, Array.from({ length: rc.max }, (_, i) => el('i', { class: i < rc.n ? 'on' : '' }))), el('span', {}, `상대가 받는 피해 ${Math.round(recCut(rc, { cut: rc.cut }) * 100)}%`)),
+      el('div', { class: 'tug-knows' }, nowBox(nowMine, true), nowBox(theirs, false, live && rc.cur.told[prt.char.id])),
+      canPick && live && !rc.cur.told[cid] ? el('div', { class: 'tug-picks one' }, el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-rec', how: 'tell' }) } }, `❝ ${rc.tell}`)) : null,
+      q ? el('div', { class: 'rec-fill' },
+        el('p', { class: 'rec-ask' }, el('b', {}, '지난 라운드 '), `${rc.kinds[q.k].ask} `, el('span', {}, live ? `${prt.char.name}이(가) 본 것을 적는다` : '본 것을 적는다')),
+        oldTold ? el('p', { class: 'hint' }, live ? `${prt.char.name}이(가) 말해 둔 것: 「${recWord(rc, q.k, q.v)}」` : `적어 둔 것: 「${recWord(rc, q.k, q.v)}」`) : null,
+        canPick ? el('div', { class: 'rec-opts' }, rc.kinds[q.k].opts.map((o) => el('button', { type: 'button', class: rc.fill[cid] === o.id ? 'on' : '', 'aria-pressed': String(rc.fill[cid] === o.id), on: { click: () => act({ type: 'b-rec', how: 'fill', v: o.id }) } }, o.t))) : null,
+        mineOld ? el('p', { class: 'hint rec-old' }, rc.prev.told[cid] ? `내가 말해 둔 것: ${rc.kinds[mineOld.k].label} 「${recWord(rc, mineOld.k, mineOld.v)}」` : `지난 라운드에 내가 본 것: ${rc.kinds[mineOld.k].label} 「${recWord(rc, mineOld.k, rc.prev.fake[cid] || mineOld.v)}」 (흐릿하다. 확실하지 않다)`) : null)
+        : el('p', { class: 'hint' }, '이번 라운드가 끝나면 지금 보이는 것이 지워집니다. 채팅이나 단추로 옆 사람에게 말해 두세요. 다음 라운드에 서로가 본 것을 적습니다.')));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;

@@ -228,6 +228,30 @@ for k, n in nodes.items():
                 set_flags.add(f'oath_{c["id"]}_{o["id"]}')
                 set_flags.update([o['flag']] if isinstance(o.get('flag'), str) else o.get('flag') or [])
         set_flags.update([O['end']['flag']] if isinstance(O['end'].get('flag'), str) else O['end'].get('flag') or [])
+    if n.get('type') == 'tea':  # 세 잔의 차: 약한 줄·짚을 곳이 있는지, 맞는 증언이 늘 셋 넘게 남는지
+        V = n['tea']
+        ids = {x['id'] for x in V['says']}
+        free = [x['id'] for x in V['says'] if not x.get('if')]
+        places = {x['id'] for x in V['places']}
+        for c in V['cups']:
+            if c['weak'] not in {x['id'] for x in c['lines']} or c['place'] not in places or not set(c['fit']) <= ids or not c['tell'].get('talk') or not c['tell'].get('seek'):
+                errors.append(f'{k}: 잔 {c["id"]}')
+            if len(set(c['fit']) & set(free)) < 2:
+                errors.append(f'{k}: 잔 {c["id"]}에 늘 쓸 수 있는 증언이 모자람')
+            set_flags.update([f'tea_{c["id"]}_talk', f'tea_{c["id"]}_seek'])
+        set_flags.update(f'tea_say_{x}' for x in ids)
+        if V['end'][-1].get('min'):
+            errors.append(f'{k}: 하나도 못 했을 때 갈 데가 없음')
+        for e in V['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'sham':  # 보이려고 하는 싸움
+        S = n['sham']
+        if len(S['watch']) < S['rounds'] or not all(S['text'].get(x) for x in ('block', 'hit', 'late', 'streak', 'same', 'heard')):
+            errors.append(f'{k}: 보이려고 하는 싸움의 글이 모자람')
+        if S['end'][-1].get('sus') is not None or S['end'][-1].get('block'):
+            errors.append(f'{k}: 들켰을 때 갈 데가 없음')
+        for e in S['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
         S = n['sail']
         set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))
@@ -359,6 +383,12 @@ for k, n in nodes.items():
     if n.get('oath'):
         O = n['oath']
         seen += [O.get('how'), [[c.get('old'), [[o['t'], o.get('ok')] for o in c['opts']]] for c in O['clauses']], O['split'], O['end'].get('text')]
+    if n.get('tea'):
+        V = n['tea']
+        seen += [V['how'].get('taeha'), [x['t'] for x in V['says']], [[c['title'], c['text'], [x['t'] for x in c['lines']], list(c['fit'].values()), c['tell']['talk'], c['found']] for c in V['cups']], V['off'], V['miss'], V['caught'], [e.get('text') for e in V['end']]]
+    if n.get('sham'):
+        S = n['sham']
+        seen += [S['how'].get('taeha'), S['watch'], [x['see'] for x in S['signs']], list(S['text'].values()), [e.get('text') for e in S['end']]]
     if n.get('sail'):
         S = n['sail']
         seen += [S.get('how'), [[g.get('name'), g.get('sub'), g.get('radio'), g.get('enter'), g.get('pass'), g.get('forced'), g.get('bump')] for g in S['gates']], [e['text'] for e in S['end']], S.get('tide'), S.get('luck'), S.get('dirs')]

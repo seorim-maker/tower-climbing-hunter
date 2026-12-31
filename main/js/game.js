@@ -20,6 +20,8 @@ import { installMics } from './mics.js';
 import { installSail } from './sail.js';
 import { installLedger } from './ledger.js';
 import { installVow } from './vow.js';
+import { installTea } from './tea.js';
+import { installSham } from './sham.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -490,6 +492,7 @@ export class GameHost {
     // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
     const ok = this.signal(role) && this.signal(other(role));
     this.pushChat({ from: role, text: t, ts: ts || Date.now(), fail: !ok, to: ok ? null : role });
+    if (ok) this.shamHeard(role); // 보는 눈이 있는 자리에서 한 말은 그 사람에게도 들린다
     // 감시당하는 통신망: 금지된 말을 쓰면 게이지가 깎인다 (79층)
     const watch = this.chapOf(this.s.players[role].at)?.chatWatch;
     if (ok && watch && !this.s.players[role].dead) {
@@ -673,6 +676,8 @@ export class GameHost {
       case 'ledger': return this.onLedger(role, a);
       case 'vouch': return this.onVouch(role, a);
       case 'oath': return this.onOath(role, a);
+      case 'tea': return this.onTea(role, a);
+      case 'sham': return this.onSham(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -725,6 +730,7 @@ export class GameHost {
       case 'b-tug':
       case 'b-odds':
       case 'b-duet':
+      case 'b-rec':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2214,6 +2220,8 @@ export class GameHost {
     if (node.type === 'ledger' && !j.lg?.over) return;
     if (node.type === 'vouch' && !j.v?.over) return;
     if (node.type === 'oath' && !j.o?.over) return;
+    if (node.type === 'tea' && !j.t?.over) return;
+    if (node.type === 'sham' && !j.sh?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2837,3 +2845,6 @@ installSail(GameHost, { meets, ctxUnion, fillText });
 installLedger(GameHost, { fillText });
 // 보증인 심사와 협약서 (js/vow.js)
 installVow(GameHost, { meets, ctxFor, fillText });
+// 세 잔의 차 (js/tea.js), 보이려고 하는 싸움 (js/sham.js)
+installTea(GameHost, { meets, ctxFor, fillText });
+installSham(GameHost, { meets, ctxFor, fillText });

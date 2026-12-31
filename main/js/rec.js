@@ -6,7 +6,7 @@
 const pickOf = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function newRec(R) {
-  const r = { word: R.word || '기록', max: R.max ?? 12, n: 0, i: 0, cur: null, prev: null, fill: {}, right: 0, stage: 0, last: null, tell: R.tellLabel || '본 것을 말해 둔다', kinds: R.kinds };
+  const r = { word: R.word || '기록', max: R.max ?? 12, n: 0, i: 0, cur: null, prev: null, fill: {}, right: 0, stage: 0, last: null, tell: R.tellLabel || '본 것을 말해 둔다', kinds: R.kinds, cut: R.cut || [] };
   r.cur = traceOf(R, 0);
   return r;
 }

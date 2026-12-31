@@ -758,6 +758,8 @@ export class Battle {
       if (s.battle.odds && f.oddsShow) s.battle.odds.shown = { rate: true, limit: true };
       if (s.battle.duet && f.duet) s.battle.duet.pool = Math.max(0, Math.min(s.battle.duet.max, s.battle.duet.pool + f.duet));
       if (s.battle.duet && f.duetShow) s.battle.duet.shown = Object.fromEntries(units.filter((x) => x.charId).map((x) => [x.charId, true]));
+      if (s.battle.rec && f.rec) s.battle.rec.n = Math.max(0, Math.min(s.battle.rec.max - 1, s.battle.rec.n + f.rec));
+      if (s.battle.rec && f.recTold) for (const c of Object.keys(s.battle.rec.cur.seen)) s.battle.rec.cur.told[c] = true;
       if (f.text) this.mark(f.text);
     }
     if (pvp) {
@@ -950,7 +952,6 @@ export class Battle {
       if (b.odds && (fx.debt || fx.oddsShow)) this.oddsFx(fx);
       if (b.duet && (fx.duet || fx.duetShow)) this.duetFx(fx);
     if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
-      if (b.rec && (fx.rec || fx.recTold || fx.recTrue)) this.recFx(fx);
       if (fx.beat && b.beat && !b.beat.awake) { b.beat.next = true; this.line('→ 다음 라운드에는 두 사람 다 제 박자를 안다.'); }
       this.gauge(`ally:${act.id}`);
       this.host.emit();
