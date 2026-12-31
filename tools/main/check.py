@@ -252,6 +252,21 @@ for k, n in nodes.items():
             errors.append(f'{k}: 들켰을 때 갈 데가 없음')
         for e in S['end']:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'sign':  # 손짓으로 맞추는 말: 답과 손짓, 못 맞췄을 때 갈 데
+        S = n['sign']
+        for i, q in enumerate(S['turns']):
+            if q['right'] not in {m['id'] for m in q['means']} or len(q['means']) < 3 or len([g for g in q['gests'] if not g.get('if')]) < 2 or not all(q.get(x) for x in ('ask', 'ok', 'bad', 'lost')) or q['from'] not in ('taeha', 'hanryeong'):
+                errors.append(f'{k}: 손짓 {i}')
+            for g in q['gests']:
+                cond(g.get('if'), f'{k}/sign/{g["id"]}')
+                if not g.get('see'):
+                    errors.append(f'{k}: 손짓 {i}/{g["id"]} 보이는 글이 없음')
+            set_flags.update([q['flag']] if isinstance(q.get('flag'), str) else q.get('flag') or [])
+        if S['end'][-1].get('got') or S['end'][-1].get('caught') is not None or not all(S['text'].get(x) for x in ('heard', 'loud')):
+            errors.append(f'{k}: 손짓을 다 놓쳤을 때 갈 데가 없음')
+        for e in S['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+        set_flags.add('sign_caught')
     if n.get('type') == 'dials':  # 일곱 시계의 전화: 단서·답·보탬
         D = n['dials']
         faces = {f['id'] for f in D['faces']}
@@ -365,6 +380,24 @@ for k, b in bosses.items():
         errors.append(f'보스 {k}: names 마지막 이름')
     set_flags.update(['names_all', 'called29_taeha', 'called29_hanryeong', 'why29_taeha', 'why29_hanryeong'])
 
+# ---- 규칙 뒤집기(rule): 갈래마다 각주와 눈길, 규칙마다 물리는 것과 뒤집힌 것
+for k, b in bosses.items():
+    R = b.get('rule')
+    if not R:
+        continue
+    if len({q['id'] for q in R['list']}) != len(R['list']) or len([q for q in R['list'] if not q.get('if')]) < R['need'] + 1:
+        errors.append(f'보스 {k}: rule 규칙 수')
+    for a in R['asks']:
+        if len(a.get('notes') or []) < 2 or len(a.get('tells') or []) < 2 or not a.get('t'):
+            errors.append(f'보스 {k}: rule 각주 {a["id"]}')
+    for q in R['list']:
+        if not 3 <= len(q['w']) <= 5 or not all(q.get(x) for x in ('no', 'flip', 'bite', 'biteWord', 'biteText', 'gain', 'gainWord', 'gainText')):
+            errors.append(f'보스 {k}: rule {q["id"]}')
+        cond(q.get('if'), f'{k}/rule/{q["id"]}')
+    if len(R['seat']['words']) < 3 or not all(R['text'].get(x) for x in ('open', 'half', 'full')) or len(R['cut']) != R['need']:
+        errors.append(f'보스 {k}: rule 의자나 글')
+    set_flags.update(['rule_all', 'first_line_burnt'])
+
 # ---- 온 손들(relay): 부탁과 사람의 짝
 for k, b in bosses.items():
     R = b.get('relay')
@@ -474,6 +507,9 @@ for k, n in nodes.items():
     if n.get('tea'):
         V = n['tea']
         seen += [V['how'].get('taeha'), [x['t'] for x in V['says']], [[c['title'], c['text'], [x['t'] for x in c['lines']], list(c['fit'].values()), c['tell']['talk'], c['found']] for c in V['cups']], V['off'], V['miss'], V['caught'], [e.get('text') for e in V['end']]]
+    if n.get('sign'):
+        S = n['sign']
+        seen += [S['how'].get('taeha'), list(S['text'].values()), [[q['ask'] if q['from'] == 'taeha' else [[g['see'] for g in q['gests']], [m['t'] for m in q['means']]], [g['t'] for g in q['gests']] if q['from'] == 'taeha' else [], q['ok'], q['bad'], q['lost']] for q in S['turns']], [e.get('text') for e in S['end']]]
     if n.get('sham'):
         S = n['sham']
         seen += [S['how'].get('taeha'), S['watch'], [x['see'] for x in S['signs']], list(S['text'].values()), [e.get('text') for e in S['end']]]

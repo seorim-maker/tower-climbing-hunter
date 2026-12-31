@@ -26,6 +26,7 @@ import { installDials } from './dials.js';
 import { installDispatch } from './dispatch.js';
 import { installCross } from './cross.js';
 import { installNameMask } from './names.js';
+import { installSign } from './sign.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -497,6 +498,7 @@ export class GameHost {
     // 두 사람 모두 신호가 있어야 간다. 실패한 메시지는 보낸 사람에게만 남는다.
     const ok = this.signal(role) && this.signal(other(role));
     this.pushChat({ from: role, text: t, ts: ts || Date.now(), fail: !ok, to: ok ? null : role });
+    if (ok) { this.wallPrint(role, t); this.signHeard(role); } // 말이 벽에 찍히는 데 (본 게임 30챕터)
     if (ok) this.shamHeard(role); // 보는 눈이 있는 자리에서 한 말은 그 사람에게도 들린다
     // 감시당하는 통신망: 금지된 말을 쓰면 게이지가 깎인다 (79층)
     const watch = this.chapOf(this.s.players[role].at)?.chatWatch;
@@ -683,6 +685,7 @@ export class GameHost {
       case 'oath': return this.onOath(role, a);
       case 'tea': return this.onTea(role, a);
       case 'sham': return this.onSham(role, a);
+      case 'sign': return this.onSign(role, a);
       case 'dials': return this.onDials(role, a);
       case 'dispatch': return this.onDispatch(role, a);
       case 'cross': return this.onCross(role, a);
@@ -742,6 +745,7 @@ export class GameHost {
       case 'b-pole':
       case 'b-relay':
       case 'b-name':
+      case 'b-rule':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -1338,6 +1342,14 @@ export class GameHost {
     this.emit();
   }
 
+  // 벽이 종이인 데 (본 게임 30챕터, 챕터의 wall): 소리 내어 한 말은 벽에 활자로 찍힌다. 두 사람의 이름은 문틀에서 벗겨져 찍히지 않는다
+  wallPrint(role, t) {
+    const p = this.s.players[role];
+    if (p.dead || !this.chapOf(p.at)?.wall) return;
+    const out = t.replace(/강태하|신한령/g, '□□□').replace(/태하|한령/g, '□□').slice(0, 80);
+    this.s.wall = [...(this.s.wall || []), { r: role, t: out }].slice(-6);
+  }
+
   // 대사칸: 대사(say) / 잡담(ooc) / 생각(think)
   onSpeak(role, mode, text) {
     const p = this.s.players[role];
@@ -1345,6 +1357,7 @@ export class GameHost {
     if (!t) return;
     if (this.s.battle?.names && mode !== 'think') t = this.maskSay(role, t);
     if (mode === 'ooc') return this.onBanter(role, t);
+    if (mode !== 'think') this.wallPrint(role, t);
     // 전투 중: 말은 동료에게 들리고(전투 기록과 말풍선), 생각은 나만 본다
     if (this.s.battle && p.stage === 'battle' && !p.dead) {
       const b = this.s.battle;
@@ -1383,6 +1396,7 @@ export class GameHost {
     if (node?.type === 'talk' && this.talkActive(role)) return this.talkSay(role, t);
     if (this.s.joint?.node === p.at && !node?.apart) {
       this.sayJoint(role, t);
+      this.signHeard(role);
       return this.emit();
     }
     // 일상에서 함께 있는 자리 (우연한 만남, 집): 서로에게 들린다
@@ -2234,6 +2248,7 @@ export class GameHost {
     if (node.type === 'oath' && !j.o?.over) return;
     if (node.type === 'tea' && !j.t?.over) return;
     if (node.type === 'sham' && !j.sh?.over) return;
+    if (node.type === 'sign' && !j.sg?.over) return;
     if (node.type === 'dials' && !j.dl?.over) return;
     if (node.type === 'dispatch' && !j.dp?.over) return;
     if (node.type === 'cross' && !j.cx?.over) return;
@@ -2870,3 +2885,5 @@ installDispatch(GameHost, { fillText });
 // 두 집의 신문 (js/cross.js), 빼앗긴 이름의 말 가리기 (js/names.js)
 installCross(GameHost, { fillText });
 installNameMask(GameHost, { other });
+// 손짓으로 맞추는 말 (js/sign.js)
+installSign(GameHost, { fillText });

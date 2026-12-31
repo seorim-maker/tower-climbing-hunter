@@ -14,6 +14,8 @@ import { DUET, DUET_FOE, BEAT_GAP, duetCut } from './duet.js';
 import { recOf, recWord, recCut } from './rec.js';
 import { newTea } from './tea.js';
 import { newSham } from './sham.js';
+import { newSign } from './sign.js';
+import { ruleCut } from './rule.js';
 import { newDials } from './dials.js';
 import { POLE, poleCut, poleSeen } from './pole.js';
 import { relayCut } from './relay.js';
@@ -364,6 +366,12 @@ function secretCards(p, nodeId) {
 }
 
 // 지능 판정으로 힌트 얻기: 장면마다 한 번. 결과는 나에게만 보인다.
+// 벽이 종이인 데: 방금 소리 내어 한 말이 활자로 찍혀 있다
+function wallStrip(s, me, node, ch) {
+  if (!chapOf(ch, node)?.wall) return null;
+  const L = s.wall || [];
+  return el('div', { class: 'wall-print' }, el('b', {}, '벽'), L.length ? L.map((x, i) => el('span', { class: i === L.length - 1 ? 'new' : '' }, `“${x.t}”`)) : el('span', { class: 'none' }, '아직 아무 말도 안 찍혔다.'));
+}
 function hintStrip(s, me, ch, act) {
   const p = s.players[me];
   const got = p.hints?.[p.at];
@@ -956,7 +964,7 @@ function shamPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const S = node.sham, m = j?.sh || newSham(node, (c) => meets(c, ctx));
   const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
   const top = el('div', { class: 'sl-top' }, el('b', {}, m.over ? '칼이 멎었다' : `${m.i + 1}합 / ${S.rounds}합`),
-    el('span', { class: 'sh-sus', role: 'img', 'aria-label': `의심 ${m.sus} / ${m.max}` }, '의심 ', Array.from({ length: m.max }, (_, i) => el('i', { class: i < m.sus ? 'on' : '' }))));
+    el('span', { class: 'sh-sus', role: 'img', 'aria-label': `${S.meter || '의심'} ${m.sus} / ${m.max}` }, `${S.meter || '의심'} `, Array.from({ length: m.max }, (_, i) => el('i', { class: i < m.sus ? 'on' : '' }))));
   const rows = m.log.length ? el('div', { class: 'sh-log' }, m.log.map((l, i) => { const sp = S.spots.find((x) => x.id === l.spot), sg = S.signs.find((x) => x.id === l.sign); return el('div', { class: `sh-row ${l.res}` }, el('b', {}, `${i + 1}합`), el('span', {}, sg?.short || sg?.t || ''), el('span', {}, `→ ${sp.t}`), el('em', {}, { block: '막음', hit: '맞음', late: '맞아 줌' }[l.res])); })) : null;
   const last = m.log[m.log.length - 1];
   const said = last ? el('div', { class: 'sl-note said' }, last.text.map((x) => el('p', {}, fillText(x.replace(/^§/, ''), s, me)))) : null;
@@ -971,9 +979,34 @@ function shamPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
     el('p', { class: 'ch-text' }, fillText(w, s, me)),
     hitter ? el('div', { class: 'tea-pick' }, el('b', {}, '어디를 칠까'), el('div', { class: 'tea-places' }, S.spots.map((o) => btn('', m.spot === o.id, o.t, null, () => act({ type: 'sham', op: 'hit', i: m.i, k: 'spot', id: o.id })))),
       el('b', {}, '치기 전에 무엇을 할까'), el('div', { class: 'vc-opts' }, S.signs.map((o) => btn('', m.sign === o.id, o.t, null, () => act({ type: 'sham', op: 'hit', i: m.i, k: 'sign', id: o.id }))))) : null,
-    !hitter ? el('div', { class: 'tea-seen' }, el('b', {}, '눈에 들어온 것'), el('p', {}, m.spot && sg ? fillText(sg.see, s, me) : '아직 움직이지 않는다. 숨을 고르는 어깨만 보인다.')) : null,
+    !hitter ? el('div', { class: 'tea-seen' }, el('b', {}, '눈에 들어온 것'), el('p', {}, m.spot && sg ? fillText(sg.see, s, me) : S.idle || '아직 움직이지 않는다. 숨을 고르는 어깨만 보인다.')) : null,
     !hitter ? el('div', { class: 'tea-pick' }, el('b', {}, '어디를 막을까'), el('div', { class: 'tea-places' }, S.spots.map((o) => btn('', m.guard === o.id, o.guard, null, () => act({ type: 'sham', op: 'guard', i: m.i, id: o.id }))), btn('late', m.guard === 'late', S.late.t, S.late.desc, () => act({ type: 'sham', op: 'guard', i: m.i, id: 'late' })))) : null,
     hitter && m.spot && m.sign ? waitNote(`${partner.char.name}이(가) 막을 데를 고르기를 기다린다.`) : !hitter && m.guard ? waitNote(`${partner.char.name}이(가) 움직이기를 기다린다.`) : null,
+  ].filter(Boolean);
+}
+
+// 손짓으로 맞추는 말: 보내는 사람은 전할 말과 손짓을, 받는 사람은 손짓만 본다
+function signPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const S = node.sign, m = j?.sg || newSign(node);
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const top = el('div', { class: 'sl-top' }, el('b', {}, m.over ? '손이 멎었다' : `손짓 ${m.i + 1}/${S.turns.length}`),
+    el('span', { class: 'sh-sus', role: 'img', 'aria-label': `벽에 찍힌 말 ${m.sus} / ${m.max}` }, '벽에 찍힌 말 ', Array.from({ length: m.max }, (_, i) => el('i', { class: i < m.sus ? 'on' : '' }))));
+  const done = S.turns.map((q, i) => { const L = m.log.filter((x) => x.i === i); if (!L.length || (i === m.i && !m.over)) return null; const z = L[L.length - 1]; const g = q.gests.find((x) => x.id === z.gest), a = q.means.find((x) => x.id === z.mean);
+    return el('div', { class: `sg-row${z.ok ? ' ok' : ''}` }, el('b', {}, s.players[Object.keys(s.players).find((r) => s.players[r].charId === q.from)]?.char.name || ''), el('span', {}, g.short || g.t), el('span', {}, `→ ${a.t}`), el('em', {}, z.ok ? '통했다' : '엇갈렸다')); }).filter(Boolean);
+  const rows = done.length ? el('div', { class: 'sh-log' }, done) : null;
+  const last = m.last ? el('div', { class: 'sl-note said' }, m.last.map((x) => el('p', {}, fillText(x, s, me)))) : null;
+  const said = m.said ? el('div', { class: 'sl-note bump' }, m.said.map((x) => el('p', {}, fillText(x, s, me)))) : null;
+  if (m.over) return [top, rows, last, said, ...(S.end[m.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(S.doneLabel || '손을 거둔다')].filter(Boolean);
+  if (alone) return [top, el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'sign', i: m.i, t: m.t }) } }, '손을 거둔다')];
+  const q = S.turns[m.i], from = q.from === mine.charId, g = q.gests.find((x) => x.id === m.gest);
+  const pick = (op, o, on, off) => el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), disabled: off, on: { click: () => act({ type: 'sign', op, i: m.i, t: m.t, id: o.id }) } }, o.t, o.loud ? el('small', {}, '눈에 띈다') : null);
+  return [
+    el('p', { class: 'mode-note' }, S.how[mine.charId]), top, rows, last, said,
+    from ? el('div', { class: 'tea-seen' }, el('b', {}, `${partner.char.name}에게 전할 말 (이쪽만 안다)`), q.ask.map((x) => el('p', {}, fillText(x, s, me)))) : null,
+    from ? el('div', { class: 'tea-pick' }, el('b', {}, m.t ? '다른 손짓으로 다시' : '어떤 손짓을 할까'), el('div', { class: 'vc-opts' }, q.gests.filter((x) => !x.if || meets(x.if, ctx)).map((x) => pick('gest', x, m.gest === x.id, Boolean(m.gest) || m.used.includes(x.id))))) : null,
+    !from ? el('div', { class: 'tea-seen' }, el('b', {}, '눈에 들어온 것'), (g ? g.see : ['아직 손이 안 움직인다. 이쪽을 보고 있다.']).map((x) => el('p', {}, fillText(x, s, me)))) : null,
+    !from && g ? el('div', { class: 'tea-pick' }, el('b', {}, '무슨 말일까'), el('div', { class: 'vc-opts' }, q.means.map((x) => pick('mean', x, false, false)))) : null,
+    from && m.gest ? waitNote(`${partner.char.name}이(가) 손짓을 읽고 있다.`) : null,
   ].filter(Boolean);
 }
 
@@ -1311,6 +1344,8 @@ export function renderGame(root, s, me, ch, act) {
     const pages = pagesOf(node.text, node.views, ctx);
     const bottom = el('div', {});
     if (p.hub?.forced && p.hub.res) bottom.append(el('div', { class: 'day-res urgent' }, el('div', { class: 'ic-head' }, '긴급 호출'), el('div', { class: 'story' }, p.hub.res.lines.map((x) => line(x, s, me)))));
+    const wall = wallStrip(s, me, node, ch);
+    if (wall) bottom.append(wall);
     bottom.append(hubGoCard(s, me, ch, act));
     if (node.endless) bottom.append(logButton(s, ch), continueBtn('처음부터 다시', () => act({ type: 'reload' })));
     put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, bottom));
@@ -1359,7 +1394,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(continueBtn('계속', () => act({ type: 'go' })));
     }
-    put(card, sceneHead(node, s, me), hintStrip(s, me, ch, act), ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), hintStrip(s, me, ch, act), wallStrip(s, me, node, ch), ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -1417,6 +1452,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...teaPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'sham') {
       bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'sign') {
+      bottom.append(...signPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'dials') {
       bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'cross') {
@@ -1470,7 +1507,7 @@ export function renderGame(root, s, me, ch, act) {
     } else {
       bottom.append(goBtn());
     }
-    put(card, sceneHead(node, s, me), p.stage === 'joint' ? hintStrip(s, me, ch, act) : null, ...storyPages(key, pages, s, me, bottom));
+    put(card, sceneHead(node, s, me), p.stage === 'joint' ? hintStrip(s, me, ch, act) : null, wallStrip(s, me, node, ch), ...storyPages(key, pages, s, me, bottom));
     if (focused) refocus();
     return;
   }
@@ -2444,6 +2481,32 @@ function battleView(s, me, ch, act) {
         el('span', { class: `pole-gut${nmz.bag.length >= nmz.bagMax - 1 ? ' warn' : ''}` }, `${nmz.bagLabel} ${nmz.bag.length}/${nmz.bagMax}`)),
       el('div', { class: 'nm-row' }, box),
       nmz.log.length ? el('p', { class: 'nm-log' }, nmz.log.map((x) => el('span', {}, x.name))) : null));
+  }
+  // 본 게임: 규칙 뒤집기. 한 사람은 덜 마른 어절을, 한 사람은 그의 눈이 가는 데를 본다
+  const rlz = b.rule || null, rzD = rlz ? ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.rule || null : null;
+  if (rlz && rzD && p) {
+    const prt = s.players[other(me)], live = prt && !prt.dead, open = b.step === 'declare' && !p.dead;
+    const isWet = p.charId === rzD.who.wet, isKey = p.charId === rzD.who.key;
+    const seeWet = isWet || !live || rlz.shown, seeKey = isKey || !live || rlz.shown, canNote = isWet || !live, canPull = isKey || !live;
+    const q = rzD.list[rlz.cur.k], askT = (id) => rzD.asks.find((x) => x.id === id)?.t;
+    const S = rzD.seat, sitter = b.units.find((u) => u.kind === 'player' && !u.dead && u.zone === S.zone);
+    const L = rlz.last ? rzD.list[rlz.last.k] : null;
+    head.push(el('div', { class: `odds-box pole-box rule-box${rlz.done ? ' done' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, `${rlz.word} ${rlz.n}/${rlz.need}`), el('span', { class: 'pole-bar', role: 'img', 'aria-label': `${rlz.word} ${rlz.n}` }, el('i', { style: `width:${Math.round(rlz.n / rlz.need * 100)}%` })), el('span', {}, `상대가 받는 피해 ${Math.round(ruleCut(rlz, rzD) * 100)}%`)),
+      L ? el('p', { class: `ru-last ${rlz.last.res}` }, el('b', {}, `${L.no} `), rlz.last.res === 'flip' ? `뒤집혔다. ‘${L.flip}’` : rlz.last.res === 'half' ? `번졌다. 각주는 ${rlz.last.note ? '맞았고' : `‘${rlz.last.ask}’을(를) 물어야 했고`} 당긴 데는 ${rlz.last.pull ? '맞았다' : `‘${rlz.last.wet}’이(가) 덜 말라 있었다`}.` : `묶였다. ‘${rlz.last.ask}’을(를) 물었어야 했고 ‘${rlz.last.wet}’이(가) 덜 말라 있었다.`) : null,
+      rlz.done ? el('p', { class: 'hint' }, '이제 그의 규칙이 그를 묶는다. 새 규칙은 적히지 않는다.') : [
+        el('div', { class: 'ru-line' }, el('b', {}, `${q.no} `), q.w.map((w, i) => canPull
+          ? el('button', { type: 'button', class: `ru-w${rlz.put.pull === i ? ' on' : ''}${seeWet && rlz.cur.wet === i ? ' wet' : ''}`, 'aria-pressed': String(rlz.put.pull === i), disabled: !open, on: { click: () => act({ type: 'b-rule', how: 'pull', v: i }) } }, w)
+          : el('span', { class: `ru-w${rlz.put.pull === i ? ' on' : ''}${seeWet && rlz.cur.wet === i ? ' wet' : ''}` }, w))),
+        el('p', { class: 'ru-what' }, el('span', { class: 'bad' }, `그대로 두면: ${q.biteWord}`), el('span', { class: 'good' }, `뒤집으면: ${q.gainWord}`)),
+        seeWet ? el('p', { class: 'hint' }, `덜 마른 어절은 ‘${q.w[rlz.cur.wet]}’이다.${live && !rlz.shown ? ` 이쪽에만 보인다. ${prt.char.name}에게 말해 준다.` : ''}`) : null,
+        seeKey ? el('div', { class: 'ru-tell' }, el('b', {}, '그의 눈 '), rlz.cur.tell, live && !rlz.shown ? el('span', { class: 'hint' }, ` 이쪽에만 보인다. 무엇을 물어야 멈출지 ${prt.char.name}에게 말해 준다.`) : null) : null,
+        canNote ? el('div', { class: 'ru-notes' }, el('b', {}, '달 각주'), rlz.cur.notes.map((x) => el('button', { type: 'button', class: rlz.put.note === x.ask ? 'on' : '', 'aria-pressed': String(rlz.put.note === x.ask), disabled: !open, on: { click: () => act({ type: 'b-rule', how: 'note', v: x.ask }) } }, `¹ ${x.t}`)))
+          : el('p', { class: 'hint' }, rlz.put.note ? `${prt.char.name}이(가) 단 각주: ‘${rlz.cur.notes.find((x) => x.ask === rlz.put.note)?.t}’` : `각주는 ${prt.char.name}이(가) 단다.`),
+        !canPull ? el('p', { class: 'hint' }, rlz.put.pull != null ? `${prt.char.name}이(가) 당기려는 어절: ‘${q.w[rlz.put.pull]}’` : `어절은 ${prt.char.name}이(가) 당긴다.`) : el('p', { class: 'hint' }, '덜 마른 어절을 누르면 당긴다. 각주와 어절이 둘 다 맞으면 뒤집히고, 하나만 맞으면 번진다. 주 행동과 따로 한다.'),
+      ],
+      el('div', { class: `ru-seat${sitter ? '' : ' warn'}` }, el('b', {}, `${S.label} (${ZONES[S.zone]}번 칸)`), el('span', {}, sitter ? `${sitter.name}이(가) 맡고 있다` : '비었다. 이대로 끝나면 첫 줄이 한 어절 적힌다'),
+        el('span', { class: 'ru-first' }, S.words.map((w, i) => el('i', { class: i < rlz.seat ? 'on' : '' }, i < rlz.seat ? w : ' '))))));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;

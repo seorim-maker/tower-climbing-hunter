@@ -1985,6 +1985,81 @@ def fou_frame():
     for x, y, c in ((283, 134, '3c9c5c'), (296, 128, 'c8504c')): s.solid(s.poly([(x - 9, y - 5), (x + 9, y - 6), (x + 10, y + 5), (x - 8, y + 6)]), ramp('d8ccc4', 'fffef8', 'ffffff'), 1, line=.35); s.paint(s.line([(x - 5, y), (x + 6, y)], 3), '2c2a34', .9); s.paint(s.ell(x, y - 6, 1.6, 1.6), c)
     s.motes(110, (150, 0, 430, 170), ('ffffff', 'fff4f8'), 2064, (1, 2), .8); return s
 
+# ---------------------------------------------------------------- 30챕터: 상아빛 종이, 밤색 책장, 등잔의 금빛, 교정 잉크의 주홍
+WD30, PP30 = ramp('2c1810', '6c4226', 'a87040', 'e0a868'), ramp('b89c78', 'ecdcbc', 'fdf6e4', 'ffffff')
+BK30 = ('c8503c', '2f6c80', 'dca040', '5a8458', '8c5484', 'ece0c8', '2c4458', 'b87c3c', '4c94a0', 'a83c48')
+CT30 = (('1c2c54', '4c6ca4', '6cc4d8'), ('24204c', '6c4c8c', 'ffffff'), ('181c44', '3c5c9c', '5c94e0'), ('2c2c50', '8c5c7c', 'e06848'), ('e8904c', 'ffd894', 'e0b060'), ('f4b868', 'ffeab8', 'ffffff'), ('78b8e0', 'd8f0f4', 'f0c850'))
+def _shelf30(s, q, seed=1, rows=9, n=26):
+    """원근이 있는 책장: q = 왼위, 오른위, 오른아래, 왼아래"""
+    (x0, a0), (x1, a1), (_, b1), (_, b0) = q; m = s.poly(q); s.solid(m, WD30, 5, tex=.5, texs=(3, 20), seed=seed); r = np.random.default_rng(seed); f = lambda u, v: (x0 + (x1 - x0) * u, (a0 + (a1 - a0) * u) * (1 - v) + (b0 + (b1 - b0) * u) * v)
+    for j in range(rows):
+        v0, v1 = (j + .10) / rows, (j + .86) / rows; s.paint(s.poly([f(.02, v0), f(.98, v0), f(.98, v1), f(.02, v1)]), '1c100c'); u = .03
+        while u < .95:
+            w = r.uniform(.5, 1.5) / n; h = r.uniform(.62, .96); c = str(r.choice(BK30)); q2 = [f(u, v1 - (v1 - v0) * h), f(min(.97, u + w * .9), v1 - (v1 - v0) * h), f(min(.97, u + w * .9), v1), f(u, v1)]; s.paint(s.poly(q2), c, 1, .04); s.paint(s.line([q2[0], q2[3]], 1), 'fff0d0', .35); r.random() < .5 and s.paint(s.line([f(u, v1 - (v1 - v0) * h * .72), f(min(.97, u + w * .9), v1 - (v1 - v0) * h * .72)], 1), 'f8e0a0', .8); u += w
+        s.paint(s.line([f(0, v1 + .012), f(1, v1 + .012)], 1), 'c88c50', .9)
+def _ladder30(s, a, b, w0, w1, n): [s.solid(s.line([(a[0] + d * w0, a[1]), (b[0] + d * w1, b[1])], 2), ramp('5c3c1c', 'b08048', 'f0c890'), 1) for d in (0, 1)]; [s.paint(s.line([(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), (a[0] + (b[0] - a[0]) * t + w0 + (w1 - w0) * t, a[1] + (b[1] - a[1]) * t)], 2), 'e0b070') for t in np.linspace(.06, .96, n)]
+def _lamp30(s, x, y, k=1.0, r=70, top=0): s.paint(s.line([(x, top), (x, y - 8 * k)], 1), '6c4c28'); s.solid(s.ell(x, y, 6 * k, 8 * k), ramp('8c5c20', 'f0b850', 'fff0b0'), 2); s.paint(s.ell(x, y + 1, 3.6 * k, 5 * k), 'fff4c8', 1, 1.3); s.halo(x, y, r * k, 'ffc868', .55)
+def _nib30(s, x, y, k=1.0, white=0.0, ink=True):
+    P = lambda *p: s.poly([(x + a * k, y + b * k) for a, b in p]); s.solid(P((-3, -54), (6, -55), (26, -128), (14, -128)), ramp('1c1018', '4c2c34', '7c5058', 'b88c88'), 4); s.solid(P((-6, -42), (6, -43), (7, -57), (-4, -56)), ramp('6c4418', 'c8903c', 'ffe090'), 2); s.solid(P((0, 0), (-10, -22), (-8, -43), (8, -44), (11, -23)), ramp('3c4450', '8c98a8', 'd0dae4', 'ffffff'), 5); s.paint(s.line([(x, y), (x + .5 * k, y - 26 * k)], 1), '1c1c28'); s.paint(s.ell(x + .5 * k, y - 27 * k, 2.4 * k, 2.4 * k), '1c1c28')
+    ink and s.paint(P((0, 2), (-4, -9), (4, -10)), 'd83c28', 1, .2)
+    if white: s.paint(P((-9, -40 + 34 * white), (12, -42 + 34 * white), (28, -130), (12, -130)), 'ffffff', .9, .3)
+def _stack30(s, x, y, w, h, seed=1):
+    r = np.random.default_rng(seed); yy = y
+    while yy > y - h: d, t = r.uniform(-3, 3), r.uniform(1.8, 3.4); s.solid(s.rect(x - w / 2 + d, yy - t, x + w / 2 + d, yy), PP30, 1, line=.22); yy -= t
+    s.paint(s.poly([(x - w / 2, yy + 1), (x + w / 2, yy + 1), (x + w / 2 - 7, yy - 6), (x - w / 2 + 7, yy - 6)]), 'fffef8', 1, .15); return yy
+def _grid30(s, m, c='e8a48c', a=.45, st=22): s.paint(m & ((s.X.astype(int) % st == 0) | (s.Y.astype(int) % st == 0)), c, a)
+def _city30(s, x0, y0, x1, y1, i, lit=False):
+    """창 하나에 도시 하나"""
+    a, b, tc = CT30[i % 7]; s.solid(s.rect(x0 - 4, y0 - 4, x1 + 4, y1 + 5), WD30, 2); m = s.rect(x0, y0, x1, y1); t = np.clip((s.Y - y0) / (y1 - y0), 0, 1)
+    for j in range(8): s.paint(m & (t >= j / 8), _mix(a, b, (j + .5) / 8), 1, 0)
+    r = np.random.default_rng(70 + i); q = x0
+    while q < x1: w, h = r.uniform(5, 11), r.uniform(.14, .40) * (y1 - y0); s.paint(s.rect(q, y1 - h, min(x1, q + w - 1), y1), _mix(a, '000000', .45 if i < 4 else .18)); i < 4 and [s.paint(s.rect(q + 2, y1 - h + 3 + z * 5, min(x1, q + 4), y1 - h + 5 + z * 5), 'ffe090', 1, .5) for z in range(int(h / 5) - 1)]; q += w
+    tx, H0 = (x0 + x1) / 2, y1 - y0; s.paint(s.poly([(tx - 5, y1), (tx + 5, y1), (tx + 3, y0 + H0 * .24), (tx - 3, y0 + H0 * .24)]), tc, 1, .1); s.paint(s.poly([(tx + 1, y1), (tx + 5, y1), (tx + 3, y0 + H0 * .24), (tx + 1, y0 + H0 * .24)]), _mix(tc, '20203c', .35)); s.paint(s.line([(tx, y0 + H0 * .24), (tx, y0 + 3)], 1), 'fff8e8'); s.paint(s.poly([(tx, y0 + 3), (tx + 13, y0 + 5), (tx + 12, y0 + 11), (tx, y0 + 10)]), ('f0b0a0', '8cc0d8', 'ffd890', 'cfe8c0', 'e8c0e0', 'ffffff', 'f8c8a0')[i % 7], 1, .15)
+    if lit: s.paint(s.ell(tx, y0 + H0 * .2, 4, 4), 'fffbe0', 1, 1.0); s.halo(tx, y0 + H0 * .2, 34, 'fff0b0', .42)
+def _room30(s, seed, lit=(), dark=False, white=1.0):
+    s.sky([(0, 'fffdf6'), (50, 'f8e8cc'), (180, 'e0c090')] if not dark else [(0, 'fffdf8'), (50, 'e4d0b8'), (180, '9c7454')]); _grid30(s, s.Y < 50); s.solid(s.Y > 44, ramp('7c5230', 'b88450', 'e0b47c', 'ffdca8') if not dark else ramp('3c2418', '6c4830', 'a07448', 'd8a870'), 4, tex=.4, texs=(30, 5), seed=seed)
+    for i in range(7): x0 = -22 + i * 90; _city30(s, x0, 56 + abs(i - 3) * 1.5, x0 + 70, 112 + abs(i - 3) * 1.2, i, i in lit)
+    s.solid(s.rect(0, 40, KW, 46), WD30, 2); s.solid(s.Y > 124 + 10 * (1 - np.sqrt(np.clip(1 - ((s.X - KW / 2) / 460) ** 2, 0, 1))), ramp('8c6034', 'cc9c60', 'f0cc94', 'fff0c8') if not dark else ramp('4c3020', '8c603c', 'c89868', 'f4d09c'), 5, tex=.5, texs=(40, 4), seed=seed + 1); [s.paint((np.abs(np.hypot((s.X - KW / 2) / 3.0, s.Y - 60) - q) < .5) & (s.Y > 126), '6c4424', .35) for q in (86, 100, 116)]
+    n = s.noise(40, 8, 3, seed=seed + 2); s.paint(((s.X - KW / 2) / 240) ** 2 + (s.Y / (30 * white * (1 + .5 * (n - .5)))) ** 2 < 1, 'ffffff', 1, .35); s.halo(KW / 2, 0, 170, 'ffffff', .5 * white)
+@key
+def fin_shelves():
+    """하늘까지 솟은 서가: 양쪽 책장이 한 점으로 모이고, 끝에 나무 문. 위에서 하얀 것이 내려온다"""
+    s = Key(3001, sun=(0, -.5), rimdir=(0, -1), rimcol='fff4d8', rimk=1.0); r = rnd(3002); s.sky([(0, 'ffffff'), (60, 'fdf0d8'), (110, 'f4d8a8'), (180, 'e0b878')]); _grid30(s, s.Y < 112, st=18); s.paint(((s.X - 288) / 150) ** 2 + (s.Y / 40) ** 2 < 1, 'ffffff', 1, .5); s.halo(288, 0, 200, 'ffffff', .6)
+    s.solid(s.rect(240, 66, 336, 122), WD30, 5); _shelf30(s, [(212, 50), (250, 58), (250, 121), (212, 124)], 3003, 6, 10); _shelf30(s, [(326, 58), (364, 50), (364, 124), (326, 121)], 3004, 6, 10); s.solid(s.poly([(268, 121), (268, 86), (288, 74), (308, 86), (308, 121)]), ramp('4c2c18', '94603a', 'd09860'), 2); s.paint(s.rect(280, 96, 296, 106), 'fffdf4', 1, .2); s.paint(s.rect(268, 119, 308, 122), 'fff0b0', 1, 1.6); s.halo(288, 118, 60, 'ffd890', .6)
+    s.solid(s.Y > 121, ramp('a87c48', 'd8b07c', 'f4dcb0', 'fff8e0'), 5, tex=.4, texs=(40, 4), seed=3005); [s.paint(s.line([(288 + d * 6, 121), (288 + d * 46, 180)], 1), '9c7444', .5) for d in range(-9, 10)]; _shelf30(s, [(112, 6), (214, 44), (214, 126), (112, 146)], 3006, 8, 20); _shelf30(s, [(362, 44), (464, 6), (464, 146), (362, 126)], 3007, 8, 20); _shelf30(s, [(-70, -80), (122, -6), (122, 150), (-70, 196)], 3008, 9, 22); _shelf30(s, [(454, -6), (646, -80), (646, 196), (454, 150)], 3009, 9, 22)
+    _ladder30(s, (138, 160), (96, -20), 15, 11, 15); _ladder30(s, (420, 152), (470, -20), 14, 10, 15); [_lamp30(s, x, y, k, 80) for x, y, k in ((236, 62, .8), (340, 62, .8), (180, 50, 1.1), (396, 50, 1.1))]
+    for x, y, a in zip(r.uniform(150, 430, 34), r.uniform(8, 150, 34), r.uniform(-.8, .8, 34)): w = r.uniform(4, 9); c, z = np.cos(a) * w, np.sin(a) * w; s.paint(s.poly([(x, y), (x + c, y + z), (x + c - z * .6, y + z + c * .6), (x - z * .6, y + c * .6)]), 'fffef6', .95, .1)
+    taeha(s, 262, 178, 88, pose='low'); hanryeong(s, 312, 178, 93, pose='pocket', wind=.2, flip=True); s.motes(70, (120, 0, 460, 160), ('ffffff', 'fff0c0'), 3010, (1, 2), .7); return s
+@key
+def fin_chair():
+    """첫째 의자에 앉은 사람: 80억 장의 원고가 이쪽을 향하고, 하늘의 펜촉이 뚝 멈춘다"""
+    s = Key(3021, sun=(0, -.6), rimdir=(0, -1), rimcol='ffffff', rimk=1.1); r = rnd(3022); _room30(s, 3023, dark=True); [_stack30(s, x, y, w, h, 3024 + i) for i, (x, y, w, h) in enumerate(((44, 158, 50, 70), (104, 150, 42, 44), (150, 144, 36, 26), (426, 144, 36, 30), (474, 150, 42, 52), (534, 158, 50, 84)))]
+    s.solid(s.rect(258, 62, 318, 140), WD30, 4); [s.solid(s.rect(x, 54, x + 7, 160), WD30, 2) for x in (252, 317)]; s.solid(s.rect(254, 58, 322, 68), ramp('8c5c28', 'd8a050', 'ffe0a0'), 2); [s.paint(s.rect(x, 72, x + 5, 138), 'c88c50', .7) for x in (266, 278, 294, 306)]
+    P = lambda *p: s.poly([(288 + a, 150 - b) for a, b in p]); s.solid(P((-26, 0), (-24, 40), (-15, 52), (15, 52), (24, 40), (26, 0)), ramp('060609', '14141c', '24242f', '3c3c4a'), 6, tex=.6, seed=3025, rim=.3); s.paint(P((-6, 52), (6, 52), (3, 16), (-3, 16)), 'f8f6f0', 1, .1); s.solid(P((-6, 48), (6, 48), (5, 58), (-5, 58)), ramp('b89080', 'ecd0c0', 'fff0e4'), 1); s.solid(s.ell(288, 82, 11.4, 13), ramp('c89c8c', 'f4e0d2', 'ffffff'), 3)
+    s.solid((s.ell(288, 76, 12.8, 11.6) & (s.Y < 77)) | s.poly([(275, 74), (279, 73), (278, 90), (274, 85)]) | s.poly([(301, 74), (297, 73), (298, 90), (302, 85)]) | s.poly([(277, 71), (299, 71), (297, 80), (293, 75), (290, 82), (286, 75), (282, 81), (279, 78)]) | s.poly([(282, 66), (276, 62), (287, 63), (293, 59), (294, 64), (301, 65), (298, 70)]), ramp('98a0b8', 'e8ecf6', 'ffffff'), 4, tex=1.4, texs=(2, 6), seed=3026); [(s.paint(s.ell(288 + d * 5, 85.4, 2.4, 1.6), '0c0a12'), s.paint(s.line([(288 + d * 2, 82.4), (288 + d * 8, 82)], 1), '8c90a0')) for d in (-1, 1)]; s.paint(s.line([(288, 86), (287, 89)], 1), 'd0a898'); s.paint(s.line([(285, 91.6), (290, 91.6)], 1), 'a87068')
+    s.solid(P((-15, 52), (-8, 54), (-4, 20), (-12, 26)), ramp('08080e', '14141c', '2c2c38'), 2); s.solid(P((15, 52), (8, 54), (4, 20), (12, 26)), ramp('08080e', '14141c', '2c2c38'), 2)
+    s.solid(s.poly([(150, 150), (426, 150), (452, 172), (124, 172)]), ramp('4c2c18', '8c5a34', 'c89058', 'f8d098'), 3, tex=.5, texs=(40, 3), seed=3027); s.solid(s.rect(124, 172, 452, 181), WD30, 1); s.paint(s.poly([(240, 153), (336, 153), (350, 169), (226, 169)]), 'fffef8', 1, .2); [s.paint(s.line([(246 - i * 4, 157 + i * 4), (330 + i * 4, 157 + i * 4)], 1), 'e8a48c', .7) for i in range(1, 3)]; s.paint(s.line([(246, 156.4), (330, 156.4)], 2), 'ffffff', 1, 1.0); s.halo(288, 156, 90, 'ffffff', .4)
+    _nib30(s, 356, 122, .92); [s.paint(np.abs(np.hypot(s.X - 356, s.Y - 122) - q) < .6, 'd83c28', .45) for q in (14, 22)]; person(s, 196, 184, 92, ramp('08080e', '24242c', '4c4c58'), hair='a4a8b0'); taeha(s, 420, 192, 108, pose='low', flip=True); s.motes(60, (150, 10, 430, 150), ('ffffff', 'fff4d8'), 3028, (1, 2), .7); return s
+@key
+def fin_write():
+    """0시: 비어 있던 첫 줄에 하늘의 펜이 내려앉는다. 쓰는 동안 꽁무니부터 하얗게 지워진다"""
+    s = Key(3041, sun=(.2, -.6), rimdir=(0, -1), rimcol='ffffff', rimk=1.2); r = rnd(3042); _room30(s, 3043, lit=(0, 1, 2, 3, 4, 5, 6), dark=True, white=1.35); q = [(120, 186), (470, 186), (420, 104), (166, 104)]; s.solid(s.poly(q), PP30, 2, line=.4); s.paint(s.poly([(126, 184), (464, 184), (416, 107), (170, 107)]), 'fffef8', 1, .12)
+    for t in np.linspace(.08, 1, 7): y = 104 + 82 * t; s.paint(s.line([(166 - 46 * t, y), (420 + 50 * t, y)], 1), 'e8a48c', .75)
+    [s.paint(s.line([(166 + 254 * u, 104), (120 + 350 * u, 186)], 1), 'e8a48c', .55) for u in np.linspace(.07, .93, 13)]; [_ktxt(s, c, [(180 + i * 36, 121), (208 + i * 36, 121), (208 + i * 38, 151), (176 + i * 38, 151)], '2c2430') for i, c in enumerate('하나만남는') if False]
+    x = 184
+    for i, g in enumerate((((0, 6, 12, 6), (3, 0, 9, 0), (2, 12, 10, 12), (2, 12, 2, 20), (10, 12, 10, 20), (2, 20, 10, 20), (17, 0, 17, 26), (17, 12, 22, 12)), ((2, 2, 2, 18), (2, 18, 12, 18), (17, 0, 17, 26), (17, 12, 22, 12)), ((1, 1, 11, 1), (1, 1, 1, 12), (11, 1, 11, 12), (1, 12, 11, 12), (17, 0, 17, 15), (17, 7, 22, 7), (3, 17, 3, 26), (3, 26, 18, 26)))): [s.paint(s.line([(x + i * 33 + a - (b * .12), 118 + b), (x + i * 33 + c - (d * .12), 118 + d)], 3), '241c2c') for a, b, c, d in g]
+    _nib30(s, 300, 146, 1.25, .62, False); s.halo(326, 40, 120, 'ffffff', .8); s.paint(s.ell(300, 146, 4, 2), '241c2c'); [s.paint(s.ell(x, y, k, k), 'ffffff', .95, .6) for x, y, k in zip(r.uniform(300, 372, 40), r.uniform(0, 96, 40), r.uniform(1.2, 4.6, 40))]
+    taeha(s, 76, 190, 108, pose='low'); hanryeong(s, 512, 190, 114, pose='pocket', wind=.6, flip=True); s.motes(110, (60, 0, 520, 170), ('ffffff', 'fffbe8'), 3044, (1, 2), .9); return s
+@key
+def fin_touch():
+    """막던 것이 없어진 하늘: 하얀 것이 책장 꼭대기부터 지운다. 일곱 창 가운데 둘에 불이 켜진다"""
+    s = Key(3061, sun=(0, -.8), rimdir=(0, -1), rimcol='ffffff', rimk=1.3); r = rnd(3062); _room30(s, 3063, lit=(1, 4), dark=True, white=1.7); _shelf30(s, [(-60, -10), (76, 26), (76, 150), (-60, 190)], 3064, 8, 16); _shelf30(s, [(500, 26), (636, -10), (636, 190), (500, 150)], 3065, 8, 16)
+    n = s.noise(26, 14, 3, seed=3066); e = 58 - 16 * np.cos((s.X - 288) / 105) + 26 * (n - .5); s.paint((s.Y < e + 9) & ((s.X < 80) | (s.X > 496)), 'fff8ec', .55); s.paint((s.Y < e) & ((s.X < 80) | (s.X > 496)), 'ffffff', 1, .4); s.paint(s.Y < 22 + 16 * (n - .4), 'ffffff', 1, .4)
+    [s.paint(s.ell(x, y, k, k * .8), 'ffffff', .95, .3) for x, y, k in zip(np.r_[r.uniform(0, 90, 24), r.uniform(486, 576, 24)], r.uniform(40, 112, 48), r.uniform(1, 4, 48))]; s.solid(s.poly([(196, 140), (380, 140), (396, 154), (180, 154)]), ramp('4c2c18', '8c5a34', 'c89058', 'f8d098'), 3); [s.solid(s.rect(x, 154, x + 9, 178), WD30, 2) for x in (190, 377)]; _stack30(s, 322, 143, 66, 52, 3067)
+    [s.solid(s.rect(x, 96, x + 5, 142), ramp('5c3818', 'a87438', 'f0c078'), 2) for x in (222, 266)]; s.solid(s.rect(216, 92, 278, 99), ramp('5c3818', 'c08a44', 'ffd890'), 2); s.paint(s.line([(246, 99), (246, 116)], 2), 'ffffff', 1, 1.2); s.halo(246, 108, 26, 'ffffff', .5)
+    for x, y, a in zip(r.uniform(110, 470, 40), r.uniform(26, 166, 40), r.uniform(-1, 1, 40)): w = r.uniform(5, 12); c, z = np.cos(a) * w, np.sin(a) * w; s.solid(s.poly([(x, y), (x + c, y + z), (x + c - z * .62, y + z + c * .62), (x - z * .62, y + c * .62)]), PP30, 1, line=.3)
+    taeha(s, 236, 192, 104, pose='ready'); hanryeong(s, 336, 192, 110, pose='hand', wind=1.3); person(s, 420, 186, 88, ramp('08080e', '24242c', '4c4c58'), hair='a4a8b0'); s.motes(110, (0, 0, KW, 150), ('ffffff', 'fffbe8'), 3068, (1, 2), .8); return s
+
 def main():
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for n in sys.argv[2:] or list(K): K[n]().finish(os.path.join(out, n + '.png')); print('ok', n)
