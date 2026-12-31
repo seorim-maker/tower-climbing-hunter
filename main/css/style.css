@@ -1371,6 +1371,30 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .tug-tell { margin-left: auto; }
 .tug-box .hint { margin: 0; }
 @media (max-width: 700px) { .tug-knows { grid-template-columns: 1fr; } .tug-end { font-size: 11px; white-space: normal; max-width: 62px; } }
+.tug-picks button small { display: block; font-size: 11px; font-weight: 400; color: var(--sub); }
+.odds-box { border: 1px solid #c9c3d6; background: #f8f6fb; border-radius: 10px; padding: 8px 10px; margin: 6px 0; display: grid; gap: 7px; }
+.odds-box.inv { border-color: #c08a80; background: #fdf3f1; }
+.odds-box .link-head { font-size: 13px; color: #4d4562; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.odds-box.inv .link-head { color: #7c241e; }
+.odds-pips { display: inline-flex; gap: 3px; }
+.odds-pips i { width: 11px; height: 14px; border-radius: 2px; background: #e5e0ee; }
+.odds-pips i.on { background: #7a6aa3; }
+.odds-box.inv .odds-pips i.on { background: #a5322a; }
+.odds-pips i.lim { box-shadow: 2px 0 0 0 #a5322a; }
+.odds-inv { margin: 0; font-size: 13px; font-weight: 700; color: #7c241e; }
+.odds-box .hint { margin: 0; }
+.lg-sheet { border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 10px; margin: 8px 0; display: grid; gap: 6px; background: #fffdf6; }
+.lg-sheet.b { background: #f4f7fa; }
+.lg-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 14px; }
+.lg-line { display: grid; grid-template-columns: 6.2em 1fr; gap: 10px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font-size: 14px; line-height: 1.65; }
+.lg-line b { color: var(--sub); font-weight: 600; font-size: 13px; }
+.lg-line.on { border-color: var(--blue); outline: 1px solid var(--blue); background: var(--blue-soft); }
+.lg-pair { border: 1px solid #7fae8b; border-radius: 10px; background: #f2faf3; padding: 8px 12px; margin: 8px 0; }
+.lg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; color: var(--sub); }
+.lg-two p { margin: 0; line-height: 1.6; }
+.lg-two b { display: block; color: var(--ink); }
+.lg-say p { margin: 6px 0 0; font-size: 15px; line-height: 1.75; }
+@media (max-width: 700px) { .lg-line { grid-template-columns: 1fr; gap: 2px; } .lg-two { grid-template-columns: 1fr; gap: 5px; } }
 
 /* ---------- 두 개의 마이크 (js/mics.js) ---------- */
 .mc-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 10px 0; padding: 10px; border-radius: 10px; background: #1d2230; }

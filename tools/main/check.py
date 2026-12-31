@@ -191,6 +191,22 @@ for k, n in nodes.items():
         for who in M['open']:
             if sum(1 for l in M['lines'] if l['by'] == who and not l.get('if')) < 3:
                 warns.append(f'{k}: {who}가 조건 없이 할 말이 셋보다 적음')
+    if n.get('type') == 'ledger':  # 겹쳐 읽는 장부: 줄 번호가 있는지, 짝이 겹치지 않는지, 끝 깃발
+        L = n['ledger']
+        ids = {w: {x['id'] for x in ls} for w, ls in L['lists'].items()}
+        oth_ = next(w for w in ids if w != L['first'])
+        for q in L['pairs']:
+            if q['a'] not in ids[L['first']] or q['b'] not in ids[oth_] or not q.get('hint'):
+                errors.append(f'{k}: 짝 {q["a"]}/{q["b"]}')
+        if len({q['a'] for q in L['pairs']}) != len(L['pairs']) or len({q['b'] for q in L['pairs']}) != len(L['pairs']):
+            errors.append(f'{k}: 짝이 겹침')
+        if not L.get('skip') or (L['end'][-1].get('max') is not None):
+            errors.append(f'{k}: 막혔을 때 넘어갈 길이 없음')
+        for e in L['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+            f_ = (e.get('fx') or {}).get('flag')
+            if f_:
+                set_flags.update([f_] if isinstance(f_, str) else f_)
     if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
         S = n['sail']
         set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))
@@ -280,7 +296,7 @@ if later:
 # ---- 이야기 규칙
 QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
 SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
-KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5', '칼릭스': 'c21', '사리아': 'c23'}  # 강태하도 이 챕터부터 아는 말
+KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5', '칼릭스': 'c21', '사리아': 'c23', '신재이': 'c24', '아서 델리드': 'c24'}  # 강태하도 이 챕터부터 아는 말
 PRON = re.compile(r'그녀|그이|그 여자')
 
 
@@ -313,6 +329,9 @@ for k, n in nodes.items():
     seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent'), (n.get('relic') or {}).get('all')]
     if n.get('mics'):
         seen += [[[o.get('text'), o.get('label')] for o in sum(n['mics']['open'].values(), []) + n['mics']['lines']], [q['q'] for r in n['mics']['asks'] for q in r], [e['text'] for e in n['mics']['end']]]
+    if n.get('ledger'):
+        L = n['ledger']
+        seen += [L.get('heads'), L.get('how'), L['lists']['taeha'], [[q['text'], q['hint']] for q in L['pairs']], L['miss'], L['skip'], [e.get('text') for e in L['end']]]
     if n.get('sail'):
         S = n['sail']
         seen += [S.get('how'), [[g.get('name'), g.get('sub'), g.get('radio'), g.get('enter'), g.get('pass'), g.get('forced'), g.get('bump')] for g in S['gates']], [e['text'] for e in S['end']], S.get('tide'), S.get('luck'), S.get('dirs')]
