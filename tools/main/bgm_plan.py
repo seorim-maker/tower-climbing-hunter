@@ -345,10 +345,34 @@ PLAN = {
         35 c23_17/hanryeong
         53 c23_18
         62 c23_end""",
+    "c24": """
+        38 c24_01
+        46 c24_02/taeha
+        86 c24_02/hanryeong
+        62 hisl
+        87 c24_03
+        55 c24_04/taeha
+        51 c24_04/hanryeong
+        35 t24_5 h24_5
+        52 c24_06
+        79 c24_07
+        74 b24_1
+        90 c24_07L
+        82 c24_08
+        49 c24_10/taeha
+        24 c24_10/hanryeong
+        85 c24_11
+        75 b24_2
+        26 c24_11L
+        50 c24_12
+        28 c24_13/taeha
+        81 c24_13/hanryeong
+        83 c24_14
+        38 c24_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"voy_conch": "74", "voy_knight": "80", "snw_mareum": "77", "snw_reader": "79", "riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"stl_lice": "74", "stl_collect": "75", "voy_conch": "74", "voy_knight": "80", "snw_mareum": "77", "snw_reader": "79", "riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)

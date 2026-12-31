@@ -8,6 +8,8 @@ import { newMics, micsLines, micsAsks } from './mics.js';
 import { TUG_WORD, tugCut } from './tug.js';
 import { stillMul } from './still.js';
 import { newSail, sailRadio, sailKnown } from './sail.js';
+import { newLedger, ledgerSolved } from './ledger.js';
+import { ODDS_PICK, oddsCut, oddsChance } from './odds.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
 import { koFix, fmtG } from './ko.js';
@@ -795,6 +797,45 @@ function sailPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   return [...head, ...says, note, said, table, ...box, wait].filter(Boolean);
 }
 
+// 겹쳐 읽는 장부: 같은 일을 적은 두 줄이 두 사람의 종이에 나뉘어 있다
+function ledgerPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
+  const L = node.ledger;
+  const m = j?.lg || newLedger();
+  const mine = s.players[me], partner = s.players[other(me)];
+  const alone = partner.dead;
+  const ids = Object.keys(L.lists);
+  const oth = ids.find((k) => k !== L.first);
+  const send = (op, x = {}) => act({ type: 'ledger', op, ...x });
+  const lineOf = (who, id) => L.lists[who].find((x) => x.id === id);
+  const top = el('div', { class: 'sl-top' }, el('b', {}, m.over ? L.doneTitle || '다 맞췄다' : `맞춘 짝 ${m.ok.length}/${L.pairs.length}`), el('span', { class: 'sl-late' }, `${L.unit || '어긋남'} ${m.miss}`));
+  // 맞춘 짝은 두 줄이 나란히 붙어 모두에게 보인다
+  const paired = m.ok.map((i) => {
+    const q = L.pairs[i], a = lineOf(L.first, q.a), b = lineOf(oth, q.b);
+    return el('div', { class: 'lg-pair' }, el('div', { class: 'lg-two' }, el('p', {}, el('b', {}, a.no), a.t), el('p', {}, el('b', {}, b.no), b.t)), el('div', { class: 'lg-say' }, (q.text || []).map((t) => el('p', {}, fillText(t, s, me)))));
+  });
+  if (m.over) {
+    const e = L.end?.[m.end];
+    return [top, ...paired, ...(m.skipped ? (L.skip?.text || []) : []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), ...(e?.text || []).map((t) => el('p', { class: 'ch-text' }, fillText(t, s, me))), goBtn(L.doneLabel || '장부를 덮는다')];
+  }
+  const missT = m.last && !m.last.ok ? [].concat(L.miss[(m.last.n - 1) % L.miss.length]) : null;
+  const sheet = (who) => el('div', { class: `lg-sheet ${who === L.first ? 'a' : 'b'}` },
+    el('div', { class: 'lg-head' }, el('b', {}, L.heads[who].title), el('span', { class: 'fr-sub' }, L.heads[who].sub || '')),
+    L.lists[who].filter((x) => !ledgerSolved(L, m, who, x.id)).map((x) => el('button', { type: 'button', class: `lg-line${m.pick[who] === x.id ? ' on' : ''}`, 'aria-pressed': String(m.pick[who] === x.id), on: { click: () => send('pick', { id: x.id, who }) } }, el('b', {}, x.no), el('span', {}, x.t))));
+  const need = (L.hint?.after ?? 2) * (m.hints.length + 1);
+  const open = m.hints.filter((i) => !m.ok.includes(i));
+  return [
+    el('p', { class: 'mode-note' }, alone ? L.both || L.how[mine.charId] : L.how[mine.charId]),
+    top, ...paired.slice(-1), m.ok.length > 1 ? el('p', { class: 'hint' }, `앞서 맞춘 짝 ${m.ok.length - 1}개는 기록 탭에 있습니다.`) : null,
+    missT ? el('div', { class: 'sl-note bump' }, missT.map((t) => el('p', {}, fillText(t, s, me)))) : null,
+    open.length ? el('div', { class: 'sl-note said' }, open.map((i) => el('p', {}, fillText(L.pairs[i].hint, s, me)))) : null,
+    ...(alone ? ids : [mine.charId]).map(sheet),
+    el('div', { class: 'sl-picks' },
+      L.hint && m.miss >= need && L.pairs.some((_, k) => !m.ok.includes(k) && !m.hints.includes(k)) ? el('button', { type: 'button', class: 'sl-help', on: { click: () => send('hint') } }, L.hint.label) : null,
+      L.skip && m.miss >= L.skip.after ? el('button', { type: 'button', class: 'sl-help', on: { click: () => send('skip') } }, L.skip.label) : null),
+    !alone && m.pick[mine.charId] ? waitNote(`${partner.char.name}이(가) 고르기를 기다린다. 다시 누르면 무를 수 있다.`) : !alone && m.pick[partner.charId] ? waitNote(`${partner.char.name}은(는) 한 줄을 짚었다. 어느 줄인지는 물어보아야 안다.`) : null,
+  ].filter(Boolean);
+}
+
 // 두 개의 마이크: 일곱 도시가 듣는다. 도시마다 목소리가 한 사람에게만 들리고, 대답은 두 사람의 손에 나뉘어 있다
 function micsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   const M = node.mics;
@@ -1102,6 +1143,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...micsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'sail') {
       bottom.append(...sailPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'ledger') {
+      bottom.append(...ledgerPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -1967,6 +2010,29 @@ function battleView(s, me, ch, act) {
       tg.awake || b.step !== 'declare' || p.dead ? null : el('div', { class: 'tug-picks' }, ['pull', 'hold', 'loose'].map((k) => el('button', { type: 'button', class: pick === k ? 'on' : '', title: { pull: '매듭이 내 쪽으로 1칸 온다. 팽팽함 +2', hold: '매듭은 그대로. 팽팽함 +1', loose: '매듭이 저쪽으로 1칸 간다. 팽팽함 +0' }[k], on: { click: () => act({ type: 'b-tug', how: k }) } }, TUG_WORD[k])),
         prt && !prt.dead && !tg.shown[mineKey] ? el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-tug', how: 'tell' }) } }, `〰 ${tg.tell}`) : null),
       tg.awake ? null : el('p', { class: 'hint' }, prt && !prt.dead && tg.pick[prt.char.id] ? `${prt.char.name}은(는) 「${TUG_WORD[tg.pick[prt.char.id]]}」. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.` : '줄은 주 행동과 따로 고릅니다. 매듭이 가운데 세 칸 안에 있어야 줄이 팽팽해집니다.')));
+  }
+  // 본 게임: 외상 장부. 이자는 한 사람만, 한도는 다른 한 사람만 안다
+  const od = b.odds || null;
+  if (od && p) {
+    const prt = s.players[other(me)];
+    const mineKey = od.sees[p.char.id], theirKey = mineKey === 'rate' ? 'limit' : 'rate';
+    const LBL = { rate: '이번 라운드 이자', limit: '한도' };
+    const readOf = (k) => (k === 'limit' ? `${od.limit}` : b.units.filter((x) => x.kind === 'player').map((x) => `${x.name} +${od.rate[x.charId] || 1}`).join(' · '));
+    const seen = (k, own) => own || od.shown[k] || prt?.dead;
+    const know = (k, own) => el('div', { class: `tug-know${own ? ' mine' : ''}` }, el('span', {}, LBL[k]), el('b', {}, seen(k, own) ? readOf(k) : `? (${prt.char.name}만 안다)`));
+    const pick = od.pick[p.char.id] || 'plain';
+    const bs = b.units.find((x) => x.id === 'boss');
+    const chance = (how) => (meU && bs ? oddsChance(od, meU.checkB || 0, bs.dc ?? 20, how) : 0);
+    const limShown = seen('limit', mineKey === 'limit');
+    const TIP = od.inv ? { plain: '실력대로 치면 어긋난다. 어긋난 만큼 외상이 1 준다', wild: '안 될 자세로 친다. 되면 피해가 커지고 외상이 2 준다', pay: `내 HP로 갚는다. 외상 -${od.payOff}` }
+      : { plain: '맞으면 이번 라운드 이자만큼 외상이 쌓인다', wild: `판정 -${od.wild}. 빗나가면 외상이 안 쌓인다`, pay: `내 HP로 갚는다. 외상 -${od.payOff}. 맞아도 이자가 안 붙는다` };
+    head.push(el('div', { class: `odds-box${od.inv ? ' inv' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, `${od.word} ${od.debt}`), el('span', { class: 'odds-pips', role: 'img', 'aria-label': `${od.word} ${od.debt}` }, Array.from({ length: od.max }, (_, i) => el('i', { class: `${i < od.debt ? 'on' : ''}${limShown && i === od.limit - 1 ? ' lim' : ''}` }))), el('span', {}, `정산 ${od.n}번 · 상대가 받는 피해 ${Math.round(oddsCut(od) * 100)}%`)),
+      od.inv ? el('p', { class: 'odds-inv' }, `뒤집혀 있습니다. 맞을 것이 빗나가고, 빗나갈 것이 맞습니다. ${od.word}이 0이 되면 돌아옵니다.`) : null,
+      el('div', { class: 'tug-knows' }, know(mineKey, true), know(theirKey, false)),
+      b.step !== 'declare' || p.dead ? null : el('div', { class: 'tug-picks' }, ['plain', 'wild', 'pay'].map((k) => el('button', { type: 'button', class: pick === k ? 'on' : '', title: TIP[k], on: { click: () => act({ type: 'b-odds', how: k }) } }, ODDS_PICK[k], el('small', {}, k === 'pay' ? `HP -${Math.max(1, Math.round((meU?.maxHp || 100) * od.pay))}` : `명중 ${chance(k)}%`))),
+        prt && !prt.dead && !od.shown[mineKey] && !od.inv ? el('button', { type: 'button', class: 'tug-tell', on: { click: () => act({ type: 'b-odds', how: 'tell' }) } }, `▤ ${od.tell}`) : null),
+      el('p', { class: 'hint' }, `${prt && !prt.dead && od.pick[prt.char.id] ? `${prt.char.name}은(는) 「${ODDS_PICK[od.pick[prt.char.id]]}」. ` : ''}${TIP[pick]}.`)));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;
