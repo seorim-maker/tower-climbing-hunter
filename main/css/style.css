@@ -1307,3 +1307,40 @@ button.stat-chip.gold { cursor: pointer; font: inherit; }
 .zones.train .zone.gone { background: repeating-linear-gradient(115deg, #eef4fa 0 10px, #dfeaf4 10px 20px); border: 1px dashed #a9bfd4; opacity: 0.75; min-height: 0; }
 .zone-note.car { font-size: 11.5px; line-height: 1.35; }
 .zone-note.car b { display: block; color: #1f5f9e; }
+/* 본 게임 21챕터: 서로의 박자 */
+.beat-box { border: 1px solid #c9b3b3; background: #fdf6f5; border-radius: 10px; padding: 8px 10px; margin: 6px 0; display: grid; gap: 5px; }
+.beat-box .link-head { font-size: 13px; color: #7a4a44; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.beat-pips { display: inline-flex; gap: 4px; }
+.beat-pips i { width: 14px; height: 6px; border-radius: 3px; background: #ead7d4; }
+.beat-pips i.on { background: #b8443a; }
+.beat-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 8px; border-radius: 7px; background: #fff; border-left: 3px solid #d8c2be; }
+.beat-row.mine { border-left-color: var(--blue-mid); }
+.beat-word.hit { color: #a5322a; }
+.beat-word.rest { color: #3c6a86; }
+.beat-word.none { color: #8b7f7c; font-weight: 500; }
+.beat-call { justify-self: start; font-size: 13px; }
+.beat-box.awake { background: #fff4e2; border-color: #d9a04a; }
+.beat-preview .beat-hit { background: #f8dfdb; color: #8d2a22; }
+.beat-preview .beat-rest { background: #dfecf3; color: #2f5a74; }
+/* 본 게임 21챕터: 기록 맞추기 */
+.rl-box { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-2); padding: 8px 10px; margin: 10px 0; display: grid; gap: 7px; }
+.rl-cap { font-size: 12px; color: var(--sub); }
+.rl-line { display: flex; align-items: flex-start; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+.rl-line.ok { border-color: #7fae8b; background: #f2faf3; }
+.rl-line.blur { background: repeating-linear-gradient(100deg, var(--panel) 0 14px, var(--panel-2) 14px 22px); }
+.rl-no { font-weight: 700; color: var(--sub); min-width: 1.2em; }
+.rl-text { flex: 1; font-size: 15px; line-height: 1.9; }
+.rl-smear { font-size: 13px; color: var(--sub); }
+.rl-slot { font-size: 13px; padding: 1px 10px; margin: 0 4px; border: 1px dashed var(--line-strong); border-radius: 6px; background: var(--panel-2); min-height: 0; }
+.rl-slot.full { border-style: solid; font-weight: 700; color: var(--ink); opacity: 1; }
+.rl-slot.can { border-color: var(--blue); background: var(--blue-soft); }
+.rl-move { display: flex; flex-direction: column; gap: 3px; }
+.rl-move button { padding: 0 8px; font-size: 12px; min-height: 0; line-height: 1.7; }
+.rl-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.rl-item { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); }
+.rl-item .fr-sub { margin-left: 0; font-size: 13px; line-height: 1.6; }
+.rl-item.on { border-color: var(--blue); outline: 1px solid var(--blue); background: var(--blue-soft); }
+.rl-item.theirs { border-style: dashed; opacity: 0.8; }
+.rl-res { border-left: 3px solid #b08a3e; padding: 4px 12px; margin: 8px 0; font-size: 14px; }
+.rl-res p { margin: 3px 0 0; }
+@media (max-width: 700px) { .rl-items { grid-template-columns: 1fr; } }

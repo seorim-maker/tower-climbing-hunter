@@ -97,6 +97,7 @@ const isDismantleCard = (c) => Boolean(c?.fx?.veil || c?.fx?.def);
 // 캐릭터마다 스킬 여러 개 (kit). 없으면 예전처럼 이능력 계열 × 포지션의 고유 스킬 하나
 export const kitSkill = (c, id) => (c?.kit ? c.kit.find((k) => k.id === id) || null : null);
 const KIT_DAMAGE = new Set(['strike', 'pierce', 'pry', 'crush']);
+export const BEAT_WORD = { hit: '쿵 (친다)', rest: '쉼 (거들거나 쉰다)', any: '아무거나' };
 const KIT_SUPPORT = new Set(['feed', 'sear', 'dissect', 'gravity', 'pulse', 'buffer', 'erase', 'cap', 'blackout', 'annotate', 'proof', 'bind', 'net']);
 // 20차: 폭주 눈금 이름 (기본은 침식. 어둠을 품은 캐릭터는 char.eroLabel)
 const eroName = (u) => u.eroLabel || '침식';
@@ -315,7 +316,7 @@ export class Battle {
   //   cut: [고친 줄 수에 따라 적이 받는 피해 비율], dc: 줄을 고치는 판정, lines: [{ id, who?: 캐릭터, name, done, need?: 몇 번 이어 적어야 하나, pull?: 고치기 전까지 라운드마다 당겨지는 글, flip: [글] }],
   //   pen: { 캐릭터: { label, text: [[글]…] } }, smear: [[글]…], miss: [[글]…], snap: { label, desc, text, hurt }, awake: { text, dmgPct, broken, ally: 뒤늦게 끼어드는 allies의 id } }
   // 상태 b.link = { to, lines: [{ id, who, name, done, n, need, st: { by, round } | null }], n, pen, snap, awake }
-  linkCut() { const L = this.b?.link; return L ? (this.def.link.cut || [])[L.n] ?? 1 : 1; }
+  linkCut() { const L = this.b?.link, B = this.b?.beat; return L ? (this.def.link.cut || [])[L.n] ?? 1 : B ? (B.awake ? 1 : (this.def.beat.cut || [])[B.n] ?? 1) : 1; }
   linkSay(key, list, me) {
     const T = [].concat(list || []);
     if (!T.length) return;
@@ -418,6 +419,79 @@ export class Battle {
         if (h > 0) { u.hp += h; this.pop(u, `+${h}`, 'heal'); this.line(`→ 서로 이어진 줄로 온기가 온다. ${u.name} HP +${h}`); }
       }
     }
+  }
+
+  // ---------- 본 게임: 서로의 박자를 듣는 심장 ----------
+  // def.beat = { who: 심장 임자, goal: 몇 땀, pairs: [{ 캐릭터: 'hit'|'rest'|'any' }], cut: [땀 수에 따라 적이 받는 피해 비율], heal: 맞았을 때 임자의 회복(최대 체력 비율),
+  //   tell: { label, text: [[글]…] }, both|one|none: [[글]…], awake: { text, dmgPct, broken, heal, ally, mark }, after: { both: 매 라운드 두 사람 회복 비율 } }
+  // 'hit'(쿵) = 치는 행동, 'rest'(쉼) = 거들거나 쉬는 행동. 제 박자는 상대만 듣는다. b.beat.shown[캐릭터]가 켜지면 본인도 안다
+  beatSay(key, list, me) {
+    const T = [].concat(list || []);
+    if (!T.length) return;
+    const B = this.b.beat;
+    const said = ((B.said ||= {})[key] = (B.said[key] || 0) + 1);
+    const t = Array.isArray(T[0]) ? T[(said - 1) % T.length] : T;
+    for (const x of t) this.desc(String(x).replaceAll('{me}', me?.name || ''));
+    this.narrate(t.map((x) => String(x).replaceAll('{me}', me?.name || '')));
+  }
+  beatCall(role) {
+    const b = this.b, B = b?.beat, u = this.unit(role), y = u && this.partnerOf(u);
+    if (!B || b.step !== 'declare' || !u || u.dead || !y || B.shown[y.charId]) return;
+    B.shown[y.charId] = true;
+    this.beatSay('tell', this.def.beat.tell?.text, u);
+    this.mark(`${u.name}이(가) 박자를 불러 준다: ${y.name}은(는) 이번에 「${BEAT_WORD[B.now[y.charId]]}」`);
+    this.host.emit();
+  }
+  beatShowAll() { const B = this.b.beat; if (B) for (const k of Object.keys(B.now)) B.shown[k] = true; }
+  beatTick() {
+    const b = this.b, B = b.beat, D = this.def.beat;
+    if (!B) return;
+    const us = this.livingPlayers();
+    const ok = us.filter((u) => { const w = B.now[u.charId] || 'any'; return w === 'any' || (w === 'rest') === Boolean(this.isSupportMain(u, b.decl[u.id])); });
+    const off = us.filter((u) => !ok.includes(u));
+    const own = us.find((u) => u.charId === D.who);
+    const heal = (u, pct) => { const h = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * pct)); if (h > 0) { u.hp += h; this.pop(u, `+${h}`, 'heal'); this.line(`→ ${u.name}: 맥이 고르게 돈다. HP +${h}`); } };
+    if (us.length && !off.length) {
+      if (!B.awake) B.n += 1;
+      this.beatSay('both', B.awake ? (D.after?.text || D.both) : D.both);
+      this.mark(B.awake ? '두 박자가 맞았다' : `두 박자가 맞았다. 심장에 한 땀 ${B.n}/${B.goal}. 상대가 받는 피해 ${Math.round(this.linkCut() * 100)}%`);
+      if (B.awake) for (const u of us) heal(u, D.after?.both ?? 0.04); else if (own) heal(own, D.heal ?? 0.05);
+      this.gauge('beat:both');
+      if (!B.awake && B.n >= B.goal) this.beatAwake();
+    } else if (ok.length) {
+      this.beatSay('one', D.one, off[0]);
+      this.mark(`${off.map((u) => u.name).join(', ')}의 박자가 어긋났다 (이번 박자: 「${off.map((u) => BEAT_WORD[B.now[u.charId]]).join(', ')}」)`);
+      this.gauge('beat:one');
+    } else if (us.length) {
+      this.beatSay('none', D.none);
+      if (!B.awake && B.n > 0) { B.n -= 1; this.mark(`박자가 모두 어긋났다. 한 땀이 풀린다 ${B.n}/${B.goal}`); } else this.mark('박자가 모두 어긋났다');
+      this.gauge('beat:none');
+    }
+    if (this.isOver()) return;
+    B.i += 1;
+    B.now = { ...D.pairs[B.i % D.pairs.length] };
+    B.shown = {};
+    if (B.awake || B.next || us.length < 2) this.beatShowAll();
+    B.next = false;
+  }
+  beatAwake() {
+    const b = this.b, B = b.beat, A = this.def.beat.awake || {};
+    B.awake = true;
+    const boss = this.unit('boss');
+    this.beatSay('awake', A.text);
+    for (const u of this.livingPlayers()) { const h = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * (A.heal ?? 0.2))); if (h > 0) { u.hp += h; this.pop(u, `+${h}`, 'heal'); this.line(`→ ${u.name} HP +${h}`); } }
+    if (boss && !boss.dead) {
+      b.veil = 0;
+      b.broken = A.broken ?? 2;
+      this.pop(boss, 'BREAK!', 'crit');
+      this.mark(A.mark || `${this.nm(boss)}의 장막이 깨졌다. BREAK!`);
+      if (A.dmgPct) { const d = this.damage(boss, Math.round(boss.maxHp * A.dmgPct / 100), true, true); this.line(`→ ${this.nm(boss)}에게 ${d} 피해. HP ${boss.hp}/${boss.maxHp}`); this.checkDown(boss); }
+    }
+    const al = A.ally && this.allyDef(A.ally);
+    if (al && !b.allies.some((x) => x.id === al.id)) {
+      b.allies.push({ id: al.id, name: al.name, note: al.note || '', plan: null, by: null, turn: 0, cool: {}, acts: al.acts.map((x) => ({ id: x.id, label: x.label, desc: x.desc || '' })) });
+    }
+    this.gauge('beat:all');
   }
 
   // ---------- 20차: 게이지 ----------
@@ -624,6 +698,7 @@ export class Battle {
         snap: bossDef.link.snap ? { label: bossDef.link.snap.label, desc: bossDef.link.snap.desc || '' } : null,
         cut: bossDef.link.cut || [], share: bossDef.link.share ?? 0.5,
       } : null,
+      beat: !pvp && bossDef.beat ? { who: bossDef.beat.who, n: 0, goal: bossDef.beat.goal || 6, i: 0, now: { ...bossDef.beat.pairs[0] }, shown: {}, awake: false, cut: bossDef.beat.cut || [], label: bossDef.beat.label || '심장', tell: bossDef.beat.tell?.label || '박자를 불러 준다' } : null,
       layers: pvp ? 0 : bossDef.layers || 0, // 여러 겹 장막: BREAK마다 한 겹씩 벗겨지고, 다 벗겨지면 다시 덮이지 않는다
       disguise: bossDef.disguise ? { as: bossDef.disguise.as, see: bossDef.disguise.see || null } : null,
       bgm: bossDef.bgm || (pvp ? 'boss_duel' : 'boss'), obs: {}, over: null, img: bossDef.img || null,
@@ -834,6 +909,7 @@ export class Battle {
       if (fx.cover) { for (const x of this.livingPlayers()) x.status.cover = 1; this.line('→ 이번 라운드 두 사람이 받는 피해 0.7배.'); }
       if (fx.heal) for (const x of this.livingPlayers()) { const h = Math.min(fx.heal, x.maxHp - x.hp); if (h > 0) { x.hp += h; this.pop(x, `+${h}`, 'heal'); this.line(`→ ${x.name} HP +${h}`); } }
       if (fx.reveal) { for (const o of b.units) if (o.kind === 'object') o.seen = true; this.line('→ 숨어 있던 것이 모두 드러났다.'); }
+      if (fx.beat && b.beat && !b.beat.awake) { b.beat.next = true; this.line('→ 다음 라운드에는 두 사람 다 제 박자를 안다.'); }
       this.gauge(`ally:${act.id}`);
       this.host.emit();
       await sleep(300);
@@ -1025,6 +1101,7 @@ export class Battle {
       al.by = role;
       return this.host.emit();
     }
+    if (a.type === 'b-beat') return this.beatCall(role);
     if (a.type === 'b-undo' && b.step === 'declare') {
       delete b.decl[role];
       return this.host.emit();
@@ -1438,8 +1515,8 @@ export class Battle {
     let dmg = Math.floor(main * mult * blunt * veilF * resF * o.dmg * crit * this.dmgMod(u) * (t.status.mark ? 1.5 : 1) * (t.status.peeled ? 1.25 : 1) * lawF);
     if ((t.weak || []).includes(this.host.s.players[u.id]?.char.skillType)) dmg = Math.floor(dmg * 1.5);
     const dealt = this.damage(t, dmg, false, true);
-    const held = isBoss && dealt < (b.link ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null;
-    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && b.link && this.linkCut() < 1 ? `한쪽 줄 ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
+    const held = isBoss && dealt < (b.link || b.beat ? Math.round(dmg * this.linkCut()) : dmg) && b.phaseHold != null;
+    const tags = [r.res === 'crit' ? '대성공!' : '', veilF < 1 ? '장막' : veilF === 2 ? 'BREAK ×2' : '', isBoss && (b.link || b.beat) && this.linkCut() < 1 ? `${b.link ? '한쪽 줄' : '어긋난 박자'} ×${this.linkCut()}` : '', o.dmg > 1 ? `과부하 ×${o.dmg}` : '', resF > 1 ? `공명 ×${resF}` : '', blunt < 1 ? `${this.def.mend.bluntWord || '무뎌짐'} ×${blunt}` : '', held ? '페이즈 전환선에 막힘' : ''].filter(Boolean).join(' · ');
     this.line(`${u.name}: ${label} d20 ${r.die} + ${chkB} = ${r.total} vs ${dc} → ${dealt} 피해${tags ? ` (${tags})` : ''}. ${this.nm(t)} HP ${t.hp}/${t.maxHp}`);
     if (u.kind === 'player') { this.gauge(`hit:${t.kind}`); this.gauge(`hit:${t.kind}:${u.charId}`); }
     this.checkDown(t);
@@ -1516,7 +1593,7 @@ export class Battle {
     dmg = Math.max(0, Math.round(dmg));
     if (b.pvp && t.kind === 'player' && !pure) dmg = Math.max(1, Math.round(dmg * 0.35));
     if (b.link && t.kind === 'player' && !pure) dmg = this.linkShare(t, dmg);
-    if (b.link && t.kind === 'boss') dmg = Math.round(dmg * this.linkCut());
+    if ((b.link || b.beat) && t.kind === 'boss') dmg = Math.round(dmg * this.linkCut());
     // 페이즈 컷 보호: 한 번에 전환선을 뚫고 내려가지 않는다
     if (t.kind === 'boss' && !this.def.immortal) {
       (this.def.phases || []).forEach((ph, i) => {
@@ -2415,6 +2492,7 @@ export class Battle {
     }
     if (b.train) { this.trainTick(); if (this.isOver()) return this.endNow(); }
     if (b.link) { this.linkTick(); if (this.isOver()) return this.endNow(); }
+    if (b.beat) { this.beatTick(); if (this.isOver()) return this.endNow(); }
     this.gauge('round');
     // 본 게임: 서 있는 졸개 하나마다 (상자를 노리거나 사람을 위협한다)
     for (const m of b.units) if (m.kind === 'minion' && !m.dead) this.gauge('round:minion');

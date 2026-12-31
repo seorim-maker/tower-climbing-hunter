@@ -235,7 +235,7 @@ if later:
 # ---- 이야기 규칙
 QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
 SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
-KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5'}  # 강태하도 이 챕터부터 아는 말
+KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5', '칼릭스': 'c21'}  # 강태하도 이 챕터부터 아는 말
 PRON = re.compile(r'그녀|그이|그 여자')
 
 
@@ -265,7 +265,7 @@ for k, n in nodes.items():
             warns.append(f'{k}/{c["id"]}: 선택지에 따옴표 대사? {c["label"]}')
     if owner == 'hanryeong':
         continue
-    seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent')]
+    seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent'), (n.get('relic') or {}).get('all')]
     seen += [v for v in n.get('views') or [] if not only_h(v.get('if'))]
     mine = (n.get('apart') or {}).get('taeha') or {}  # 신한령 쪽(apart.hanryeong)은 강태하에게 보이지 않는다
     seen += [mine.get('text'), mine.get('title'), mine.get('place'), [v for v in mine.get('views') or [] if not only_h(v.get('if'))]]
