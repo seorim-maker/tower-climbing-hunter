@@ -16,7 +16,9 @@ export function newMics(node, ok = () => false) {
 // 지금 내가 고를 수 있는 말
 export function micsLines(M, m, charId, ok, alone = false) {
   if (m.t === 0) return M.open[charId] || [];
-  return M.lines.filter((l) => (l.by === charId || alone) && !m.used.includes(l.id) && ok(l.if));
+  const all = M.lines.filter((l) => (l.by === charId || alone) && ok(l.if));
+  const left = all.filter((l) => !m.used.includes(l.id));
+  return left.length ? left : all; // 할 말을 다 했으면 했던 말을 한 번 더 할 수 있다 (막히지 않게)
 }
 export function micsAsks(M, m) { return m.t > 0 ? M.asks[m.t - 1] || [] : []; }
 
