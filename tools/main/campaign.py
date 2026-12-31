@@ -13,7 +13,7 @@ camp = {
     "news": "news",
     "chapters": CH,
     "start": {"taeha": "t01", "hanryeong": "h01"},
-    "calendar": {"m": 3, "d": 8, "wd": 0},
+    "calendar": {"m": 3, "d": 8, "wd": 0, "y": 2027},
     "demo": "Part 1",
     "part1End": "c5_end",
 }

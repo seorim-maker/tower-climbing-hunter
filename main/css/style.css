@@ -1773,3 +1773,49 @@ button.ru-w { border: 1px solid #c9ccdf; background: #fff; }
 @keyframes tsland { 0% { transform: translate(-60px, -90px) rotate(-540deg); opacity: 0; } 55% { transform: translate(0, 0) rotate(20deg); opacity: 1; } 75% { transform: translate(6px, -16px) rotate(8deg); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ts-die { animation: none; } }
 @media (max-width: 700px) { .ts-nums { grid-template-columns: repeat(5, minmax(0, 1fr)); } .bd-spine small { font-size: 9px; } }
+
+/* 본 게임 32챕터: 노란 선 */
+.evac-box { border-color: #d9b43a; background: #fffaea; }
+.evac-box .link-head b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.ev-city { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ev-city i { font-style: normal; font-size: 12px; text-align: center; padding: 3px 0; border-radius: 6px; border: 1px dashed #c9c1ac; color: #7d765f; background: #fff; white-space: nowrap; overflow: hidden; }
+.ev-city i.on { border: 1px solid var(--c); border-bottom-width: 3px; color: #2b2a24; }
+.ev-city i.ready { font-weight: 700; }
+.ev-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.ev-st { min-width: 0; background: #fff; border: 1px solid #ddd2ab; border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+.ev-st small { color: var(--sub); line-height: 1.45; }
+.ev-st.out { background: repeating-linear-gradient(135deg, #fff7d6 0 9px, #fffdf3 9px 18px); }
+.ev-st.hit { border-color: #b0302a; }
+.ev-st.blk { border-color: #7a6a3a; border-style: dashed; }
+.ev-name { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.ev-name span { color: #6b5712; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ev-note { margin: 2px 0; font-size: 13px; line-height: 1.5; }
+.ev-note.hit { color: #a5322a; }
+.ev-note.blk { color: #6a5a2a; }
+.ev-btns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 4px; }
+.ev-btns button { flex: 1 1 auto; min-width: 0; padding: 7px 6px; font-size: 13px; background: #fffdf6; border: 1px solid #cfc7b2; color: inherit; }
+.ev-btns button.on { border-color: #a07b00; background: #ffe58a; outline: 1px solid #a07b00; }
+.ev-btns em { font-style: normal; font-size: 12px; color: #6b5712; background: #fff1c0; border-radius: 6px; padding: 3px 7px; }
+@media (max-width: 700px) { .ev-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ev-city i { font-size: 10px; } }
+/* 두 사람이 적은 책 */
+.pg-done { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 13px; color: var(--sub); margin: 8px 0; }
+.pg-done i { font-style: normal; min-width: 24px; text-align: center; border-radius: 4px; padding: 1px 4px; background: #e6eaf6; color: #2c376b; }
+.pg-done i.no { background: #f3ece2; color: #7a6a4a; }
+.pg-sheet { margin: 12px 0; padding: 20px 22px; background: linear-gradient(90deg, #efe9da, #fffdf6 26px); border: 1px solid #d8d0bb; border-radius: 3px 10px 10px 3px; }
+.pg-sheet small { color: var(--sub); }
+.pg-text { font-size: 20px; line-height: 1.7; margin: 8px 0; overflow-wrap: anywhere; }
+.pg-hid { color: var(--sub); margin: 8px 0; }
+.pg-at { color: #a5322a; margin: 0; }
+.pg-opts { display: grid; gap: 7px; margin: 10px 0; }
+.pg-opts button { text-align: left; white-space: normal; line-height: 1.5; }
+.pg-turn { text-align: center; margin: 12px 0; }
+.ks-book { margin: 18px 0; padding: 26px 24px 20px; background: #fffdf6; border: 1px solid #d8d0bb; border-left: 12px solid #27305c; border-radius: 4px 12px 12px 4px; }
+.ks-book h3 { margin: 0; font-size: 24px; line-height: 1.4; overflow-wrap: anywhere; }
+.ks-vol { margin: 2px 0 0; color: #b0302a; font-weight: 700; }
+.ks-by { margin: 2px 0 14px; color: var(--sub); }
+.ks-rows { max-height: 340px; overflow: auto; border-top: 1px solid #e4dfcf; border-bottom: 1px solid #e4dfcf; }
+.ks-rows > div { padding: 9px 2px; border-bottom: 1px solid #eee9da; }
+.ks-rows small, .ks-first small { color: var(--sub); }
+.ks-rows p { margin: 1px 0 0; overflow-wrap: anywhere; }
+.ks-first { margin: 16px 0 10px; padding: 14px 16px; border: 1px dashed #b9b4a2; background: #fff; }
+.ks-first p { margin: 4px 0 0; font-size: 19px; overflow-wrap: anywhere; }

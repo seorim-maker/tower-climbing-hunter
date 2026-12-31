@@ -28,6 +28,7 @@ import { installCross } from './cross.js';
 import { installNameMask } from './names.js';
 import { installSign } from './sign.js';
 import { installToss } from './toss.js';
+import { installPages, newPages } from './pages.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -147,12 +148,13 @@ export const pouchCount = (p) => Object.values(p.pouch || {}).reduce((a, b) => a
 
 // 게임 안의 달력: 1일째가 언제인지는 캠페인이 정한다 (calendar: {m, d, wd}, wd 0=월)
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const CAL = { m: 2, d: 3, wd: 0 };
+const CAL = { m: 2, d: 3, wd: 0, y: 0 };
 export function setCalendar(c) {
   if (!c) return;
   CAL.m = (c.m ?? 3) - 1;
   CAL.d = c.d ?? 1;
   CAL.wd = c.wd ?? 0;
+  CAL.y = c.y ?? 0; // 윤년(2월 29일)을 세려면 해가 있어야 한다
 }
 // 상점은 게임 속 한 주(7일)마다 물건이 바뀐다. 늘 파는 것 + 이번 주에 들어온 것
 export function shopWeekOf(s, role) { const ck = (role && s.players?.[role]?.clock) || s.clock; return Math.floor(((ck?.day ?? 1) - 1) / 7); }
@@ -172,8 +174,9 @@ export function clockLabel(c) {
   const day = c?.day ?? 1;
   const exact = c?.hour ?? 9, mins = Math.round((exact % 1) * 12) * 5;  // 10.1 → 10시 5분 (5분 단위)
   const hour = Math.floor(exact) + (mins === 60 ? 1 : 0), min = mins % 60;
-  let m = CAL.m, d = CAL.d + day - 1;
-  while (d > MONTH_DAYS[m]) { d -= MONTH_DAYS[m]; m = (m + 1) % 12; }
+  let m = CAL.m, d = CAL.d + day - 1, y = CAL.y;
+  const len = () => (m === 1 && y && y % 4 === 0 ? 29 : MONTH_DAYS[m]);
+  while (d > len()) { d -= len(); m = (m + 1) % 12; if (!m && y) y += 1; }
   const wd = '월화수목금토일'[(CAL.wd + day - 1) % 7];
   const part = hour < 5 ? '새벽' : hour < 12 ? '오전' : hour < 18 ? '오후' : '밤';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
@@ -688,6 +691,7 @@ export class GameHost {
       case 'sham': return this.onSham(role, a);
       case 'sign': return this.onSign(role, a);
       case 'toss': return this.onToss(role, a);
+      case 'pages': return this.onPages(role, a);
       case 'dials': return this.onDials(role, a);
       case 'dispatch': return this.onDispatch(role, a);
       case 'cross': return this.onCross(role, a);
@@ -749,6 +753,7 @@ export class GameHost {
       case 'b-name':
       case 'b-rule':
       case 'b-bind':
+      case 'b-evac':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -2129,6 +2134,7 @@ export class GameHost {
     const mx = Math.max(...alive.map((r) => absH(this.s.players[r].clock)));
     for (const r of alive) { const d = mx - absH(this.s.players[r].clock); if (d > 0) this.advanceClock(r, { h: d }); }
     this.s.joint = { node: id, picks: {}, res: {}, done: {}, said: [], saidBy: {}, talk: null, notice: '' };
+    if (this.node(id)?.type === 'pages') this.s.joint.pg = newPages(this.node(id), this.s.names, this.alive().map((r) => this.s.players[r].charId));
     for (const r of alive) this.s.players[r].stage = node.type === 'battle' ? 'battle-intro' : 'joint';
   }
 
@@ -2253,6 +2259,7 @@ export class GameHost {
     if (node.type === 'sham' && !j.sh?.over) return;
     if (node.type === 'sign' && !j.sg?.over) return;
     if (node.type === 'toss' && !j.ts?.over) return;
+    if (node.type === 'pages' && !j.pg?.over) return;
     if (node.type === 'dials' && !j.dl?.over) return;
     if (node.type === 'dispatch' && !j.dp?.over) return;
     if (node.type === 'cross' && !j.cx?.over) return;
@@ -2893,3 +2900,5 @@ installNameMask(GameHost, { other });
 installSign(GameHost, { fillText });
 // 보정 없는 주사위 (js/toss.js)
 installToss(GameHost, { fillText });
+// 두 사람이 적은 책 읽기 (js/pages.js)
+installPages(GameHost, { fillText });
