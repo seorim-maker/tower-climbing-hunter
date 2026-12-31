@@ -10,7 +10,7 @@ bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_p
 bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
 bgm_51_blank_page bgm_52_handshake bgm_53_storybook_city bgm_54_curtain_call bgm_55_quiet_evidence bgm_56_fog_sea
 bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_60_winter_rail bgm_61_unsent_words bgm_62_fog_island bgm_63_perfect_tea bgm_64_seven_banners bgm_65_lullaby_village bgm_66_last_page
-bgm_68_main_ending bgm_70_vocal_04
+bgm_67_main_title bgm_68_main_ending bgm_70_vocal_04
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
 bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
@@ -495,6 +495,28 @@ PLAN = {
         36 c30_d2
         84 c30_d3
         35 c30_dend""",
+    "c32": """
+        75 c32_01
+        37 c32_02
+        62 hdub32
+        63 t32_3
+        87 h32_3 c32_13/hanryeong
+        85 c32_04
+        47 c32_05
+        67 b32_1
+        84 c32_05L
+        58 c32_06
+        65 c32_07 c32_07b
+        66 c32_08 c32_10 c32_11
+        82 c32_09
+        90 hspring
+        34 c32_12
+        38 c32_13
+        89 c32_14
+        45 c32_15 c32_17
+        73 c32_16
+        48 b32_2
+        68 c32_e1 c32_e2 c32_e3""",
     "c31": """
         31 c31_01
         65 c31_02
@@ -524,6 +546,8 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
     "wn_desk": "83", "wn_syd": "58", "wn_seo": "34", "wn_sha": "57", "wn_mos": "60", "wn_cai": "78", "wn_con": "59", "wn_ny": "90", "wn_door": "89", "wn_pot": "53", "wn_heap": "82", "wn_frame": "27",
+    "d3_lib": "62", "d3_ice": "85", "d3_quay": "58", "d3_roof": "57", "d3_sq": "78", "d3_stop": "60", "d3_hill": "59", "d3_gate": "90", "d3_market": "37", "d3_bridge": "87", "d3_tower": "74", "d3_candy": "76",
+    "s3_room": "34", "s3_pent": "87", "s3_forge": "27", "s3_wall": "34", "s3_tower": "59", "s3_desk": "82", "s3_ward": "89", "s3_hae": "90", "s3_bus": "75", "s3_post": "66", "s3_salon": "63", "s3_hear": "77", "s3_duck": "58", "s3_market": "90", "s3_rest": "65", "s3_bike": "87",
     "vy_cabt": "87/24", "vy_cabh": "35/52", "vy_deck": "58/46", "vy_bridge": "82/88", "vy_mess": "90/38", "vy_eng": "27", "vy_hold": "63", "vy_mast": "87/57", "vy_bow": "58/34", "vy_boat": "90",
     "sw_home": "87", "sw_attic": "24/52", "sw_camp": "88", "sw_post": "82", "sw_air": "58/90", "sw_giwon": "85", "sw_ward": "83", "sw_ham": "89", "sw_market": "90/57", "sw_road": "24/56", "sw_hq": "81/88", "sw_mast": "35/56", "sw_soup": "27", "sw_store": "88",
     "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "90/57", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "88", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",

@@ -35,6 +35,7 @@ for cid in camp['chapters']:
                 errors.append(f'{key}.{k} 이름이 겹치는데 내용이 다름 ({cid})')
             store[k] = v
 
+KEEPS = {n['keep'] for n in nodes.values() if n.get('keep')}
 lst = lambda v: [] if v is None else v if isinstance(v, list) else [v]
 set_flags, set_know, used_flags, used_know = set(), set(), {}, {}
 set_vars, used_vars = set(), {}
@@ -274,6 +275,16 @@ for k, n in nodes.items():
             errors.append(f'{k}: 보정 없는 주사위')
         for e in [*S['tiers'], S['hit']]:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'pages':  # 두 사람이 적은 책: 실제로 적게 하는 장면이 있는 열쇠인가
+        S = n['pages']
+        for x in S['src']:
+            at = x.get('at')
+            if not at or not x.get('ch') or (KEEPS and x['key'] not in KEEPS):
+                errors.append(f'{k}: 책의 쪽 {x["key"]}')
+        if S['end'][-1].get('min') or not all(S.get(q) for q in ('how', 'ok', 'no', 'none')) or set(S['how']) != {'read', 'wrote'}:
+            errors.append(f'{k}: 책 읽기 글')
+        for e in S['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'dials':  # 일곱 시계의 전화: 단서·답·보탬
         D = n['dials']
         faces = {f['id'] for f in D['faces']}
@@ -427,6 +438,23 @@ for k, b in bosses.items():
         errors.append(f'보스 {k}: bind 자리나 글')
     set_flags.update(['bind_3', 'bind_all', 'bind_tight', 'bind_loose'])
 
+# ---- 노란 선(evac): 거리 여섯과 도시 일곱, 비운 만큼의 피해 비율
+for k, b in bosses.items():
+    E = b.get('evac')
+    if not E:
+        continue
+    names = [x['name'] for x in E['street']]
+    for x in E['street']:
+        if len(x.get('block') or []) < 2 or len(x.get('hit') or []) < 2 or not all(x.get(q) for q in ('id', 'name', 'n', 'who', 'out')):
+            errors.append(f'보스 {k}: evac {x["id"]}')
+    for c in E['city']:
+        if not all(c.get(q) for q in ('id', 'name', 'col', 'gain', 'text')) or (c.get('if') and not (c.get('gain0') and c.get('late'))):
+            errors.append(f'보스 {k}: evac 도시 {c["id"]}')
+        cond(c.get('if'), f'{k}/evac/{c["id"]}')
+    if len(set(names)) != len(names) or len(E['cut']) != len(names) or set(E['who'].values()) != {'taeha', 'hanryeong'} or not all(E['text'].get(q) for q in ('open', 'clean', 'hit', 'block', 'hurt', 'rush', 'full', 'seven')) or not E.get('hold') or not E.get('from'):
+        errors.append(f'보스 {k}: evac 글이나 수')
+    set_flags.update(['evac_all', 'evac_seven', 'evac_late', 'evac_clean'])
+
 # ---- 온 손들(relay): 부탁과 사람의 짝
 for k, b in bosses.items():
     R = b.get('relay')
@@ -539,6 +567,9 @@ for k, n in nodes.items():
     if n.get('sign'):
         S = n['sign']
         seen += [S['how'].get('taeha'), list(S['text'].values()), [[q['ask'] if q['from'] == 'taeha' else [[g['see'] for g in q['gests']], [m['t'] for m in q['means']]], [g['t'] for g in q['gests']] if q['from'] == 'taeha' else [], q['ok'], q['bad'], q['lost']] for q in S['turns']], [e.get('text') for e in S['end']]]
+    if n.get('pages'):
+        S = n['pages']
+        seen += [S['how'], S['ok'], S['no'], S['none'], [e.get('text') for e in S['end']], [[x['at'], x.get('note')] for x in S['src']]]
     if n.get('toss'):
         S = n['toss']
         seen += [S['how'].get('taeha'), S.get('before'), [t['text'] for t in S['tiers']], S['hit']['text'], S.get('after')]

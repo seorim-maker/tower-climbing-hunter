@@ -115,7 +115,8 @@ def past(label):
     s = re.sub(r'\s*\([^)]*\)\s*$', '', label.strip())
     if '다. ' in s:                                      # 두 문장짜리 이름은 문장마다 바꾼다
         return '. '.join(past(x) for x in s.split('. '))
-    for a, b in _IRREG + [('번다', '벌었다'), ('갖는다', '가졌다'), ('바른다', '발랐다'), ('키운다', '키웠다'), ('외운다', '외웠다'), ('깐다', '깔았다'), ('민다', '밀었다')]:
+    for a, b in _IRREG + [('번다', '벌었다'), ('갖는다', '가졌다'), ('바른다', '발랐다'), ('키운다', '키웠다'), ('외운다', '외웠다'), ('깐다', '깔았다'), ('민다', '밀었다'),
+                         ('모은다', '모았다'), ('치른다', '치렀다'), ('뜬다', '떴다'), ('튼다', '틀었다')]:
         if s.endswith(a):
             return s[:-len(a)] + b
     if s.endswith('는다'):
@@ -130,6 +131,8 @@ def past(label):
                 return s[:-2] + chr(0xAC00 + lead * 588 + 6 * 28 + 20) + '다'
             if vow in (0, 1, 4, 5, 6):  # ㅏㅐㅓㅔㅕ
                 return s[:-2] + chr(0xAC00 + lead * 588 + vow * 28 + 20) + '다'
+            if s.endswith('운다') and len(s) > 2 and s[-3] != ' ':  # 치운다 → 치웠다
+                return s[:-2] + '웠다'
             return s[:-2] + chr(0xAC00 + lead * 588 + vow * 28) + '었다'
     return s
 

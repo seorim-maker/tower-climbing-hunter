@@ -18,6 +18,9 @@ import { newSign } from './sign.js';
 import { ruleCut } from './rule.js';
 import { bindCut, HOLES } from './bind.js';
 import { newToss } from './toss.js';
+import { evacCut, evacClock } from './evac.js';
+import { by as pageBy } from './pages.js';
+import { bookOf, downloadBook } from './keepsake.js';
 import { newDials } from './dials.js';
 import { POLE, poleCut, poleSeen } from './pole.js';
 import { relayCut } from './relay.js';
@@ -162,7 +165,7 @@ function spotArt(bg, part) {
   return found ? dir + found : bg;
 }
 function sceneArt(node) {
-  return SCENES.has(node?.art) ? node.art : null;
+  return SCENES.has(node?.art) || KEYS.has(node?.art) ? node.art : null;
 }
 // 말하는 사람 이름 → 두상 그림 (img/portraits/<id>.png)
 // 이야기 변수 이름 (결과 표시용). '_'로 시작하는 변수는 숨긴다
@@ -199,7 +202,8 @@ export function chatLog(list, me, { cls = '', empty = null, keep = null } = {}) 
 function plate(node, ch, s, me) {
   const art = ARTS[node?.art] || ARTS.dusk;
   const box = $('plate');
-  const boss = node?.type === 'battle' && BOSSES.has(ch.bosses?.[node.boss]?.img || node.boss);
+  const bossImg = ch.bosses?.[node?.boss]?.img || node?.boss;
+  const boss = node?.type === 'battle' && (BOSSES.has(bossImg) || KEYS.has(bossImg));
   // 일상은 사람마다 시간이 다르다: 내 시계에 맞춰 낮 시장 / 해 질 녘 옥상 / 밤 집
   const part = dayPart(s?.players?.[me]);
   const hubArt = node?.type === 'hub' && !SCENES.has(node?.art) ? (node.hubArt?.[part] || { day: 'seoul_spring', eve: 'seoul_spring_dusk', night: 'seoul_spring_night' }[part]) : null;
@@ -1012,6 +1016,37 @@ function signPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
   ].filter(Boolean);
 }
 
+// 끝에 남는 책 한 권
+function bookView(node, s) {
+  const b = bookOf(node, s);
+  return el('section', { class: 'ks-book', 'aria-label': '두 사람이 적은 책' },
+    el('h3', {}, b.title), el('p', { class: 'ks-vol' }, b.vol), el('p', { class: 'ks-by' }, b.by),
+    b.rows.length ? el('div', { class: 'ks-rows', tabindex: '0' }, b.rows.map((r) => el('div', {}, el('small', {}, `${r.ch}챕터 · ${r.at} · ${r.who}`), el('p', {}, r.t)))) : null,
+    el('div', { class: 'ks-first' }, el('small', {}, `${b.firstLabel} · ${b.firstBy}`), el('p', {}, b.first)),
+    el('p', { class: 'hint' }, b.tail),
+    el('button', { type: 'button', on: { click: () => downloadBook(node, s) } }, node.book.save || '이 책을 내려받는다'));
+}
+// 두 사람이 적은 책 읽기: 든 사람은 글을 보고, 적은 사람은 어디서 적었는지 고른다
+function pagesPanel(node, j, s, me, act, goBtn, waitNote) {
+  const D = node.pages, t = j?.pg, mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  if (!t) return [waitNote('책장을 넘기는 중')];
+  const src = (k) => D.src.find((x) => x.key === k), txt = (q) => s.names?.[`${q.key}_${q.by}`] || '', name = (c) => [mine, partner].find((x) => x.charId === c)?.char.name || '';
+  const para = (L) => (L || []).map((x) => lineEl(x, s, me));
+  const done = t.log.length ? el('div', { class: 'pg-done' }, t.log.map((l) => { const q = t.list[l.i]; return el('i', { class: l.ok ? 'ok' : 'no', title: pageBy(src(q.key).at, q.by) }, `${src(q.key).ch}`); }), el('span', {}, `어디서 적었는지 맞힌 쪽 ${t.hit}/${t.list.length}`)) : null;
+  if (t.over) return [done, ...(t.list.length ? para(D.end[t.end]?.text) : para(D.none)), goBtn(D.doneLabel || '책장을 넘긴다')].filter(Boolean);
+  const q = t.list[t.i], x = src(q.key), wrote = q.by === mine.charId, last = t.log[t.log.length - 1];
+  const sheet = (body) => el('div', { class: 'pg-sheet' }, el('small', {}, `${t.i + 1}/${t.list.length}쪽 · ${name(q.by)}의 글씨`), body);
+  if (t.shown) return [done,
+    sheet([el('p', { class: 'pg-text' }, txt(q)), el('p', { class: 'pg-at' }, `${pageBy(x.at, q.by)} (${x.ch}챕터)`)]),
+    ...para((last.ok ? D.ok : D.no)[t.i % (last.ok ? D.ok : D.no).length]), ...para(pageBy(x.note, q.by)),
+    el('div', { class: 'pg-turn' }, el('button', { type: 'button', class: 'primary', on: { click: () => act({ type: 'pages', op: 'turn', i: t.i }) } }, t.i + 1 >= t.list.length ? '책을 무릎에 내려놓는다' : '다음 쪽으로 넘긴다'))].filter(Boolean);
+  return [done,
+    el('p', { class: 'mode-note' }, alone ? D.how.wrote : wrote ? D.how.wrote : D.how.read),
+    wrote && !alone ? sheet(el('p', { class: 'pg-hid' }, `글은 ${partner.char.name}에게만 보인다. 읽어 달라고 하면 된다.`)) : sheet([el('p', { class: 'pg-text' }, txt(q)), alone ? null : el('p', { class: 'hint' }, `${partner.char.name}에게 소리 내어 읽어 준다. 채팅으로 옮겨 적어도 되고, 흉내를 내도 된다.`)]),
+    wrote || alone ? el('div', { class: 'pg-opts' }, el('b', {}, '어디서 적은 글인가'), q.opts.map((k) => el('button', { type: 'button', on: { click: () => act({ type: 'pages', op: 'pick', i: t.i, v: k }) } }, pageBy(src(k).at, q.by)))) : waitNote(`${partner.char.name}이(가) 어디서 적은 글인지 떠올리는 중이다.`),
+  ].filter(Boolean);
+}
+
 // 보정 없는 주사위: 한 사람이 수를 부르고 한 사람이 던진다. 나온 눈이 그대로 남는다
 function tossPanel(node, j, s, me, act, goBtn, waitNote) {
   const S = node.toss, t = j?.ts || newToss();
@@ -1376,6 +1411,7 @@ export function renderGame(root, s, me, ch, act) {
     const pages = pagesOf(node.text, node.views, ctx);
     put(card, sceneHead(node, s, me), ...storyPages(key, pages, s, me, el('div', {},
       partner.stage !== 'end' && !partner.dead ? el('p', { class: 'status-line' }, `${partner.char.name}의 이야기는 아직 이어지는 중이다.`) : null,
+      node.book ? bookView(node, s) : null,
       s.over === 'clear' ? logButton(s, ch) : null,
       el('p', { class: 'note' }, node.endNote || '데모는 여기까지입니다. 위의 ‘기록’ 메뉴에서 두 사람의 이야기를 처음부터 읽을 수 있어요.'),
       node.rewind ? el('div', {}, continueBtn(s.rewind?.[me] ? '동료를 기다리는 중…' : (node.rewind.label || '마지막 선택으로 돌아간다'), () => act({ type: 'rewind' }), Boolean(s.rewind?.[me])),
@@ -1475,6 +1511,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...signPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'toss') {
       bottom.append(...tossPanel(node, j, s, me, act, goBtn, waitNote));
+    } else if (node.type === 'pages') {
+      bottom.append(...pagesPanel(node, j, s, me, act, goBtn, waitNote));
     } else if (node.type === 'dials') {
       bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'cross') {
@@ -2550,6 +2588,31 @@ function battleView(s, me, ch, act) {
         canThr ? el('div', { class: 'bd-thr' }, el('b', {}, '건네줄 실'), C.thr.map((x) => el('button', { type: 'button', class: bdz.put.thr === x.from ? 'on' : '', 'aria-pressed': String(bdz.put.thr === x.from), disabled: !open, style: `--c:${city(x.from).col}`, on: { click: () => act({ type: 'b-bind', how: 'thr', v: x.from }) } }, el('i', {}), el('span', {}, el('b', {}, `${city(x.from).name} · ${city(x.from).colName}`), ` ${x.say}`, el('small', {}, `또렷하면: ${city(x.from).gainWord}`)))))
           : el('p', { class: 'hint' }, bdz.put.thr ? `${prt.char.name}이(가) 고른 실: ${city(bdz.put.thr).name}의 ${city(bdz.put.thr).colName}` : `실은 ${prt.char.name}이(가) 고른다.`),
         el('p', { class: 'hint' }, '자리와 실이 둘 다 맞으면 또렷한 땀, 하나만 맞으면 느슨한 땀이다. 주 행동과 따로 한다.'),
+      ]));
+  }
+  // 본 게임: 노란 선. 한 사람은 남은 사람 수와 막힌 길을, 한 사람은 몰려오는 데를 안다
+  const evz = b.evac || null, evD = evz ? ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.evac || null : null;
+  if (evz && evD && p) {
+    const prt = s.players[other(me)], live = prt && !prt.dead, open = b.step === 'declare' && !p.dead;
+    const isL = p.charId === evD.who.lead, isH = p.charId === evD.who.hold, both = !live || evz.shown, seeL = isL || both, seeH = isH || both, canL = isL || !live, canH = isH || !live;
+    const L = evz.last, all = evD.street.reduce((a, x) => a + (evz.left[x.id] || 0), 0);
+    head.push(el('div', { class: `odds-box pole-box evac-box${evz.all ? ' done' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, evacClock(evz, evD)), el('span', {}, `${evz.word} ${evz.out.length}/${evz.need}`), seeL ? el('span', {}, `남은 사람 ${all}명`) : null, el('span', {}, `상대가 받는 피해 ${Math.round(evacCut(evz, evD) * 100)}%`)),
+      el('div', { class: 'ev-city', role: 'list', 'aria-label': '와 준 도시' }, evD.city.map((c, i) => { const x = evz.came[i]; return el('i', { role: 'listitem', class: x ? (x.ready ? 'on ready' : 'on') : '', style: `--c:${c.col}` }, c.name); })),
+      L && !evz.all ? el('p', { class: `ru-last ${L.res === 'ok' && !L.open.length ? 'flip' : L.res === 'ok' ? 'loose' : 'none'}` }, el('b', {}, '지난 1분 '), L.res === 'ok' ? `${L.lead}이(가) 비었다.` : L.res === 'none' ? '아무 거리도 못 뺐다.' : L.res === 'hit' ? `${L.lead}(으)로 몰려와서 못 뺐다.` : `${L.lead}은(는) 길이 막혀 있었다.`, L.open.length ? ` ${L.open.join(', ')} 앞을 몸으로 막았다.` : '') : null,
+      evz.all ? el('p', { class: 'hint' }, '노란 선 안에 두 사람과 저것뿐이다.') : [
+        el('p', { class: 'hint' }, both ? (live ? '이번 1분은 막힌 길과 몰려오는 데가 둘 다에게 보인다.' : '막힌 길과 몰려오는 데가 다 보인다.') : isL ? `이쪽에는 사람 수와 막힌 길이 보인다. 어디로 몰려오는지는 ${prt.char.name}의 실에만 걸린다.` : `이쪽 실에는 어디로 몰려오는지가 걸린다. 사람 수와 막힌 길은 ${prt.char.name}에게만 보인다.`),
+        el('div', { class: 'ev-grid' }, evD.street.map((x) => {
+          const n = evz.left[x.id] || 0, blk = evz.cur.block.includes(x.id), hit = evz.cur.hit.includes(x.id), tell = evz.cur.tell[x.id] || {};
+          return el('div', { class: `ev-st${n ? '' : ' out'}${seeH && hit ? ' hit' : ''}${seeL && blk ? ' blk' : ''}` },
+            el('div', { class: 'ev-name' }, el('b', {}, x.name), el('span', {}, !n ? '비었다' : seeL ? `${n}명` : '사람 있음')),
+            n ? el('small', {}, x.who) : null,
+            seeL && blk ? el('p', { class: 'ev-note blk' }, tell.block) : null, seeH && hit ? el('p', { class: 'ev-note hit' }, tell.hit) : null,
+            el('div', { class: 'ev-btns' },
+              n && canL ? el('button', { type: 'button', class: evz.put.lead === x.id ? 'on' : '', 'aria-pressed': String(evz.put.lead === x.id), disabled: !open, on: { click: () => act({ type: 'b-evac', how: 'lead', v: x.id }) } }, '사람을 뺀다') : evz.put.lead === x.id ? el('em', {}, `${prt.char.name}이(가) 뺀다`) : null,
+              canH ? el('button', { type: 'button', class: evz.put.hold === x.id ? 'on' : '', 'aria-pressed': String(evz.put.hold === x.id), disabled: !open, on: { click: () => act({ type: 'b-evac', how: 'hold', v: x.id }) } }, '앞을 맡는다') : evz.put.hold === x.id ? el('em', {}, `${prt.char.name}이(가) 맡는다`) : null));
+        })),
+        el('p', { class: 'hint' }, '몰려오는 거리나 막힌 거리는 못 뺀다. 둘이 같은 거리를 고르면 막힌 길도 트고 몰려오는 것도 막으면서 뺄 수 있다. 주 행동과 따로 한다.'),
       ]));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
