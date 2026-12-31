@@ -60,11 +60,13 @@ const LOOKS = [
   { id: 'f65_king', img: 'f65_king_gold', flags: ['crown_right'] },
   { id: 'f65_master', img: 'f65_master_peeled', flags: ['caught_fake'] },
   { id: 'verity', img: 'verity_half', flags: ['ver_half'], until: ['ver_glasses'] },
+  { id: 'shadow', img: 'shadow_face', flags: ['kal_face'], bare: true }, // bare: 새 그림이 아직 없으면 옛 두상도 쓰지 않는다
 ];
 export function applyLooks(flags = {}) {
   for (const [id, names] of Object.entries(PEOPLE)) {
     const look = LOOKS.findLast((l) => l.id === id && PORTRAITS.has(l.img) && l.flags.some((f) => flags[f]) && !l.until?.some((f) => flags[f]));
     if (look || PORTRAITS.has(id)) for (const n of names) FACES[n] = look ? look.img : id;
+    if (!look && LOOKS.some((l) => l.id === id && l.bare && !PORTRAITS.has(l.img) && l.flags.some((f) => flags[f]))) for (const n of names) delete FACES[n];
   }
 }
 // 신뢰도 이름표 (상태 창)
