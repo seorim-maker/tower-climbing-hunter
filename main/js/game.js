@@ -24,6 +24,8 @@ import { installTea } from './tea.js';
 import { installSham } from './sham.js';
 import { installDials } from './dials.js';
 import { installDispatch } from './dispatch.js';
+import { installCross } from './cross.js';
+import { installNameMask } from './names.js';
 import { NPC_NAMES, NPC_REL_KEY, NPC_LIKE_RE, renameSaved } from './cast.js';
 
 export { NPC_NAMES };
@@ -482,8 +484,9 @@ export class GameHost {
   }
 
   onChat(role, text, ts, room = null) {
-    const t = String(text || '').trim().slice(0, 300);
+    let t = String(text || '').trim().slice(0, 300);
     if (!t) return;
+    if (this.s.battle?.names) t = this.maskSay(role, t);
     // 단체방: 두 사람 다 보는 방에 남긴다
     if (room) {
       if (!this.s.groups?.[room]) return;
@@ -510,7 +513,7 @@ export class GameHost {
 
   // 보낸 메시지 고치기: 내가 직접 쓴 것만. 보낸 시각과 순서는 그대로 두고 ‘수정됨’ 표시가 붙는다
   onChatEdit(role, id, text) {
-    const t = String(text || '').trim().slice(0, 300);
+    const t = this.maskSay(role, String(text || '').trim().slice(0, 300));
     const m = this.s.chat.find((x) => x.id === id);
     if (!t || !m || !chatEditable(m, role) || m.text === t) return;
     m.text = t;
@@ -521,7 +524,7 @@ export class GameHost {
   // 대사·잡담·생각 고치기: 같은 말이 적힌 곳(내 기록, 상대 기록, 함께 보는 창, 전투 창)을 모두 고친다.
   // 이미 일어난 일(판정, 인물의 대답)은 바뀌지 않는다
   onLineEdit(role, lid, text) {
-    const t = String(text || '').trim().slice(0, SAY_MAX);
+    const t = this.maskSay(role, String(text || '').trim().slice(0, SAY_MAX));
     const own = Number.isInteger(lid) && this.s.players[role].journal.findLast((e) => e.lid === lid);
     if (!t || !own || !(own.k === 'say' || own.k === 'think' || (own.k === 'ooc' && own.role === role)) || own.t === koFix(t)) return;
     const fix = (e) => { e.t = koFix(t); e.ed = (e.ed || 0) + 1; };
@@ -682,6 +685,7 @@ export class GameHost {
       case 'sham': return this.onSham(role, a);
       case 'dials': return this.onDials(role, a);
       case 'dispatch': return this.onDispatch(role, a);
+      case 'cross': return this.onCross(role, a);
       case 'mics': return this.onMics(role, a);
       case 'hint': return this.onHint(role);
       case 'code': return this.onCode(role, a.text);
@@ -737,6 +741,7 @@ export class GameHost {
       case 'b-rec':
       case 'b-pole':
       case 'b-relay':
+      case 'b-name':
       case 'b-cut':
         if (this.s.phase === 'battle' && this.battle && !p.dead) await this.battle.playerAct(role, a);
         return;
@@ -1336,8 +1341,9 @@ export class GameHost {
   // 대사칸: 대사(say) / 잡담(ooc) / 생각(think)
   onSpeak(role, mode, text) {
     const p = this.s.players[role];
-    const t = String(text || '').trim().slice(0, SAY_MAX);
+    let t = String(text || '').trim().slice(0, SAY_MAX);
     if (!t) return;
+    if (this.s.battle?.names && mode !== 'think') t = this.maskSay(role, t);
     if (mode === 'ooc') return this.onBanter(role, t);
     // 전투 중: 말은 동료에게 들리고(전투 기록과 말풍선), 생각은 나만 본다
     if (this.s.battle && p.stage === 'battle' && !p.dead) {
@@ -2230,6 +2236,7 @@ export class GameHost {
     if (node.type === 'sham' && !j.sh?.over) return;
     if (node.type === 'dials' && !j.dl?.over) return;
     if (node.type === 'dispatch' && !j.dp?.over) return;
+    if (node.type === 'cross' && !j.cx?.over) return;
     if (node.type === 'mics' && !j.m?.over) return;
     if (node.type === 'assign') return this.assignGo(role);
     if (node.type === 'day' && (!j.res[role] || j.res[role].pending)) return;
@@ -2860,3 +2867,6 @@ installSham(GameHost, { meets, ctxFor, fillText });
 installDials(GameHost, { meets, ctxFor, fillText });
 // 괜찮다는 다섯 도시 (js/dispatch.js)
 installDispatch(GameHost, { fillText });
+// 두 집의 신문 (js/cross.js), 빼앗긴 이름의 말 가리기 (js/names.js)
+installCross(GameHost, { fillText });
+installNameMask(GameHost, { other });

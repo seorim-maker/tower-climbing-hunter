@@ -14,7 +14,12 @@ const goTab = (t) => document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
 
 function hoursText(o) {
   if (o.sleep != null) return `다음 날 아침 ${o.sleep}시까지`;
-  return `${o.hours ?? 2}시간`;
+  return durText(o.hours ?? 2);
+}
+// 0.25 → 15분, 1.5 → 1시간 30분
+function durText(h) {
+  const H = Math.floor(h), m = Math.round((h - H) * 60);
+  return [H ? `${H}시간` : '', m ? `${m}분` : ''].filter(Boolean).join(' ') || '잠깐';
 }
 function openText(o) {
   if (!o.open) return '';
@@ -52,7 +57,7 @@ export function hubGoCard(s, me, ch, act, { compact = false } = {}) {
   const prep = node.prep || prepAhead(ch, node.next);
   if (prep) out.push(el('div', { class: 'prep-warn' }, el('b', {}, '정비 알림 '), prep, el('button', { type: 'button', class: 'ghost', on: { click: () => goTab('inv') } }, '아이템 창 열기')));
   if (p.hub?.forced) out.push(el('p', { class: 'urgent-line' }, '긴급 호출을 받았다. 이야기로 돌아갈 시간이다.'));
-  else out.push(el('p', { class: 'hint' }, `그때까지 ${left}시간 남았다. 그 시각이 되면 긴급 호출로 이야기가 이어진다. 둘 다 ‘이야기 진행’을 누르면 바로 넘어간다.`));
+  else out.push(el('p', { class: 'hint' }, `그때까지 ${durText(left)} 남았다. 그 시각이 되면 긴급 호출로 이야기가 이어진다. 둘 다 ‘이야기 진행’을 누르면 바로 넘어간다.`));
   const partnerTxt = q.dead ? '' : q.stage !== 'hub' ? `${q.char.name}은(는) 아직 이야기 속에 있다.` : q.hub?.ready ? `${q.char.name}은(는) 이야기로 돌아갈 준비가 됐다.` : `${q.char.name}은(는) 아직 일상을 보내는 중이다. (${hm(q.clock)})`;
   if (partnerTxt) out.push(el('p', { class: 'status-line' }, partnerTxt));
   const ready = p.hub?.ready;
@@ -358,7 +363,7 @@ function mapView(s, me, ch, node, act) {
   const news = [];
   if (evOk) news.push(el('button', { type: 'button', class: 'news gate', on: { click: () => pick('gate', 'work') } }, `⚠ ${ev.news || `${ev.place || '시내'}에 ${ev.grade}급 게이트 전조. 관리국이 고등급 헌터를 찾는다.`}`));
   for (const o of opts.filter((x) => extraIds.has(x.id))) news.push(el('button', { type: 'button', class: 'news', on: { click: () => pick(spotOf(ch, o, p, q, node), catOf(spotOf(ch, o, p, q, node))) } }, `오늘만 · ${fillText(o.label, s, me)}`));
-  const rotNote = Object.keys(ch.daily?.rotate || {}).length ? el('p', { class: 'hint map-note' }, '가게와 일거리는 날마다 조금씩 바뀐다. 오늘 없는 곳은 내일 열지도 모른다.') : null;
+  const rotNote = Object.keys(ch.daily?.rotate || {}).length && !node?.clockAs ? el('p', { class: 'hint map-note' }, '가게와 일거리는 날마다 조금씩 바뀐다. 오늘 없는 곳은 내일 열지도 모른다.') : null;
 
   // 옆 칸: 고른 곳에서 할 일
   let side;
@@ -381,7 +386,7 @@ function mapView(s, me, ch, node, act) {
   } else {
     const here = pins.filter(([id, sp]) => sp.cat !== 'story' && catOf(id) === dui.cat);
     side = el('div', { class: 'map-side' }, el('h3', {}, `${CATS.find(([k]) => k === dui.cat)?.[1]} · 어디로 갈까`),
-      el('p', { class: 'hint' }, `${partOf(p.clock.hour) === 'night' ? '밤이다. 문을 닫은 곳이 많다. ' : ''}고르면 그만큼 시간이 흐른다. 같은 날 같은 곳에 시간이 겹치면 ${q.char.name}과(와) 마주칠 수도 있다.`),
+      el('p', { class: 'hint' }, `${partOf(p.clock.hour) === 'night' && !node?.clockAs ? '밤이다. 문을 닫은 곳이 많다. ' : ''}고르면 그만큼 시간이 흐른다. 같은 날 같은 곳에 시간이 겹치면 ${q.char.name}과(와) 마주칠 수도 있다.`),
       el('div', { class: 'spot-list' }, here.map(([id, sp]) => {
         const list = bySpot[id] || [];
         const n = list.filter((o) => !whyNot(o, s, me, ch)).length;
