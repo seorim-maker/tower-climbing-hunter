@@ -16,6 +16,8 @@ import { newTea } from './tea.js';
 import { newSham } from './sham.js';
 import { newDials } from './dials.js';
 import { POLE, poleCut, poleSeen } from './pole.js';
+import { relayCut } from './relay.js';
+import { newDispatch } from './dispatch.js';
 import { ODDS_PICK, oddsCut, oddsChance } from './odds.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
@@ -1012,6 +1014,37 @@ function dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote) {
     ready && !alone && t.ok[other(me)] && !t.ok[me] ? waitNote(`${partner.char.name}은(는) 준비됐다.`) : null,
   ].filter(Boolean);
 }
+// 괜찮다는 다섯 도시: 손 셋을 어디에 보낼지. 한 사람은 소리만, 한 사람은 화면만 받는다
+function dispatchPanel(node, j, s, me, act, goBtn, waitNote) {
+  const D = node.dispatch, t = j?.dp || newDispatch();
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const handOf = (c) => D.hands.find((h) => t.put[h.id] === c.id);
+  if (t.over) {
+    return [el('div', { class: 'dp-list' }, t.log.map((l) => {
+      const c = D.cities.find((x) => x.id === l.city), h = D.hands.find((x) => x.id === l.hand);
+      return el('div', { class: `dp-city done${l.hand ? ' sent' : ''}` }, el('div', { class: 'dp-top' }, el('b', {}, c.name), el('small', {}, c.zone), el('em', {}, h ? `← ${h.name}` : '제 손으로')), l.text.map((x) => lineEl(x, s, me)));
+    })), ...(D.end[t.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(D.doneLabel || '일어선다')];
+  }
+  const ear = alone || mine.charId === D.who.ear, eye = alone || mine.charId === D.who.eye;
+  const left = D.hands.filter((h) => !t.put[h.id]);
+  return [
+    el('p', { class: 'mode-note' }, D.how[mine.charId]),
+    el('div', { class: 'dp-hands' }, D.hands.map((h) => { const c = D.cities.find((x) => x.id === t.put[h.id]); return el('div', { class: `dp-hand${c ? ' set' : ''}` }, el('b', {}, h.name), el('span', {}, h.t), el('em', {}, c ? `→ ${c.name}` : '아직 서울에 있다')); })),
+    el('div', { class: 'dp-list' }, D.cities.map((c) => {
+      const h = handOf(c);
+      return el('div', { class: `dp-city${h ? ' sent' : ''}` },
+        el('div', { class: 'dp-top' }, el('b', {}, c.name), el('small', {}, c.zone), h ? el('em', {}, `← ${h.name}`) : null),
+        ...c.say.map((x) => lineEl(x, s, me)),
+        s.flags[`late_${c.id}`] && c.late ? el('p', { class: 'hint' }, c.late) : null,
+        ear ? el('p', { class: 'dp-clue' }, el('b', {}, '소리 '), fillText(c.ear, s, me)) : null,
+        eye ? el('p', { class: 'dp-clue eye' }, el('b', {}, '화면 '), fillText(c.eye, s, me)) : null,
+        el('div', { class: 'dp-send' }, D.hands.map((x) => el('button', { type: 'button', class: h?.id === x.id ? 'on' : '', 'aria-pressed': String(h?.id === x.id), on: { click: () => act({ type: 'dispatch', op: 'put', hand: x.id, city: c.id }) } }, x.name))));
+    })),
+    left.length ? el('p', { class: 'hint' }, `아직 갈 데를 못 정한 손: ${left.map((h) => h.name).join(', ')}`)
+      : el('button', { type: 'button', class: `primary${t.ok[me] ? ' on' : ''}`, on: { click: () => act({ type: 'dispatch', op: 'go' }) } }, t.ok[me] ? '기다린다 (다시 누르면 무른다)' : D.sendLabel || '이대로 보낸다'),
+    !left.length && !alone && t.ok[other(me)] && !t.ok[me] ? waitNote(`${partner.char.name}은(는) 이대로 보내자고 한다.`) : null,
+  ].filter(Boolean);
+}
 // 글 한 줄. {who, t} 꼴이면 말한 사람을 붙인다
 const lineEl = (x, s, me) => typeof x === 'string' ? el('p', { class: 'ch-text' }, fillText(x, s, me)) : el('p', { class: 'ch-text dl-say' }, el('b', {}, x.who), ' ', fillText(x.t, s, me));
 
@@ -1334,6 +1367,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'dials') {
       bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'dispatch') {
+      bottom.append(...dispatchPanel(node, j, s, me, act, goBtn, waitNote));
     } else if (node.type === 'board') {
       bottom.append(...boardPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'day') {
@@ -2279,6 +2314,39 @@ function battleView(s, me, ch, act) {
       pl.turn[cid].length ? el('p', { class: 'hint pf-wind' }, `바람이 거꾸로 부는 깃대: ${pl.turn[cid].map((n) => `${n + 1}번째`).join(', ')}. 지붕에 보이는 색을 뒤집어서 든다 (빨강↔파랑, 노랑↔하양). ${pid ? `${prt.char.name}은(는) 이것을 모른다.` : ''}`) : null,
       canPick ? el('div', { class: 'tug-picks pf-picks' }, Object.keys(POLE).map((c) => el('button', { type: 'button', class: `pf-btn ${c}`, disabled: mine.length >= len, on: { click: () => act({ type: 'b-pole', how: 'up', v: c }) } }, POLE[c].name, el('small', {}, POLE[c].does))), el('button', { type: 'button', disabled: !mine.length, on: { click: () => act({ type: 'b-pole', how: 'back' }) } }, '내리기')) : null,
       el('p', { class: 'hint' }, pid ? `${prt.char.name}에게 보이는 색을 차례대로 말해 주고, 이쪽이 들 색은 들어서 채운다. 깃발은 주 행동과 따로 든다.` : '보이는 색을 차례대로 든다. 깃발은 주 행동과 따로 든다.')));
+  }
+  // 본 게임: 온 손들. 이번 부탁은 한 사람만, 다음 부탁은 다른 한 사람만 읽는다. 저마다 제 쪽 사람을 세운다
+  const rl = b.relay || null, rlD = rl ? ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.relay || null : null;
+  if (rl && rlD && p) {
+    const prt = s.players[other(me)], cid = p.char.id, live = prt && !prt.dead, K = rlD.kinds;
+    const canPick = b.step === 'declare' && !p.dead;
+    const seesNow = !live || cid === rl.who.now || rl.shown, seesNext = !live || cid === rl.who.next || rl.shown;
+    const sel = (ui.relaySel ||= { v: null });
+    const crewMine = rl.crew.filter((c) => !live || c.side === cid), crewTheirs = live ? rl.crew.filter((c) => c.side !== cid) : [];
+    if (sel.v && (!canPick || rl.rest[sel.v] || !crewMine.some((c) => c.id === sel.v))) sel.v = null;
+    const kindTag = (k) => el('span', { class: `rk ${k}`, title: K[k].does || '' }, K[k].name);
+    const plea = (k, see) => k == null ? el('p', { class: 'hint' }, '아무도 없다.') : see ? el('p', { class: 'rl-ask' }, el('b', {}, `${rlD.pleas[k].floor}층 ${rlD.pleas[k].who} `), rlD.pleas[k].ask) : el('p', { class: 'hint' }, `${rlD.pleas[k].floor}층에서 온 사람. 부탁은 ${prt.char.name}에게 들린다.`);
+    const post = (q, i) => {
+      const c = rl.crew.find((x) => x.id === rl.put[q.id]);
+      const mineC = c && (!live || c.side === cid), open = canPick && rl.now[i] != null;
+      return el('div', { class: `rl-post${c ? ' set' : ''}` }, el('div', { class: 'rl-name' }, el('b', {}, q.name), c ? el('span', {}, c.name, ...c.kinds.map(kindTag)) : el('span', { class: 'hint' }, '비어 있다')), plea(rl.now[i], seesNow),
+        open && sel.v && (!c || mineC) ? el('button', { type: 'button', class: 'rl-put', on: { click: () => { const v = sel.v; sel.v = null; act({ type: 'b-relay', how: 'put', post: q.id, v }); } } }, `${rl.crew.find((x) => x.id === sel.v)?.name}을(를) 여기 세운다`)
+          : open && c && mineC ? el('button', { type: 'button', class: 'rl-put off', on: { click: () => act({ type: 'b-relay', how: 'off', post: q.id }) } }, '도로 부른다') : null);
+    };
+    const crewBtn = (c, own) => {
+      const at = rlD.posts.find((q) => rl.put[q.id] === c.id), rest = rl.rest[c.id];
+      const kids = [el('b', {}, c.name), el('span', { class: 'rl-kinds' }, c.kinds.map(kindTag)), el('small', {}, rest ? '숨을 고른다' : at ? `${at.name}에 섰다` : own ? '설 수 있다' : '기다린다')];
+      return own ? el('button', { type: 'button', class: `rl-crew${sel.v === c.id ? ' on' : ''}${at ? ' at' : ''}`, disabled: Boolean(rest) || !canPick, 'aria-pressed': String(sel.v === c.id), on: { click: () => { sel.v = sel.v === c.id ? null : c.id; redraw(); } } }, ...kids) : el('div', { class: `rl-crew${rest ? ' rest' : ''}${at ? ' at' : ''}` }, ...kids);
+    };
+    head.push(el('div', { class: 'odds-box pole-box relay-box' },
+      el('div', { class: 'link-head' }, el('b', {}, `${rl.word} ${rl.n}/${rl.max}`), el('span', { class: 'pole-bar', role: 'img', 'aria-label': `${rl.word} ${rl.n}` }, el('i', { style: `width:${Math.round(rl.n / rl.max * 100)}%` })), el('span', {}, `상대가 받는 피해 ${Math.round(relayCut(rl) * 100)}%`),
+        el('span', { class: `pole-gut${rl.grudge >= rl.grudgeMax - 2 ? ' warn' : ''}` }, `${rl.grudgeLabel} ${rl.grudge}/${rl.grudgeMax}`)),
+      el('div', { class: 'rl-posts' }, rlD.posts.map(post)),
+      el('div', { class: 'rl-side' }, el('span', { class: 'rl-cap' }, live ? '이쪽 사람' : '설 수 있는 사람'), el('div', { class: 'rl-crews' }, crewMine.map((c) => crewBtn(c, true)))),
+      crewTheirs.length ? el('div', { class: 'rl-side' }, el('span', { class: 'rl-cap' }, `${prt.char.name} 쪽 사람`), el('div', { class: 'rl-crews' }, crewTheirs.map((c) => crewBtn(c, false)))) : null,
+      seesNext ? el('div', { class: 'rl-next' }, el('span', { class: 'rl-cap' }, `다음 라운드에 올 사람${live && !rl.shown ? ' (이쪽에만 보인다)' : ''}`), rl.next.map((k) => plea(k, true))) : null,
+      el('div', { class: 'rl-key' }, Object.keys(K).map((k) => el('span', {}, kindTag(k), ` ${K[k].does}`))),
+      el('p', { class: 'hint' }, live ? (seesNow && seesNext ? '이번 부탁과 다음 부탁이 둘 다 보인다. ' : seesNow ? `이번 부탁은 이쪽에만 들린다. ${prt.char.name}에게 말해 준다. ` : `이번 부탁은 ${prt.char.name}에게 물어보고, 다음에 올 부탁은 이쪽에서 말해 준다. `) : '', `사람을 누르고 자리를 누르면 선다. 선 사람은 다음 라운드에 쉰다. 주 행동과 따로 한다.${rlD.loose ? ` 상대의 체력을 ${Math.round(rlD.loose.per * 100)}% 깎을 때마다 이야기가 하나 더 풀린다.` : ''}`)));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;

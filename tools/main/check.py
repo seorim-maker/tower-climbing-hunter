@@ -268,6 +268,17 @@ for k, n in nodes.items():
             errors.append(f'{k}: 하나도 안 올랐을 때 갈 데가 없음')
         for e in D['end']:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'dispatch':  # 괜찮다는 다섯 도시
+        D = n['dispatch']
+        hands = {h['id'] for h in D['hands']}
+        for c in D['cities']:
+            set_flags.update([f'send_{c["id"]}', f'fit_{c["id"]}', f'own_{c["id"]}'] + [f'hand_{c["id"]}_{h}' for h in hands])
+            if not set(c['fit']) <= hands or not c['fit'] or set(c['sent']) != hands or not all(c.get(x) for x in ('say', 'ear', 'eye', 'own')):
+                errors.append(f'{k}: 도시 {c["id"]}')
+        if D['end'][-1].get('min'):
+            errors.append(f'{k}: 하나도 안 맞았을 때 갈 데가 없음')
+        for e in D['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
         S = n['sail']
         set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))
@@ -319,6 +330,33 @@ for sp in common['map']['spots'].values():
 for k, b in bosses.items():
     if not b.get('pvp') and f"'{b.get('img', k)}'" not in assets and f'"{b.get("img", k)}"' not in assets:
         warns.append(f'보스 그림 없음 {b.get("img", k)}')
+
+# ---- 온 손들(relay): 부탁과 사람의 짝
+for k, b in bosses.items():
+    R = b.get('relay')
+    if not R:
+        continue
+    K = set(R['kinds'])
+    if K != {'guard', 'thrust', 'light', 'tie', 'count'}:
+        errors.append(f'보스 {k}: relay 종류')
+    crews = R['crew'] + [c for l in R.get('late', []) for c in (l['crew'] if isinstance(l['crew'], list) else [l['crew']])]
+    if len({c['id'] for c in crews}) != len(crews):
+        errors.append(f'보스 {k}: relay 사람 id가 겹침')
+    for c in crews:
+        if not set(c['kinds']) <= K or c['side'] not in ('taeha', 'hanryeong'):
+            errors.append(f'보스 {k}: relay 사람 {c["id"]}')
+        cond(c.get('if'), f'{k}/relay/{c["id"]}')
+        for m in c.get('more', []):
+            cond(m['if'], f'{k}/relay/{c["id"]}')
+    for q in R['pleas']:
+        if q['kind'] not in K or not q.get('ask') or not q.get('end'):
+            errors.append(f'보스 {k}: relay 부탁 {q.get("floor")}')
+    for side in ('taeha', 'hanryeong'):  # 어느 쪽이든 늘 있는 사람만으로 다섯 가지가 다 되어야 한다
+        have = {x for c in R['crew'] if c['side'] == side and not c.get('if') for x in c['kinds']}
+        if have != K:
+            errors.append(f'보스 {k}: relay {side} 쪽에 {K - have}이(가) 없음')
+    ff = (R.get('full') or {}).get('flag') or []
+    set_flags.update([ff] if isinstance(ff, str) else ff)
 
 # ---- 일상 활동이 아는 곳에 붙어 있나
 spots = {'seoul': set(common['map']['spots']) | {'home', 'partnerHome'}}
