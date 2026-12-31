@@ -1653,3 +1653,49 @@ button.rl-crew.on { border-color: var(--blue); background: var(--blue-soft); out
 .rl-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted, #5a6480); margin: 8px 0 2px; }
 .rl-next { display: grid; gap: 3px; padding: 7px 9px; border-radius: 9px; background: #eef2f6; }
 @media (max-width: 700px) { .dp-hands { grid-template-columns: 1fr; } .dp-hand { grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 8px; } .dp-hand em { grid-column: 1 / -1; } .rl-posts { grid-template-columns: 1fr; } .rl-crews { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 29챕터: 두 집의 신문 (cross) · 빼앗긴 이름 (names) */
+.cx-grid { display: grid; grid-template-columns: repeat(var(--cx), minmax(0, 1fr)); gap: 2px; max-width: 460px; margin: 8px auto 10px; padding: 8px; background: #efe9da; border: 1px solid #cfc4a8; border-radius: 6px; }
+.cx-none { aspect-ratio: 1; border-radius: 2px; background: repeating-linear-gradient(45deg, #ded5bf 0 3px, #e6deca 3px 6px); }
+.cx-cell { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f8468; border-radius: 2px; background: #fffdf6; font-family: inherit; font-size: clamp(15px, 4.4vw, 21px); font-weight: 700; color: #33302a; line-height: 1; }
+.cx-cell small { position: absolute; left: 2px; top: 1px; font-size: 9px; font-weight: 400; color: #8a7a55; }
+.cx-cell.on { background: #fdf0c4; border-color: #b98a22; }
+.cx-cell.set { background: #fffdf6; }
+.cx-cell.set.on { background: #fdf0c4; }
+.cx-cell.peek { color: #8f8a7c; font-weight: 400; }
+.cx-cell:disabled { opacity: 1; }
+.cx-put { border: 1px solid #cfae62; background: #fdf8ea; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; }
+.cx-put p { margin: 0 0 7px; line-height: 1.6; }
+.cx-put em, .cx-clue em { font-style: normal; letter-spacing: 2px; color: #8a6a1c; }
+.cx-put form, .nm-lost form { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-put input, .nm-lost input { flex: 1 1 130px; min-width: 0; }
+.cx-last { margin: 0 0 8px; font-size: 14px; line-height: 1.6; color: var(--sub); }
+.cx-last.ok { color: #2f6b45; }
+.cx-last.bad { color: #a34432; }
+.cx-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cx-list { display: grid; gap: 5px; align-content: start; }
+.cx-clue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 8px; text-align: left; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13px; line-height: 1.55; white-space: normal; }
+.cx-clue em { grid-column: 2; font-size: 12px; }
+.cx-clue.on { border-color: #b98a22; background: #fdf8ea; }
+.cx-clue.done { opacity: .72; }
+.name-box { border-color: #bdb59f; background: #fbf9f2; }
+.name-box .link-head { color: #55503f; }
+.name-box .pole-bar { background: #e5dfcd; }
+.name-box .pole-bar i { background: linear-gradient(90deg, #8f8a7c, #c98a2c 60%, #d8653a); }
+.name-box.done { border-color: #d8a052; background: #fff6e4; }
+.nm-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.nm-lost, .nm-theirs { display: grid; gap: 5px; align-content: start; padding: 8px 10px; border-radius: 9px; background: #fff; border: 1px dashed #a9a28c; min-width: 0; }
+.nm-lost.back { border: 1px solid #d8a052; background: #fffaf0; }
+.nm-theirs { border: 1px solid #a57a22; background: #fdf8ec; }
+.nm-blank { display: flex; flex-wrap: wrap; gap: 4px; }
+.nm-blank i { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #8f8468; border-radius: 3px; background: #fffdf6; font-style: normal; font-weight: 700; color: #8a7a55; }
+.nm-blank i.sp { width: 8px; border: 0; background: none; }
+.nm-got { font-size: 18px; font-weight: 700; color: #6b4a10; }
+.nm-cue { margin: 0; font-size: 14px; line-height: 1.6; }
+.nm-cue b, .nm-ban b { font-size: 12px; color: #8a6a1c; font-weight: 400; }
+.nm-ban { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.nm-ban span, .nm-log span { padding: 1px 7px; border-radius: 9px; background: #efe9da; font-size: 13px; }
+.nm-ban span { text-decoration: line-through; text-decoration-color: #b8564a; }
+.nm-log { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.nm-log span { background: #fbe9c4; font-size: 12px; }
+@media (max-width: 700px) { .cx-lists { grid-template-columns: minmax(0, 1fr); } .cx-grid { padding: 5px; gap: 1px; } }

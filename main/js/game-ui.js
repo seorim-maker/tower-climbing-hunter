@@ -18,6 +18,8 @@ import { newDials } from './dials.js';
 import { POLE, poleCut, poleSeen } from './pole.js';
 import { relayCut } from './relay.js';
 import { newDispatch } from './dispatch.js';
+import { newCross, crossCells, crossOpen } from './cross.js';
+import { namesCut, nameOf, nameWords, maskWords, chosung } from './names.js';
 import { ODDS_PICK, oddsCut, oddsChance } from './odds.js';
 import { other, meets, ctxFor, pagesOf, sceneFor, fillText, checkLabel, hintFor, HINT_DC, assignReady, newBoard, boardHand, boardAsks, ctxUnion, ROLES, FOOD_TIERS, FOOD_MAX, HUNGRY, POUCH_MAX, SAY_MAX, allItems, haveItem, pouchCount, clockLabel, dayOptionsFor, shopFor, shopWeekOf, NPC_NAMES, AFTER_NAMES, AFTER_DESC } from './game.js';
 import { Battle, cardLit, ZONES, zdist, rangeZ, OVER, SKILL_MP, BARRIER_MP, RESONANCE, resonanceOf, kitSkill, dishText, MEND_FX, BEAT_WORD } from './battle.js';
@@ -1045,6 +1047,56 @@ function dispatchPanel(node, j, s, me, act, goBtn, waitNote) {
     !left.length && !alone && t.ok[other(me)] && !t.ok[me] ? waitNote(`${partner.char.name}은(는) 이대로 보내자고 한다.`) : null,
   ].filter(Boolean);
 }
+// 두 집의 신문: 가로 열쇠는 한 사람, 세로 열쇠는 다른 사람만 읽는다. 칸은 함께 채운다
+function crossPanel(node, j, s, me, act, goBtn, waitNote) {
+  const D = node.cross, t = j?.cx || newCross();
+  const mine = s.players[me], partner = s.players[other(me)], alone = partner.dead;
+  const own = (w) => alone || D.who[w.dir] === mine.charId;
+  const seen = crossOpen(D, t), at = {}, no = {};
+  for (const w of D.words) crossCells(w).forEach((c, i) => { const k = `${c.x},${c.y}`; (at[k] ||= []).push(w); if (!i) no[k] = w.no; });
+  const sk = `cross:${j?.node}`;
+  let sel = D.words.find((w) => w.id === ui.crossSel?.[sk]);
+  if (!sel || t.got[sel.id]) sel = t.over ? null : D.words.find((w) => !t.got[w.id] && own(w)) || D.words.find((w) => !t.got[w.id]);
+  const pick = (id) => { (ui.crossSel ||= {})[sk] = id; ui.rerender?.(); setTimeout(() => $('cross-input')?.focus({ preventScroll: true }), 0); };
+  const inSel = new Set(sel ? crossCells(sel).map((c) => `${c.x},${c.y}`) : []);
+  const cells = [];
+  for (let y = 0; y < D.h; y++) for (let x = 0; x < D.w; x++) {
+    const k = `${x},${y}`, ws = at[k];
+    if (!ws) { cells.push(el('i', { class: 'cx-none' })); continue; }
+    const next = ws.find((w) => !t.got[w.id] && own(w)) || ws.find((w) => !t.got[w.id]);
+    cells.push(el('button', { type: 'button', class: `cx-cell${inSel.has(k) ? ' on' : ''}${seen[k] ? ' set' : ''}${t.open[k] && !ws.some((w) => t.got[w.id]) ? ' peek' : ''}`, disabled: !next || t.over, 'aria-label': `${y + 1}째 줄 ${x + 1}째 칸 ${seen[k] || '빈칸'}`, on: { click: () => next && pick(next.id) } }, no[k] ? el('small', {}, no[k]) : null, seen[k] || ''));
+  }
+  const grid = el('div', { class: 'cx-grid', style: `--cx:${D.w}` }, cells);
+  if (t.over) return [grid, ...(D.end[t.end]?.text || []).map((x) => el('p', { class: 'ch-text' }, fillText(x, s, me))), goBtn(D.doneLabel || '신문을 접는다')];
+  const dk = `cross:${sel?.id}`;
+  const input = el('input', { id: 'cross-input', maxlength: '12', autocomplete: 'off', placeholder: `${[...(sel?.a || '')].length}글자` });
+  input.value = ui.drafts[dk] || '';
+  input.addEventListener('input', () => { ui.drafts[dk] = input.value; });
+  const put_ = (e) => { e?.preventDefault(); const v = input.value.trim(); if (v) { ui.drafts[dk] = ''; act({ type: 'cross', op: 'put', id: sel.id, text: v }); } };
+  const name = (w) => `${w.dir === 'a' ? '가로' : '세로'} ${w.no}`;
+  const L = t.last, lw = L && D.words.find((w) => w.id === L.id);
+  const cost = D.peek?.mp ?? 5;
+  const shape = (w) => crossCells(w).map((c) => seen[`${c.x},${c.y}`] || '□').join('');
+  const clue = (w) => el('button', { type: 'button', class: `cx-clue${sel?.id === w.id ? ' on' : ''}${t.got[w.id] ? ' done' : ''}`, disabled: Boolean(t.got[w.id]), on: { click: () => pick(w.id) } }, el('b', {}, name(w)), el('span', {}, own(w) ? fillText(w.clue, s, me) : `열쇠는 ${partner.char.name}의 신문에 있다.`), el('em', {}, t.got[w.id] ? w.a : shape(w)));
+  const A = D.words.filter(own), B = D.words.filter((w) => !own(w));
+  return [
+    el('p', { class: 'mode-note' }, D.how[mine.charId]),
+    grid,
+    lw ? el('p', { class: `cx-last${L.peek ? '' : L.ok ? ' ok' : ' bad'}` }, L.peek ? `${s.players[L.by].char.name}이(가) ${name(lw)}의 한 칸을 들추었다.` : L.ok ? `${name(lw)} 「${lw.a}」. 맞다. ${lw.note ? fillText(lw.note, s, me) : ''}` : `${name(lw)} 「${L.text}」. 칸이 글씨를 도로 뱉는다.`) : null,
+    sel ? el('div', { class: 'cx-put' }, el('p', {}, el('b', {}, `${name(sel)} · ${[...sel.a].length}글자 `), own(sel) ? fillText(sel.clue, s, me) : `열쇠는 ${partner.char.name}의 신문에 있다. 물어보고 적는다.`, el('em', {}, ` ${shape(sel)}`)),
+      el('form', { on: { submit: put_ } }, input, el('button', { type: 'submit', class: 'primary' }, '적는다'), el('button', { type: 'button', disabled: mine.mp < cost, on: { click: () => act({ type: 'cross', op: 'peek', id: sel.id }) } }, `한 칸 들추기 (MP ${cost})`))) : null,
+    el('div', { class: 'cx-lists' }, el('div', { class: 'cx-list' }, el('span', { class: 'rl-cap' }, alone ? '두 신문의 열쇠' : `내 신문의 ${A[0]?.dir === 'a' ? '가로' : '세로'} 열쇠`), A.map(clue)),
+      B.length ? el('div', { class: 'cx-list' }, el('span', { class: 'rl-cap' }, `${partner.char.name}의 신문에 있는 열쇠`), B.map(clue)) : null),
+  ].filter(Boolean);
+}
+// 빼앗긴 이름: 잃은 사람의 화면에서는 어디에 적혀 있든 그 이름이 □로 보인다
+function maskLost(root, s, me, ch) {
+  const N = s.battle?.names, D = ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.names, c = N?.cur?.[me];
+  if (!root || !D || !c) return;
+  const words = nameWords(nameOf(N, D, s, c), false);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = maskWords(n.nodeValue, words); if (t !== n.nodeValue) n.nodeValue = t; }
+}
 // 글 한 줄. {who, t} 꼴이면 말한 사람을 붙인다
 const lineEl = (x, s, me) => typeof x === 'string' ? el('p', { class: 'ch-text' }, fillText(x, s, me)) : el('p', { class: 'ch-text dl-say' }, el('b', {}, x.who), ' ', fillText(x.t, s, me));
 
@@ -1367,6 +1419,8 @@ export function renderGame(root, s, me, ch, act) {
       bottom.append(...shamPanel(node, j, s, me, ctx, act, goBtn, waitNote));
     } else if (node.type === 'dials') {
       bottom.append(...dialsPanel(node, j, s, me, ctx, act, goBtn, waitNote));
+    } else if (node.type === 'cross') {
+      bottom.append(...crossPanel(node, j, s, me, act, goBtn, waitNote));
     } else if (node.type === 'dispatch') {
       bottom.append(...dispatchPanel(node, j, s, me, act, goBtn, waitNote));
     } else if (node.type === 'board') {
@@ -1425,6 +1479,8 @@ export function renderGame(root, s, me, ch, act) {
   if (p.stage === 'battle' && s.battle) {
     put(card, ...battleView(s, me, ch, act));
     renderSideLog(s, me);
+    maskLost(card, s, me, ch);
+    maskLost($('side-log'), s, me, ch);
     spawnPops(s.battle, me);
     return;
   }
@@ -1676,6 +1732,8 @@ export function renderHud(s, me, ch) {
   const myClock = p.clock || s.clock || { day: 1, hour: 7 };
   const myWx = p.weather || s.weather || 'clear';
   const ck = clockLabel(myClock);
+  // 본 게임: 해가 멎은 데 (node.clockAs = '오후 4시'). 진짜 시각은 뒤에 붙는다
+  if (node?.clockAs) { ck.time = `${node.clockAs} (문밖은 ${ck.time.replace(/^(새벽|오전|오후|밤) /, '')})`; ck.dn = '낮'; }
   const wx = WEATHER[myWx] || WEATHER.clear;
   const tod = ck.dn === '밤' ? 'night' : ck.dn === '저녁' ? 'eve' : 'day';
   put($('hud-clock'), el('div', { class: `clock-dn ${tod} wx-${myWx}`, title: `${wx.name} · ${ck.dn}` }, wx.icon[tod]),
@@ -2347,6 +2405,45 @@ function battleView(s, me, ch, act) {
       seesNext ? el('div', { class: 'rl-next' }, el('span', { class: 'rl-cap' }, `다음 라운드에 올 사람${live && !rl.shown ? ' (이쪽에만 보인다)' : ''}`), rl.next.map((k) => plea(k, true))) : null,
       el('div', { class: 'rl-key' }, Object.keys(K).map((k) => el('span', {}, kindTag(k), ` ${K[k].does}`))),
       el('p', { class: 'hint' }, live ? (seesNow && seesNext ? '이번 부탁과 다음 부탁이 둘 다 보인다. ' : seesNow ? `이번 부탁은 이쪽에만 들린다. ${prt.char.name}에게 말해 준다. ` : `이번 부탁은 ${prt.char.name}에게 물어보고, 다음에 올 부탁은 이쪽에서 말해 준다. `) : '', `사람을 누르고 자리를 누르면 선다. 선 사람은 다음 라운드에 쉰다. 주 행동과 따로 한다.${rlD.loose ? ` 상대의 체력을 ${Math.round(rlD.loose.per * 100)}% 깎을 때마다 이야기가 하나 더 풀린다.` : ''}`)));
+  }
+  // 본 게임: 빼앗긴 이름. 잃은 쪽은 □만, 옆 사람만 그 이름을 읽는다
+  const nmz = b.names || null, nmD = nmz ? ch.bosses?.[ch.nodes[s.battleNode]?.boss]?.names || null : null;
+  if (nmz && nmD && p) {
+    const prt = s.players[other(me)], live = prt && !prt.dead, open = b.step === 'declare' && !p.dead;
+    const lost = nmz.cur[me], q = nameOf(nmz, nmD, s, lost), theirs = live ? nmz.cur[other(me)] : null, tq = nameOf(nmz, nmD, s, theirs);
+    const count = (x) => [...String(x.name).replace(/\s/g, '')].length;
+    const box = [];
+    if (q) {
+      const dk = `bname:${b.id || s.battleNode}:${q.id}`, tries = (nmD.tries ?? 3) - lost.tries, cost = nmD.hint?.mp ?? 5;
+      const input = el('input', { id: 'bname-input', maxlength: '20', autocomplete: 'off', disabled: !open || tries <= 0, placeholder: '떠오른 이름을 적는다' });
+      input.value = ui.drafts[dk] || '';
+      input.addEventListener('input', () => { ui.drafts[dk] = input.value; });
+      const send = (e) => { e?.preventDefault(); const v = input.value.trim(); if (v) { ui.drafts[dk] = ''; act({ type: 'b-name', how: 'say', text: v }); } };
+      box.push(el('div', { class: 'nm-lost' }, el('span', { class: 'rl-cap' }, lost.k === 'last' ? '내가 잃은 이름. 옆에 있는 사람이다' : '내가 잃은 이름'),
+        el('div', { class: 'nm-blank' }, [...String(q.name)].map((c) => (c === ' ' ? el('i', { class: 'sp' }) : el('i', {}, lost.hint >= 2 ? chosung(c) : '')))),
+        el('p', { class: 'hint' }, `${q.kind} · ${count(q)}글자 · 남은 기회 ${Math.max(0, tries)}번${lost.k !== 'last' ? ` · ${Math.max(1, (nmD.hold ?? 2) - lost.t)}라운드 안에 못 찾으면 ${nmz.bagLabel}에 담긴다` : ''}`),
+        lost.hint >= 1 && q.cue ? el('p', { class: 'nm-cue' }, el('b', {}, '남은 기억 '), q.cue) : null,
+        el('form', { on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary', disabled: !open || tries <= 0 }, '부른다'),
+          lost.hint < 2 ? el('button', { type: 'button', disabled: !open || (b.units.find((u) => u.id === me)?.mp ?? 0) < cost, on: { click: () => act({ type: 'b-name', how: 'hint' }) } }, `${lost.hint ? '초성을' : '기억을'} 더듬는다 (MP ${cost})`) : null)));
+    } else if (nmz.ask[me]) {
+      const dk = `bwhy:${nmz.ask[me]}`;
+      const input = el('input', { id: 'bwhy-input', maxlength: String(nmD.why?.max || 60), autocomplete: 'off', placeholder: nmD.why?.ask || '이 이름이 왜 소중한가 (한 줄)' });
+      input.value = ui.drafts[dk] || '';
+      input.addEventListener('input', () => { ui.drafts[dk] = input.value; });
+      const send = (e) => { e?.preventDefault(); ui.drafts[dk] = ''; act({ type: 'b-name', how: 'why', text: input.value }); };
+      box.push(el('div', { class: 'nm-lost back' }, el('span', { class: 'rl-cap' }, '돌아온 이름'), el('div', { class: 'nm-got' }, `「${nmz.ask[me]}」`),
+        el('p', { class: 'hint' }, `왜 잃으면 안 되는지 한 줄 적으면 다시 안 떨어진다. (MP +${nmD.why?.mp ?? 6}, 이번 라운드 피해 +${Math.round((nmD.why?.mul ?? 0.15) * 100)}%. 안 적어도 된다)`),
+        el('form', { on: { submit: send } }, input, el('button', { type: 'submit', class: 'primary' }, '적는다'))));
+    }
+    if (tq) box.push(el('div', { class: 'nm-theirs' }, el('span', { class: 'rl-cap' }, `${prt.char.name}이(가) 잃은 이름 (이쪽에만 보인다)`), el('div', { class: 'nm-got' }, `「${tq.name}」`),
+      el('p', { class: 'nm-ban' }, el('b', {}, '이 말들은 집게가 집어 간다 '), nameWords(tq).map((w) => el('span', {}, w))),
+      el('p', { class: 'hint' }, theirs.k === 'last' ? `${prt.char.name}이(가) 이쪽의 이름을 잃었다. 내가 누구인지 이름 없이 알려 준다.` : `대사나 문자로 돌려 말해 준다. 위의 말을 쓰면 □로 가려진다.`)));
+    if (!box.length) box.push(el('p', { class: 'hint' }, nmz.done ? `${nmz.bagLabel}가 비었다. 더 빼앗기는 이름은 없다.` : live ? '지금은 잃은 이름이 없다.' : '지금은 잃은 이름이 없다.'));
+    head.push(el('div', { class: `odds-box pole-box name-box${nmz.done ? ' done' : ''}` },
+      el('div', { class: 'link-head' }, el('b', {}, `${nmz.word} ${nmz.n}/${nmz.need}`), el('span', { class: 'pole-bar', role: 'img', 'aria-label': `${nmz.word} ${nmz.n}` }, el('i', { style: `width:${Math.round(nmz.n / nmz.need * 100)}%` })), el('span', {}, `상대가 받는 피해 ${Math.round(namesCut(nmz, nmD) * 100)}%`),
+        el('span', { class: `pole-gut${nmz.bag.length >= nmz.bagMax - 1 ? ' warn' : ''}` }, `${nmz.bagLabel} ${nmz.bag.length}/${nmz.bagMax}`)),
+      el('div', { class: 'nm-row' }, box),
+      nmz.log.length ? el('p', { class: 'nm-log' }, nmz.log.map((x) => el('span', {}, x.name))) : null));
   }
   // 본 게임: 멈춘 땅. 한 사람의 둘레에서만 시간이 흐른다
   const sti = b.still || null;

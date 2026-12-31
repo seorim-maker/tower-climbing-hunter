@@ -14,7 +14,12 @@ const goTab = (t) => document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
 
 function hoursText(o) {
   if (o.sleep != null) return `다음 날 아침 ${o.sleep}시까지`;
-  return `${o.hours ?? 2}시간`;
+  return durText(o.hours ?? 2);
+}
+// 0.25 → 15분, 1.5 → 1시간 30분
+function durText(h) {
+  const H = Math.floor(h), m = Math.round((h - H) * 60);
+  return [H ? `${H}시간` : '', m ? `${m}분` : ''].filter(Boolean).join(' ') || '잠깐';
 }
 function openText(o) {
   if (!o.open) return '';

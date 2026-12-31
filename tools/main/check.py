@@ -268,6 +268,20 @@ for k, n in nodes.items():
             errors.append(f'{k}: 하나도 안 올랐을 때 갈 데가 없음')
         for e in D['end']:
             set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
+    if n.get('type') == 'cross':  # 두 집의 신문: 글자가 겹치는 칸이 맞는지, 열쇠와 갈 데가 있는지
+        D = n['cross']
+        cells = {}
+        for w in D['words']:
+            if not w.get('clue') or w['dir'] not in ('a', 'd') or w['dir'] not in D['who']:
+                errors.append(f'{k}: 낱말 {w["id"]}')
+            for i, c in enumerate(w['a']):
+                q = (w['x'] + (i if w['dir'] == 'a' else 0), w['y'] + (i if w['dir'] == 'd' else 0))
+                if cells.setdefault(q, c) != c or not (0 <= q[0] < D['w'] and 0 <= q[1] < D['h']):
+                    errors.append(f'{k}: 칸 {q} {c}')
+        if D['end'][-1].get('max') is not None:
+            errors.append(f'{k}: 많이 틀렸을 때 갈 데가 없음')
+        for e in D['end']:
+            set_flags.update([e['flag']] if isinstance(e.get('flag'), str) else e.get('flag') or [])
     if n.get('type') == 'dispatch':  # 괜찮다는 다섯 도시
         D = n['dispatch']
         hands = {h['id'] for h in D['hands']}
@@ -330,6 +344,26 @@ for sp in common['map']['spots'].values():
 for k, b in bosses.items():
     if not b.get('pvp') and f"'{b.get('img', k)}'" not in assets and f'"{b.get("img", k)}"' not in assets:
         warns.append(f'보스 그림 없음 {b.get("img", k)}')
+
+# ---- 빼앗긴 이름(names): 이름마다 금칙어와 단서, 마지막 이름
+for k, b in bosses.items():
+    N = b.get('names')
+    if not N:
+        continue
+    free = [q for q in N['pool'] if not q.get('if') and not q.get('key')]
+    if len(free) < N['need'] + 4:
+        errors.append(f'보스 {k}: names 조건 없는 이름이 모자람 {len(free)}')
+    if len({q['id'] for q in N['pool']}) != len(N['pool']):
+        errors.append(f'보스 {k}: names id가 겹침')
+    for q in N['pool']:
+        if not (q.get('name') or q.get('key')) or not q.get('kind') or len(q.get('ban') or []) < 2 or not q.get('cue'):
+            errors.append(f'보스 {k}: names {q["id"]}')
+        if any(w in q.get('cue', '') for w in [q.get('name') or '%%'] + (q.get('alt') or [])):
+            errors.append(f'보스 {k}: names {q["id"]} 단서에 답이 보임')
+        cond(q.get('if'), f'{k}/names/{q["id"]}')
+    if set(N['last']['name']) != {'taeha', 'hanryeong'}:
+        errors.append(f'보스 {k}: names 마지막 이름')
+    set_flags.update(['names_all', 'called29_taeha', 'called29_hanryeong', 'why29_taeha', 'why29_hanryeong'])
 
 # ---- 온 손들(relay): 부탁과 사람의 짝
 for k, b in bosses.items():
