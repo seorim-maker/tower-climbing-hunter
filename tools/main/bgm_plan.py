@@ -9,7 +9,7 @@ bgm_24_snow_stairs bgm_31_world_front bgm_32_veil_ruins bgm_33_last_battle bgm_3
 bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_pursuit bgm_37_seoul_crisis bgm_38_quiet_table bgm_39_named_foe
 bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
 bgm_51_blank_page bgm_52_handshake bgm_53_storybook_city bgm_54_curtain_call bgm_55_quiet_evidence bgm_56_fog_sea
-bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_60_winter_rail bgm_61_unsent_words bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
+bgm_57_neon_river bgm_58_harbour_sun bgm_59_red_border bgm_60_winter_rail bgm_61_unsent_words bgm_62_fog_island bgm_63_perfect_tea bgm_64_seven_banners bgm_66_last_page
 bgm_68_main_ending
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
@@ -321,10 +321,34 @@ PLAN = {
         56 c22_17
         60 c22_18
         34 c22_end""",
+    "c23": """
+        73 c23_01
+        58 c23_02
+        46 c23_03/taeha
+        28 c23_03/hanryeong
+        82 c23_04
+        90 hship
+        36 c23_05
+        27 c23_06
+        52 c23_07
+        81 t23_8 h23_8
+        88 c23_09
+        76 c23_10
+        79 c23_11
+        85 c23_12
+        62 c23_13
+        81 c23_13L c23_15L
+        83 c23_14
+        31 c23_15
+        87 c23_16
+        24 c23_17/taeha
+        35 c23_17/hanryeong
+        53 c23_18
+        62 c23_end""",
 }
 
 # 이야기 밖(일상 게이트 전투 등)에서 보스 곡으로 나올 때
-BOSSES = {"snw_mareum": "77", "snw_reader": "79", "riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
+BOSSES = {"voy_conch": "74", "voy_knight": "80", "snw_mareum": "77", "snw_reader": "79", "riv_kiln": "74", "riv_flood": "75", "owe_night": "75", "owe_full": "78", "sib_wolf": "73", "sib_engine": "60", "mask_exec": "74", "tide_crab": "75", "door_hand": "76", "fog_general": "77", "sh_keeper": "78", "syd_angler": "79",
           "syd_drake": "80", "ny_target4": "47", "ny_foreman": "82", "la_ten": "84", "tea_unknown": "48", "cai_maw": "73", "cai_fogwall": "59", "hg_priest": "75", "hg_underpass": "79", "eq_fog": "79", "eq_breath": "84", "snk_guard": "75", "zp_beast": "79", "zp_overload": "49", "red_sky": "47", "red_count": "48", "hunt_thunder": "80", "hunt_chair": "75"}
 
 # 이 허브부터는 초여름: 봄 곡(45)이 나올 자리에 초여름 곡(87)
@@ -332,6 +356,7 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 
 # 일상 지도의 장소마다: 낮 곡[/밤 곡]. 안 적은 곳은 그 허브의 곡
 SPOTS = {
+    "vy_cabt": "87/24", "vy_cabh": "35/52", "vy_deck": "58/46", "vy_bridge": "82/88", "vy_mess": "90/38", "vy_eng": "27", "vy_hold": "63", "vy_mast": "87/57", "vy_bow": "58/34", "vy_boat": "90",
     "sw_home": "87", "sw_attic": "24/52", "sw_camp": "88", "sw_post": "82", "sw_air": "58/90", "sw_giwon": "85", "sw_ward": "83", "sw_ham": "89", "sw_market": "90/57", "sw_road": "24/56", "sw_hq": "81/88", "sw_mast": "35/56", "sw_soup": "27", "sw_store": "88",
     "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "90/57", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "88", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",
     "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "90/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "56/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",

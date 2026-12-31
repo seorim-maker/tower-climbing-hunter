@@ -191,6 +191,35 @@ for k, n in nodes.items():
         for who in M['open']:
             if sum(1 for l in M['lines'] if l['by'] == who and not l.get('if')) < 3:
                 warns.append(f'{k}: {who}가 조건 없이 할 말이 셋보다 적음')
+    if n.get('type') == 'sail':  # 뒤바뀐 바다: 끝난 모양의 깃발, 길이 있는지, 라디오와 바다 지도가 맞는지
+        S = n['sail']
+        set_flags.update(e['flag'] for e in S['end'] if e.get('flag'))
+        for e in S['end']:
+            scan_fx = (e.get('fx') or {}).get('flag')
+            if scan_fx:
+                set_flags.add(scan_fx)
+        for g in S['gates']:
+            if len(set(g['map'].values())) != len(S['cmds']) or {c['id'] for c in S['cmds']} != set(g['map']):
+                errors.append(f'{k}/{g["id"]}: 명령과 방향의 짝이 어긋남')
+            step = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}
+            rocks = {(r[0], r[1]) for r in g['rocks']}
+            seen_, q_ = {tuple(g['start']): 0}, [tuple(g['start'])]
+            best = None
+            while q_ and best is None:  # 가장 적은 차례 (한 번에 1~최대 칸)
+                p_ = q_.pop(0)
+                for d_ in step.values():
+                    x_, y_ = p_
+                    for i_ in range(max(s_['n'] for s_ in S['speeds'])):
+                        x_, y_ = x_ + d_[0], y_ + d_[1]
+                        if y_ < 0 and x_ in g['exits']:
+                            best = seen_[p_] + 1
+                        if not (0 <= x_ < g['w'] and 0 <= y_ < g['h']) or (x_, y_) in rocks:
+                            break
+                        if (x_, y_) not in seen_:
+                            seen_[(x_, y_)] = seen_[p_] + 1
+                            q_.append((x_, y_))
+            if best is None or best > g['turns']:
+                errors.append(f'{k}/{g["id"]}: 나갈 길이 없거나 너무 멂 ({best}/{g["turns"]})')
     if n.get('art'):
         arts.setdefault(n['art'], k)
     for side in (n.get('apart') or {}).values():  # 같은 시각, 다른 자리: 두 사람의 그림이 다르다
@@ -251,7 +280,7 @@ if later:
 # ---- 이야기 규칙
 QUOTE = re.compile(r'[“”"]|‘[^’]*(요|다|까|네|자|지|!|\?|\.)’')
 SECRET = re.compile(r'백지회|평의회|교정소|교정지|제4좌|제7좌|칼릭스|0번 원고|무결점 서고|사리아|델리드|백은의 서기')
-KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5', '칼릭스': 'c21'}  # 강태하도 이 챕터부터 아는 말
+KNOWN_FROM = {'무결점 서고': 'c2', '백지회': 'c5', '칼릭스': 'c21', '사리아': 'c23'}  # 강태하도 이 챕터부터 아는 말
 PRON = re.compile(r'그녀|그이|그 여자')
 
 
@@ -284,6 +313,9 @@ for k, n in nodes.items():
     seen = [n.get('text'), n.get('title'), n.get('place'), n.get('prompt'), n.get('silent'), n.get('win'), n.get('urgent'), (n.get('relic') or {}).get('all')]
     if n.get('mics'):
         seen += [[[o.get('text'), o.get('label')] for o in sum(n['mics']['open'].values(), []) + n['mics']['lines']], [q['q'] for r in n['mics']['asks'] for q in r], [e['text'] for e in n['mics']['end']]]
+    if n.get('sail'):
+        S = n['sail']
+        seen += [S.get('how'), [[g.get('name'), g.get('sub'), g.get('radio'), g.get('enter'), g.get('pass'), g.get('forced'), g.get('bump')] for g in S['gates']], [e['text'] for e in S['end']], S.get('tide'), S.get('luck'), S.get('dirs')]
     seen += [v for v in n.get('views') or [] if not only_h(v.get('if'))]
     mine = (n.get('apart') or {}).get('taeha') or {}  # 신한령 쪽(apart.hanryeong)은 강태하에게 보이지 않는다
     seen += [mine.get('text'), mine.get('title'), mine.get('place'), [v for v in mine.get('views') or [] if not only_h(v.get('if'))]]
