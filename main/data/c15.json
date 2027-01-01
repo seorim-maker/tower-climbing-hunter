@@ -3250,7 +3250,7 @@
    "mode": "each",
    "title": "묻지 않은 것",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_119_what_was_hidden",
    "clock": {
     "day": 142,
     "h": 22.5
@@ -5753,7 +5753,7 @@
    "mode": "each",
    "title": "여덟째 동그라미",
    "place": "콩고 접경 · 경계 기지 · 강가",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_120_until_tomorrow",
    "clock": {
     "day": 143,
     "h": 20

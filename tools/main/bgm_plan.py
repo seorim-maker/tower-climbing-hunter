@@ -19,6 +19,7 @@ bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bg
 bgm_91_theme_taeha bgm_91b_theme_taeha bgm_92_theme_hanryeong bgm_92b_theme_hanryeong bgm_93_low_pulse bgm_94_counting_down bgm_95_cold_air bgm_96_under_pressure bgm_97_tiptoe bgm_98_think_fast bgm_99_swarm bgm_100_hard_shell bgm_101_crooked_march bgm_102_street_gate
 bgm_103_before_it_breaks bgm_103b_before_it_breaks bgm_104_something_huge bgm_104b_something_huge bgm_105_borrowed_waltz bgm_105b_borrowed_waltz bgm_106_hold_the_line bgm_106b_hold_the_line bgm_107_quiet_dread bgm_107b_quiet_dread bgm_108_old_rooms bgm_108b_old_rooms bgm_109_chase_in_rain bgm_109b_chase_in_rain bgm_110_still_standing bgm_110b_still_standing
 bgm_111_evening_home bgm_112_market_day bgm_113_night_street bgm_114_desk_hours bgm_115_far_city bgm_116_sparring
+bgm_117_talk_till_late bgm_117b_talk_till_late bgm_118_alone_with_it bgm_119_what_was_hidden bgm_119b_what_was_hidden bgm_120_until_tomorrow
 """.split() + list(LIST)}   # LIST: 받은 곡을 변주한 것 (remix.py)
 
 # 새 곡이 오기 전에 대신 틀 곡 (main/js/bgm.js BGM_FALLBACK과 같아야 한다. check.py가 견준다)
@@ -707,15 +708,60 @@ VARY = [
 
 # 일상에서 오래 듣는 곡이 몇 곡에 몰려서 나눈 자리 (의뢰서 4). TENSE보다도 나중에 덮는다
 DAILY = {
+    "c10": "119 c10_08",
     "c11": "113 t113",
-    "c13": "111 c13_18",
-    "c14": "115 c14_02 hline",
-    "c16": "115 hcai2",
-    "c17": "115 c17_01",
-    "c20": "112 c20_01/taeha",
-    "c23": "115 hship",
+    "c12": """
+        117 c12_14
+        120 c12_end""",
+    "c13": """
+        111 c13_18
+        117b t13_1""",
+    "c14": """
+        115 c14_02 hline
+        118 t14_1 h14_1
+        117 c14_11 c14_20
+        120 c14_end""",
+    "c15": """
+        119 c15_09
+        120 c15_end""",
+    "c16": """
+        115 hcai2
+        119 c16_18""",
+    "c17": """
+        115 c17_01
+        117 c17_02
+        118 t17_1 c17_11""",
+    "c18": """
+        117 c18_06 c18_07
+        119 c18_12
+        118 t18_2""",
+    "c19": """
+        117b c19_06
+        119 c19_09""",
+    "c20": """
+        112 c20_01/taeha
+        119 c20_06
+        117b c20_21
+        120 c20_end""",
+    "c21": """
+        118 h21_9 h21_19
+        119b c21_16
+        117b c21_17""",
+    "c23": """
+        115 hship
+        117 t23_8
+        117b h23_8""",
     "c24": "111 c24_01 c24_end",
-    "c26": "111 c26_02/hanryeong",
+    "c25": "119b c25_02/taeha",
+    "c26": """
+        111 c26_02/hanryeong
+        119b c26_05
+        117 c26_11
+        120 c26_end""",
+    "c27": """
+        117b t27_6
+        120 c27_end""",
+    "c30": "119b c30_01",
     "c32": "112 hspring",
 }
 

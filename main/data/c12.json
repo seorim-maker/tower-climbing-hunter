@@ -5358,7 +5358,7 @@
    "npc": "mesha12",
    "title": "발을 담그고",
    "place": "카이로 · 나일 강가",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_117_talk_till_late",
    "clock": {
     "day": 112,
     "h": 5.2
@@ -5603,7 +5603,7 @@
    "joint": true,
    "title": "제31차 성명",
    "place": "카이로 · 6월 27일 일요일 해돋이",
-   "bgm": "bgm_58_harbour_sun",
+   "bgm": "bgm_120_until_tomorrow",
    "art": "cai_nile_dawn",
    "checkpoint": true,
    "clock": {

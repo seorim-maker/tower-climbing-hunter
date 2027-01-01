@@ -2571,7 +2571,7 @@
    "npc": "hks27",
    "title": "빵이 2개",
    "place": "부암동 · 한기수의 집",
-   "bgm": "bgm_q61c_unsent_light",
+   "bgm": "bgm_117b_talk_till_late",
    "clock": {
     "day": 299,
     "h": 19
@@ -5742,7 +5742,7 @@
    "checkpoint": true,
    "title": "받아 줄 이불",
    "place": "종로 · 흑철방",
-   "bgm": "bgm_q51c_page_folded",
+   "bgm": "bgm_120_until_tomorrow",
    "clock": {
     "day": 300,
     "h": 19

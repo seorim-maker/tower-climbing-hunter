@@ -3645,7 +3645,7 @@
    "mode": "each",
    "title": "깨우면 안 되는 까닭",
    "place": "라파엘 메디컬 · 격리 병동 3호실",
-   "bgm": "bgm_q51b_page_turned",
+   "bgm": "bgm_119_what_was_hidden",
    "clock": {
     "day": 175,
     "h": 23.4
@@ -6910,7 +6910,7 @@
    "npc": "hae20",
    "title": "16번째 숟가락",
    "place": "합정동 · 옥상",
-   "bgm": "bgm_q52b_second_grip",
+   "bgm": "bgm_117b_talk_till_late",
    "clock": {
     "day": 192,
     "h": 12.6
@@ -6935,7 +6935,7 @@
    "joint": true,
    "title": "한국 쪽의 맨 위",
    "place": "합정동 · 맹해성의 집 · 9월 15일 수요일 저녁",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_120_until_tomorrow",
    "art": "owe_page",
    "checkpoint": true,
    "text": [

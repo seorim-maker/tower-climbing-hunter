@@ -1607,7 +1607,7 @@
    "npc": "hs17",
    "title": "26개의 가로등",
    "place": "카이로 · 골목 끝의 계단",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_117_talk_till_late",
    "clock": {
     "day": 158,
     "h": 19.7
@@ -1693,7 +1693,7 @@
    "type": "say",
    "title": "빈칸 하나",
    "place": "카이로 · 숙소 옥상",
-   "bgm": "bgm_q61b_unsent_rain",
+   "bgm": "bgm_118_alone_with_it",
    "clock": {
     "day": 158,
     "h": 22
@@ -4462,7 +4462,7 @@
    "mode": "each",
    "title": "이름 칸",
    "place": "라파엘 메디컬 · 격리 병동",
-   "bgm": "bgm_q61b_unsent_rain",
+   "bgm": "bgm_118_alone_with_it",
    "clock": {
     "day": 160,
     "h": 1.5

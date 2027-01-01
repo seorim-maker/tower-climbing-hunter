@@ -3012,7 +3012,7 @@
    "npc": "ste19",
    "title": "서류를 싫어하는 사람",
    "place": "제설 기관차 · 운전실",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_117b_talk_till_late",
    "clock": {
     "day": 170,
     "h": 15
@@ -3375,7 +3375,7 @@
    "mode": "each",
    "title": "창이 없는 커튼",
    "place": "모스크바 탑 · 58층 서고 · ※17",
-   "bgm": "bgm_q51b_page_turned",
+   "bgm": "bgm_119_what_was_hidden",
    "clock": {
     "day": 173,
     "h": 19.8

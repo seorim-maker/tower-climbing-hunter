@@ -3266,7 +3266,7 @@
    "npc": "kata23",
    "title": "1시간에 한 줄",
    "place": "도버 봉쇄선 · 하얀 절벽 기지 · 관측실",
-   "bgm": "bgm_q81d_rain_drain",
+   "bgm": "bgm_117_talk_till_late",
    "clock": {
     "day": 265,
     "h": 18
@@ -3323,7 +3323,7 @@
    "npc": "ver23",
    "title": "다음 배",
    "place": "도버 봉쇄선 · 하얀 절벽 기지 · 방파제",
-   "bgm": "bgm_q81d_rain_drain",
+   "bgm": "bgm_117b_talk_till_late",
    "clock": {
     "day": 265,
     "h": 18

@@ -2404,7 +2404,7 @@
    "mode": "each",
    "title": "23살",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_q55b_second_look",
+   "bgm": "bgm_119b_what_was_hidden",
    "clock": {
     "day": 293,
     "h": 15.8
@@ -4641,7 +4641,7 @@
    "type": "say",
    "title": "크리스마스 저녁",
    "place": "걷는 집 · 식탁",
-   "bgm": "bgm_q50b_margin_ink",
+   "bgm": "bgm_117_talk_till_late",
    "clock": {
     "day": 293,
     "h": 23
@@ -4768,7 +4768,7 @@
    "checkpoint": true,
    "title": "이름 9개",
    "place": "걷는 집 · 식탁",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_120_until_tomorrow",
    "clock": {
     "day": 293,
     "h": 23.7

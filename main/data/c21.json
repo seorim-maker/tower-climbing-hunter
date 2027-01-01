@@ -3935,7 +3935,7 @@
    "split": true,
    "title": "한 뼘 작은 손자국",
    "place": "강 밑 · 폐쇄 구역 · 복도 끝",
-   "bgm": "bgm_q51b_page_turned",
+   "bgm": "bgm_118_alone_with_it",
    "clock": {
     "day": 209,
     "h": 1.6
@@ -5394,7 +5394,7 @@
    "mode": "agree",
    "title": "묶어 둔 것",
    "place": "강 밑 · 묶인 문 앞",
-   "bgm": "bgm_q51b_page_turned",
+   "bgm": "bgm_119b_what_was_hidden",
    "clock": {
     "day": 212,
     "h": 0.8
@@ -5530,7 +5530,7 @@
    "npc": "han21b",
    "title": "새벽의 둔치",
    "place": "한강 · 전망대 아래 둔치",
-   "bgm": "bgm_q52b_second_grip",
+   "bgm": "bgm_117b_talk_till_late",
    "clock": {
     "day": 212,
     "h": 5.6
@@ -6052,7 +6052,7 @@
    "split": true,
    "title": "일곱 번째 줄",
    "place": "종로 · 흑철방 다락",
-   "bgm": "bgm_q83b_frosted",
+   "bgm": "bgm_118_alone_with_it",
    "clock": {
     "day": 214,
     "h": 17.2
