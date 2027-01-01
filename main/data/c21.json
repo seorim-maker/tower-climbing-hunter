@@ -5302,7 +5302,7 @@
    "boss": "riv_flood",
    "title": "그날 밤의 물",
    "place": "강 밑 · 폐쇄 구역 · 물에 잠긴 복도",
-   "bgm": "bgm_b21_that_water",
+   "bgm": "bgm_106_hold_the_line",
    "clock": {
     "day": 212,
     "h": 0.3

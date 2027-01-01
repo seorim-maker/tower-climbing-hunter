@@ -2870,7 +2870,7 @@
    "mode": "each",
    "title": "시간표가 붙은 버스",
    "place": "적도 금역 · 가라앉은 도시",
-   "bgm": "bgm_t14_heat_haze",
+   "bgm": "bgm_107_quiet_dread",
    "clock": {
     "day": 139,
     "h": 10
@@ -5908,7 +5908,7 @@
    "boss": "eq_breath",
    "title": "숨 쉬는 구멍",
    "place": "적도 금역 · 콩고 탑",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_104_something_huge",
    "clock": {
     "day": 141,
     "h": 7.4

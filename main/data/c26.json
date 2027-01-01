@@ -2228,7 +2228,7 @@
    "boss": "kalix26",
    "title": "벽을 내린 손",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_b26w_wall_hand",
+   "bgm": "bgm_104_something_huge",
    "clock": {
     "day": 293,
     "h": 15.6
@@ -2931,7 +2931,7 @@
    "type": "tea",
    "title": "3잔",
    "place": "엘리자베스 타워 · 등불의 방",
-   "bgm": "bgm_t26_cold_cup",
+   "bgm": "bgm_108b_old_rooms",
    "clock": {
     "day": 293,
     "h": 16.5

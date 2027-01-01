@@ -2912,7 +2912,7 @@
    "mode": "each",
    "title": "먼저 여는 사람",
    "place": "뉴욕 탑 · 76층의 문 앞 (화면)",
-   "bgm": "bgm_t28_seven_hinges",
+   "bgm": "bgm_103_before_it_breaks",
    "clock": {
     "day": 302,
     "h": 13
@@ -4398,7 +4398,7 @@
    "boss": "overprint",
    "title": "겹쳐 찍힌 문지기",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_b28d_double_print",
+   "bgm": "bgm_104b_something_huge",
    "clock": {
     "day": 302,
     "h": 19.6
@@ -4453,7 +4453,7 @@
    "mode": "each",
    "title": "겹친 목소리",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_86_rooftop_rain",
+   "bgm": "bgm_110_still_standing",
    "clock": {
     "day": 302,
     "h": 20.3

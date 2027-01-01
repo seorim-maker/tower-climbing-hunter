@@ -3290,7 +3290,7 @@
    "mode": "agree",
    "title": "비워 둔 채로",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_t30_wet_ink",
+   "bgm": "bgm_103_before_it_breaks",
    "clock": {
     "day": 302,
     "h": 23.984375
@@ -3446,7 +3446,7 @@
    "boss": "ash30",
    "title": "마지막 1분",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_b30m_last_minute",
+   "bgm": "bgm_105b_borrowed_waltz",
    "clock": {
     "day": 302,
     "h": 23.984375
@@ -4587,7 +4587,7 @@
    "mode": "each",
    "title": "멈추는 말",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_s30_writing_hand",
+   "bgm": "bgm_107_quiet_dread",
    "clock": {
     "day": 302,
     "h": 23.975
@@ -4843,7 +4843,7 @@
    "mode": "each",
    "title": "마지막 획",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_s30_writing_hand",
+   "bgm": "bgm_107_quiet_dread",
    "clock": {
     "day": 302,
     "h": 23.98

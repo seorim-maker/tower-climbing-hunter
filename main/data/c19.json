@@ -3952,7 +3952,7 @@
    "mode": "each",
    "title": "지붕의 바람",
    "place": "시베리아 횡단 특급 · 지붕",
-   "bgm": "bgm_t19_frost_teeth",
+   "bgm": "bgm_109b_chase_in_rain",
    "clock": {
     "day": 173,
     "h": 23.9
@@ -4167,7 +4167,7 @@
    "mode": "each",
    "title": "맨 뒤 칸",
    "place": "시베리아 횡단 특급 · 4호차와 5호차 사이",
-   "bgm": "bgm_t19_frost_teeth",
+   "bgm": "bgm_107b_quiet_dread",
    "clock": {
     "day": 174,
     "h": 1.9

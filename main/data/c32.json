@@ -642,7 +642,7 @@
    "mode": "each",
    "title": "노란 선",
    "place": "더블린 · 리피강",
-   "bgm": "bgm_t32_trembling_hand",
+   "bgm": "bgm_103b_before_it_breaks",
    "clock": {
     "day": 304,
     "h": 0.5
@@ -809,7 +809,7 @@
      "title": "노란 선",
      "place": "더블린 · 시장 골목",
      "art": "end_line",
-     "bgm": "bgm_t32_trembling_hand",
+     "bgm": "bgm_103b_before_it_breaks",
      "weather": "sunny",
      "here": [
       "윤성구",
@@ -835,7 +835,7 @@
      "title": "다리 한가운데",
      "place": "더블린 · 리피강의 다리",
      "art": "end_bridge",
-     "bgm": "bgm_t32_trembling_hand",
+     "bgm": "bgm_103b_before_it_breaks",
      "weather": "sunny",
      "here": [
       "앞장선 사람"
@@ -1099,7 +1099,7 @@
    "mode": "each",
    "title": "다음 1초들",
    "place": "더블린 · 도서관 앞",
-   "bgm": "bgm_58_harbour_sun",
+   "bgm": "bgm_110b_still_standing",
    "clock": {
     "day": 304,
     "h": 1.4

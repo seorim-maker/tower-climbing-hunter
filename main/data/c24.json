@@ -3126,7 +3126,7 @@
    "mode": "agree",
    "title": "아래로 자란 탑",
    "place": "도서관 지하 · 안내에 없는 층",
-   "bgm": "bgm_t24_closing_shelves",
+   "bgm": "bgm_108_old_rooms",
    "clock": {
     "day": 275,
     "h": 15.5

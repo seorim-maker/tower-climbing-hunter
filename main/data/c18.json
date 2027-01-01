@@ -2827,7 +2827,7 @@
   "c18_03": {
    "title": "술래잡기",
    "place": "서울 · 광복절 밤",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_109_chase_in_rain",
    "clock": {
     "day": 161,
     "h": 22
@@ -4966,7 +4966,7 @@
    "boss": "hunt_chair",
    "title": "두 번째 신한령",
    "place": "대한헌터관리국 · 지하 5층 증거물 보관실",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_105_borrowed_waltz",
    "clock": {
     "day": 162,
     "h": 22.9

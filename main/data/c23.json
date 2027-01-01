@@ -2420,7 +2420,7 @@
    "mode": "each",
    "title": "114번",
    "place": "수에즈 운하",
-   "bgm": "bgm_t23_black_water",
+   "bgm": "bgm_109b_chase_in_rain",
    "clock": {
     "day": 253,
     "h": 20
@@ -5422,7 +5422,7 @@
    "mode": "each",
    "title": "한 뼘",
    "place": "도버 · 하얀 절벽 아래 · 줄의 끝",
-   "bgm": "bgm_q81d_rain_drain",
+   "bgm": "bgm_110b_still_standing",
    "clock": {
     "day": 266,
     "h": 9.6

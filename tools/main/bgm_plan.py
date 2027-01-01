@@ -17,6 +17,7 @@ bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
 bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
 bgm_93_low_pulse bgm_94_counting_down bgm_95_cold_air bgm_96_under_pressure bgm_97_tiptoe bgm_98_think_fast bgm_99_swarm bgm_100_hard_shell bgm_101_crooked_march bgm_102_street_gate
+bgm_103_before_it_breaks bgm_103b_before_it_breaks bgm_104_something_huge bgm_104b_something_huge bgm_105_borrowed_waltz bgm_105b_borrowed_waltz bgm_106_hold_the_line bgm_106b_hold_the_line bgm_107_quiet_dread bgm_107b_quiet_dread bgm_108_old_rooms bgm_108b_old_rooms bgm_109_chase_in_rain bgm_109b_chase_in_rain bgm_110_still_standing bgm_110b_still_standing
 """.split() + list(LIST)}   # LIST: 받은 곡을 변주한 것 (remix.py)
 
 # 새 곡이 오기 전에 대신 틀 곡 (main/js/bgm.js BGM_FALLBACK과 같아야 한다. check.py가 견준다)
@@ -582,10 +583,10 @@ TENSE = {
         t13 c13_01 c13_10 c13_13
         b13 c13_11""",
     "c14": """
-        t14 c14_07
         93 c14_17
         b14 c14_08
-        79 c14_18""",
+        107 c14_07
+        104 c14_18""",
     "c15": """
         94 c15_04
         t15 c15_07 c15_12
@@ -598,14 +599,18 @@ TENSE = {
         t17 c17_05
         94 c17_07
         99 c17_04
-        b17s c17_08""",
+        b17s c17_08
+        110 c17_12""",
     "c18": """
         93 c18_09c/taeha c18_16
-        t18 c18_10""",
+        t18 c18_10
+        105 c18_11
+        109 c18_03""",
     "c19": """
         95 c19_03 c19_15
-        t19 c19_11b c19_13
-        b19 c19_04""",
+        b19 c19_04
+        107b c19_13
+        109b c19_11b""",
     "c20": """
         97 c20_04 c20_14
         t20 c20_07 c20_19/taeha
@@ -613,57 +618,68 @@ TENSE = {
     "c21": """
         98 t21_2 h21_2
         t21 c21_05 c21_11 t21_12 h21_12
-        b21 c21_15c""",
+        106 c21_15c""",
     "c22": """
         t22 c22_05 c22_06
         94 c22_10/taeha c22_10/hanryeong
         95 c22_13
         b22 c22_13b""",
     "c23": """
-        t23 c23_01 c23_05 c23_12
+        t23 c23_01 c23_12
         s23 c23_10
         96 c23_11
-        100 b23_1""",
+        100 b23_1
+        109b c23_05
+        110b c23_15L""",
     "c24": """
-        t24 c24_07 c24_11
+        t24 c24_11
         99 b24_1
-        b24r b24_2""",
+        b24r b24_2
+        108 c24_07""",
     "c25": """
         t25 c25_01 c25_03
         93 c25_06
         b25 b25_1""",
     "c26": """
         97 c26_03
-        t26 c26_07 c26_08/hanryeong c26_10/taeha
+        t26 c26_08/hanryeong c26_10/taeha
         101 b26_0
-        b26w b26_1""",
+        104 b26_1
+        108b c26_07""",
     "c27": """
         t27 c27_07 c27_08 c27_10 c27_11
         98 c27_13
         b27 b27_1
         b27m b27_2""",
     "c28": """
-        t28 c28_06 c28_09 c28_09L
+        t28 c28_09 c28_09L
         s32 c28_11
         b28 b28_1
-        b28d b28_2""",
+        103 c28_06
+        104b b28_2
+        110 c28_10L""",
     "c29": """
-        t29 c29_03 t29_5 c29_07
+        t29 c29_03 t29_5
         98 c29_06
         b29 b29_1
         100 b29_2
-        q23 c29_09L""",
+        q23 c29_09L
+        107b c29_07""",
     "c30": """
-        t30 c30_03 c30_07 c30_09
-        s30 c30_09L c30_d1 c30_d2 c30_d3
+        t30 c30_03 c30_07
+        s30 c30_09L c30_d1
         b30 b30_1
-        b30m b30_2""",
+        103 c30_09
+        105b b30_2
+        107 c30_d2 c30_d3""",
     "c31": """
         t31 c31_05 c31_06 c31_09L
-        b31 b31_1""",
+        106b b31_1""",
     "c32": """
-        t32 c32_01 c32_04 c32_04/taeha c32_04/hanryeong c32_05L
-        94 c32_05""",
+        t32 c32_01 c32_05L
+        94 c32_05
+        103b c32_04 c32_04/taeha c32_04/hanryeong
+        110b c32_06""",
 }
 
 # 자주 나오는 조용한 곡은 뒤로 갈수록 변주로 갈아 낀다: (첫 챕터, 끝 챕터, 바탕 곡, 대신할 곡)
