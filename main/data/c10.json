@@ -7246,7 +7246,7 @@
     "일요일 저녁 7시. 관리국에서 찾는다. 가방을 들고 오라고 한다.",
     "관리국으로 간다."
    ],
-   "gateBgm": "bgm_47_gate_rush",
+   "gateBgm": "bgm_102_street_gate",
    "bgmSwap": {
     "bgm_45_spring_seoul": "bgm_87_early_summer"
    }

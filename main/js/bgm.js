@@ -150,7 +150,7 @@ class Bgm {
     }
     const old = this.audio;
     if (old) { old._dead = true; this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); }); }
-    const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || (/^bgm_[a-z]/.test(name) ? 'mp3' : 'wav')}`);   // bgm_t12_… 처럼 글자로 시작하는 곡은 변주(tools/main/remix.py)
+    const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || (/^bgm_([a-z]|9[1-9]|1\d\d)/.test(name) ? 'mp3' : 'wav')}`);   // 91번부터 받은 곡과, 글자로 시작하는 변주(tools/main/remix.py)는 mp3
     a.loop = true;
     a.preload = 'auto';
     a.volume = 0;

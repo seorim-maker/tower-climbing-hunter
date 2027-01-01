@@ -2784,7 +2784,7 @@
     "taeha": "t28_5",
     "hanryeong": "h28_5"
    },
-   "gateBgm": "bgm_bg3_gate_dusk"
+   "gateBgm": "bgm_102_street_gate"
   },
   "t28_5": {
    "split": true,
@@ -4530,7 +4530,7 @@
    "mode": "agree",
    "title": "먼저 끝난 도시",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_t28_seven_hinges",
+   "bgm": "bgm_s32_minute_line",
    "clock": {
     "day": 302,
     "h": 20.68

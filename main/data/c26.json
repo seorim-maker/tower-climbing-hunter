@@ -1592,7 +1592,7 @@
     "night": "ldn_river"
    },
    "weather": "sunny",
-   "gateBgm": "bgm_bg1_gate_day"
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c26_02": {
    "joint": true,
@@ -1932,7 +1932,7 @@
    "mode": "each",
    "title": "334칸",
    "place": "엘리자베스 타워 · 나선 계단",
-   "bgm": "bgm_78_bronze_scale",
+   "bgm": "bgm_97_tiptoe",
    "clock": {
     "day": 293,
     "h": 15
@@ -2206,7 +2206,7 @@
    "boss": "chalk_guard",
    "title": "분필 근위병",
    "place": "엘리자베스 타워 · 나선 계단",
-   "bgm": "bgm_b26_chalk_march",
+   "bgm": "bgm_101_crooked_march",
    "clock": {
     "day": 293,
     "h": 15.4

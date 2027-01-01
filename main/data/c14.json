@@ -2256,7 +2256,7 @@
     "금요일 저녁 7시. 천막 문에 검은 냅킨이 꽂혀 있다. ‘홍차 있음. 오늘만 무료.’",
     "에리네스의 천막으로 간다."
    ],
-   "gateBgm": "bgm_bg3_gate_dusk"
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c14_04": {
    "joint": true,
@@ -5665,7 +5665,7 @@
    "mode": "each",
    "title": "12층짜리 불빛",
    "place": "적도 금역 · 콩고 탑",
-   "bgm": "bgm_t14_heat_haze",
+   "bgm": "bgm_93_low_pulse",
    "clock": {
     "day": 141,
     "h": 7

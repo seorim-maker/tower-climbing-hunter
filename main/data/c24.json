@@ -2129,7 +2129,7 @@
      "text": "등 뒤로 런던이 멀어진다. 꼭대기의 하얀 불은 아직 보인다. 손톱만 하다."
     }
    ],
-   "gateBgm": "bgm_bg3_gate_dusk"
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "c24_03": {
    "joint": true,
@@ -3274,7 +3274,7 @@
    "boss": "stl_lice",
    "title": "책을 먹는 것들",
    "place": "도서관 지하 · 거꾸로 자란 서가",
-   "bgm": "bgm_b24_book_eaters",
+   "bgm": "bgm_99_swarm",
    "clock": {
     "day": 275,
     "h": 16.2

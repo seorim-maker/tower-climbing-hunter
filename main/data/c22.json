@@ -3949,7 +3949,7 @@
      "title": "5분",
      "place": "이상재난대응본부 · 상황실",
      "art": "snw_wall",
-     "bgm": "bgm_t22_taut_rope",
+     "bgm": "bgm_94_counting_down",
      "weather": "snow",
      "here": [
       "윤성구"
@@ -3989,7 +3989,7 @@
      "title": "검은 눈",
      "place": "서울 · 세종대로",
      "art": "snw_street",
-     "bgm": "bgm_t22_taut_rope",
+     "bgm": "bgm_94_counting_down",
      "weather": "snow",
      "here": [],
      "text": [
@@ -4640,14 +4640,14 @@
      "page": 1
     }
    ],
-   "gateBgm": "bgm_bg1_gate_day"
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "c22_13": {
    "joint": true,
    "mode": "each",
    "title": "하얀 안테나",
    "place": "서울 · 남산 송신소",
-   "bgm": "bgm_t22_taut_rope",
+   "bgm": "bgm_95_cold_air",
    "clock": {
     "day": 225,
     "h": 20.4

@@ -3258,7 +3258,7 @@
    "mode": "each",
    "title": "열아홉, 스물",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_t20_night_interest",
+   "bgm": "bgm_97_tiptoe",
    "clock": {
     "day": 175,
     "h": 23
@@ -3525,7 +3525,7 @@
    "boss": "owe_night",
    "title": "밤마다 오는 이자",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_b20_compound",
+   "bgm": "bgm_101_crooked_march",
    "clock": {
     "day": 175,
     "h": 23.1
@@ -4957,7 +4957,7 @@
      "page": 2
     }
    ],
-   "gateBgm": "bgm_bg3_gate_dusk"
+   "gateBgm": "bgm_102_street_gate"
   },
   "t20_12": {
    "split": true,
@@ -5362,7 +5362,7 @@
    "mode": "each",
    "title": "커튼 뒤의 줄",
    "place": "청운 타워 45층 · 부길드장실",
-   "bgm": "bgm_t20_night_interest",
+   "bgm": "bgm_97_tiptoe",
    "clock": {
     "day": 191,
     "h": 22.8

@@ -898,7 +898,7 @@
    "type": "say",
    "title": "7분 전",
    "place": "더블린 · 도서관 앞",
-   "bgm": "bgm_s32_minute_line",
+   "bgm": "bgm_94_counting_down",
    "clock": {
     "day": 304,
     "h": 1.0833
@@ -2380,7 +2380,7 @@
     "토요일 밤이다. 내일은 일요일이고 모레는 월요일이다. 1년 전에도 그랬다.",
     "하던 일을 마저 한다."
    ],
-   "gateBgm": "bgm_47_gate_rush"
+   "gateBgm": "bgm_102_street_gate"
   },
   "c32_12": {
    "joint": true,

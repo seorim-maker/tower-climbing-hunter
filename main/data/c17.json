@@ -2079,7 +2079,7 @@
    "boss": "red_sky",
    "title": "날개를 세는 것들",
    "place": "서해 상공 · 고도 8천 미터",
-   "bgm": "bgm_b17_wing_count",
+   "bgm": "bgm_99_swarm",
    "clock": {
     "day": 159,
     "h": 19
@@ -3312,7 +3312,7 @@
    "mode": "each",
    "title": "노란 불",
    "place": "광화문 · 지하보도 입구",
-   "bgm": "bgm_t17_yellow_light",
+   "bgm": "bgm_94_counting_down",
    "clock": {
     "day": 159,
     "h": 20.9

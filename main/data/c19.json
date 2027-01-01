@@ -2525,7 +2525,7 @@
    "mode": "each",
    "title": "서리의 이빨",
    "place": "시베리아 · 자작나무 분기역 · 우물가",
-   "bgm": "bgm_t19_frost_teeth",
+   "bgm": "bgm_95_cold_air",
    "clock": {
     "day": 169,
     "h": 21.6
@@ -3132,7 +3132,7 @@
      "page": 2
     }
    ],
-   "gateBgm": "bgm_bg2_gate_rain"
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "c19_08": {
    "joint": true,
@@ -4498,7 +4498,7 @@
    "mode": "each",
    "title": "매달린 칸",
    "place": "우랄 산맥 어귀 · 얼어붙은 철교",
-   "bgm": "bgm_t19_frost_teeth",
+   "bgm": "bgm_95_cold_air",
    "clock": {
     "day": 174,
     "h": 3.2

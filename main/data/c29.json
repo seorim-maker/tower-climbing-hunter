@@ -2444,7 +2444,7 @@
     "taeha": "t29_5",
     "hanryeong": "h29_5"
    },
-   "gateBgm": "bgm_47_gate_rush"
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "t29_5": {
    "split": true,
@@ -2541,7 +2541,7 @@
    "type": "cross",
    "title": "두 집의 신문",
    "place": "99층의 골목 · 평상",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_98_think_fast",
    "clock": {
     "day": 302,
     "h": 23.15
@@ -3217,7 +3217,7 @@
    "boss": "bagman",
    "title": "망태기를 멘 사람",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_b29s_heavy_sack",
+   "bgm": "bgm_100_hard_shell",
    "clock": {
     "day": 302,
     "h": 23.5

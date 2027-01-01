@@ -1634,7 +1634,7 @@
    "mode": "each",
    "title": "오지 않은 40미터",
    "place": "콩고 접경 · 경계 기지 · 붉은 말뚝",
-   "bgm": "bgm_t16_hollow",
+   "bgm": "bgm_96_under_pressure",
    "clock": {
     "day": 144,
     "h": 5.5
@@ -1883,7 +1883,7 @@
    "mode": "agree",
    "title": "위와 아래",
    "place": "콩고 접경 · 경계 기지 · 콩고 구호 사무소",
-   "bgm": "bgm_t16_hollow",
+   "bgm": "bgm_96_under_pressure",
    "clock": {
     "day": 144,
     "h": 6.5
@@ -2677,7 +2677,7 @@
    "split": true,
    "title": "비워 둔 의자",
    "place": "적도 금역 · 지하 선로 · 돌문 앞",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_t16_hollow",
    "clock": {
     "day": 144,
     "h": 21
@@ -5614,7 +5614,7 @@
      "page": 0
     }
    ],
-   "gateBgm": "bgm_47_gate_rush",
+   "gateBgm": "bgm_bg3_gate_dusk",
    "bgmSwap": {
     "bgm_45_spring_seoul": "bgm_87_early_summer"
    }

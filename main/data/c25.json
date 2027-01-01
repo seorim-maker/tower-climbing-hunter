@@ -2133,7 +2133,7 @@
      "text": "아버지에게 물어보라고 했다. 아버지의 말은 저 사람에게만 들린다. 그러니 물어보려면 저 사람에게 먼저 말해야 한다. 엄마는 이런 데서 머리가 좋다."
     }
    ],
-   "gateBgm": "bgm_47_gate_rush"
+   "gateBgm": "bgm_102_street_gate"
   },
   "c25_03": {
    "joint": true,
@@ -2880,7 +2880,7 @@
    "type": "say",
    "title": "30번째 생일",
    "place": "0번 탑 · 맨 밑의 밑 · 섬의 심장",
-   "bgm": "bgm_t25_locked_door",
+   "bgm": "bgm_93_low_pulse",
    "clock": {
     "day": 289,
     "h": 13

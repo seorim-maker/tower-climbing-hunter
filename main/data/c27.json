@@ -1968,7 +1968,7 @@
     "night": "yr_night"
    },
    "weather": "cloudy",
-   "gateBgm": "bgm_bg2_gate_rain"
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "c27_03": {
    "joint": true,
@@ -4286,7 +4286,7 @@
    "type": "dials",
    "title": "일곱 시계의 전화",
    "place": "이상재난대응본부 · 상황실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_98_think_fast",
    "clock": {
     "day": 300,
     "h": 0.8

@@ -1692,7 +1692,7 @@
     "벽이 5장째 넘어간다. 안쪽 문의 걸쇠가 풀리는 소리가 난다. 그런데 펜촉이 먼저 왔다.",
     "제본실 문 앞으로 간다."
    ],
-   "gateBgm": "bgm_bg1_gate_day"
+   "gateBgm": "bgm_102_street_gate"
   },
   "b30_1": {
    "joint": true,

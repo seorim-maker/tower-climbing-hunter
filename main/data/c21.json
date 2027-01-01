@@ -2519,7 +2519,7 @@
    "type": "code",
    "title": "왼쪽 번호판",
    "place": "강 밑 · 폐쇄 구역 · 쇠문",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_98_think_fast",
    "clock": {
     "day": 208,
     "h": 22.4
@@ -2570,7 +2570,7 @@
    "type": "code",
    "title": "오른쪽 번호판",
    "place": "강 밑 · 폐쇄 구역 · 쇠문",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_98_think_fast",
    "clock": {
     "day": 208,
     "h": 22.4
@@ -4123,7 +4123,7 @@
      "page": 1
     }
    ],
-   "gateBgm": "bgm_47_gate_rush"
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c21_10": {
    "joint": true,
