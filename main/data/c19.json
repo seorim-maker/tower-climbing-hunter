@@ -2525,7 +2525,7 @@
    "mode": "each",
    "title": "서리의 이빨",
    "place": "시베리아 · 자작나무 분기역 · 우물가",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t19_frost_teeth",
    "clock": {
     "day": 169,
     "h": 21.6
@@ -2706,7 +2706,7 @@
    "boss": "sib_wolf",
    "title": "우물에서 온 겨울",
    "place": "시베리아 · 자작나무 분기역 · 우물가",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_b19_winter_well",
    "clock": {
     "day": 169,
     "h": 22.1
@@ -2727,7 +2727,7 @@
    "mode": "each",
    "title": "굴뚝 하나",
    "place": "시베리아 · 자작나무 분기역 · 보일러실 앞",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 169,
     "h": 23.4
@@ -2798,7 +2798,7 @@
    "mode": "each",
    "title": "여든둘",
    "place": "시베리아 · 자작나무 분기역",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q23_small_bowl",
    "clock": {
     "day": 170,
     "h": 5.3
@@ -3131,7 +3131,8 @@
      "text": "스테판이 금요일 저녁에 직접 오겠다고 했다. 열쇠를 가져오느냐고 물었더니 제가 열쇠라고 한다. 농담인지는 모르겠다.",
      "page": 2
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c19_08": {
    "joint": true,
@@ -3374,7 +3375,7 @@
    "mode": "each",
    "title": "창이 없는 커튼",
    "place": "모스크바 탑 · 58층 서고 · ※17",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51b_page_turned",
    "clock": {
     "day": 173,
     "h": 19.8
@@ -3951,7 +3952,7 @@
    "mode": "each",
    "title": "지붕의 바람",
    "place": "시베리아 횡단 특급 · 지붕",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_t19_frost_teeth",
    "clock": {
     "day": 173,
     "h": 23.9
@@ -4166,7 +4167,7 @@
    "mode": "each",
    "title": "맨 뒤 칸",
    "place": "시베리아 횡단 특급 · 4호차와 5호차 사이",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t19_frost_teeth",
    "clock": {
     "day": 174,
     "h": 1.9
@@ -4421,7 +4422,7 @@
    "mode": "each",
    "title": "앞칸의 앞",
    "place": "시베리아 횡단 특급 · 2호차",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q23_small_bowl",
    "clock": {
     "day": 174,
     "h": 2.9
@@ -4497,7 +4498,7 @@
    "mode": "each",
    "title": "매달린 칸",
    "place": "우랄 산맥 어귀 · 얼어붙은 철교",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_t19_frost_teeth",
    "clock": {
     "day": 174,
     "h": 3.2
@@ -5036,7 +5037,7 @@
    "mode": "each",
    "title": "오전 11시",
    "place": "강가의 역 · 두 군데",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_q55b_second_look",
    "clock": {
     "day": 174,
     "h": 11
@@ -5239,7 +5240,7 @@
      "title": "점을 찍지 않는 시간",
      "place": "강가의 역 · 대합실",
      "art": "sib_noon",
-     "bgm": "bgm_89_names_aloud",
+     "bgm": "bgm_q89b_roll_call",
      "here": [
       "이반 오를로프"
      ],
@@ -5415,7 +5416,7 @@
    "mode": "each",
    "title": "가는 선",
    "place": "강가의 역 · 대합실",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 174,
     "h": 16.4
@@ -5630,7 +5631,7 @@
    "type": "code",
    "title": "11초의 그림",
    "place": "강가의 역 · 창 앞",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 174,
     "h": 16.6
@@ -5692,7 +5693,7 @@
    "type": "code",
    "title": "11초의 소리",
    "place": "강가의 역 · 전화기 앞",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 174,
     "h": 16.6
@@ -5747,7 +5748,7 @@
    "type": "say",
    "title": "성에가 녹기 전에",
    "place": "강가의 역 · 대합실",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 174,
     "h": 17

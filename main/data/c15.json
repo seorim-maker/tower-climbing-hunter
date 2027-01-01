@@ -1914,7 +1914,7 @@
    "mode": "agree",
    "title": "10시까지의 대답",
    "place": "콩고 접경 · 경계 기지 · 콩고 구호 사무소",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t15_snake_smile",
    "clock": {
     "day": 142,
     "h": 18.6
@@ -2830,7 +2830,7 @@
    "mode": "each",
    "title": "두 배",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_t15_snake_smile",
    "clock": {
     "day": 142,
     "h": 22
@@ -3132,7 +3132,7 @@
    "boss": "snk_guard",
    "title": "때릴수록 낫는 부대",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_b15_molting",
    "clock": {
     "day": 142,
     "h": 22.1
@@ -3177,7 +3177,7 @@
    "mode": "each",
    "title": "안 감기는 팔 하나",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 142,
     "h": 22.4
@@ -3958,7 +3958,7 @@
    "mode": "agree",
    "title": "4년 치의 밤",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_t15_snake_smile",
    "clock": {
     "day": 142,
     "h": 23.2
@@ -4612,7 +4612,7 @@
    "mode": "agree",
    "title": "모래에 난 자리",
    "place": "콩고 접경 · 경계 기지 · 물탱크 앞",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 143,
     "h": 0.7

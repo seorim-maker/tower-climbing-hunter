@@ -2255,7 +2255,8 @@
    "urgent": [
     "금요일 저녁 7시. 천막 문에 검은 냅킨이 꽂혀 있다. ‘홍차 있음. 오늘만 무료.’",
     "에리네스의 천막으로 간다."
-   ]
+   ],
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "c14_04": {
    "joint": true,
@@ -2869,7 +2870,7 @@
    "mode": "each",
    "title": "시간표가 붙은 버스",
    "place": "적도 금역 · 가라앉은 도시",
-   "bgm": "bgm_56_fog_sea",
+   "bgm": "bgm_t14_heat_haze",
    "clock": {
     "day": 139,
     "h": 10
@@ -3315,7 +3316,7 @@
    "boss": "eq_fog",
    "title": "이름을 먹는 안개",
    "place": "적도 금역 · 가라앉은 도시",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_b14_name_eater",
    "clock": {
     "day": 139,
     "h": 13.5
@@ -3395,7 +3396,7 @@
    "mode": "each",
    "title": "하나씩 불러 주는 목소리",
    "place": "적도 금역 · 가라앉은 도시",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 139,
     "h": 14.5
@@ -5400,7 +5401,7 @@
    "mode": "each",
    "title": "콩 한 알",
    "place": "적도 금역 · 콩밭 옆",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 140,
     "h": 17
@@ -5664,7 +5665,7 @@
    "mode": "each",
    "title": "12층짜리 불빛",
    "place": "적도 금역 · 콩고 탑",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t14_heat_haze",
    "clock": {
     "day": 141,
     "h": 7
@@ -5907,7 +5908,7 @@
    "boss": "eq_breath",
    "title": "숨 쉬는 구멍",
    "place": "적도 금역 · 콩고 탑",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_79_deep_pressure",
    "clock": {
     "day": 141,
     "h": 7.4
@@ -5955,7 +5956,7 @@
    "mode": "each",
    "title": "맨 뒤에 남은 방패",
    "place": "적도 금역 · 나무 밑",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 141,
     "h": 8

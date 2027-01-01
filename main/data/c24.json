@@ -2128,7 +2128,8 @@
      },
      "text": "등 뒤로 런던이 멀어진다. 꼭대기의 하얀 불은 아직 보인다. 손톱만 하다."
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "c24_03": {
    "joint": true,
@@ -2399,7 +2400,7 @@
    "mode": "each",
    "title": "목요일 독서회",
    "place": "더블린 시립 도서관 · 두 군데",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_q55b_second_look",
    "clock": {
     "day": 275,
     "h": 11.5
@@ -2580,7 +2581,7 @@
      "title": "목요일 독서회",
      "place": "도서관 지하 · 목요일의 방의 책상",
      "art": "stl_club",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_q55b_second_look",
      "weather": "sunny",
      "here": [
       "베러티 로빈",
@@ -2638,7 +2639,7 @@
      "title": "넷째 의자",
      "place": "도서관 지하 · 목요일의 방의 의자",
      "art": "stl_seat",
-     "bgm": "bgm_51_blank_page",
+     "bgm": "bgm_q51c_page_folded",
      "weather": "sunny",
      "here": [],
      "text": [
@@ -2877,7 +2878,7 @@
    "mode": "each",
    "title": "옮겨 말하기",
    "place": "도서관 지하 · 목요일의 방",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 275,
     "h": 14.5
@@ -3125,7 +3126,7 @@
    "mode": "agree",
    "title": "아래로 자란 탑",
    "place": "도서관 지하 · 안내에 없는 층",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_t24_closing_shelves",
    "clock": {
     "day": 275,
     "h": 15.5
@@ -3273,7 +3274,7 @@
    "boss": "stl_lice",
    "title": "책을 먹는 것들",
    "place": "도서관 지하 · 거꾸로 자란 서가",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_b24_book_eaters",
    "clock": {
     "day": 275,
     "h": 16.2
@@ -3367,7 +3368,7 @@
    "type": "ledger",
    "title": "누가 대신 냈나",
    "place": "도서관 지하 · 대출 창구",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 275,
     "h": 17
@@ -3780,7 +3781,7 @@
    "mode": "each",
    "title": "본인 부담",
    "place": "도서관 지하 · 대출 창구 · 두 군데",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q14_cleared_table",
    "clock": {
     "day": 275,
     "h": 18.4
@@ -4074,7 +4075,7 @@
    "mode": "agree",
    "title": "닫을 시각",
    "place": "도서관 지하 · 대출 창구",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t24_closing_shelves",
    "clock": {
     "day": 275,
     "h": 19
@@ -4249,7 +4250,7 @@
    "boss": "stl_collect",
    "title": "회수인",
    "place": "도서관 지하 · 대출 창구",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_b24r_stamped_due",
    "clock": {
     "day": 275,
     "h": 19.2
@@ -4352,7 +4353,7 @@
    "mode": "agree",
    "title": "정산",
    "place": "도서관 지하 · 대출 창구",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_q50b_margin_ink",
    "clock": {
     "day": 275,
     "h": 20
@@ -4501,7 +4502,7 @@
    "mode": "each",
    "title": "이름 찾기",
    "place": "도서관 지하 · 대출 창구 · 두 군데",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 275,
     "h": 20.8
@@ -4733,7 +4734,7 @@
      "title": "세 글자",
      "place": "도서관 지하 · 대출 창구 · 불이 하나 남은 자리",
      "art": "stl_name",
-     "bgm": "bgm_81_after_the_noise",
+     "bgm": "bgm_q14_cleared_table",
      "weather": "sunny",
      "here": [],
      "text": [
@@ -4799,7 +4800,7 @@
    "type": "say",
    "title": "셋째 잔",
    "place": "도서관 지하 · 목요일의 방",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83c_lamplit",
    "clock": {
     "day": 275,
     "h": 22

@@ -492,7 +492,8 @@
    "urgent": [
     "하얀 것이 책장의 절반을 지났다. 4시 30분이다. 실패 7개가 책상에 나란히 섰다.",
     "하던 일을 마저 한다."
-   ]
+   ],
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "t31_3": {
    "split": true,
@@ -607,7 +608,7 @@
    "npc": "col31",
    "title": "반납대 앞의 의자",
    "place": "서울 탑 · 제본실 문 앞",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 303,
     "h": 4.5
@@ -766,7 +767,7 @@
    "mode": "each",
    "title": "제 장",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_t31_loose_thread",
    "clock": {
     "day": 303,
     "h": 5.0
@@ -1023,7 +1024,7 @@
    "boss": "last12",
    "title": "마지막 하나들",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_39_named_foe",
+   "bgm": "bgm_b31_last_ones",
    "clock": {
     "day": 303,
     "h": 5.25
@@ -1053,7 +1054,7 @@
    "mode": "agree",
    "title": "모자란 장",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t31_loose_thread",
    "clock": {
     "day": 303,
     "h": 5.5
@@ -1701,7 +1702,7 @@
    "mode": "each",
    "title": "손에서 빠진 실",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t31_loose_thread",
    "clock": {
     "day": 303,
     "h": 7.375
@@ -1801,7 +1802,7 @@
    "mode": "each",
    "title": "각주 없는 책",
    "place": "서울 · 종로",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 303,
     "h": 12

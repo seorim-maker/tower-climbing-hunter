@@ -11,8 +11,9 @@ import { koFix, fmtG } from './ko.js';
 export { koFix };
 import { GRADES, derive, statVal, statName, checkBonus, dcName, COND, hpScale } from './rules.js';
 import { Battle } from './battle.js';
-import { installDaily, absH, weatherOf, eqFx, emptyEquip, MEALS } from './daily.js';
+import { installDaily, absH, weatherOf, eqFx, emptyEquip, equippedIds, MEALS } from './daily.js';
 import { giftReaction } from './gifts.js';
+import { pickFrom, pullNote, putNote, trimGifts, fixOldGifts } from './keeps.js';
 import { installFronts } from './fronts.js';
 import { installChase } from './chase.js';
 import { installRelic } from './relic.js';
@@ -421,6 +422,7 @@ export class GameHost {
   }
 
   emit() {
+    for (const r of ROLES) { const p = this.s.players[r]; if (p?.giftNotes) trimGifts(p, equippedIds(p)); }
     this.publish(structuredClone(this.s));
     this.s.toast = null;
     this.s.toastFor = null;
@@ -672,8 +674,8 @@ export class GameHost {
       case 'rewind': return this.onRewind(role);
       case 'speak': return this.onSpeak(role, a.mode, a.text);
       case 'give': return this.onGive(role, a.item);
-      case 'npc-gift': return this.onNpcGift(role, a.item);
-      case 'use': return this.onUse(role, a.item);
+      case 'npc-gift': return this.onNpcGift(role, a.item, a.gift === true);
+      case 'use': return this.onUse(role, a.item, a.from, a.gift);
       case 'exit': return this.onExit(role, a.exit);
       case 'jpick': return this.onJointPick(role, a.choice, Boolean(a.force));
       case 'jsplit': return this.onJointSplit(role);
@@ -702,8 +704,8 @@ export class GameHost {
       case 'chat-edit': return this.onChatEdit(role, a.id, a.text);
       case 'line-edit': return this.onLineEdit(role, a.lid, a.text);
       case 'read': return this.onRead(role, a.ts);
-      case 'stow': return this.onStow(role, a.item, a.to);
-      case 'gift': return this.onGift(role, a.item, a.msg);
+      case 'stow': return this.onStow(role, a.item, a.to, a.gift);
+      case 'gift': return this.onGift(role, a.item, a.msg, a.from, a.gift);
       case 'pay': return this.onPay(role, a.amount, a.msg);
       case 'buy': return this.onBuy(role, a.item);
       case 'cook': return this.onCook(role, a.recipe, a.rare);
@@ -734,9 +736,9 @@ export class GameHost {
       case 'gate': return this.onGateEvent(role, a.mode);
       case 'luck': return this.onLuck(role);
       // 장비·칭호·버리기
-      case 'equip': return this.onEquip(role, a.item, a.idx);
+      case 'equip': return this.onEquip(role, a.item, a.idx, a.from, a.gift);
       case 'unequip': return this.onUnequip(role, a.slot, a.idx);
-      case 'drop': return this.onDrop(role, a.item, a.from);
+      case 'drop': return this.onDrop(role, a.item, a.from, a.gift);
       case 'title': return this.onMainTitle(role, a.t);
       case 'b-decl':
       case 'b-share':
@@ -1782,7 +1784,7 @@ export class GameHost {
   // 대화 중 물건을 NPC에게 아예 선물한다. 물건은 내 손을 떠난다
   // 좋아하는 물건이면 신뢰도 +2, 아니면 +1 (같은 NPC에게는 하루 한 번만 오른다). 반응은 사람마다 다르고(gifts.js),
   // 적이나 속을 알 수 없는 사람은 무엇을 받아도 신뢰도가 오르지 않는다. 따로 적어 둔 대답(npc.gifts)이 먼저다
-  onNpcGift(role, itemId) {
+  onNpcGift(role, itemId, gift) {
     const p = this.s.players[role];
     const node = this.node(p.at);
     const it = this.ch.items?.[itemId];
@@ -1794,7 +1796,7 @@ export class GameHost {
     const key = NPC_REL_KEY[npc.name] || null;
     const likes = Boolean(g) || Boolean(key && NPC_LIKE_RE[key]?.test(name));
     const way = giftReaction(npc.name, name, { likes, food: Boolean(it.food) });
-    if (g || !way.refuse) this.applyEffects(role, { take: itemId });
+    if (g || !way.refuse) this.takeRow(role, itemId, undefined, gift);
     this.talkPush(role, { kind: 'act', who: '', t: `${p.char.name}이(가) 「${name}」을(를) ${npc.name}에게 선물로 건넨다.` });
     if (g) {
       for (const line of g.reply) this.talkReply(role, line, npc.name);
@@ -1869,10 +1871,22 @@ export class GameHost {
     }
   }
 
-  takeItem(p, id, from) {
-    if (from !== 'bag' && p.pouch?.[id] > 0) { p.pouch[id] -= 1; if (!p.pouch[id]) delete p.pouch[id]; return true; }
-    if (from !== 'pouch' && p.items?.[id] > 0) { p.items[id] -= 1; if (!p.items[id]) delete p.items[id]; return true; }
-    return false;
+  // 하나를 꺼낸다. 선물받은 것은 콕 집었을 때(gift)나 그것밖에 없을 때만 나간다. 나간 선물의 쪽지는 this.pulled
+  takeItem(p, id, from, gift = false) {
+    const k = pickFrom(p, id, from, gift);
+    this.pulled = null;
+    if (!k) return false;
+    const box = k.w === 'pouch' ? p.pouch : p.items;
+    box[id] -= 1;
+    if (!box[id]) delete box[id];
+    if (k.gift) this.pulled = pullNote(p, id, k.w);
+    return true;
+  }
+  // 화면에서 고른 줄 그대로 꺼내되, 열악한 곳에서는 주머니만
+  takeRow(role, id, from, gift) {
+    const p = this.s.players[role];
+    const w = this.harsh(role) ? 'pouch' : ['bag', 'pouch'].includes(from) && (from === 'bag' ? p.items : p.pouch)?.[id] > 0 ? from : undefined;
+    return this.takeItem(p, id, w, gift === true);
   }
 
   // 지금 쓸 수 있는 물건인가 (열악한 곳에서는 주머니만)
@@ -1881,34 +1895,35 @@ export class GameHost {
     return this.harsh(role) ? (p.pouch[id] || 0) > 0 : haveItem(p, id) > 0;
   }
 
-  onStow(role, id, to) {
+  onStow(role, id, to, gift) {
     const p = this.s.players[role];
     if (p.dead || this.s.phase || this.harsh(role)) return;
     if (to === 'pouch') {
       if (!(p.items[id] > 0) || pouchCount(p) >= POUCH_MAX) return;
-      this.takeItem(p, id, 'bag');
+      this.takeItem(p, id, 'bag', gift === true);
       p.pouch[id] = (p.pouch[id] || 0) + 1;
+      if (this.pulled) putNote(p, id, this.pulled, 'pouch');
     } else {
       if (!(p.pouch[id] > 0)) return;
-      this.takeItem(p, id, 'pouch');
+      this.takeItem(p, id, 'pouch', gift === true);
       p.items[id] = (p.items[id] || 0) + 1;
+      if (this.pulled) putNote(p, id, this.pulled, 'bag');
     }
     this.emit();
   }
 
   // 동료에게 물건 선물
-  onGift(role, id, msg) {
+  onGift(role, id, msg, from, gift) {
     const p = this.s.players[role];
     const o = other(role);
     const q = this.s.players[o];
     if (p.dead || q.dead || this.s.phase || !this.usable(role, id)) return;
     if (this.ch.items?.[id]?.noGift) return;
-    this.takeItem(p, id, this.harsh(role) ? 'pouch' : undefined);
+    this.takeRow(role, id, from, gift);
     q.items[id] = (q.items[id] || 0) + 1;
     const name = this.itemName(id);
     const text = String(msg || '').trim().slice(0, 200);
-    q.giftNotes = q.giftNotes || {};
-    (q.giftNotes[id] = q.giftNotes[id] || []).push({ from: p.char.name, msg: text, date: clockLabel(p.clock || this.s.clock).date });
+    putNote(q, id, { from: p.char.name, msg: text, date: clockLabel(p.clock || this.s.clock).date }, 'bag');
     this.s.giftPing = { id: `${Date.now()}-${Math.random()}`, to: o, from: p.char.name, item: name, itemId: id, msg: text };
     this.journal(role, { k: 'sys', t: `${q.char.name}에게 「${name}」을(를) 선물했다.${text ? ` 메시지: “${text}”` : ''}` });
     this.journal(o, { k: 'sys', t: `${p.char.name}에게서 「${name}」을(를) 선물받았다. (인벤토리)${text ? ` 메시지: “${text}”` : ''}` });
@@ -1948,13 +1963,13 @@ export class GameHost {
   }
 
   // 회복약·음식 등 소모품 (전투 밖)
-  onUse(role, itemId) {
+  onUse(role, itemId, from, gift) {
     const p = this.s.players[role];
     const it = this.ch.items?.[itemId];
     if (p.dead || !it || this.s.phase || !this.usable(role, itemId)) return;
-    if (it.food) return this.eat(role, itemId);
+    if (it.food) return this.eat(role, itemId, from, gift);
     if (!it.use) return;
-    this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
+    this.takeRow(role, itemId, from, gift);
     if (it.use.abs) {
       // 적힌 수치 그대로 (제작 패키지 소모품)
       if (it.use.hp) p.hp = Math.min(p.maxHp, p.hp + Math.round(it.use.hp * hpScale(p.char).hp));
@@ -1988,11 +2003,11 @@ export class GameHost {
   }
 
   // 음식 먹기: 포만도를 채우고, 맛에 따라 다음 전투에 짧은 강화/약화가 붙는다
-  eat(role, itemId) {
+  eat(role, itemId, from, gift) {
     const p = this.s.players[role];
     const it = this.ch.items[itemId];
     const f = it.food;
-    this.takeItem(p, itemId, this.harsh(role) ? 'pouch' : undefined);
+    this.takeRow(role, itemId, from, gift);
     p.food = Math.min(FOOD_MAX, (p.food || 0) + (f.sat || 20));
     const tier = f.tier || 3;
     const pw = GRADES[p.char.grade].power * hpScale(p.char).hp;
@@ -2741,6 +2756,7 @@ export class GameHost {
       p.clockDone = p.clockDone || { ...(s.clockDone || {}) };
       p.weather = p.weather || s.weather || 'clear';
       p.equip = p.equip || emptyEquip();
+      fixOldGifts(p, (id) => this.itemName(id), equippedIds(p));
       p.orders = p.orders || [];
       p.auctions = p.auctions || {};
       p.dayFlash = null;

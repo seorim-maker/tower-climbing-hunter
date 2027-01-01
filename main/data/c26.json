@@ -1591,14 +1591,15 @@
     "eve": "ldn_river",
     "night": "ldn_river"
    },
-   "weather": "sunny"
+   "weather": "sunny",
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "c26_02": {
    "joint": true,
    "mode": "each",
    "title": "떠나기 전",
    "place": "런던 · 걷는 집",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_q55b_second_look",
    "clock": {
     "day": 293,
     "h": 14
@@ -1840,7 +1841,7 @@
        "page": 1
       }
      ],
-     "bgm": "bgm_55_quiet_evidence"
+     "bgm": "bgm_q55b_second_look"
     },
     "hanryeong": {
      "title": "넷째 의자의 셈",
@@ -2205,7 +2206,7 @@
    "boss": "chalk_guard",
    "title": "분필 근위병",
    "place": "엘리자베스 타워 · 나선 계단",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_b26_chalk_march",
    "clock": {
     "day": 293,
     "h": 15.4
@@ -2227,7 +2228,7 @@
    "boss": "kalix26",
    "title": "벽을 내린 손",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_b26w_wall_hand",
    "clock": {
     "day": 293,
     "h": 15.6
@@ -2319,7 +2320,7 @@
    "mode": "each",
    "title": "빈 줄",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 293,
     "h": 15.8
@@ -2403,7 +2404,7 @@
    "mode": "each",
    "title": "23살",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_q55b_second_look",
    "clock": {
     "day": 293,
     "h": 15.8
@@ -2696,7 +2697,7 @@
    "mode": "agree",
    "title": "적는 법",
    "place": "엘리자베스 타워 · 기계실",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 293,
     "h": 15.9
@@ -2825,7 +2826,7 @@
    "npc": "ash26",
    "title": "식지 않은 차",
    "place": "엘리자베스 타워 · 등불의 방",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 293,
     "h": 16
@@ -2930,7 +2931,7 @@
    "type": "tea",
    "title": "3잔",
    "place": "엘리자베스 타워 · 등불의 방",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t26_cold_cup",
    "clock": {
     "day": 293,
     "h": 16.5
@@ -3383,7 +3384,7 @@
    "mode": "each",
    "title": "유리 한 장",
    "place": "엘리자베스 타워 · 등불의 방",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 293,
     "h": 17
@@ -3638,7 +3639,7 @@
        "page": 1
       }
      ],
-     "bgm": "bgm_51_blank_page"
+     "bgm": "bgm_q51c_page_folded"
     },
     "hanryeong": {
      "title": "20년 전의 이름",
@@ -3707,7 +3708,7 @@
        "page": 2
       }
      ],
-     "bgm": "bgm_48_rank_break"
+     "bgm": "bgm_t26_cold_cup"
     }
    },
    "art": "ldn_glass",
@@ -3722,7 +3723,7 @@
    "mode": "each",
    "title": "손짓",
    "place": "엘리자베스 타워 · 등불의 방",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 293,
     "h": 17.1
@@ -4280,7 +4281,7 @@
    "mode": "each",
    "title": "4초",
    "place": "엘리자베스 타워",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 293,
     "h": 17.6
@@ -4561,7 +4562,7 @@
        "page": 0
       }
      ],
-     "bgm": "bgm_85_held_breath"
+     "bgm": "bgm_t26_cold_cup"
     },
     "hanryeong": {
      "title": "남은 방",
@@ -4638,7 +4639,7 @@
    "type": "say",
    "title": "크리스마스 저녁",
    "place": "걷는 집 · 식탁",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_q50b_margin_ink",
    "clock": {
     "day": 293,
     "h": 23

@@ -3481,7 +3481,7 @@
    "mode": "each",
    "title": "기운 배",
    "place": "한강 · 동쪽 둔치",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q14_cleared_table",
    "clock": {
     "day": 162,
     "h": 0.7
@@ -3543,7 +3543,7 @@
    "mode": "each",
    "title": "10분",
    "place": "한강 · 동쪽 둔치",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q14_cleared_table",
    "clock": {
     "day": 162,
     "h": 1.2
@@ -3787,7 +3787,7 @@
    "mode": "each",
    "title": "문 닫은 전망대",
    "place": "폐쇄된 강변 전망대 · 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 162,
     "h": 1.7
@@ -4021,7 +4021,7 @@
    "type": "say",
    "title": "하나 더",
    "place": "폐쇄된 강변 전망대 · 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 162,
     "h": 2.0
@@ -4696,7 +4696,7 @@
      "title": "왼쪽과 오른쪽",
      "place": "망원동 · 자취방 앞 계단",
      "art": "hunt_stairs",
-     "bgm": "bgm_85_held_breath",
+     "bgm": "bgm_t18_two_masks",
      "text": [
       "8월 16일 월요일 오후 2시. 자취방의 계단에 앉아 있다. 집에 들어가면 잘 것 같아서 안 들어간다. 남은 시간은 15시간 41분이다.",
       "새벽에 계단이 둘이었다. 동쪽으로 내려왔다. 다 내려와서 돌아보니 서쪽 계단은 비어 있었다. 저쪽도 돌아봤는지는 모른다.",
@@ -4724,7 +4724,7 @@
    "mode": "each",
    "title": "문 앞에 와 있는 의자",
    "place": "대한헌터관리국 · 지하 5층 증거물 보관실",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_t18_two_masks",
    "clock": {
     "day": 162,
     "h": 22.6
@@ -5092,7 +5092,7 @@
    "mode": "each",
    "title": "41초째",
    "place": "대한헌터관리국 · 지하 5층 증거물 보관실",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 163,
     "h": 0.5
@@ -5590,7 +5590,7 @@
    "split": true,
    "title": "박수",
    "place": "대한헌터관리국 · 1층 로비",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 163,
     "h": 8.7
@@ -5960,7 +5960,8 @@
      "text": "왼팔이 아직 저리다. 젓가락이 가끔 저 혼자 떨린다.",
      "page": 1
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "c18_15": {
    "joint": true,
@@ -6017,7 +6018,7 @@
    "mode": "each",
    "title": "모르는 사이",
    "place": "이름 없는 폐역 · 승강장",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t18_two_masks",
    "clock": {
     "day": 166,
     "h": 23.7

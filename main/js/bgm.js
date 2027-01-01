@@ -150,7 +150,7 @@ class Bgm {
     }
     const old = this.audio;
     if (old) { old._dead = true; this.fade(old, 0, 700, () => { old.pause(); old.remove?.(); }); }
-    const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || 'wav'}`);
+    const a = new Audio(`../bgm/${name}.${BGM_EXT[name] || (/^bgm_[a-z]/.test(name) ? 'mp3' : 'wav')}`);   // bgm_t12_… 처럼 글자로 시작하는 곡은 변주(tools/main/remix.py)
     a.loop = true;
     a.preload = 'auto';
     a.volume = 0;

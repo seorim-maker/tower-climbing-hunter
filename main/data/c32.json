@@ -60,7 +60,7 @@
    "mode": "each",
    "title": "떨리는 초침",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t32_trembling_hand",
    "clock": {
     "day": 303,
     "h": 8
@@ -503,7 +503,8 @@
    "urgent": [
     "서울은 밤 10시다. 이쪽 하늘은 그대로 오후 4시다. 시계만 보고 다니다가는 저녁을 거르기 쉽다.",
     "하던 일을 마저 한다."
-   ]
+   ],
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "t32_3": {
    "split": true,
@@ -511,7 +512,7 @@
    "npc": "ash32",
    "title": "하늘색 전화기",
    "place": "더블린 · 시립 도서관 · 사서실",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 303,
     "h": 22.5
@@ -641,7 +642,7 @@
    "mode": "each",
    "title": "노란 선",
    "place": "더블린 · 리피강",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t32_trembling_hand",
    "clock": {
     "day": 304,
     "h": 0.5
@@ -808,7 +809,7 @@
      "title": "노란 선",
      "place": "더블린 · 시장 골목",
      "art": "end_line",
-     "bgm": "bgm_85_held_breath",
+     "bgm": "bgm_t32_trembling_hand",
      "weather": "sunny",
      "here": [
       "윤성구",
@@ -834,7 +835,7 @@
      "title": "다리 한가운데",
      "place": "더블린 · 리피강의 다리",
      "art": "end_bridge",
-     "bgm": "bgm_85_held_breath",
+     "bgm": "bgm_t32_trembling_hand",
      "weather": "sunny",
      "here": [
       "앞장선 사람"
@@ -897,7 +898,7 @@
    "type": "say",
    "title": "7분 전",
    "place": "더블린 · 도서관 앞",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_s32_minute_line",
    "clock": {
     "day": 304,
     "h": 1.0833
@@ -1019,7 +1020,7 @@
    "mode": "each",
    "title": "몸으로 막은 1분",
    "place": "더블린 · 시계탑의 거리",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t32_trembling_hand",
    "clock": {
     "day": 304,
     "h": 1.3
@@ -1939,7 +1940,7 @@
    "mode": "each",
    "title": "총무의 셈",
    "place": "더블린 · 시립 도서관 · 두 군데",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 305,
     "h": 21
@@ -2055,7 +2056,7 @@
      "title": "총무의 셈",
      "place": "더블린 · 시립 도서관 · 목요일의 방",
      "art": "end_title",
-     "bgm": "bgm_82_fine_print",
+     "bgm": "bgm_q82b_small_type",
      "weather": "night",
      "here": [
       "애시포드"
@@ -2078,7 +2079,7 @@
      "title": "문간의 도장",
      "place": "더블린 · 시립 도서관 · 지하의 복도",
      "art": "end_hall",
-     "bgm": "bgm_82_fine_print",
+     "bgm": "bgm_q82b_small_type",
      "weather": "night",
      "here": [
       "회수인"
@@ -2378,7 +2379,8 @@
    "urgent": [
     "토요일 밤이다. 내일은 일요일이고 모레는 월요일이다. 1년 전에도 그랬다.",
     "하던 일을 마저 한다."
-   ]
+   ],
+   "gateBgm": "bgm_47_gate_rush"
   },
   "c32_12": {
    "joint": true,

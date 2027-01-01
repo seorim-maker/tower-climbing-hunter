@@ -1634,7 +1634,7 @@
    "mode": "each",
    "title": "오지 않은 40미터",
    "place": "콩고 접경 · 경계 기지 · 붉은 말뚝",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t16_hollow",
    "clock": {
     "day": 144,
     "h": 5.5
@@ -1883,7 +1883,7 @@
    "mode": "agree",
    "title": "위와 아래",
    "place": "콩고 접경 · 경계 기지 · 콩고 구호 사무소",
-   "bgm": "bgm_59_red_border",
+   "bgm": "bgm_t16_hollow",
    "clock": {
     "day": 144,
     "h": 6.5
@@ -3289,7 +3289,7 @@
    "boss": "zp_beast",
    "title": "옷을 입은 구멍",
    "place": "콩고 탑의 밑 · 못이 있던 자리",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_b16_hole_in_coat",
    "clock": {
     "day": 145,
     "h": 9.4
@@ -3347,7 +3347,7 @@
    "mode": "each",
    "title": "갈라진 방패",
    "place": "콩고 탑의 밑 · 못이 있던 자리",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 145,
     "h": 9.7
@@ -5614,6 +5614,7 @@
      "page": 0
     }
    ],
+   "gateBgm": "bgm_47_gate_rush",
    "bgmSwap": {
     "bgm_45_spring_seoul": "bgm_87_early_summer"
    }

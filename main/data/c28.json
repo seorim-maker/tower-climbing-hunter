@@ -2783,7 +2783,8 @@
    "next": {
     "taeha": "t28_5",
     "hanryeong": "h28_5"
-   }
+   },
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "t28_5": {
    "split": true,
@@ -2911,7 +2912,7 @@
    "mode": "each",
    "title": "먼저 여는 사람",
    "place": "뉴욕 탑 · 76층의 문 앞 (화면)",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t28_seven_hinges",
    "clock": {
     "day": 302,
     "h": 13
@@ -3229,7 +3230,7 @@
    "type": "ledger",
    "title": "결격",
    "place": "뉴욕 탑 · 76층의 문 앞 (화면)",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 302,
     "h": 13.3
@@ -3502,7 +3503,7 @@
    "mode": "agree",
    "title": "제413쪽",
    "place": "뉴욕 탑 · 76층의 문 앞 (화면)",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83c_lamplit",
    "clock": {
     "day": 302,
     "h": 14
@@ -3729,7 +3730,7 @@
    "mode": "each",
    "title": "밤섬이 2개",
    "place": "한강 하류 · 마포",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_t28_seven_hinges",
    "clock": {
     "day": 302,
     "h": 15.7
@@ -3991,7 +3992,7 @@
    "boss": "sandbar",
    "title": "모래톱",
    "place": "한강 하류 · 마포",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_b28_sand_print",
    "clock": {
     "day": 302,
     "h": 15.87
@@ -4021,7 +4022,7 @@
    "mode": "each",
    "title": "물에 젖은 확성기",
    "place": "한강 하류 · 마포",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_t28_seven_hinges",
    "clock": {
     "day": 302,
     "h": 16.2
@@ -4093,7 +4094,7 @@
    "mode": "each",
    "title": "배다리의 저녁",
    "place": "한강 · 배다리",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89c_names_kept",
    "clock": {
     "day": 302,
     "h": 18
@@ -4397,7 +4398,7 @@
    "boss": "overprint",
    "title": "겹쳐 찍힌 문지기",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_b28d_double_print",
    "clock": {
     "day": 302,
     "h": 19.6
@@ -4529,7 +4530,7 @@
    "mode": "agree",
    "title": "먼저 끝난 도시",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t28_seven_hinges",
    "clock": {
     "day": 302,
     "h": 20.68
@@ -6343,7 +6344,7 @@
    "mode": "each",
    "title": "부엌이 둘",
    "place": "서울 탑 · 72층의 문 앞",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61c_unsent_light",
    "clock": {
     "day": 302,
     "h": 21.33

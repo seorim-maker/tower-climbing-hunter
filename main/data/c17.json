@@ -1693,7 +1693,7 @@
    "type": "say",
    "title": "빈칸 하나",
    "place": "카이로 · 숙소 옥상",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 158,
     "h": 22
@@ -1721,7 +1721,7 @@
    "split": true,
    "title": "정중한 한 줄",
    "place": "카이로 · 숙소의 방",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 158,
     "h": 22
@@ -2079,7 +2079,7 @@
    "boss": "red_sky",
    "title": "날개를 세는 것들",
    "place": "서해 상공 · 고도 8천 미터",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_b17_wing_count",
    "clock": {
     "day": 159,
     "h": 19
@@ -2189,7 +2189,7 @@
    "mode": "each",
    "title": "모자라던 것들",
    "place": "김포 · 활주로",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_t17_yellow_light",
    "clock": {
     "day": 159,
     "h": 19.6
@@ -3312,7 +3312,7 @@
    "mode": "each",
    "title": "노란 불",
    "place": "광화문 · 지하보도 입구",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t17_yellow_light",
    "clock": {
     "day": 159,
     "h": 20.9
@@ -3550,7 +3550,7 @@
    "boss": "red_count",
    "title": "셀 때마다 하나",
    "place": "광화문 · 세종대로",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_b17s_one_more_each",
    "clock": {
     "day": 159,
     "h": 21
@@ -4205,7 +4205,7 @@
    "split": true,
    "title": "아홉 걸음",
    "place": "접힌 길 · 광화문에서 병원까지",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 159,
     "h": 21.85
@@ -4453,7 +4453,7 @@
    "mode": "each",
    "title": "이름 칸",
    "place": "라파엘 메디컬 · 격리 병동",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 160,
     "h": 1.5

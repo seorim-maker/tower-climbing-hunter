@@ -1377,7 +1377,7 @@
    "mode": "each",
    "title": "말이 적히는 계단",
    "place": "서울 탑 · 100층의 계단",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 302,
     "h": 23.859375
@@ -1657,7 +1657,7 @@
    "type": "hub",
    "title": "넘어가는 벽",
    "place": "서울 탑 · 100층의 서가",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 302,
     "h": 23.859375
@@ -1691,7 +1691,8 @@
    "urgent": [
     "벽이 5장째 넘어간다. 안쪽 문의 걸쇠가 풀리는 소리가 난다. 그런데 펜촉이 먼저 왔다.",
     "제본실 문 앞으로 간다."
-   ]
+   ],
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "b30_1": {
    "joint": true,
@@ -1700,7 +1701,7 @@
    "boss": "marks30",
    "title": "교정 부호",
    "place": "서울 탑 · 제본실 문 앞",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_b30_red_marks",
    "clock": {
     "day": 302,
     "h": 23.94
@@ -1720,7 +1721,7 @@
    "mode": "each",
    "title": "아랫단",
    "place": "서울 탑 · 제본실 문 앞",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t30_wet_ink",
    "clock": {
     "day": 302,
     "h": 23.95
@@ -2373,7 +2374,7 @@
    "mode": "each",
    "title": "의자 둘",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 302,
     "h": 23.953125
@@ -2597,7 +2598,7 @@
    "npc": "ash30",
    "title": "차 한 잔만큼",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 302,
     "h": 23.96
@@ -2636,7 +2637,7 @@
    "mode": "each",
    "title": "앉는다",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_t30_wet_ink",
    "clock": {
     "day": 302,
     "h": 23.96875
@@ -2980,7 +2981,7 @@
    "mode": "each",
    "title": "실",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61c_unsent_light",
    "clock": {
     "day": 302,
     "h": 23.96875
@@ -3289,7 +3290,7 @@
    "mode": "agree",
    "title": "비워 둔 채로",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t30_wet_ink",
    "clock": {
     "day": 302,
     "h": 23.984375
@@ -3445,7 +3446,7 @@
    "boss": "ash30",
    "title": "마지막 1분",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_49_smiling_calamity",
+   "bgm": "bgm_b30m_last_minute",
    "clock": {
     "day": 302,
     "h": 23.984375
@@ -3470,7 +3471,7 @@
    "mode": "each",
    "title": "쓰러져 앉은 사람",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_s30_writing_hand",
    "clock": {
     "day": 302,
     "h": 23.99
@@ -3801,7 +3802,7 @@
    "mode": "each",
    "title": "둘째 줄부터",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89c_names_kept",
    "clock": {
     "day": 303,
     "h": 0.02
@@ -4363,7 +4364,7 @@
    "type": "sham",
    "title": "쓰는 손",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_s30_writing_hand",
    "clock": {
     "day": 302,
     "h": 23.96875
@@ -4586,7 +4587,7 @@
    "mode": "each",
    "title": "멈추는 말",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_s30_writing_hand",
    "clock": {
     "day": 302,
     "h": 23.975
@@ -4842,7 +4843,7 @@
    "mode": "each",
    "title": "마지막 획",
    "place": "서울 탑 · 100층 제본실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_s30_writing_hand",
    "clock": {
     "day": 302,
     "h": 23.98

@@ -2182,7 +2182,7 @@
    "mode": "each",
    "title": "하나가 모자라",
    "place": "99층의 골목 · 평상",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_t29_four_oclock",
    "clock": {
     "day": 302,
     "h": 21.8
@@ -2443,7 +2443,8 @@
    "next": {
     "taeha": "t29_5",
     "hanryeong": "h29_5"
-   }
+   },
+   "gateBgm": "bgm_47_gate_rush"
   },
   "t29_5": {
    "split": true,
@@ -2451,7 +2452,7 @@
    "npc": "pot29",
    "title": "여섯째 줄",
    "place": "99층의 골목 · 붉은 벽돌집",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t29_four_oclock",
    "clock": {
     "day": 302,
     "h": 23
@@ -2788,7 +2789,7 @@
    "mode": "each",
    "title": "여기 없는 사람들",
    "place": "99층의 골목 · 평상",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t29_four_oclock",
    "clock": {
     "day": 302,
     "h": 23.25
@@ -3010,7 +3011,7 @@
    "boss": "crumbs",
    "title": "지우개 가루",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_b29_eraser",
    "clock": {
     "day": 302,
     "h": 23.3
@@ -3030,7 +3031,7 @@
    "mode": "agree",
    "title": "남는 하나",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61c_unsent_light",
    "clock": {
     "day": 302,
     "h": 23.4
@@ -3216,7 +3217,7 @@
    "boss": "bagman",
    "title": "망태기를 멘 사람",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_39_named_foe",
+   "bgm": "bgm_b29s_heavy_sack",
    "clock": {
     "day": 302,
     "h": 23.5
@@ -3239,7 +3240,7 @@
    "mode": "each",
    "title": "빈 이름표",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_q23_small_bowl",
    "clock": {
     "day": 302,
     "h": 23.6
@@ -3331,7 +3332,7 @@
    "mode": "each",
    "title": "눌린 자국",
    "place": "서울 탑 · 99층의 골목",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89c_names_kept",
    "clock": {
     "day": 302,
     "h": 23.6
@@ -3803,7 +3804,7 @@
    "mode": "each",
    "title": "이름은 문밖에",
    "place": "99층의 골목 · 계단 앞",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 302,
     "h": 23.85

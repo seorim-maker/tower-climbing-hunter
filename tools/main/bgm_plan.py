@@ -4,7 +4,9 @@
 번호는 bgm/ 파일 번호. '노드/캐릭터'는 apart 장면에서 그 사람 쪽 곡만 바꾼다.
 """
 
-SONGS = {n[4:6]: n for n in """
+from remix_list import LIST
+
+SONGS = {n.split("_")[1]: n for n in """
 bgm_24_snow_stairs bgm_31_world_front bgm_32_veil_ruins bgm_33_last_battle bgm_34_after_rain_hangang bgm_35_white_garden
 bgm_26_maneria_store bgm_27_forge_workshop bgm_28_pandora_auction bgm_36_night_pursuit bgm_37_seoul_crisis bgm_38_quiet_table bgm_39_named_foe
 bgm_45_spring_seoul bgm_46_seoul_night_lights bgm_47_gate_rush bgm_48_rank_break bgm_49_smiling_calamity bgm_50_margin_notes
@@ -14,7 +16,7 @@ bgm_67_main_title bgm_68_main_ending bgm_70_vocal_04
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
 bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
-""".split()}
+""".split() + list(LIST)}   # LIST: 받은 곡을 변주한 것 (remix.py)
 
 # 새 곡이 오기 전에 대신 틀 곡 (main/js/bgm.js BGM_FALLBACK과 같아야 한다. check.py가 견준다)
 FALLBACK = {"73": "47", "74": "39", "75": "31", "76": "32", "77": "56", "78": "39", "79": "56", "80": "33", "81": "34",
@@ -569,6 +571,122 @@ SPOTS = {
 }
 
 
+# 10챕터부터: 챕터마다 저만의 팽팽한 곡(t·s)과 싸움 곡(b)을 둔다 (2027-01-01 유림: 긴장되는 데·전투 직전 곡이 너무 똑같다).
+# PLAN보다 나중에 덮어쓴다. 변주 목록은 remix_list.py
+TENSE = {
+    "c12": """
+        t12 c12_06 c12_12L
+        b12 c12_07""",
+    "c13": """
+        t13 c13_01 c13_10 c13_13
+        b13 c13_11""",
+    "c14": """
+        t14 c14_07 c14_17
+        b14 c14_08
+        79 c14_18""",
+    "c15": """
+        t15 c15_04 c15_07 c15_12
+        b15 c15_08""",
+    "c16": """
+        t16 c16_01 c16_02
+        b16 c16_06""",
+    "c17": """
+        t17 c17_05 c17_07
+        b17 c17_04
+        b17s c17_08""",
+    "c18": """
+        t18 c18_09c/taeha c18_10 c18_16""",
+    "c19": """
+        t19 c19_03 c19_11b c19_13 c19_15
+        b19 c19_04""",
+    "c20": """
+        t20 c20_04 c20_07 c20_14 c20_19/taeha
+        b20 c20_05""",
+    "c21": """
+        t21 c21_05 c21_11 t21_12 h21_12
+        b21 c21_15c""",
+    "c22": """
+        t22 c22_05 c22_06 c22_10/taeha c22_10/hanryeong c22_13
+        b22 c22_13b""",
+    "c23": """
+        t23 c23_01 c23_05 c23_12
+        s23 c23_10 c23_11
+        b23 b23_1""",
+    "c24": """
+        t24 c24_07 c24_11
+        b24 b24_1
+        b24r b24_2""",
+    "c25": """
+        t25 c25_01 c25_03 c25_06
+        b25 b25_1""",
+    "c26": """
+        t26 c26_07 c26_08/hanryeong c26_10/taeha
+        b26 b26_0
+        b26w b26_1""",
+    "c27": """
+        t27 c27_07 c27_08 c27_10 c27_11
+        b27 b27_1
+        b27m b27_2""",
+    "c28": """
+        t28 c28_06 c28_09 c28_09L c28_11
+        b28 b28_1
+        b28d b28_2""",
+    "c29": """
+        t29 c29_03 t29_5 c29_07
+        b29 b29_1
+        b29s b29_2
+        q23 c29_09L""",
+    "c30": """
+        t30 c30_03 c30_07 c30_09
+        s30 c30_09L c30_d1 c30_d2 c30_d3
+        b30 b30_1
+        b30m b30_2""",
+    "c31": """
+        t31 c31_05 c31_06 c31_09L
+        b31 b31_1""",
+    "c32": """
+        t32 c32_01 c32_04 c32_04/taeha c32_04/hanryeong c32_05L
+        s32 c32_05""",
+}
+
+# 자주 나오는 조용한 곡은 뒤로 갈수록 변주로 갈아 낀다: (첫 챕터, 끝 챕터, 바탕 곡, 대신할 곡)
+VARY = [
+    (14, 16, "81", "q81b"), (18, 18, "81", "q14"), (19, 19, "81", "q23"), (20, 20, "81", "q14"), (21, 23, "81", "q81d"), (24, 24, "81", "q14"), (25, 25, "81", "q23"), (27, 27, "81", "q81b"),
+    (20, 32, "50", "q50b"), (18, 23, "51", "q51b"), (24, 32, "51", "q51c"), (19, 32, "55", "q55b"), (16, 21, "61", "q61b"), (22, 32, "61", "q61c"),
+    (17, 23, "83", "q83b"), (24, 32, "83", "q83c"), (20, 32, "52", "q52b"), (19, 25, "89", "q89b"), (26, 31, "89", "q89c"), (20, 32, "63", "q63b"), (20, 32, "88", "q88b"), (21, 32, "82", "q82b"),
+]
+
+# 일상에서 만나는 게이트 싸움(common의 gate_*): 허브마다 다른 곡
+GATES = ["47", "bg1", "bg2", "bg3"]
+GATE_HUBS = ["h10", "hcai", "hrain", "hline", "hcai2", "h18", "h19", "h20", "hriv", "hsnow", "hship", "hisl", "hdub", "hldn", "hyr", "hseo28", "hvil", "hlib", "hwin", "hdub32", "hspring"]
+
+
+def vary(name, nodes):
+    no = int(name[1:]) if name[1:].isdigit() else 0
+    swap = {SONGS[a]: SONGS[b] for s, e, a, b in VARY if s <= no <= e}
+
+    def fix(o):
+        if o.get("bgm") in swap:
+            o["bgm"] = swap[o["bgm"]]
+    for nid, n in nodes.items():
+        fix(n)
+        for side in (n.get("apart") or {}).values():
+            fix(side)
+        if nid in GATE_HUBS:
+            n["gateBgm"] = SONGS[GATES[GATE_HUBS.index(nid) % len(GATES)]]
+
+
+def place(name, nodes, plan):
+    for line in plan.get(name, "").split("\n"):
+        song, *ids = line.split() or [None]
+        for nid in ids:
+            nid, _, who = nid.partition("/")
+            if nid not in nodes:
+                raise SystemExit(f"bgm_plan {name}: 없는 장면 {nid}")
+            target = nodes[nid]["apart"][who] if who else nodes[nid]
+            target["bgm"] = SONGS[song]
+
+
 def apply_map(m):
     """일상 지도 하나의 장소 곡 (common.py)"""
     for sid, spot in m["spots"].items():
@@ -588,14 +706,9 @@ def apply(name, data):
                 boss["bgm"] = SONGS["47"]
         return
     nodes = data.get("nodes") or {}
-    for line in PLAN.get(name, "").split("\n"):
-        song, *ids = line.split() or [None]
-        for nid in ids:
-            nid, _, who = nid.partition("/")
-            if nid not in nodes:
-                raise SystemExit(f"bgm_plan {name}: 없는 장면 {nid}")
-            target = nodes[nid]["apart"][who] if who else nodes[nid]
-            target["bgm"] = SONGS[song]
+    place(name, nodes, PLAN)
+    vary(name, nodes)
+    place(name, nodes, TENSE)
     for nid in SUMMER & set(nodes):
         nodes[nid]["bgmSwap"] = {SONGS["45"]: SONGS["87"]}
     for bid, boss in (data.get("bosses") or {}).items():

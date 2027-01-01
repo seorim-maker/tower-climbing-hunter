@@ -1395,7 +1395,7 @@
    "mode": "each",
    "title": "구명조끼 14벌",
    "place": "인천 · 북항 폐선장",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_t23_black_water",
    "clock": {
     "day": 230,
     "h": 6.2
@@ -2091,7 +2091,7 @@
    "mode": "each",
    "title": "새벽 4시 11분의 부엌",
    "place": "배 · 식당",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 241,
     "h": 4.2
@@ -2412,14 +2412,15 @@
      "text": "에리네스는 갑판에 나올 때만 양산을 접는다. 거꾸로 아니냐고 유안이 물었다. 그 대답도 유료라고 한다.",
      "page": 1
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c23_05": {
    "joint": true,
    "mode": "each",
    "title": "114번",
    "place": "수에즈 운하",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_t23_black_water",
    "clock": {
     "day": 253,
     "h": 20
@@ -2954,7 +2955,7 @@
    "mode": "each",
    "title": "선 채로 멎은 바다",
    "place": "도버 봉쇄선 · 하얀 절벽 기지",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 265,
     "h": 15
@@ -3265,7 +3266,7 @@
    "npc": "kata23",
    "title": "1시간에 한 줄",
    "place": "도버 봉쇄선 · 하얀 절벽 기지 · 관측실",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 265,
     "h": 18
@@ -3322,7 +3323,7 @@
    "npc": "ver23",
    "title": "다음 배",
    "place": "도버 봉쇄선 · 하얀 절벽 기지 · 방파제",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 265,
     "h": 18
@@ -3364,7 +3365,7 @@
    "mode": "each",
    "title": "아무도 안 자는 기지",
    "place": "도버 봉쇄선 · 하얀 절벽 기지",
-   "bgm": "bgm_88_night_shift",
+   "bgm": "bgm_q88b_late_shift",
    "clock": {
     "day": 265,
     "h": 23.7
@@ -3610,7 +3611,7 @@
      "title": "밤마다 개어지는 빨래",
      "place": "도버 봉쇄선 · 하얀 절벽 기지 · 세탁실",
      "art": "voy_laundry",
-     "bgm": "bgm_51_blank_page",
+     "bgm": "bgm_q51b_page_turned",
      "here": [],
      "text": [
       "밤 11시 42분. 기지의 세탁실에는 불이 켜져 있다. 끈 사람도 켠 사람도 없다고 한다. 지난달 19일부터 아침마다 빨래가 개어져 있다. 40명 치다. 처음에는 서로 상대가 한 줄 알고 고맙다고 했다고 한다.",
@@ -3659,7 +3660,7 @@
    "mode": "agree",
    "title": "벽이 내려가는 12초",
    "place": "도버 봉쇄선 · 하얀 절벽 기지 · 강철 벽",
-   "bgm": "bgm_76_odd_rules",
+   "bgm": "bgm_s23_under_keel",
    "clock": {
     "day": 266,
     "h": 4.7
@@ -3802,7 +3803,7 @@
    "type": "sail",
    "title": "키를 믿지 마시고",
    "place": "도버 해협 · 안개 안쪽",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_s23_under_keel",
    "clock": {
     "day": 266,
     "h": 5
@@ -4224,7 +4225,7 @@
    "mode": "each",
    "title": "흔드는 중",
    "place": "도버 해협 · 안개 안쪽 · 하얀 여객선 밑",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t23_black_water",
    "clock": {
     "day": 266,
     "h": 5.8
@@ -4877,7 +4878,7 @@
    "boss": "voy_conch",
    "title": "등대를 진 고둥",
    "place": "도버 · 하얀 절벽 아래",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_b23_lighthouse_shell",
    "clock": {
     "day": 266,
     "h": 6.6
@@ -4899,7 +4900,7 @@
    "mode": "each",
    "title": "꺼진 불빛",
    "place": "도버 · 하얀 절벽 아래",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 266,
     "h": 6.9
@@ -4969,7 +4970,7 @@
    "mode": "each",
    "title": "여덟 걸음",
    "place": "도버 · 하얀 절벽 아래",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 266,
     "h": 7.5
@@ -5421,7 +5422,7 @@
    "mode": "each",
    "title": "한 뼘",
    "place": "도버 · 하얀 절벽 아래 · 줄의 끝",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 266,
     "h": 9.6

@@ -3155,7 +3155,7 @@
    "mode": "each",
    "title": "등불 일곱",
    "place": "카이로 남쪽 · 전선 기지 · 지도 천막",
-   "bgm": "bgm_59_red_border",
+   "bgm": "bgm_t12_dry_wind",
    "clock": {
     "day": 107,
     "h": 10
@@ -3713,7 +3713,7 @@
    "boss": "cai_maw",
    "title": "트럭 5대",
    "place": "카이로 남쪽 · 마른 골짜기",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_b12_truck_dust",
    "clock": {
     "day": 108,
     "h": 14
@@ -4512,6 +4512,7 @@
      "page": 0
     }
    ],
+   "gateBgm": "bgm_bg1_gate_day",
    "bgmSwap": {
     "bgm_45_spring_seoul": "bgm_87_early_summer"
    }
@@ -4976,7 +4977,7 @@
    "mode": "each",
    "title": "두 줄",
    "place": "카이로 남쪽 · 전선 기지",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t12_dry_wind",
    "clock": {
     "day": 112,
     "h": 1

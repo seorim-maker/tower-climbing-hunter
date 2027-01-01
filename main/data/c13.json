@@ -1002,7 +1002,7 @@
    "mode": "each",
    "title": "겹치는 종이",
    "place": "카이로 남쪽 · 전선 기지 · 분석 천막",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t13_sand_clock",
    "clock": {
     "day": 113,
     "h": 8
@@ -3591,7 +3591,7 @@
    "mode": "each",
    "title": "문 없는 벽",
    "place": "카이로 탑 53층 · 제단 앞방",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t13_sand_clock",
    "clock": {
     "day": 115,
     "h": 10.2
@@ -3789,7 +3789,7 @@
    "boss": "hg_priest",
    "title": "거꾸로 선 사제",
    "place": "카이로 탑 53층 · 태양 제단",
-   "bgm": "bgm_48_rank_break",
+   "bgm": "bgm_b13_backward",
    "clock": {
     "day": 115,
     "h": 11
@@ -4230,7 +4230,7 @@
    "mode": "each",
    "title": "쏟아지는 시간",
    "place": "카이로 탑 53층 · 무너지는 층",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t13_sand_clock",
    "clock": {
     "day": 115,
     "h": 12.5
@@ -5401,7 +5401,8 @@
    "urgent": [
     "일요일 오후 2시. 종로에서 문자가 왔다. ‘늦으면 식는다.’",
     "흑철방으로 간다."
-   ]
+   ],
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c13_17": {
    "joint": true,

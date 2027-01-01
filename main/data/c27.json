@@ -1613,7 +1613,7 @@
    "mode": "each",
    "title": "돌아온 화요일",
    "place": "서울",
-   "bgm": "bgm_55_quiet_evidence",
+   "bgm": "bgm_q55b_second_look",
    "clock": {
     "day": 296,
     "h": 9
@@ -1967,7 +1967,8 @@
     "eve": "yr_eve",
     "night": "yr_night"
    },
-   "weather": "cloudy"
+   "weather": "cloudy",
+   "gateBgm": "bgm_bg2_gate_rain"
   },
   "c27_03": {
    "joint": true,
@@ -2151,7 +2152,7 @@
    "type": "say",
    "title": "단 안쪽의 한 줄",
    "place": "종로 · 흑철방",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 298,
     "h": 21.5
@@ -2215,7 +2216,7 @@
    "mode": "each",
    "title": "밤 비행기",
    "place": "인천공항",
-   "bgm": "bgm_88_night_shift",
+   "bgm": "bgm_q88b_late_shift",
    "clock": {
     "day": 298,
     "h": 23
@@ -2570,7 +2571,7 @@
    "npc": "hks27",
    "title": "빵이 2개",
    "place": "부암동 · 한기수의 집",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61c_unsent_light",
    "clock": {
     "day": 299,
     "h": 19
@@ -2629,7 +2630,7 @@
    "npc": "ash27",
    "title": "어느 시계",
    "place": "성수동 · 48층",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_q50b_margin_ink",
    "clock": {
     "day": 299,
     "h": 19
@@ -2693,7 +2694,7 @@
    "mode": "each",
    "title": "시계 일곱",
    "place": "이상재난대응본부 · 상황실",
-   "bgm": "bgm_73_first_alarm",
+   "bgm": "bgm_t27_seven_clocks",
    "clock": {
     "day": 299,
     "h": 21.7
@@ -2931,7 +2932,7 @@
    "mode": "agree",
    "title": "항구의 말",
    "place": "이상재난대응본부 · 상황실",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_t27_seven_clocks",
    "clock": {
     "day": 299,
     "h": 22.1
@@ -3268,7 +3269,7 @@
    "mode": "each",
    "title": "마지막 10분",
    "place": "종로 · 보신각",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t27_seven_clocks",
    "clock": {
     "day": 299,
     "h": 23.8
@@ -3573,7 +3574,7 @@
    "mode": "each",
    "title": "0시",
    "place": "종로 · 보신각",
-   "bgm": "bgm_79_deep_pressure",
+   "bgm": "bgm_t27_seven_clocks",
    "clock": {
     "day": 300,
     "h": 0
@@ -3856,7 +3857,7 @@
    "boss": "downowl",
    "title": "소리를 먹는 새",
    "place": "종로 · 보신각",
-   "bgm": "bgm_80_golden_shield",
+   "bgm": "bgm_b27_swallowed_song",
    "clock": {
     "day": 300,
     "h": 0.05
@@ -3923,7 +3924,7 @@
    "mode": "each",
    "title": "33번째 줄",
    "place": "종로 · 보신각",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81b_sand_settling",
    "clock": {
     "day": 300,
     "h": 0.5
@@ -4826,7 +4827,7 @@
    "mode": "each",
    "title": "새벽 근무조의 떡국",
    "place": "한강 방벽 · 11번 구역",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89c_names_kept",
    "clock": {
     "day": 300,
     "h": 8.6
@@ -5117,7 +5118,7 @@
    "boss": "whitepost",
    "title": "받는 사람 없는 우편",
    "place": "남산 송신소",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_b27m_no_address",
    "clock": {
     "day": 300,
     "h": 12.6
@@ -5170,7 +5171,7 @@
    "mode": "agree",
    "title": "남의 시간",
    "place": "남산 송신소",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 300,
     "h": 13.4
@@ -5724,7 +5725,7 @@
    "checkpoint": true,
    "title": "받아 줄 이불",
    "place": "종로 · 흑철방",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51c_page_folded",
    "clock": {
     "day": 300,
     "h": 19

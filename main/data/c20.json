@@ -2378,7 +2378,7 @@
    "mode": "each",
    "title": "감자 30자루",
    "place": "서울 · 두 군데",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 175,
     "h": 14.5
@@ -2682,7 +2682,7 @@
      "title": "없는 사람의 면회",
      "place": "라파엘 메디컬 · 바깥",
      "art": "owe_window",
-     "bgm": "bgm_52_handshake",
+     "bgm": "bgm_q52b_second_grip",
      "text": [
       "8월 29일 일요일 오후 2시 30분. 수송기가 한강을 건널 때 짐칸 문으로 먼저 내렸다. 지상 900미터였다. 유치실에 있는 사람이 공항의 문을 지나갈 수는 없다. 감자 한 알이 따라 떨어지려고 해서 도로 넣어 주었다.",
       "서울은 34도다. 털모자를 벗는 데 1초도 안 망설였다. 강가의 전광판에 아는 얼굴이 나온다. ‘신한령 구금 13일째. 국제헌터연맹, 신병 인도 재차 요구.’ 사진은 여전히 어금니까지 웃고 있다. 저 사람은 잘 지내는 모양이다.",
@@ -3016,7 +3016,7 @@
    "mode": "each",
    "title": "두드리면 대답하는 사람",
    "place": "라파엘 메디컬 · 격리 병동 3호실",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 175,
     "h": 22.6
@@ -3258,7 +3258,7 @@
    "mode": "each",
    "title": "열아홉, 스물",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_74_narrow_room",
+   "bgm": "bgm_t20_night_interest",
    "clock": {
     "day": 175,
     "h": 23
@@ -3525,7 +3525,7 @@
    "boss": "owe_night",
    "title": "밤마다 오는 이자",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_b20_compound",
    "clock": {
     "day": 175,
     "h": 23.1
@@ -3567,7 +3567,7 @@
    "mode": "each",
    "title": "대신 내는 사람",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 175,
     "h": 23.2
@@ -3645,7 +3645,7 @@
    "mode": "each",
    "title": "깨우면 안 되는 까닭",
    "place": "라파엘 메디컬 · 격리 병동 3호실",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51b_page_turned",
    "clock": {
     "day": 175,
     "h": 23.4
@@ -3904,7 +3904,7 @@
    "mode": "each",
    "title": "영수증 113장",
    "place": "라파엘 메디컬 · 새벽 계단",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t20_night_interest",
    "clock": {
     "day": 176,
     "h": 3.2
@@ -4187,7 +4187,7 @@
    "mode": "each",
    "title": "재는 방",
    "place": "청운 타워 · 지하 3층",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 176,
     "h": 22.5
@@ -4442,7 +4442,7 @@
    "mode": "each",
    "title": "교대표",
    "place": "라파엘 메디컬 · 격리 병동 3호실",
-   "bgm": "bgm_88_night_shift",
+   "bgm": "bgm_q88b_late_shift",
    "clock": {
     "day": 177,
     "h": 22.4
@@ -4956,7 +4956,8 @@
      "text": "한기수가 초대장을 접어 셔츠 주머니에 넣었다. 양복은 20년째 같은 것인데 다림질을 새로 했다고 한다.",
      "page": 2
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg3_gate_dusk"
   },
   "t20_12": {
    "split": true,
@@ -5010,7 +5011,7 @@
    "npc": "chen20",
    "title": "값없는 찻자리",
    "place": "종로 · 골목 안 찻집",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 191,
     "h": 18.4
@@ -5361,7 +5362,7 @@
    "mode": "each",
    "title": "커튼 뒤의 줄",
    "place": "청운 타워 45층 · 부길드장실",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_t20_night_interest",
    "clock": {
     "day": 191,
     "h": 22.8
@@ -5650,7 +5651,7 @@
    "type": "say",
    "title": "두 번째로 들어가는 문",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 191,
     "h": 23
@@ -5787,7 +5788,7 @@
    "mode": "each",
    "title": "셋째 숫자",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q14_cleared_table",
    "clock": {
     "day": 191,
     "h": 23.4
@@ -5866,7 +5867,7 @@
    "type": "code",
    "title": "명단",
    "place": "그날의 공장 · 닫히는 문",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89b_roll_call",
    "clock": {
     "day": 191,
     "h": 23.5
@@ -6183,7 +6184,7 @@
    "mode": "each",
    "title": "자정 앞",
    "place": "서울 · 두 군데",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 191,
     "h": 23.9
@@ -6427,7 +6428,7 @@
      "title": "여보세요",
      "place": "청운 타워 45층 · 부길드장실",
      "art": "owe_call",
-     "bgm": "bgm_84_ten_seconds",
+     "bgm": "bgm_t20_night_interest",
      "here": [
       "방세주",
       "차유안",
@@ -6897,7 +6898,7 @@
    "npc": "hae20",
    "title": "16번째 숟가락",
    "place": "합정동 · 옥상",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 192,
     "h": 12.6

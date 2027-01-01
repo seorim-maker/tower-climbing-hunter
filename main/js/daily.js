@@ -4,6 +4,7 @@
 // - 둘 다 '이야기 진행'을 누르면 다음 이야기로. 정해진 시각(until)이 되면 긴급 호출로 강제로 넘어간다.
 // - 같은 날 같은 곳에 시간이 겹치게 가면 우연히 마주친다.
 // - 초대(집)·대련은 상대가 받아야 한다. 받으면 두 사람의 시계를 늦은 쪽에 맞춘다.
+import { putNote } from './keeps.js';
 import { fmtG } from './ko.js';
 import { GRADE_ORDER, statVal, checkBonus, derive } from './rules.js';
 
@@ -1195,13 +1196,14 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       p.mp = Math.max(0, Math.min(mp, p.mp + dm));
     },
 
-    onEquip(role, id, idx) {
+    onEquip(role, id, idx, from, gift) {
       const p = this.s.players[role];
       const it = this.ch.items?.[id];
       if (p.dead || this.s.phase || !it?.equip || !this.usable(role, id)) return;
       p.equip ||= emptyEquip();
       const slot = it.equip.slot;
-      this.takeItem(p, id, this.harsh(role) ? 'pouch' : undefined);
+      this.takeRow(role, id, from, gift);
+      if (this.pulled) putNote(p, id, this.pulled, 'on');
       let old = null;
       if (slot === 'weapon') { old = p.equip.weapon; p.equip.weapon = id; }
       else {
@@ -1230,11 +1232,11 @@ export function installDaily(GameHost, { other, fillText, clockLabel, haveItem, 
       this.emit();
     },
 
-    onDrop(role, id, from) {
+    onDrop(role, id, from, gift) {
       const p = this.s.players[role];
       if (p.dead || this.s.phase) return;
       if (from === 'bag' && this.harsh(role)) return;
-      if (!this.takeItem(p, id, from)) return;
+      if (!this.takeItem(p, id, from, gift === true)) return;
       this.journal(role, { k: 'sys', t: `「${this.itemName(id)}」 하나를 버렸다.` });
       this.toast(`버림: ${this.itemName(id)}`, role);
       this.emit();

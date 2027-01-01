@@ -1926,7 +1926,7 @@
    "mode": "each",
    "title": "전구 4개",
    "place": "서울 · 두 군데",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 207,
     "h": 10.5
@@ -2147,7 +2147,7 @@
      "title": "전구 4개",
      "place": "대한헌터관리국 · 12층 국장실",
      "art": "riv_office",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_q55b_second_look",
      "here": [
       "박소미"
      ],
@@ -2203,7 +2203,7 @@
      "title": "없는 사람의 신문",
      "place": "종로 · 흑철방 다락",
      "art": "riv_attic",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_q55b_second_look",
      "here": [
       "고철웅"
      ],
@@ -2621,7 +2621,7 @@
    "mode": "each",
    "title": "무릎 높이의 줄",
    "place": "강 밑 · 폐쇄 구역 · 지하 6층 복도",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 208,
     "h": 22.7
@@ -2881,7 +2881,7 @@
    "mode": "each",
    "title": "전원 차단",
    "place": "강 밑 · 폐쇄 구역 · 폐기실",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 208,
     "h": 23.1
@@ -2948,7 +2948,7 @@
    "mode": "each",
    "title": "완료라고 적힌 종이",
    "place": "강 밑 · 폐쇄 구역 · 폐기실",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t21_water_line",
    "clock": {
     "day": 208,
     "h": 23.2
@@ -3574,7 +3574,7 @@
    "type": "say",
    "title": "열쇠 2개",
    "place": "강 밑 · 관제실",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 209,
     "h": 0.2
@@ -3740,7 +3740,7 @@
    "npc": "ivan21",
    "title": "굵은 선",
    "place": "강 밑 · 폐쇄 구역 · 복도의 벽 전화",
-   "bgm": "bgm_88_night_shift",
+   "bgm": "bgm_q88b_late_shift",
    "clock": {
     "day": 209,
     "h": 0.4
@@ -3790,7 +3790,7 @@
    "split": true,
    "title": "등",
    "place": "강 밑 · 관제실",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 209,
     "h": 1.6
@@ -3935,7 +3935,7 @@
    "split": true,
    "title": "한 뼘 작은 손자국",
    "place": "강 밑 · 폐쇄 구역 · 복도 끝",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51b_page_turned",
    "clock": {
     "day": 209,
     "h": 1.6
@@ -4122,7 +4122,8 @@
      "text": "신문마다 유치실의 신한령이 번졌다는 기사가 조금씩 커진다.",
      "page": 1
     }
-   ]
+   ],
+   "gateBgm": "bgm_47_gate_rush"
   },
   "c21_10": {
    "joint": true,
@@ -4249,7 +4250,7 @@
    "type": "relic",
    "title": "번진 네 줄",
    "place": "강 밑 · 관제실",
-   "bgm": "bgm_84_ten_seconds",
+   "bgm": "bgm_t21_water_line",
    "clock": {
     "day": 211,
     "h": 22.2
@@ -4501,7 +4502,7 @@
    "split": true,
    "title": "화살표 단추",
    "place": "강 밑 · 관제실",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t21_water_line",
    "clock": {
     "day": 211,
     "h": 23
@@ -4585,7 +4586,7 @@
    "split": true,
    "title": "3초면 되는 일",
    "place": "강 밑 · 관제실",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t21_water_line",
    "clock": {
     "day": 211,
     "h": 23
@@ -5301,7 +5302,7 @@
    "boss": "riv_flood",
    "title": "그날 밤의 물",
    "place": "강 밑 · 폐쇄 구역 · 물에 잠긴 복도",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_b21_that_water",
    "clock": {
     "day": 212,
     "h": 0.3
@@ -5321,7 +5322,7 @@
    "mode": "each",
    "title": "물 밖으로",
    "place": "강 밑 · 폐쇄 구역 · 물에 잠긴 복도",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 212,
     "h": 0.6
@@ -5392,7 +5393,7 @@
    "mode": "agree",
    "title": "묶어 둔 것",
    "place": "강 밑 · 묶인 문 앞",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51b_page_turned",
    "clock": {
     "day": 212,
     "h": 0.8
@@ -5527,7 +5528,7 @@
    "npc": "han21b",
    "title": "새벽의 둔치",
    "place": "한강 · 전망대 아래 둔치",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 212,
     "h": 5.6
@@ -5622,7 +5623,7 @@
    "mode": "each",
    "title": "이름을 부르겠습니다",
    "place": "여의도 · 국회 청문회장",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89b_roll_call",
    "clock": {
     "day": 214,
     "h": 14
@@ -5880,7 +5881,7 @@
    "split": true,
    "title": "넷째 칸",
    "place": "관리국 · 12층 국장실",
-   "bgm": "bgm_61_unsent_words",
+   "bgm": "bgm_q61b_unsent_rain",
    "clock": {
     "day": 214,
     "h": 17.2
@@ -6048,7 +6049,7 @@
    "split": true,
    "title": "일곱 번째 줄",
    "place": "종로 · 흑철방 다락",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_q83b_frosted",
    "clock": {
     "day": 214,
     "h": 17.2

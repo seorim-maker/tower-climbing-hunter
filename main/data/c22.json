@@ -1580,7 +1580,7 @@
    "mode": "each",
    "title": "멎은 시계 2개",
    "place": "서울 · 두 군데",
-   "bgm": "bgm_82_fine_print",
+   "bgm": "bgm_q82b_small_type",
    "clock": {
     "day": 219,
     "h": 16
@@ -1849,7 +1849,7 @@
      "title": "멎은 시계 2개",
      "place": "이상재난대응본부 · 상황실",
      "art": "snw_clocks",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_q55b_second_look",
      "here": [
       "윤성구",
       "백승욱"
@@ -1905,7 +1905,7 @@
      "title": "창으로 온 냄비",
      "place": "종로 · 흑철방 다락",
      "art": "snw_pot",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_q55b_second_look",
      "here": [
       "린샤오"
      ],
@@ -2114,7 +2114,7 @@
    "npc": "baek22",
    "title": "막사의 불빛",
    "place": "한강 · 흰 탑 앞 막사",
-   "bgm": "bgm_88_night_shift",
+   "bgm": "bgm_q88b_late_shift",
    "clock": {
     "day": 221,
     "h": 21
@@ -2540,7 +2540,7 @@
    "mode": "each",
    "title": "마른 개울",
    "place": "탑 69층 · 마른 개울",
-   "bgm": "bgm_85_held_breath",
+   "bgm": "bgm_t22_taut_rope",
    "clock": {
     "day": 222,
     "h": 11.8
@@ -2814,7 +2814,7 @@
    "mode": "agree",
    "title": "비녀목",
    "place": "탑 69층 · 마른 개울",
-   "bgm": "bgm_75_two_rhythms",
+   "bgm": "bgm_t22_taut_rope",
    "clock": {
     "day": 222,
     "h": 12
@@ -2937,7 +2937,7 @@
    "mode": "each",
    "title": "넘어가는 줄",
    "place": "탑 69층 · 마른 개울",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 222,
     "h": 12.6
@@ -3423,7 +3423,7 @@
    "mode": "each",
    "title": "하늘에 적힌 말",
    "place": "한강 · 흰 탑 앞 광장",
-   "bgm": "bgm_51_blank_page",
+   "bgm": "bgm_q51b_page_turned",
    "clock": {
     "day": 222,
     "h": 14.82
@@ -3949,7 +3949,7 @@
      "title": "5분",
      "place": "이상재난대응본부 · 상황실",
      "art": "snw_wall",
-     "bgm": "bgm_47_gate_rush",
+     "bgm": "bgm_t22_taut_rope",
      "weather": "snow",
      "here": [
       "윤성구"
@@ -3989,7 +3989,7 @@
      "title": "검은 눈",
      "place": "서울 · 세종대로",
      "art": "snw_street",
-     "bgm": "bgm_47_gate_rush",
+     "bgm": "bgm_t22_taut_rope",
      "weather": "snow",
      "here": [],
      "text": [
@@ -4039,7 +4039,7 @@
    "mode": "each",
    "title": "차를 마시는 사람",
    "place": "서울 · 세종대로",
-   "bgm": "bgm_63_perfect_tea",
+   "bgm": "bgm_q63b_second_pot",
    "clock": {
     "day": 222,
     "h": 15.3
@@ -4299,7 +4299,7 @@
    "mode": "each",
    "title": "별표 밑의 빈자리",
    "place": "종로 · 흑철방",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_q50b_margin_ink",
    "clock": {
     "day": 222,
     "h": 23
@@ -4639,14 +4639,15 @@
      "text": "아이들이 골목마다 분필로 별표를 그려 놓았다. 밑에 제 이름을 적었다. 공룡도 있다.",
      "page": 1
     }
-   ]
+   ],
+   "gateBgm": "bgm_bg1_gate_day"
   },
   "c22_13": {
    "joint": true,
    "mode": "each",
    "title": "하얀 안테나",
    "place": "서울 · 남산 송신소",
-   "bgm": "bgm_36_night_pursuit",
+   "bgm": "bgm_t22_taut_rope",
    "clock": {
     "day": 225,
     "h": 20.4
@@ -4823,7 +4824,7 @@
    "boss": "snw_reader",
    "title": "읽는 종이",
    "place": "서울 · 남산 송신소 · 철탑",
-   "bgm": "bgm_47_gate_rush",
+   "bgm": "bgm_b22_paper_teeth",
    "clock": {
     "day": 225,
     "h": 20.7
@@ -4842,7 +4843,7 @@
    "mode": "each",
    "title": "소리가 끊긴 산",
    "place": "서울 · 남산 송신소 · 철탑",
-   "bgm": "bgm_81_after_the_noise",
+   "bgm": "bgm_q81d_rain_drain",
    "clock": {
     "day": 225,
     "h": 21.1
@@ -4909,7 +4910,7 @@
    "mode": "each",
    "title": "10시 5분 전",
    "place": "서울 · 남산 송신소",
-   "bgm": "bgm_52_handshake",
+   "bgm": "bgm_q52b_second_grip",
    "clock": {
     "day": 225,
     "h": 21.85
@@ -5093,7 +5094,7 @@
      "title": "스피커의 사람",
      "place": "서울 · 남산 송신소 · 중계차",
      "art": "snw_van",
-     "bgm": "bgm_52_handshake",
+     "bgm": "bgm_q52b_second_grip",
      "weather": "snow",
      "here": [
       "윤성구"
@@ -5133,7 +5134,7 @@
      "title": "넷째 의자의 카드",
      "place": "서울 · 남산 송신소 · 철탑 위",
      "art": "snw_card",
-     "bgm": "bgm_63_perfect_tea",
+     "bgm": "bgm_q63b_second_pot",
      "weather": "snow",
      "here": [],
      "text": [
@@ -5912,7 +5913,7 @@
    "type": "say",
    "title": "별표 밑의 한 줄",
    "place": "서울 · 남산 송신소 · 철탑 위",
-   "bgm": "bgm_89_names_aloud",
+   "bgm": "bgm_q89b_roll_call",
    "clock": {
     "day": 225,
     "h": 22.6

@@ -5,6 +5,7 @@ import { newFronts, frontClock, frontOpen, frontActs, frontHelpers } from './fro
 import { newChase, readRadio, chaseLines } from './chase.js';
 import { newRelic, relicLook } from './relic.js';
 import { newMics, micsLines, micsAsks } from './mics.js';
+import { giftsIn, splitGifts, GIFT_TAG } from './keeps.js';
 import { TUG_WORD, tugCut } from './tug.js';
 import { stillMul } from './still.js';
 import { newSail, sailRadio, sailKnown } from './sail.js';
@@ -61,7 +62,9 @@ export function moodFor(s, me, ch) {
   const node = sceneFor(ch?.nodes[p.at], p.charId);
   // 이야기 전투는 그 장면의 곡을 그대로 이어 간다 (앞 장면 분위기가 전투에서 식지 않게). 일상 게이트 전투는 보스 곡
   const sceneBgm = node?.type === 'battle' ? node.bgm : null;
-  if (s.phase) return sceneBgm || s.battle?.bgm || 'boss';
+  // 일상에서 만난 게이트 싸움은 허브마다 곡이 다르다 (bgm_plan.py GATES)
+  const daily = node?.gateBgm && s.battle?.bgm === 'bgm_47_gate_rush' ? node.gateBgm : null;
+  if (s.phase) return sceneBgm || daily || s.battle?.bgm || 'boss';
   if (p.stage === 'battle-intro') return sceneBgm || ch?.bosses?.[node?.boss]?.bgm || 'boss';
   if (p.stage === 'hub') {
     // 일상: 지금 있는 곳의 곡 (밤 곡이 따로 있으면 밤에는 그것). 철이 바뀌면 허브의 bgmSwap대로 갈아 낀다
@@ -523,9 +526,9 @@ function talkPanel(st, s, me, ch, act, { exits, picks, npc }) {
   // 열어 둔 상태를 기억한다 (채팅이 와서 다시 그려도 닫히지 않게)
   // 보여 주기: 물건은 내 손에 남는다 / 선물하기: NPC에게 아예 준다 (좋아하는 물건이면 신뢰가 오른다)
   const gifts = items.length ? el('details', { class: 'gift-row', open: ui.giftRowOpen || null, on: { toggle: (e) => { ui.giftRowOpen = e.target.open; } } }, el('summary', {}, '물건 꺼내기 (보여 주기 · 선물하기)'),
-    el('div', { class: 'gift-items' }, items.map(([id, n]) => el('span', { class: 'gift-item' }, itemIcon(id, ch), el('span', { class: 'gi-name' }, `${ch.items[id]?.name || id}${n > 1 ? ` ×${n}` : ''}`),
+    el('div', { class: 'gift-items' }, splitGifts(s.players[me], items, isHarsh(s, me, ch) ? 'pouch' : 'any').map(([id, n, g]) => el('span', { class: 'gift-item' }, itemIcon(id, ch), el('span', { class: 'gi-name' }, `${ch.items[id]?.name || id}${g ? ` ${GIFT_TAG}` : ''}${n > 1 ? ` ×${n}` : ''}`),
       el('button', { type: 'button', class: 'mini', on: { click: () => act({ type: 'give', item: id }) } }, '보여 주기'),
-      ch.items[id]?.noGift ? null : el('button', { type: 'button', class: 'mini primary', on: { click: () => act({ type: 'npc-gift', item: id }) } }, '선물하기'))))) : null;
+      ch.items[id]?.noGift ? null : el('button', { type: 'button', class: 'mini primary', on: { click: () => act({ type: 'npc-gift', item: id, gift: g }) } }, '선물하기'))))) : null;
   // 지능 판정에 성공하면 아직 꺼내지 않은 화제가 ‘떠오른 말’로 보인다
   const ctx = ctxFor(s, me);
   const hk = ctx.hintOk ? (npc.hintKeys || (npc.topics || []).filter((tp) => !st?.hit?.[tp.id] && meets(tp.if, ctx)).map((tp) => tp.keys[0])).slice(0, 4) : [];
@@ -2005,7 +2008,8 @@ export function renderMenus(tab, s, me, ch, act) {
 
 // ---------- 아이템: 주머니(한정) · 인벤토리(무한) ----------
 
-function itemRow(id, n, where, s, me, ch, act) {
+// gift: 선물받은 것만 모은 줄 (같은 물건이라도 내가 산 것과 따로 보인다)
+function itemRow(id, n, gift, where, s, me, ch, act) {
   const p = s.players[me];
   const it = ch.items[id] || { name: id, desc: '' };
   const harsh = isHarsh(s, me, ch);
@@ -2013,38 +2017,37 @@ function itemRow(id, n, where, s, me, ch, act) {
   const canUse = !busy && (!harsh || where === 'pouch');
   const partner = s.players[other(me)];
   const btns = [];
-  if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: s.battle && it.dish ? '전투 중에는 ③ 보조의 「전식」으로 먹어요 (주머니에 있어야 해요)' : '', on: { click: () => act({ type: 'use', item: id }) } }, '먹기'));
-  else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id }) } }, '사용'));
-  else if (it.equip) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: '프로필 창에서 자리를 골라 바꿀 수도 있다', on: { click: () => act({ type: 'equip', item: id }) } }, '장착'));
-  if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag' }) } }, '인벤토리로'));
-  else btns.push(el('button', { type: 'button', disabled: busy || harsh || pouchCount(p) >= POUCH_MAX, on: { click: () => act({ type: 'stow', item: id, to: 'pouch' }) } }, '주머니로'));
-  const gkey = `${where}:${id}`;
+  if (it.food) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: s.battle && it.dish ? '전투 중에는 ③ 보조의 「전식」으로 먹어요 (주머니에 있어야 해요)' : '', on: { click: () => act({ type: 'use', item: id, from: where, gift }) } }, '먹기'));
+  else if (it.use) btns.push(el('button', { type: 'button', disabled: !canUse, on: { click: () => act({ type: 'use', item: id, from: where, gift }) } }, '사용'));
+  else if (it.equip) btns.push(el('button', { type: 'button', class: 'primary', disabled: !canUse, title: '프로필 창에서 자리를 골라 바꿀 수도 있다', on: { click: () => act({ type: 'equip', item: id, from: where, gift }) } }, '장착'));
+  if (where === 'pouch') btns.push(el('button', { type: 'button', disabled: busy || harsh, on: { click: () => act({ type: 'stow', item: id, to: 'bag', gift }) } }, '인벤토리로'));
+  else btns.push(el('button', { type: 'button', disabled: busy || harsh || pouchCount(p) >= POUCH_MAX, on: { click: () => act({ type: 'stow', item: id, to: 'pouch', gift }) } }, '주머니로'));
+  const gkey = `${where}:${id}${gift ? ':g' : ''}`;
   if (!partner.dead && !it.noGift) btns.push(el('button', { type: 'button', class: ui.giftFor === gkey ? 'on' : '', disabled: !canUse, title: `${partner.char.name}에게 준다`, on: { click: () => { ui.giftFor = ui.giftFor === gkey ? null : gkey; ui.rerenderMenus?.(); } } }, '선물'));
   const tier = it.food?.tier;
   // 선물받은 물건: 표시를 누르면 받은 메시지를 다시 본다
-  // 같은 물건이 주머니와 인벤토리에 다 있으면 인벤토리 쪽에만 표시한다
-  const notes = (where === 'bag' || !(p.items?.[id] > 0)) ? (p.giftNotes?.[id] || []) : [];
-  const giftTag = notes.length ? el('button', { type: 'button', class: 'gift-tag', title: '선물받은 물건. 눌러서 메시지 보기', on: { click: () => { ui.giftOpen = ui.giftOpen === id ? null : id; ui.rerenderMenus?.(); } } }, `🎁 ${notes.at(-1).from}`) : null;
+  const notes = gift ? giftsIn(p, id, where) : [];
+  const giftTag = notes.length ? el('button', { type: 'button', class: 'gift-tag', title: '선물받은 물건. 눌러서 메시지 보기', on: { click: () => { ui.giftOpen = ui.giftOpen === gkey ? null : gkey; ui.rerenderMenus?.(); } } }, `🎁 ${notes.at(-1).from}`) : null;
   const giftBox = ui.giftFor === gkey ? el('form', { class: 'gift-form', on: { submit: (e) => {
     e.preventDefault();
     const msg = (ui.giftMsg || '').trim().slice(0, 200);
-    act({ type: 'gift', item: id, msg }); ui.giftFor = null; ui.giftMsg = '';
+    act({ type: 'gift', item: id, msg, from: where, gift }); ui.giftFor = null; ui.giftMsg = '';
   } } },
     el('textarea', { id: 'gift-msg', rows: 2, maxlength: 200, placeholder: `${partner.char.name}에게 보낼 메시지 (안 써도 돼요)`, value: ui.giftMsg || '', on: { input: (e) => { ui.giftMsg = e.target.value; }, keydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form?.requestSubmit(); } } } }),
     el('button', { type: 'submit', class: 'primary' }, `${partner.char.name}에게 보내기`)) : null;
   // 버리기: 실수로 버리지 않게 한 번 더 묻는다
-  const dkey = `${where}:${id}`;
+  const dkey = gkey;
   if (ui.dropAsk === dkey) {
     btns.length = 0;
     btns.push(el('span', { class: 'drop-ask' }, `「${it.name}」 하나를 정말 버릴까?`),
-      el('button', { type: 'button', class: 'danger', on: { click: () => { ui.dropAsk = null; act({ type: 'drop', item: id, from: where }); } } }, '버린다'),
+      el('button', { type: 'button', class: 'danger', on: { click: () => { ui.dropAsk = null; act({ type: 'drop', item: id, from: where, gift }); } } }, '버린다'),
       el('button', { type: 'button', on: { click: () => { ui.dropAsk = null; ui.rerenderMenus?.(); } } }, '취소'));
   } else btns.push(el('button', { type: 'button', class: 'ghost icon-btn trash', disabled: busy || (harsh && where === 'bag'), title: '버리기', 'aria-label': '버리기', on: { click: () => { ui.dropAsk = dkey; ui.rerenderMenus?.(); } } }, icon('trash')));
-  const noteBox = ui.giftOpen === id && notes.length ? el('div', { class: 'gift-notes' }, notes.map((g) => el('p', {}, el('b', {}, `${g.from}${g.date ? ` · ${g.date}` : ''}`), g.msg ? ` ${g.msg}` : ' (메시지 없이 보냈다)'))) : null;
+  const noteBox = ui.giftOpen === gkey && notes.length ? el('div', { class: 'gift-notes' }, notes.map((g) => el('p', {}, el('b', {}, `${g.from}${g.date ? ` · ${g.date}` : ''}`), g.msg ? ` ${g.msg}` : ' (메시지 없이 보냈다)'))) : null;
   return el('div', { class: `inv-item${harsh && where === 'bag' ? ' locked' : ''}` },
     itemIcon(id, ch, 'inv-icon') || el('span', { class: 'inv-icon' }),
     el('div', {},
-      el('div', { class: 'nm' }, it.name, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, itemTags(it, ch), giftTag),
+      el('div', { class: 'nm' }, it.name, gift ? el('span', { class: 'gift-mark' }, ` ${GIFT_TAG}`) : null, el('span', { class: 'ct' }, ` ×${n}`), tier ? el('span', { class: `taste t${tier}` }, FOOD_TIERS[tier]) : null, itemTags(it, ch), giftTag),
       el('div', { class: 'ds' }, it.desc || '', it.food ? ` (포만도 +${it.food.sat || 20})` : '', it.equip ? el('div', { class: 'eq-fx' }, fxText(it.equip.fx)) : null),
       noteBox, giftBox),
     el('div', { class: 'inv-btns' }, btns));
@@ -2072,7 +2075,7 @@ function itemsTab(s, me, ch, act) {
   if (s.phase === 'battle') out.push(el('p', { class: 'hint' }, '전투 중에는 전투 화면의 버튼으로 주머니의 회복약만 쓸 수 있다.'));
   out.push(el('h3', {}, `주머니 ${pouchCount(p)} / ${POUCH_MAX}`),
     el('p', { class: 'hint' }, '몸에 지니는 물건. 전투 중이나 열악한 곳에서도 쓸 수 있다.'),
-    pouch.length ? el('div', { class: 'inv-list' }, pouch.map(([id, n]) => itemRow(id, n, 'pouch', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+    pouch.length ? el('div', { class: 'inv-list' }, splitGifts(p, pouch, 'pouch').map(([id, n, g]) => itemRow(id, n, g, 'pouch', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
   // 인벤토리는 상점처럼 종류별로 본다 (주머니는 그대로)
   const icat = ui.invCat || 'all';
   const icount = (k) => (k === 'all' ? bag.length : bag.filter(([id]) => invCat(ch.items[id]) === k).length);
@@ -2087,7 +2090,7 @@ function itemsTab(s, me, ch, act) {
   out.push(el('h3', {}, '인벤토리'),
     el('p', { class: 'hint' }, '얼마든지 넣어 둘 수 있는 짐. 주머니가 차면 새로 얻은 물건은 여기로 간다.'),
     bag.length ? itabs : null,
-    bag.length ? el('div', { class: 'inv-list' }, ishown.map(([id, n]) => itemRow(id, n, 'bag', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
+    bag.length ? el('div', { class: 'inv-list' }, splitGifts(p, ishown, 'bag').map(([id, n, g]) => itemRow(id, n, g, 'bag', s, me, ch, act))) : el('p', { class: 'hint' }, '비어 있다.'));
   // 부엌이 있는 곳에서는 요리할 수 있다
   if (node?.kitchen && !harsh) {
     const ids = node.kitchen.recipes || Object.keys(ch.recipes || {});
