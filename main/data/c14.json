@@ -1755,7 +1755,7 @@
    "mode": "each",
    "title": "첫 동그라미",
    "place": "콩고 접경 · 경계 기지",
-   "bgm": "bgm_58_harbour_sun",
+   "bgm": "bgm_115_far_city",
    "clock": {
     "day": 136,
     "h": 5
@@ -2223,7 +2223,7 @@
    "type": "hub",
    "title": "선에서 사는 사람들",
    "place": "콩고 접경 · 경계 기지 · 7월 21일 수요일",
-   "bgm": "bgm_90_market_walk",
+   "bgm": "bgm_115_far_city",
    "clock": {
     "day": 136,
     "h": 9

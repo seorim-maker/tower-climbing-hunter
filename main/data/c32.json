@@ -2354,7 +2354,7 @@
    "type": "hub",
    "title": "2달 뒤의 금요일",
    "place": "서울 · 3월 3일 금요일",
-   "bgm": "bgm_90_market_walk",
+   "bgm": "bgm_112_market_day",
    "clock": {
     "day": 362,
     "h": 9

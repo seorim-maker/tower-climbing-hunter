@@ -18,6 +18,7 @@ bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_pri
 bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
 bgm_91_theme_taeha bgm_91b_theme_taeha bgm_92_theme_hanryeong bgm_92b_theme_hanryeong bgm_93_low_pulse bgm_94_counting_down bgm_95_cold_air bgm_96_under_pressure bgm_97_tiptoe bgm_98_think_fast bgm_99_swarm bgm_100_hard_shell bgm_101_crooked_march bgm_102_street_gate
 bgm_103_before_it_breaks bgm_103b_before_it_breaks bgm_104_something_huge bgm_104b_something_huge bgm_105_borrowed_waltz bgm_105b_borrowed_waltz bgm_106_hold_the_line bgm_106b_hold_the_line bgm_107_quiet_dread bgm_107b_quiet_dread bgm_108_old_rooms bgm_108b_old_rooms bgm_109_chase_in_rain bgm_109b_chase_in_rain bgm_110_still_standing bgm_110b_still_standing
+bgm_111_evening_home bgm_112_market_day bgm_113_night_street bgm_114_desk_hours bgm_115_far_city bgm_116_sparring
 """.split() + list(LIST)}   # LIST: 받은 곡을 변주한 것 (remix.py)
 
 # 새 곡이 오기 전에 대신 틀 곡 (main/js/bgm.js BGM_FALLBACK과 같아야 한다. check.py가 견준다)
@@ -549,25 +550,26 @@ SUMMER = {"h9b", "h10", "hcai", "hcai2"}
 SPOTS = {
     "wn_desk": "83", "wn_syd": "58", "wn_seo": "34", "wn_sha": "57", "wn_mos": "60", "wn_cai": "78", "wn_con": "59", "wn_ny": "90", "wn_door": "89", "wn_pot": "53", "wn_heap": "82", "wn_frame": "27",
     "d3_lib": "62", "d3_ice": "85", "d3_quay": "58", "d3_roof": "57", "d3_sq": "78", "d3_stop": "60", "d3_hill": "59", "d3_gate": "90", "d3_market": "37", "d3_bridge": "87", "d3_tower": "74", "d3_candy": "76",
-    "s3_room": "34", "s3_pent": "87", "s3_forge": "27", "s3_wall": "34", "s3_tower": "59", "s3_desk": "82", "s3_ward": "89", "s3_hae": "90", "s3_bus": "75", "s3_post": "66", "s3_salon": "63", "s3_hear": "77", "s3_duck": "58", "s3_market": "90", "s3_rest": "65", "s3_bike": "87",
-    "vy_cabt": "87/24", "vy_cabh": "35/52", "vy_deck": "58/46", "vy_bridge": "82/88", "vy_mess": "90/38", "vy_eng": "27", "vy_hold": "63", "vy_mast": "87/57", "vy_bow": "58/34", "vy_boat": "90",
-    "sw_home": "87", "sw_attic": "24/52", "sw_camp": "88", "sw_post": "82", "sw_air": "58/90", "sw_giwon": "85", "sw_ward": "83", "sw_ham": "89", "sw_market": "90/57", "sw_road": "24/56", "sw_hq": "81/88", "sw_mast": "35/56", "sw_soup": "27", "sw_store": "88",
-    "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "90/57", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "88", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",
-    "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "90/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "56/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",
-    "taehaHome": "38", "hanHome": "45/46", "mangwon": "90/46", "yeonnam": "90/46", "riverside": "90/46", "pub7": "46/38",
-    "arena": "45/46", "bureau": "45/38", "command": "55/88", "clinic": "55", "lab": "55", "archive": "55",
+    "s3_room": "111", "s3_pent": "87", "s3_forge": "27", "s3_wall": "34", "s3_tower": "59", "s3_desk": "114", "s3_ward": "89", "s3_hae": "90", "s3_bus": "75", "s3_post": "66", "s3_salon": "63", "s3_hear": "77", "s3_duck": "58", "s3_market": "112", "s3_rest": "65", "s3_bike": "87",
+    "vy_cabt": "87/24", "vy_cabh": "35/52", "vy_deck": "58/46", "vy_bridge": "82/88", "vy_mess": "90/38", "vy_eng": "27", "vy_hold": "63", "vy_mast": "115/57", "vy_bow": "58/34", "vy_boat": "90",
+    "sw_home": "87", "sw_attic": "24/52", "sw_camp": "88", "sw_post": "114", "sw_air": "58/90", "sw_giwon": "85", "sw_ward": "83", "sw_ham": "89", "sw_market": "90/113", "sw_road": "24/56", "sw_hq": "81/88", "sw_mast": "35/56", "sw_soup": "27", "sw_store": "88",
+    "rv_home": "87", "rv_attic": "87/52", "rv_glass": "83", "rv_market": "112/113", "rv_forge": "27", "rv_paper": "85", "rv_eri": "63", "rv_park": "35/34", "rv_dome": "56", "rv_store": "113", "rv_hae": "53", "rv_ward": "53", "rv_hq": "56/88", "rv_hall": "52", "rv_gate": "61",
+    "sm_home": "87", "sm_attic": "87/52", "sm_forge": "27", "sm_brush": "83", "sm_market": "112/57", "sm_hae": "53", "sm_station": "90/60", "sm_river": "35/34", "sm_store": "88", "sm_hq": "114/88", "sm_ward": "83", "sm_cloud": "54", "sm_tea": "63",
+    "taehaHome": "111", "hanHome": "45/111", "mangwon": "112/113", "yeonnam": "112/113", "riverside": "90/46", "pub7": "46/38",
+    "arena": "45/46", "bureau": "114/38", "command": "114/88", "clinic": "55", "lab": "114", "archive": "55",
     "jongno": "27", "obelisk": "26", "apex": "28",
-    "sh_room7": "38", "sh_room17": "38", "sh_park": "90/57", "sh_night": "90/57", "sh_buro": "55", "sh_file": "55", "sh_clinic": "55",
-    "syd_room_e": "38", "syd_room_w": "38", "syd_garden": "90/58", "syd_fish": "90/58",
-    "ny_room_t": "38", "ny_room_h": "38", "ny_gym": "55", "ny_library": "55", "ny_bagel": "90/46", "ny_park": "90/46", "ny_gukbap": "90/46",
-    "cai_room_t": "38", "cai_room_h": "38", "cai_front": "55/88", "cai_camp": "90/38", "cai_ward": "55", "cai_bazaar": "90/46", "cai_bakery": "90/46",
-    "cai_pier": "58/46", "cai_plaza": "58/46", "cai_cafe": "38", "cai_found": "63",
-    "eq_room_t": "38", "eq_room_h": "38", "eq_stakes": "59/85", "eq_office": "88", "eq_clinic": "63", "eq_radio": "88", "eq_river": "58/57", "eq_mess": "90/38",
-    "sn_home": "38", "sn_attic": "38/46", "sn_forge": "27", "sn_gukbap": "38", "sn_laundry": "57", "sn_vend": "57", "sn_books": "55", "sn_market": "90/46", "sn_ddm": "57",
-    "sn_store": "46", "sn_deck": "58/46", "sn_48": "46", "sn_hq": "55/88", "sn_cell": "63", "sn_ward": "55",
-    "ms_room_t": "38", "ms_room_h": "38/46", "ms_station": "90/57", "ms_under": "57", "ms_banya": "38", "ms_bridge": "90/24", "ms_books": "55", "ms_army": "88", "ms_soc": "82",
-    "ms_metro": "53", "ms_soup": "38", "ms_field": "24", "ms_park": "87/46",
-    "ny_ferry": "46", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46",
+    "sh_room7": "111", "sh_room17": "111", "sh_park": "112/57", "sh_night": "90/113", "sh_buro": "114", "sh_file": "55", "sh_clinic": "55",
+    "syd_room_e": "38/111", "syd_room_w": "38/111", "syd_garden": "115/58", "syd_fish": "112/58",
+    "ny_room_t": "111", "ny_room_h": "111", "ny_gym": "55", "ny_library": "114", "ny_bagel": "112/113", "ny_park": "115/46", "ny_gukbap": "90/46",
+    "cai_room_t": "38/111", "cai_room_h": "38/111", "cai_front": "55/88", "cai_camp": "90/38", "cai_ward": "55", "cai_bazaar": "112/46", "cai_bakery": "90/113",
+    "cai_pier": "115/46", "cai_plaza": "115/113", "cai_cafe": "38", "cai_found": "63",
+    "eq_room_t": "111", "eq_room_h": "111", "eq_stakes": "59/85", "eq_office": "114", "eq_clinic": "63", "eq_radio": "88", "eq_river": "115/57", "eq_mess": "90/38",
+    "sn_home": "111", "sn_attic": "111/46", "sn_forge": "27", "sn_gukbap": "38", "sn_laundry": "113", "sn_vend": "57", "sn_books": "55", "sn_market": "112/46", "sn_ddm": "57",
+    "sn_store": "113", "sn_deck": "58/113", "sn_48": "46", "sn_hq": "114/88", "sn_cell": "63", "sn_ward": "55",
+    "ms_room_t": "111", "ms_room_h": "38/111", "ms_station": "115/57", "ms_under": "57", "ms_banya": "38", "ms_bridge": "90/24", "ms_books": "114", "ms_army": "88", "ms_soc": "82",
+    "ms_metro": "53", "ms_soup": "38", "ms_field": "24", "ms_park": "87/113",
+    "ny_ferry": "115/113", "ny_record": "46", "ny_theater": "46", "ny_harlem": "46/113",
+    "yr_room": "111", "yr_attic": "111", "yr_mill": "112", "yr_desk": "114", "sv_attic": "111", "sv_market": "112", "sv_dong": "114",
 }
 
 
@@ -703,6 +705,20 @@ VARY = [
     (17, 23, "83", "q83b"), (24, 32, "83", "q83c"), (20, 32, "52", "q52b"), (19, 25, "89", "q89b"), (26, 31, "89", "q89c"), (20, 32, "63", "q63b"), (20, 32, "88", "q88b"), (21, 32, "82", "q82b"),
 ]
 
+# 일상에서 오래 듣는 곡이 몇 곡에 몰려서 나눈 자리 (의뢰서 4). TENSE보다도 나중에 덮는다
+DAILY = {
+    "c11": "113 t113",
+    "c13": "111 c13_18",
+    "c14": "115 c14_02 hline",
+    "c16": "115 hcai2",
+    "c17": "115 c17_01",
+    "c20": "112 c20_01/taeha",
+    "c23": "115 hship",
+    "c24": "111 c24_01 c24_end",
+    "c26": "111 c26_02/hanryeong",
+    "c32": "112 hspring",
+}
+
 # 일상에서 만나는 게이트 싸움(common의 gate_*): 허브마다 다른 곡
 GATES = ["102", "bg1", "102", "bg2", "bg3"]
 GATE_HUBS = ["h10", "hcai", "hrain", "hline", "hcai2", "h18", "h19", "h20", "hriv", "hsnow", "hship", "hisl", "hdub", "hldn", "hyr", "hseo28", "hvil", "hlib", "hwin", "hdub32", "hspring"]
@@ -751,11 +767,13 @@ def apply(name, data):
         for boss in data["bosses"].values():
             if boss.get("bgm") == "bgm_29_gate_battle":
                 boss["bgm"] = SONGS["47"]
+        data["bosses"]["spar"]["bgm"] = SONGS["116"]
         return
     nodes = data.get("nodes") or {}
     place(name, nodes, PLAN)
     vary(name, nodes)
     place(name, nodes, TENSE)
+    place(name, nodes, DAILY)
     for nid in SUMMER & set(nodes):
         nodes[nid]["bgmSwap"] = {SONGS["45"]: SONGS["87"]}
     for bid, boss in (data.get("bosses") or {}).items():

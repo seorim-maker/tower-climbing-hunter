@@ -78455,7 +78455,7 @@
   "spar": {
    "pvp": true,
    "name": "대련",
-   "bgm": "boss_duel",
+   "bgm": "bgm_116_sparring",
    "intro": "관리국 지하 훈련장. 매트 위에 두 사람이 마주 선다. 벽에 ‘부수면 변상’이라고 적혀 있다. 한쪽이 쓰러지면 끝난다."
   },
   "gate_hermit": {
@@ -83949,7 +83949,7 @@
     "x": 13,
     "y": 24,
     "bg": "img/scenes/home_taeha",
-    "bgm": "bgm_38_quiet_table",
+    "bgm": "bgm_111_evening_home",
     "desc": "빌라 2층 원룸. 이불은 개어 있고 냄비는 크기순으로 걸려 있다. 현관문 앞에 운동화 2켤레."
    },
    "hanHome": {
@@ -83960,7 +83960,7 @@
     "bg": "img/scenes/penthouse_day",
     "bgm": "bgm_45_spring_seoul",
     "desc": "한 층을 통째로 쓰는 펜트하우스. 통유리 너머로 한강과 흰 탑이 보인다. 냉장고 3칸이 전부 디저트다.",
-    "bgmNight": "bgm_46_seoul_night_lights"
+    "bgmNight": "bgm_111_evening_home"
    },
    "mangwon": {
     "name": "망원시장 골목",
@@ -83968,9 +83968,9 @@
     "x": 21,
     "y": 29,
     "bg": "img/scenes/mangwon_market",
-    "bgm": "bgm_90_market_walk",
+    "bgm": "bgm_112_market_day",
     "desc": "두부집, 달걀집, 반찬가게, 분식집. 저녁 6시가 되면 떨이 종이 울린다.",
-    "bgmNight": "bgm_46_seoul_night_lights"
+    "bgmNight": "bgm_113_night_street"
    },
    "yeonnam": {
     "name": "연남동 골목",
@@ -83978,9 +83978,9 @@
     "x": 25,
     "y": 17,
     "bg": "img/scenes/yeonnam_alley",
-    "bgm": "bgm_90_market_walk",
+    "bgm": "bgm_112_market_day",
     "desc": "디저트 가게와 공방, 오래된 오락실이 붙어 있는 골목. 주말이면 줄이 가게보다 길다.",
-    "bgmNight": "bgm_46_seoul_night_lights"
+    "bgmNight": "bgm_113_night_street"
    },
    "pub7": {
     "name": "펍 「제7호 게이트」",
@@ -84054,7 +84054,7 @@
     "x": 33,
     "y": 46,
     "bg": "img/scenes/hq_office",
-    "bgm": "bgm_45_spring_seoul",
+    "bgm": "bgm_114_desk_hours",
     "desc": "여의도 유리 건물. 3층 현장대응팀, 12층 국장실, 지하 식당과 훈련장. 로비 보안 게이트가 가끔 손님을 놀라게 한다.",
     "bgmNight": "bgm_38_quiet_table"
    },
@@ -84064,7 +84064,7 @@
     "x": 57,
     "y": 28,
     "bg": "img/scenes/command_room",
-    "bgm": "bgm_55_quiet_evidence",
+    "bgm": "bgm_114_desk_hours",
     "desc": "용산 지하 상황실. 한강 지도 위에 게이트가 점으로 떠 있다. 군·경찰·소방이 같은 커피를 마신다.",
     "bgmNight": "bgm_88_night_shift"
    },
@@ -84083,7 +84083,7 @@
     "x": 42,
     "y": 56,
     "bg": "img/scenes/lab_room",
-    "bgm": "bgm_55_quiet_evidence",
+    "bgm": "bgm_114_desk_hours",
     "desc": "여의도 강변의 5층짜리 연구동. 옥상에서 탑이 정면으로 보인다. 벽마다 마력 파형 그래프가 붙어 있고, 연구원보다 화이트보드가 많다."
    }
   }
@@ -84103,7 +84103,7 @@
      "y": 19,
      "bg": "img/scenes/sh_hotel.png",
      "desc": "관리국 예산으로 잡은 방. 창을 열면 옆 건물의 환풍기가 보이고, 환풍기 옆에 유리알이 하나 있다. 서로 눈인사를 하는 사이가 됐다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "sh_room17": {
      "name": "화평대주점 17층",
@@ -84112,7 +84112,7 @@
      "y": 24.5,
      "bg": "img/scenes/sh_hotel_dusk.png",
      "desc": "초대받은 S급의 방. 창밖으로 강이 한눈에 굽는다. 베개가 여섯 종류고 안내서가 따로 있다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "sh_bund": {
      "name": "와이탄 강변",
@@ -84153,7 +84153,7 @@
      "y": 24,
      "bg": "img/scenes/sh_park.png",
      "desc": "우산이 200개 펼쳐져 있다. 비는 안 온다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_57_neon_river"
     },
     "sh_night": {
@@ -84164,7 +84164,7 @@
      "bg": "img/scenes/sh_nightmarket.png",
      "desc": "해가 지면 주차장이 시장이 된다. 꼬치 연기가 유리알을 가려서 단속이 어렵다고 한다.",
      "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_57_neon_river"
+     "bgmNight": "bgm_113_night_street"
     },
     "sh_buro": {
      "name": "각성자 총국",
@@ -84173,7 +84173,7 @@
      "y": 26,
      "bg": "img/scenes/sh_corridor.png",
      "desc": "복도 바닥에 색깔 선이 그려져 있다. 노란 선을 따라가면 구내식당이 나온다. 다들 노란 선만 외운다.",
-     "bgm": "bgm_55_quiet_evidence"
+     "bgm": "bgm_114_desk_hours"
     },
     "sh_file": {
      "name": "시민 기록 열람실",
@@ -84217,7 +84217,8 @@
      "y": 37,
      "bg": "img/scenes/syd_room_day.png",
      "desc": "‘제일 작은 방’을 달라고 했더니 준 방. 망원동 자취방이 4개 들어간다. 침대 밑에 구명조끼가 2벌 있다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "syd_room_w": {
      "name": "아슬란의 별장 서쪽 동",
@@ -84226,7 +84227,8 @@
      "y": 30,
      "bg": "img/scenes/syd_house_day.png",
      "desc": "방이 아니라 건물이다. 바다 쪽 벽이 전부 유리고, 냉장고가 4칸이다. 48층보다 1칸 많다. 졌다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "syd_beach": {
      "name": "포르티스 해변",
@@ -84267,7 +84269,7 @@
      "y": 47,
      "bg": "img/scenes/syd_garden.png",
      "desc": "큰 나무마다 검은 열매가 매달려 있다. 열매가 하품을 한다. 박쥐다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_58_harbour_sun"
     },
     "syd_fish": {
@@ -84277,7 +84279,7 @@
      "y": 40,
      "bg": "img/scenes/syd_fishmarket.png",
      "desc": "새벽 5시에 열고 점심에 닫는다. 펠리컨이 3마리 출근한다. 뒤쪽 창고에서는 딜런의 노랫소리가 난다. 노래인지는 확실하지 않다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_58_harbour_sun"
     },
     "syd_light": {
@@ -84328,7 +84330,7 @@
      "y": 27,
      "bg": "img/scenes/ny_room_t.png",
      "desc": "관리국이 예약한 제일 싼 방. 엘리베이터 옆이라 밤새 띵 소리가 난다. 도청 방지 안내문과 초콜릿이 하나씩 놓여 있다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "ny_room_h": {
      "name": "9층 모퉁이방",
@@ -84337,7 +84339,7 @@
      "y": 20,
      "bg": "img/scenes/ny_room_h.png",
      "desc": "S급 의전 규정에 따른 방. 욕조가 침대보다 크다. 미니바의 초콜릿이 하루에 두 번 채워진다. 두 번이라는 것을 확인했다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "ny_lobby": {
      "name": "연맹 본부 로비",
@@ -84363,7 +84365,8 @@
      "y": 48,
      "bg": "img/scenes/ny_ferry.png",
      "desc": "탑을 한 바퀴 도는 유람선이 떠난다. 요트 정박지가 옆에 붙어 있다. 순금색 깃발이 하나 보인다.",
-     "bgm": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_115_far_city",
+     "bgmNight": "bgm_113_night_street"
     },
     "ny_bagel": {
      "name": "모퉁이 베이글 가게",
@@ -84372,8 +84375,8 @@
      "y": 31,
      "bg": "img/scenes/ny_bagel.png",
      "desc": "새벽 5시에 줄이 선다. 주문은 네 마디 안에 끝내야 한다. 다섯 마디째부터 뒤에서 한숨이 난다.",
-     "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_112_market_day",
+     "bgmNight": "bgm_113_night_street"
     },
     "ny_park": {
      "name": "센트럴 파크 체스 탁자",
@@ -84382,7 +84385,7 @@
      "y": 13,
      "bg": "img/scenes/ny_park.png",
      "desc": "돌로 된 체스 탁자가 12개. 할아버지 12명이 자리를 지킨다. 오늘은 13번째 자리에 하품하는 젊은이가 앉아 있다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "ny_record": {
@@ -84410,7 +84413,7 @@
      "y": 35,
      "bg": "img/scenes/ny_library.png",
      "desc": "돌사자 2마리가 입구를 지킨다. 이름은 ‘참을성’과 ‘끈기’. 둘 다 졸고 있는 것처럼 보인다.",
-     "bgm": "bgm_55_quiet_evidence"
+     "bgm": "bgm_114_desk_hours"
     },
     "ny_gukbap": {
      "name": "32번가 국밥집",
@@ -84429,7 +84432,8 @@
      "y": 4,
      "bg": "img/scenes/ny_harlem.png",
      "desc": "간판이 없다. 창문에 ‘콩고 사람이면 외상 됨’이라고 적힌 종이가 붙어 있다. 종이가 누렇다.",
-     "bgm": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_46_seoul_night_lights",
+     "bgmNight": "bgm_113_night_street"
     }
    }
   },
@@ -84447,7 +84451,8 @@
      "y": 15,
      "bg": "img/scenes/cai_room_t.png",
      "desc": "강태하의 방. 침대, 의자, 선풍기. 선풍기는 전기가 들어올 때만 돈다. 창문으로 옆집 비둘기장이 보인다. 비둘기도 이쪽을 본다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "cai_room_h": {
      "name": "옥상 서쪽 방",
@@ -84456,7 +84461,8 @@
      "y": 19,
      "bg": "img/scenes/cai_room_h.png",
      "desc": "신한령의 방. 침대가 하나, 문이 하나, 하늘이 전부. 창으로 강과 탑이 한꺼번에 들어온다. 집주인은 이 방이 제일 비싸다고 한다. 옆방과 값이 같다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "cai_front": {
      "name": "전선 기지",
@@ -84494,7 +84500,7 @@
      "y": 25,
      "bg": "img/scenes/cai_bazaar.png",
      "desc": "커민, 수막, 말린 히비스커스. 골목에 들어서면 재채기부터 난다. 값을 물으면 차가 먼저 나온다. 차를 마시면 값이 오른다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "cai_pier": {
@@ -84504,7 +84510,7 @@
      "y": 30,
      "bg": "img/scenes/cai_pier.png",
      "desc": "흰 돛을 단 작은 배들이 묶여 있다. 바람이 없는 날에는 사공이 카드를 친다. 요즘은 매일 친다.",
-     "bgm": "bgm_58_harbour_sun",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "cai_bakery": {
@@ -84515,7 +84521,7 @@
      "bg": "img/scenes/cai_bakery.png",
      "desc": "화덕이 셋. 새벽 3시부터 줄이 선다. 줄은 벽을 따라 세 번 꺾인다. 아무도 순서를 적지 않는데 다들 안다.",
      "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgmNight": "bgm_113_night_street"
     },
     "cai_plaza": {
      "name": "탑 광장",
@@ -84524,8 +84530,8 @@
      "y": 24,
      "bg": "img/scenes/cai_plaza.png",
      "desc": "52층짜리 탑의 발밑. 분수에 ‘만년 6위’라고 새겨져 있다. 시장이 직접 새겼다. 다음 선거에서 더 큰 차이로 이겼다.",
-     "bgm": "bgm_58_harbour_sun",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_115_far_city",
+     "bgmNight": "bgm_113_night_street"
     },
     "cai_cafe": {
      "name": "고양이 찻집",
@@ -84561,7 +84567,7 @@
      "y": 34,
      "bg": "img/scenes/eq_room_t.png",
      "desc": "강태하의 천막. 접이침대가 하나, 못이 하나. 못에 걸린 등이 바람에 흔들린다. 바닥의 흙이 신발 모양을 하루 동안 기억한다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "eq_room_h": {
      "name": "오른쪽 천막",
@@ -84570,7 +84576,7 @@
      "y": 21,
      "bg": "img/scenes/eq_room_h.png",
      "desc": "신한령의 천막. 조제프가 제일 하얀 천을 골라 새로 쳤다. 이틀째에 벌써 분홍이다. 이 땅에서는 하얀 것이 오래 하얗지 않다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "eq_stakes": {
      "name": "붉은 말뚝",
@@ -84589,7 +84595,7 @@
      "y": 26,
      "bg": "img/scenes/eq_office.png",
      "desc": "책상 하나, 의자 하나, 달력 19권. 소장도 직원도 문지기도 한 사람이다. 부르면 세 번 대답한다.",
-     "bgm": "bgm_88_night_shift"
+     "bgm": "bgm_114_desk_hours"
     },
     "eq_school": {
      "name": "천막 학교",
@@ -84642,7 +84648,7 @@
      "y": 13,
      "bg": "img/scenes/eq_river.png",
      "desc": "흙빛 강. 빨래를 하면 분홍이 되고 널어 두면 다시 하얘진다. 건너편은 다른 나라다. 저쪽 빨래터에서도 누가 손을 흔든다.",
-     "bgm": "bgm_58_harbour_sun",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_57_neon_river"
     },
     "eq_market": {
@@ -84669,7 +84675,8 @@
      "y": 15,
      "bg": "img/scenes/cai_room_t.png",
      "desc": "강태하의 방. 침대, 의자, 선풍기. 선풍기는 전기가 들어올 때만 돈다. 창문으로 옆집 비둘기장이 보인다. 비둘기도 이쪽을 본다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "cai_room_h": {
      "name": "옥상 서쪽 방",
@@ -84678,7 +84685,8 @@
      "y": 19,
      "bg": "img/scenes/cai_room_h.png",
      "desc": "신한령의 방. 침대가 하나, 문이 하나, 하늘이 전부. 창으로 강과 탑이 한꺼번에 들어온다. 집주인은 이 방이 제일 비싸다고 한다. 옆방과 값이 같다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_38_quiet_table",
+     "bgmNight": "bgm_111_evening_home"
     },
     "cai_front": {
      "name": "할 일 없는 기지",
@@ -84716,7 +84724,7 @@
      "y": 25,
      "bg": "img/scenes/cai_bazaar.png",
      "desc": "커민, 수막, 말린 히비스커스. 골목에 들어서면 재채기부터 난다. 값을 물으면 차가 먼저 나온다. 차를 마시면 값이 오른다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "cai_pier": {
@@ -84726,7 +84734,7 @@
      "y": 30,
      "bg": "img/scenes/cai_pier.png",
      "desc": "흰 돛을 단 작은 배들. 바람이 분다. 강이 바로 흐른다. 사공들이 카드를 치다 말고 뛰어간다. 바람 있는 날에 일하는 법을 다시 배우는 중이라고 한다.",
-     "bgm": "bgm_58_harbour_sun",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "cai_bakery": {
@@ -84737,7 +84745,7 @@
      "bg": "img/scenes/cai_bakery.png",
      "desc": "화덕이 셋. 새벽 3시부터 줄이 선다. 줄은 벽을 따라 세 번 꺾인다. 아무도 순서를 적지 않는데 다들 안다.",
      "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgmNight": "bgm_113_night_street"
     },
     "cai_plaza": {
      "name": "탑 광장",
@@ -84746,8 +84754,8 @@
      "y": 24,
      "bg": "img/scenes/cai_plaza.png",
      "desc": "탑의 발밑. 분수의 ‘만년 6위’ 옆에 시장이 새 글씨를 새기는 중이다. ‘0.8초 공동 1위.’",
-     "bgm": "bgm_58_harbour_sun",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_115_far_city",
+     "bgmNight": "bgm_113_night_street"
     },
     "cai_cafe": {
      "name": "고양이 찻집",
@@ -84783,7 +84791,7 @@
      "y": 26,
      "bg": "img/scenes/home_taeha_night.png",
      "desc": "빌라 2층 원룸. 문고리에 봉투가 자꾸 걸린다. 군고구마, 달걀, 편지. 계단을 올라올 때마다 하나씩 는다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "sn_attic": {
      "name": "흑철방 다락",
@@ -84792,7 +84800,7 @@
      "y": 9,
      "bg": "img/scenes/hunt_attic.png",
      "desc": "사다리로 올라가는 다락. 천장이 낮고 창이 손바닥만 하다. 고양이 모루와 반씩 쓴다. 실제로는 이쪽이 조금 덜 쓴다.",
-     "bgm": "bgm_38_quiet_table",
+     "bgm": "bgm_111_evening_home",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "sn_forge": {
@@ -84820,7 +84828,7 @@
      "y": 15,
      "bg": "img/scenes/hunt_laundry.png",
      "desc": "연남동 골목 끝. 건조기가 7대다. 7번은 문이 덜 닫혀서 아무도 안 쓴다.",
-     "bgm": "bgm_57_neon_river"
+     "bgm": "bgm_113_night_street"
     },
     "sn_vend": {
      "name": "지하도 자판기",
@@ -84847,7 +84855,7 @@
      "y": 23,
      "bg": "img/scenes/mangwon_market_night.png",
      "desc": "두부집, 달걀집, 반찬가게. 요즘은 사람 하나가 들어서면 박수가 난다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_46_seoul_night_lights"
     },
     "sn_ddm": {
@@ -84866,7 +84874,7 @@
      "y": 46,
      "bg": "img/scenes/ramen_night.png",
      "desc": "파라솔이 셋. 밤에는 셋 다 임자가 있다. 서로 모르는 사이다.",
-     "bgm": "bgm_46_seoul_night_lights"
+     "bgm": "bgm_113_night_street"
     },
     "sn_deck": {
      "name": "닫힌 전망대",
@@ -84876,7 +84884,7 @@
      "bg": "img/scenes/hunt_deck.png",
      "desc": "‘안전 점검 중.’ 점검은 13년째다. 난간 위에 돌이 하나 있다.",
      "bgm": "bgm_58_harbour_sun",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgmNight": "bgm_113_night_street"
     },
     "sn_48": {
      "name": "성수동 48층",
@@ -84894,7 +84902,7 @@
      "y": 46,
      "bg": "img/scenes/hq_office_night.png",
      "desc": "지하에는 종이로 된 사람이 있고 12층에는 불이 안 꺼지는 방이 있다. 뒷문에는 아직 ‘고장’이라고 붙어 있다.",
-     "bgm": "bgm_55_quiet_evidence",
+     "bgm": "bgm_114_desk_hours",
      "bgmNight": "bgm_88_night_shift"
     },
     "sn_cell": {
@@ -84931,7 +84939,7 @@
      "y": 46,
      "bg": "img/scenes/sib_room_t.png",
      "desc": "붉은 기차역 3층. 철도병이 쓰던 방이다. 침대, 의자, 기적 줄. 줄은 아무 데도 이어져 있지 않은데 밤마다 누가 당긴 것처럼 흔들린다.",
-     "bgm": "bgm_38_quiet_table"
+     "bgm": "bgm_111_evening_home"
     },
     "ms_room_h": {
      "name": "차장의 방",
@@ -84941,7 +84949,7 @@
      "bg": "img/scenes/sib_room_h.png",
      "desc": "붉은 기차역 3층의 끝 방. 침대가 짧아서 의자를 하나 이어 붙였다. 창밖에 선로가 12줄. 벽에 옛 차장의 모자가 걸려 있다.",
      "bgm": "bgm_38_quiet_table",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgmNight": "bgm_111_evening_home"
     },
     "ms_station": {
      "name": "붉은 기차역",
@@ -84950,7 +84958,7 @@
      "y": 53,
      "bg": "img/scenes/sib_msk_day.png",
      "desc": "우유 장수, 군밤 장수, 우는 사람, 뛰는 사람. 맨 끝 줄에 5칸짜리 특급이 서 있다. 창에 커튼을 친 칸이 하나 있다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_57_neon_river"
     },
     "ms_under": {
@@ -84988,7 +84996,7 @@
      "y": 47,
      "bg": "img/scenes/sib_books.png",
      "desc": "주인이 책보다 난로를 아낀다. 여름이라 난로에는 화분이 올라가 있다. 기차 책은 따로 모아 두었다.",
-     "bgm": "bgm_55_quiet_evidence"
+     "bgm": "bgm_114_desk_hours"
     },
     "ms_army": {
      "name": "군수품 장터",
@@ -85043,7 +85051,7 @@
      "bg": "img/scenes/sib_park.png",
      "desc": "여름 쪽의 공원. 체스 탁자가 여섯, 분수가 하나. 강 건너의 눈을 보면서 일광욕을 하는 사람들이 있다.",
      "bgm": "bgm_87_early_summer",
-     "bgmNight": "bgm_46_seoul_night_lights"
+     "bgmNight": "bgm_113_night_street"
     }
    }
   },
@@ -85098,7 +85106,7 @@
      "y": 21,
      "bg": "img/scenes/owe_market.png",
      "desc": "대목이다. 사과가 탑이고 두부가 성벽이다. 떡집 앞의 줄이 골목을 한 바퀴 돌아 자기 꼬리를 문다.",
-     "bgm": "bgm_90_market_walk",
+     "bgm": "bgm_112_market_day",
      "bgmNight": "bgm_57_neon_river"
     },
     "sm_hae": {
@@ -85146,7 +85154,7 @@
      "y": 52,
      "bg": "img/scenes/owe_wall.png",
      "desc": "1층 벽에 이름이 새겨져 있다. 명절 전에는 그 앞에 꽃이 쌓인다. 지하에는 종이로 된 사람이 앉아 있다.",
-     "bgm": "bgm_56_fog_sea",
+     "bgm": "bgm_114_desk_hours",
      "bgmNight": "bgm_88_night_shift"
     },
     "sm_ward": {
@@ -85220,8 +85228,8 @@
      "y": 21,
      "bg": "img/scenes/owe_market.png",
      "desc": "전어 굽는 연기가 골목을 채운다. 집 나간 며느리도 돌아온다는 냄새라 골목 끝에 사람이 셋 울고 있다. 연기 때문이다.",
-     "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_57_neon_river"
+     "bgm": "bgm_112_market_day",
+     "bgmNight": "bgm_113_night_street"
     },
     "rv_forge": {
      "name": "흑철방",
@@ -85276,7 +85284,7 @@
      "y": 46,
      "bg": "img/scenes/ramen_night.png",
      "desc": "문에 종이 달려 있다. 13년 전에도 달려 있었다고 한다. 참치마요가 잘 떨어진다.",
-     "bgm": "bgm_88_night_shift"
+     "bgm": "bgm_113_night_street"
     },
     "rv_hae": {
      "name": "합정동 언덕 빌라",
@@ -85368,7 +85376,7 @@
      "y": 20,
      "bg": "img/scenes/snw_post.png",
      "desc": "국제우편이 산처럼 쌓였다. 보낼 수는 없는데 와 있는 것은 있다. 편지는 회선보다 느려서 회선보다 먼저 떠났다.",
-     "bgm": "bgm_82_fine_print"
+     "bgm": "bgm_114_desk_hours"
     },
     "sw_air": {
      "name": "공항 가는 길 · 인천",
@@ -85415,7 +85423,7 @@
      "bg": "img/scenes/owe_market.png",
      "desc": "물건 이름이 안 떠올라서 손가락으로 산다. ‘저거 2개.’ 배추값이 어제의 두 배다.",
      "bgm": "bgm_90_market_walk",
-     "bgmNight": "bgm_57_neon_river"
+     "bgmNight": "bgm_113_night_street"
     },
     "sw_road": {
      "name": "세종대로",
@@ -85549,7 +85557,7 @@
      "y": 11,
      "bg": "img/scenes/voy_mast.png",
      "desc": "사람 하나가 앉으면 꽉 찬다. 차유안의 자리다. 창에 빨래를 널어 두었다.",
-     "bgm": "bgm_87_early_summer",
+     "bgm": "bgm_115_far_city",
      "bgmNight": "bgm_57_neon_river"
     },
     "vy_bow": {
@@ -85925,7 +85933,8 @@
      "x": 67,
      "y": 9,
      "bg": "img/scenes/hunt_attic.png",
-     "desc": "여름에 다른 사람이 살던 다락이다. 모루의 자리가 정해져 있다. 창으로 종각의 지붕이 보인다."
+     "desc": "여름에 다른 사람이 살던 다락이다. 모루의 자리가 정해져 있다. 창으로 종각의 지붕이 보인다.",
+     "bgm": "bgm_111_evening_home"
     },
     "yr_pent": {
      "name": "성수동 48층",
@@ -85941,7 +85950,8 @@
      "x": 13,
      "y": 27,
      "bg": "img/scenes/yr_vacant.png",
-     "desc": "2층 문에 ‘빈방 있음’이 붙어 있다. 집주인이 계단의 눈을 쓴다."
+     "desc": "2층 문에 ‘빈방 있음’이 붙어 있다. 집주인이 계단의 눈을 쓴다.",
+     "bgm": "bgm_111_evening_home"
     },
     "yr_mill": {
      "name": "망원시장 방앗간",
@@ -85949,7 +85959,8 @@
      "x": 21,
      "y": 19,
      "bg": "img/scenes/yr_mill.png",
-     "desc": "가래떡이 김을 내며 나온다. 줄이 시장 밖까지 섰다. 세밑에는 여기가 서울의 한가운데다."
+     "desc": "가래떡이 김을 내며 나온다. 줄이 시장 밖까지 섰다. 세밑에는 여기가 서울의 한가운데다.",
+     "bgm": "bgm_112_market_day"
     },
     "yr_bell": {
      "name": "보신각",
@@ -85973,7 +85984,8 @@
      "x": 34,
      "y": 53,
      "bg": "img/scenes/yr_hqdesk.png",
-     "desc": "번호표를 뽑고 앉는 데다. 박소미가 창구에 앉아 있다. 연말이라 민원이 많다."
+     "desc": "번호표를 뽑고 앉는 데다. 박소미가 창구에 앉아 있다. 연말이라 민원이 많다.",
+     "bgm": "bgm_114_desk_hours"
     },
     "yr_post": {
      "name": "서울중앙우체국",
@@ -86046,7 +86058,8 @@
      "x": 67,
      "y": 9,
      "bg": "img/scenes/hunt_attic.png",
-     "desc": "주인이 없는 대장간의 다락이다. 밑에서는 고양이가 화로를 지키고 린샤오가 의자에서 잔다."
+     "desc": "주인이 없는 대장간의 다락이다. 밑에서는 고양이가 화로를 지키고 린샤오가 의자에서 잔다.",
+     "bgm": "bgm_111_evening_home"
     },
     "sv_pent": {
      "name": "성수동 48층",
@@ -86078,7 +86091,8 @@
      "x": 21,
      "y": 19,
      "bg": "img/scenes/yr_mill.png",
-     "desc": "저녁 장이 섰다. 내일 솥에 넣을 것을 사러 온 사람이 많다. 몇 명분이냐고 물으면 다들 모른다고 한다."
+     "desc": "저녁 장이 섰다. 내일 솥에 넣을 것을 사러 온 사람이 많다. 몇 명분이냐고 물으면 다들 모른다고 한다.",
+     "bgm": "bgm_112_market_day"
     },
     "sv_hae": {
      "name": "합정동 언덕 빌라",
@@ -86118,7 +86132,8 @@
      "x": 73,
      "y": 19,
      "bg": "img/scenes/yr_lobby.png",
-     "desc": "이웃을 셀 사람들이 모였다. 계수기가 모자라 바둑돌을 나누어 준다."
+     "desc": "이웃을 셀 사람들이 모였다. 계수기가 모자라 바둑돌을 나누어 준다.",
+     "bgm": "bgm_114_desk_hours"
     },
     "sv_ward": {
      "name": "라파엘 메디컬",
@@ -86580,7 +86595,7 @@
      "y": 24,
      "bg": "img/scenes/home_taeha.png",
      "desc": "2층. 볕이 잘 든다. ‘빈방 있음’을 떼고 도로 들어왔다. 창은 여전히 한 번에 안 열린다.",
-     "bgm": "bgm_34_after_rain_hangang"
+     "bgm": "bgm_111_evening_home"
     },
     "s3_pent": {
      "name": "성수동 강변 48층",
@@ -86625,7 +86640,7 @@
      "y": 54,
      "bg": "img/scenes/yr_hqdesk.png",
      "desc": "번호표를 뽑고 앉는 데다. 오늘은 외국인 등록 창구에 줄이 길다.",
-     "bgm": "bgm_82_fine_print"
+     "bgm": "bgm_114_desk_hours"
     },
     "s3_ward": {
      "name": "라파엘 메디컬",
@@ -86697,7 +86712,7 @@
      "y": 27,
      "bg": "img/scenes/mangwon_market.png",
      "desc": "봄나물이 나왔다. 하얀 가운에 양산을 든 사람이 콩나물 앞에서 10분째 서 있다.",
-     "bgm": "bgm_90_market_walk"
+     "bgm": "bgm_112_market_day"
     },
     "s3_rest": {
      "name": "연구원 납골당",

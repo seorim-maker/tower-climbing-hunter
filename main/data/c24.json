@@ -1484,7 +1484,7 @@
    "mode": "each",
    "title": "도둑잡기 11판",
    "place": "걷는 집 · 식탁",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_111_evening_home",
    "clock": {
     "day": 271,
     "h": 21
@@ -4942,7 +4942,7 @@
    "checkpoint": true,
    "title": "12판째",
    "place": "걷는 집 · 식탁",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_111_evening_home",
    "clock": {
     "day": 284,
     "h": 21
