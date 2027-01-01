@@ -16,7 +16,7 @@ bgm_67_main_title bgm_68_main_ending bgm_70_vocal_04
 bgm_73_first_alarm bgm_74_narrow_room bgm_75_two_rhythms bgm_76_odd_rules bgm_77_old_flag bgm_78_bronze_scale
 bgm_79_deep_pressure bgm_80_golden_shield bgm_81_after_the_noise bgm_82_fine_print bgm_83_glass_letters bgm_84_ten_seconds
 bgm_85_held_breath bgm_86_rooftop_rain bgm_87_early_summer bgm_88_night_shift bgm_89_names_aloud bgm_90_market_walk
-bgm_93_low_pulse bgm_94_counting_down bgm_95_cold_air bgm_96_under_pressure bgm_97_tiptoe bgm_98_think_fast bgm_99_swarm bgm_100_hard_shell bgm_101_crooked_march bgm_102_street_gate
+bgm_91_theme_taeha bgm_91b_theme_taeha bgm_92_theme_hanryeong bgm_92b_theme_hanryeong bgm_93_low_pulse bgm_94_counting_down bgm_95_cold_air bgm_96_under_pressure bgm_97_tiptoe bgm_98_think_fast bgm_99_swarm bgm_100_hard_shell bgm_101_crooked_march bgm_102_street_gate
 bgm_103_before_it_breaks bgm_103b_before_it_breaks bgm_104_something_huge bgm_104b_something_huge bgm_105_borrowed_waltz bgm_105b_borrowed_waltz bgm_106_hold_the_line bgm_106b_hold_the_line bgm_107_quiet_dread bgm_107b_quiet_dread bgm_108_old_rooms bgm_108b_old_rooms bgm_109_chase_in_rain bgm_109b_chase_in_rain bgm_110_still_standing bgm_110b_still_standing
 """.split() + list(LIST)}   # LIST: 받은 곡을 변주한 것 (remix.py)
 
@@ -576,12 +576,18 @@ SPOTS = {
 # 10챕터부터: 챕터마다 저만의 팽팽한 곡(t·s)과 싸움 곡(b)을 둔다 (2027-01-01 유림: 긴장되는 데·전투 직전 곡이 너무 똑같다).
 # PLAN보다 나중에 덮어쓴다. 변주 목록은 remix_list.py
 TENSE = {
+    "c10": """
+        91 t102
+        92 h104""",
     "c12": """
         t12 c12_06 c12_12L
-        b12 c12_07""",
+        b12 c12_07
+        91 t12_1
+        92 h12_3""",
     "c13": """
         t13 c13_01 c13_10 c13_13
-        b13 c13_11""",
+        b13 c13_11
+        91b t13_6""",
     "c14": """
         93 c14_17
         b14 c14_08
@@ -594,18 +600,22 @@ TENSE = {
     "c16": """
         96 c16_01 c16_02
         t16 h16_1
-        b16 c16_06""",
+        b16 c16_06
+        91 t16_2
+        92 h16_2""",
     "c17": """
         t17 c17_05
         94 c17_07
         99 c17_04
         b17s c17_08
-        110 c17_12""",
+        110 c17_12
+        91b t17_2""",
     "c18": """
         93 c18_09c/taeha c18_16
         t18 c18_10
         105 c18_11
-        109 c18_03""",
+        109 c18_03
+        92b h18_2""",
     "c19": """
         95 c19_03 c19_15
         b19 c19_04
@@ -614,16 +624,20 @@ TENSE = {
     "c20": """
         97 c20_04 c20_14
         t20 c20_07 c20_19/taeha
-        101 c20_05""",
+        101 c20_05
+        92 h20_12""",
     "c21": """
         98 t21_2 h21_2
         t21 c21_05 c21_11 t21_12 h21_12
-        106 c21_15c""",
+        106 c21_15c
+        91 t21_19""",
     "c22": """
         t22 c22_05 c22_06
         94 c22_10/taeha c22_10/hanryeong
         95 c22_13
-        b22 c22_13b""",
+        b22 c22_13b
+        91b t22_3
+        92b h22_3""",
     "c23": """
         t23 c23_01 c23_12
         s23 c23_10
@@ -674,12 +688,14 @@ TENSE = {
         107 c30_d2 c30_d3""",
     "c31": """
         t31 c31_05 c31_06 c31_09L
-        106b b31_1""",
+        106b b31_1
+        91b t31_3""",
     "c32": """
         t32 c32_01 c32_05L
         94 c32_05
         103b c32_04 c32_04/taeha c32_04/hanryeong
-        110b c32_06""",
+        110b c32_06
+        92b h32_3""",
 }
 
 # 자주 나오는 조용한 곡은 뒤로 갈수록 변주로 갈아 낀다: (첫 챕터, 끝 챕터, 바탕 곡, 대신할 곡)

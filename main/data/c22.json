@@ -2114,7 +2114,7 @@
    "npc": "baek22",
    "title": "막사의 불빛",
    "place": "한강 · 흰 탑 앞 막사",
-   "bgm": "bgm_q88b_late_shift",
+   "bgm": "bgm_91b_theme_taeha",
    "clock": {
     "day": 221,
     "h": 21
@@ -2164,7 +2164,7 @@
    "npc": "jin22",
    "title": "바람 부는 창",
    "place": "상하이 · 각성자 총국 꼭대기",
-   "bgm": "bgm_78_bronze_scale",
+   "bgm": "bgm_92b_theme_hanryeong",
    "clock": {
     "day": 221,
     "h": 21

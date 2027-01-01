@@ -4949,7 +4949,7 @@
    "split": true,
    "title": "유리 부스",
    "place": "로스앤젤레스 · 기념관 지하 · 기록실",
-   "bgm": "bgm_50_margin_notes",
+   "bgm": "bgm_91_theme_taeha",
    "clock": {
     "day": 91,
     "h": 4.08
@@ -6967,7 +6967,7 @@
    "npc": "bra10",
    "title": "가벼운 한 방",
    "place": "로스앤젤레스 · 기적의 부두",
-   "bgm": "bgm_46_seoul_night_lights",
+   "bgm": "bgm_92_theme_hanryeong",
    "clock": {
     "day": 91,
     "h": 17.5

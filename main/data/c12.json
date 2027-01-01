@@ -2223,7 +2223,7 @@
    "split": true,
    "title": "짐 싸는 밤",
    "place": "망원동 · 태하의 방",
-   "bgm": "bgm_87_early_summer",
+   "bgm": "bgm_91_theme_taeha",
    "clock": {
     "day": 105,
     "h": 21
@@ -5481,7 +5481,7 @@
    "split": true,
    "title": "물값의 정산",
    "place": "카이로 · 강변 골목",
-   "bgm": "bgm_46_seoul_night_lights",
+   "bgm": "bgm_92_theme_hanryeong",
    "clock": {
     "day": 112,
     "h": 5.7

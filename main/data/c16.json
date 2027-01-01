@@ -5353,7 +5353,7 @@
    "split": true,
    "title": "남의 박자",
    "place": "카이로 · 숙소",
-   "bgm": "bgm_38_quiet_table",
+   "bgm": "bgm_91_theme_taeha",
    "clock": {
     "day": 147,
     "h": 23
@@ -5451,7 +5451,7 @@
    "split": true,
    "title": "7접시",
    "place": "카이로 · 강변의 제과점",
-   "bgm": "bgm_83_glass_letters",
+   "bgm": "bgm_92_theme_hanryeong",
    "clock": {
     "day": 147,
     "h": 23
